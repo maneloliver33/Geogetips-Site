@@ -272,13 +272,20 @@ const PAINEL = {
      * continuar dizendo "R$" com a tela inteira em unidade.
      *
      * O "mil" do milhar virou o "k" que o eixo em inglês usa: "1.3k u".
+     *
+     * **E o símbolo vem colado.** Era `R$ ` com espaço datilografado, e isso
+     * combinava com o `pt-BR`, que escreve `R$\u00a011.771,29` com espaço duro. O
+     * `en-US` da #224 escreve `R$11,771.29`, sem espaço nenhum: manter o
+     * espaço aqui faria o único lugar que desenha o símbolo à mão destoar de
+     * todos os cartões ao lado. Quem trocar `LOCALE_DOS_NUMEROS` de novo olha
+     * para cá.
      */
     eixo: {
       milhar: (valor: string, emUnidade: boolean) =>
-        emUnidade ? `${valor}k u` : `R$ ${valor}k`,
+        emUnidade ? `${valor}k u` : `R$${valor}k`,
       exato: (valor: string, emUnidade: boolean) =>
-        emUnidade ? `${valor}u` : `R$ ${valor}`,
-      zero: (emUnidade: boolean) => (emUnidade ? "0u" : "R$ 0"),
+        emUnidade ? `${valor}u` : `R$${valor}`,
+      zero: (emUnidade: boolean) => (emUnidade ? "0u" : "R$0"),
     },
 
     /**

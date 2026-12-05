@@ -83,9 +83,11 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  *
  * São também os únicos números desta tela que não saem de `LOCALE_DOS_NUMEROS`,
  * de `src/lib/format.ts` — o separador decimal deles está escrito na string.
- * Escreviam vírgula, e na virada de idioma passaram a escrever ponto, à mão:
- * se `LOCALE_DOS_NUMEROS` ficar em `pt-BR`, a tela mostra "1,80" ao lado de
- * "< 1.8". A dependência continua existindo, só trocou de lado.
+ * Escreviam vírgula, e na virada de idioma passaram a escrever ponto, à mão. A
+ * #224 virou a constante atrás deles, então hoje os dois concordam: a odd da
+ * tabela sai "1.80" e o rótulo do filtro diz "< 1.8". O acordo é de fato, e não
+ * de construção — quem virar a constante de novo tem de vir mexer aqui à mão, e
+ * nada avisa.
  *
  * ## Três travessões, e um que não pode vir daqui
  *
@@ -279,7 +281,8 @@ const APOSTAS = {
      * não hífen. A ordem dos botões é do ponto de chamada, não deste mapa.
      *
      * O decimal virou **ponto** junto com o idioma: era "1,8" com vírgula, que
-     * é o separador do português.
+     * é o separador do português. Na #224 `LOCALE_DOS_NUMEROS` veio atrás, e a
+     * odd formatada ao lado destes rótulos passou a usar o mesmo sinal.
      */
     faixas: {
       TODAS: "All",

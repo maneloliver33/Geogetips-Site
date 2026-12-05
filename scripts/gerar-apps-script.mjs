@@ -69,7 +69,7 @@ const AVISO = (origem) => `/**
  */
 `;
 
-await build({
+const compilado = await build({
   stdin: { contents: ENTRADA, resolveDir: raiz, loader: "ts", sourcefile: "contas.ts" },
   bundle: true,
   format: "iife",
@@ -84,9 +84,55 @@ await build({
   banner: { js: AVISO("src/lib/{stats,dias,linhas,constants,date,format,texto}.ts") },
   legalComments: "none",
   outfile: join(pasta, "Contas.gs"),
+  // Nada vai para o disco aqui. O bundle sai em `outputFiles` para a guarda
+  // abaixo poder reprovar antes de existir arquivo nenhum — ver o docblock.
+  write: false,
 });
 
-const contas = await readFile(join(pasta, "Contas.gs"), "utf8");
+/**
+ * O painel-ponte escreve número em português, e o site não (#224).
+ *
+ * Esta é a única divergência de propósito entre os dois, e ela é de público:
+ * o site virou inglês e passou a escrever `1,234.56`, mas o painel é a vitrine
+ * do grupo brasileiro no Telegram — a interface dele é portuguesa de ponta a
+ * ponta, incluindo as palavras de campo vazio que a #226 pôs no `cliente.html`.
+ * Um painel em português escrevendo `1.24u` e `+9.69%` seria o mesmo defeito
+ * que essas issues existem para desfazer, só que espelhado.
+ *
+ * A troca é aqui, no gerador, e não em `format.ts`, porque a decisão é "qual
+ * locale este BUNDLE usa", e não "qual locale o site usa". E é por substituição
+ * guardada, e não por `define` do esbuild: `LOCALE_DOS_NUMEROS` é `const` de
+ * módulo, não identificador livre, então o `define` não a alcança.
+ *
+ * A guarda de contagem é o que impede isto de envelhecer calado. Se `format.ts`
+ * mudar o nome da constante, ou o esbuild mudar como a emite, a conta dá zero e
+ * o gerador **para** — em vez de gerar um painel em inglês sem ninguém notar.
+ *
+ * Por isso o `build()` acima roda com `write: false`. Com o `outfile` gravando
+ * direto, a guarda só rodaria depois de o painel em inglês já estar no disco:
+ * ela interromperia o CONSERTO, não a geração, e pior — o `throw` acontece
+ * antes de `contas-cliente.html` ser regerado, então o `.gs` e o `.html` que o
+ * `clasp push` publica juntos sairiam com locales diferentes. Com o bundle na
+ * memória, reprovar não deixa rastro: os dois arquivos ficam como estavam.
+ */
+const LOCALE_DO_PAINEL = 'var LOCALE_DOS_NUMEROS = "pt-BR";';
+
+function comLocaleDoPainel(bundle) {
+  const doSite = /var LOCALE_DOS_NUMEROS = "[^"]+";/g;
+  const quantas = bundle.match(doSite)?.length ?? 0;
+  if (quantas !== 1) {
+    throw new Error(
+      `Esperava 1 declaração de LOCALE_DOS_NUMEROS no bundle do painel, achei ${quantas}. ` +
+        "Veja src/lib/format.ts: o painel-ponte fixa pt-BR de propósito (#224), e esta " +
+        "substituição é o que faz isso valer."
+    );
+  }
+  return bundle.replace(doSite, LOCALE_DO_PAINEL);
+}
+
+const contas = comLocaleDoPainel(compilado.outputFiles[0].text);
+
+await writeFile(join(pasta, "Contas.gs"), contas, "utf8");
 
 /**
  * O MESMO bundle, embrulhado para o navegador.

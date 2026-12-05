@@ -6,7 +6,7 @@ import type { BetItem } from "@/lib/types";
 import { SportBadge } from "@/components/SportBadge";
 import { BookieBadge } from "@/components/BookieBadge";
 import { textoDasApostas } from "@/texto/apostas";
-import { CAMPO_VAZIO } from "@/texto/forma";
+import { CAMPO_VAZIO, dataPorExtenso } from "@/texto/forma";
 import { corDoValor, formatarOddExata, formatarUnidadesSemSinal } from "@/lib/format";
 
 const T = textoDasApostas().detalhe;
@@ -161,7 +161,8 @@ export function DetalheAposta({
             </strong>
           </span>
           <span>
-            {T.data} <strong className="text-[var(--text)]">{bet.data}</strong>
+            {T.data}{" "}
+            <strong className="text-[var(--text)]">{dataPorExtenso(bet.data)}</strong>
           </span>
         </div>
       </div>

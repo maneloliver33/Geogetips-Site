@@ -175,8 +175,10 @@ JSON é pior que nenhum cache.
   aqui: resultado, esporte, adm, casa, intervalo de datas, janela do gráfico e
   busca por texto (#205).
 - **Estatísticas e ranking de adms** como telas próprias.
-- **Idioma.** O painel está em português; o site vai ao ar em inglês. Se a
-  ponte durar, isto vira divergência visível e precisa de decisão.
+- **Idioma.** O painel fica em português, e é decisão, não pendência (#224).
+  O site virou inglês e escreve `1,234.56`; o painel é a vitrine do grupo
+  brasileiro no Telegram e escreve `1.234,56`. Quem fixa isso é o gerador,
+  com guarda de contagem — ver `scripts/gerar-apps-script.mjs`.
 - **O grupo Sigma.** Se um dia vier para cá, os 3 dias de atraso precisam ser
   aplicados **no servidor**, dentro de `apostasDaAba`, como já acontece em
   `/api/bets` e `/api/resumo`. Sem isso o painel público entrega entrada paga

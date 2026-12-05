@@ -4,6 +4,7 @@ import { Clock3 } from "lucide-react";
 import { doISO, isoDoTimestamp } from "@/lib/date";
 import { type Grupo, grupoDoId, type IdGrupo, ultimoDiaVisivel } from "@/lib/grupos";
 import { textoDosControles } from "@/texto/controles";
+import { dataPorExtenso } from "@/texto/forma";
 import { textoDosGrupos } from "@/texto/grupos";
 
 /**
@@ -79,7 +80,15 @@ export function AvisoAtraso({ grupo }: { grupo: IdGrupo }) {
           igual. */}
       <p className="text-[13px] text-[var(--text-2)] leading-relaxed">
         {textoDosControles()
-          .grupo.atraso({ grupo: nome, dias: atrasoDias, ate: doISO(iso) })
+          // A data do aviso passa pela camada de texto, como as outras seis da
+          // tela: `doISO` devolve "24/08/2026", que é formato do meio, e quem
+          // escreve "24 Aug 2026" é `dataPorExtenso` (#224). Era o último
+          // lugar que ainda punha a saída crua de `doISO` na tela.
+          .grupo.atraso({
+            grupo: nome,
+            dias: atrasoDias,
+            ate: dataPorExtenso(doISO(iso)),
+          })
           .map((parte, i) =>
             typeof parte === "string" ? (
               parte

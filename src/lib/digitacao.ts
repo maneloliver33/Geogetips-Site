@@ -11,32 +11,59 @@ import {
  *
  * Cada tipo de campo tem duas funções: a que limpa o texto enquanto a pessoa
  * digita, e a que o deixa no formato final quando ela sai do campo. A primeira
- * nunca muda o valor, só a escrita: "1.85" vira "1,85", letra não entra, e a
+ * nunca muda o valor, só a escrita: o decimal vira o do locale, letra não
+ * entra, e a
  * odd não passa de três casas. A segunda só age quando o valor é válido; o
  * que não é fica como está, para o aviso de erro apontar o que foi digitado.
  */
 
 /**
- * Número com vírgula decimal: odd e porcentagem.
+ * Número decimal sem milhar: odd e porcentagem.
  *
- * Aqui o ponto é sempre a vírgula. Odd não tem milhar, e casa de aposta
- * escreve "1.850" querendo 1,85 (é o mesmo motivo de `lerOdd`). Zero à
- * esquerda sai ("01,85" → "1,85"), e uma vírgula no começo ganha o zero
- * (",5" → "0,5").
+ * Ponto e vírgula entram os dois e saem como o decimal do locale: odd não tem
+ * milhar, nem porcentagem, então nenhum dos dois sinais pode significar
+ * agrupamento aqui — e casa de aposta escreve "1.850" querendo 1,85, que é o
+ * mesmo motivo de `lerOdd` aceitar os dois. Zero à esquerda sai ("01.85" →
+ * "1.85"), e um decimal no começo ganha o zero (".5" → "0.5").
+ *
+ * ## Por que o sinal não é mais datilografado
+ *
+ * Era a vírgula, escrita à mão, e passou sem incomodar enquanto o site falava
+ * português: teclar e sair do campo escreviam o mesmo sinal. Na #224
+ * `LOCALE_DOS_NUMEROS` virou `en-US`, e `formatarOddExata` — que é quem monta
+ * o texto de `oddAoSair` — passou a escrever "1.85" enquanto esta função
+ * continuava montando "1,85" a cada tecla. A mesma odd com dois sinais
+ * diferentes **dentro do mesmo campo**, trocando de um para o outro quando a
+ * pessoa clicasse fora.
+ *
+ * E a suíte ficaria verde: as asserções de `digitacao.test.ts` só falavam do
+ * lado de digitar, e as de `format.test.ts` só do lado de formatar. Nenhuma
+ * das duas tinha como ver o desacordo. A trava que vê é a do fim de
+ * `digitandoDecimal` no teste, que compara as duas pontas.
  */
-export function digitandoDecimal(texto: string, casas: number, inteiros: number): string {
-  const s = texto.replace(/\./g, ",").replace(/[^\d,]/g, "");
-  const i = s.indexOf(",");
+export function digitandoDecimal(
+  texto: string,
+  casas: number,
+  inteiros: number,
+  locale: string = LOCALE_DE_ENTRADA
+): string {
+  const { decimal } = separadoresDe(locale);
+  const permitidos = new Set([..."0123456789", ...decimal]);
+  const s = [...texto.replace(/[.,]/g, decimal)]
+    .filter((c) => permitidos.has(c))
+    .join("");
+
+  const i = s.indexOf(decimal);
   let inteira = (i === -1 ? s : s.slice(0, i))
     .replace(/^0+(?=\d)/, "")
     .slice(0, inteiros);
   if (i === -1) return inteira;
   if (inteira === "") inteira = "0";
-  const fracao = s
-    .slice(i + 1)
-    .replace(/,/g, "")
+  const fracao = [...s.slice(i + decimal.length)]
+    .filter((c) => c !== decimal)
+    .join("")
     .slice(0, casas);
-  return `${inteira},${fracao}`;
+  return `${inteira}${decimal}${fracao}`;
 }
 
 /**
@@ -79,7 +106,7 @@ export function digitandoValor(
   return `${s.slice(0, i)}${decimal}${fracao}`;
 }
 
-/** Odd com duas casas, ou três quando a terceira existe: "2" → "2,00", "1,875" fica. */
+/** Odd com duas casas, ou três quando a terceira existe: "2" → "2.00", "1.875" fica. */
 export function oddAoSair(texto: string): string {
   const odd = lerOdd(texto);
   return odd === null ? texto : formatarOddExata(odd);
@@ -91,19 +118,19 @@ const REAIS = new Intl.NumberFormat(LOCALE_DE_ENTRADA, {
   maximumFractionDigits: 2,
 });
 
-/** Porcentagem sem zero sobrando: "4,50" → "4,5", "4,0" → "4". */
+/** Porcentagem sem zero sobrando: "4.50" → "4.5", "4.0" → "4". */
 export function porcentagemAoSair(texto: string): string {
   const n = lerPorcentagem(texto);
   return n === null ? texto : CURTO.format(n);
 }
 
-/** Reais com milhar e centavos: "1000" → "1.000,00". */
+/** Reais com milhar e centavos: "1000" → "1,000.00". */
 export function reaisAoSair(texto: string): string {
   const n = lerNumeroDigitado(texto);
   return n === null ? texto : REAIS.format(n);
 }
 
-/** Unidades com milhar e sem zero sobrando: "1000" → "1.000", "100,50" → "100,5". */
+/** Unidades com milhar e sem zero sobrando: "1000" → "1,000", "100.50" → "100.5". */
 export function unidadesAoSair(texto: string): string {
   const n = lerNumeroDigitado(texto);
   return n === null ? texto : CURTO.format(n);

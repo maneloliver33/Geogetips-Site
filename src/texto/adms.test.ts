@@ -35,15 +35,15 @@ describe("texto dos adms", () => {
     expect(T.cartao.aria("MarceloTips")).toBe(
       "View the performance of MarceloTips by bookmaker and by sport"
     );
-    expect(T.cartao.oddMedia("1,91")).toBe("average odd 1,91");
+    expect(T.cartao.oddMedia("1.91")).toBe("average odd 1.91");
     expect(T.detalhe.rotulo("MarceloTips")).toBe(
       "Performance of MarceloTips by bookmaker and by sport"
     );
     expect(T.detalhe.resumo({ apostas: 11, periodo: PERIODO, unidades: 4.61 })).toBe(
-      "11 bets over all months · +4,61u"
+      "11 bets over all months · +4.61u"
     );
-    expect(T.detalhe.linha({ apostas: 1, acerto: "100,0%", roi: "+9,69%" })).toBe(
-      "1 bet · 100,0% win rate · ROI +9,69%"
+    expect(T.detalhe.linha({ apostas: 1, acerto: "100.0%", roi: "+9.69%" })).toBe(
+      "1 bet · 100.0% win rate · ROI +9.69%"
     );
   });
 

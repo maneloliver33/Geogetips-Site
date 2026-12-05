@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { paraISO } from "@/lib/date";
 import {
   contagem,
+  dataCurta,
+  dataEHoraDaLeitura,
+  dataPorExtenso,
   intervaloEmPalavras,
   mesEAno,
   periodoDaAba,
@@ -72,9 +76,9 @@ describe("mesEAno", () => {
   });
 
   it("o ano entra cru, sem separador de milhar", () => {
-    // `formatarInteiro(2026)` devolveria "2.026" — "2,026" depois de virar o
-    // locale de `lib/format.ts`. Ano não é contagem, então nenhum dos dois
-    // separadores pode aparecer aqui.
+    // `formatarInteiro(2026)` devolve "2,026" desde a #224, e devolvia "2.026"
+    // antes dela. Ano não é contagem, então nenhum dos dois separadores pode
+    // aparecer aqui — e a guarda cobra os dois, para valer em qualquer locale.
     expect(mesEAno({ ano: 2026, mes: 8 })).toContain("2026");
     expect(mesEAno({ ano: 2026, mes: 8 })).not.toContain(".");
     expect(mesEAno({ ano: 2026, mes: 8 })).not.toContain(",");
@@ -96,28 +100,144 @@ describe("contagem", () => {
   });
 
   it("acima de mil, o número vem com separador de milhar", () => {
-    // O separador é de `lib/format.ts`, e não desta camada: quem virar o
-    // `LOCALE_DOS_NUMEROS` de lá troca isto por "7,500 bets". A frase é daqui,
-    // o ponto é de lá.
-    expect(contagem(7500, "bet", "bets")).toBe("7.500 bets");
+    // O separador é de `lib/format.ts`, e não desta camada: a #224 virou o
+    // `LOCALE_DOS_NUMEROS` de lá e esta linha foi atrás, de "7.500 bets" para
+    // "7,500 bets", sem que `contagem` mudasse uma letra. A frase é daqui, o
+    // sinal é de lá — era exatamente o que a versão anterior deste comentário
+    // previa que aconteceria.
+    expect(contagem(7500, "bet", "bets")).toBe("7,500 bets");
+  });
+});
+
+/**
+ * O mês em palavra, que é a parte da data que a #224 trouxe para cá.
+ *
+ * `lib/date.ts` continua devolvendo "24/08/2026" — número com separador, da
+ * mesma família de `formatarReais` —, e "Aug" é palavra que a pessoa lê. A
+ * regra da #151 é essa, e o docblock de `date.ts` a repete do outro lado.
+ *
+ * ## Por que uma tabela de doze, e não `Intl`
+ *
+ * Porque `Intl` não escreve este formato. Medido: `en-US` com
+ * `month: "short"` devolve "Aug 24, 2026", na ordem americana; `en-GB`
+ * devolve "24 Aug 2026" em agosto e **"01 Sept 2026"** em setembro, porque o
+ * CLDR britânico abrevia setembro com quatro letras. Uma tela conferida em
+ * agosto passaria, e setembro chegaria com uma data de outro tamanho — que é
+ * exatamente a classe de defeito que a #224 existe para matar.
+ */
+describe("dataPorExtenso", () => {
+  it("escreve os doze meses no formato de três letras", () => {
+    const meses = Array.from({ length: 12 }, (_, i) =>
+      dataPorExtenso(`01/${String(i + 1).padStart(2, "0")}/2026`)
+    );
+    expect(meses).toEqual([
+      "01 Jan 2026",
+      "01 Feb 2026",
+      "01 Mar 2026",
+      "01 Apr 2026",
+      "01 May 2026",
+      "01 Jun 2026",
+      "01 Jul 2026",
+      "01 Aug 2026",
+      "01 Sep 2026",
+      "01 Oct 2026",
+      "01 Nov 2026",
+      "01 Dec 2026",
+    ]);
+    // Todos do mesmo tamanho: é o que a tabela garante e o `Intl` não.
+    expect(new Set(meses.map((m) => m.length))).toEqual(new Set([11]));
+  });
+
+  it("o que não é data sai igual ao que entrou", () => {
+    // O travessão de `SEM_DATA` chega aqui pelos cartões, e um dia ilegível
+    // da planilha também. Nenhum dos dois pode virar "NaN undefined NaN" na
+    // tela, nem string vazia, que apagaria a célula sem dizer por quê.
+    for (const cru of ["—", "", "sem data", "2026-08-24", "32/13/2026"]) {
+      expect(dataPorExtenso(cru)).toBe(cru);
+    }
+  });
+
+  it("converte exatamente o que `paraISO` sabe ler, e nada mais", () => {
+    // A função não lê data: delega a `paraISO`, de `lib/date.ts`, e herda a
+    // fronteira dele. Esta trava é o que impede alguém de pôr um segundo
+    // leitor aqui dentro — se `dataPorExtenso` passar a entender formato que
+    // `paraISO` recusa (ISO, por exemplo), estas duas listas divergem.
+    for (const cru of ["24/08/2026", "3/9/2026", "01/12/2026"]) {
+      expect(paraISO(cru)).not.toBe("");
+      expect(dataPorExtenso(cru)).not.toBe(cru);
+    }
+    for (const cru of ["2026-08-24", "—", "", "sem data", "24-08-2026"]) {
+      expect(paraISO(cru)).toBe("");
+      expect(dataPorExtenso(cru)).toBe(cru);
+    }
+  });
+});
+
+describe("dataCurta", () => {
+  it("corta o ano, e nada mais", () => {
+    expect(dataCurta("24/08/2026")).toBe("24 Aug");
+    expect(dataCurta("03/09/2026")).toBe("03 Sep");
+  });
+
+  it("o que não é data sai igual ao que entrou", () => {
+    for (const cru of ["—", "", "32/13/2026"]) expect(dataCurta(cru)).toBe(cru);
+  });
+
+  it("não é a data por extenso cortada por posição", () => {
+    // Era `data.slice(0, 5)` em `BlocoDeRisco`, e funcionava enquanto a tela
+    // escrevia "03/09/2026": cinco caracteres davam "03/09". Com "03 Sep 2026"
+    // o mesmo corte dá "03 Se" — sem erro, sem teste vermelho, e com a tela
+    // dizendo meia palavra. Esta asserção é a que prende a diferença.
+    expect(dataCurta("03/09/2026")).not.toBe(dataPorExtenso("03/09/2026").slice(0, 5));
+    expect(dataPorExtenso("03/09/2026")).toContain(dataCurta("03/09/2026"));
+  });
+});
+
+describe("dataEHoraDaLeitura", () => {
+  it("escreve o instante no relógio de quem lê", () => {
+    // O ISO entra em UTC e sai no fuso da máquina, como já era: a pergunta do
+    // selo é "há quanto tempo esta página está velha", sobre o instante, e não
+    // a que dia do grupo a aposta pertence.
+    const d = new Date(2026, 10, 26, 23, 10, 0);
+    expect(dataEHoraDaLeitura(d.toISOString())).toBe("26 Nov 2026, 23:10:00");
+  });
+
+  it("a hora fica em 24 horas, e com dois dígitos em tudo", () => {
+    const d = new Date(2026, 0, 5, 7, 4, 9);
+    expect(dataEHoraDaLeitura(d.toISOString())).toBe("05 Jan 2026, 07:04:09");
+    // Sem "AM"/"PM": o glossário fixou inglês britânico, e pôr `Intl` aqui
+    // traria o relógio americano junto do `en-US` de `LOCALE_DOS_NUMEROS`,
+    // que é decisão de número e não de relógio.
+    expect(dataEHoraDaLeitura(d.toISOString())).not.toMatch(/[AP]M/i);
+  });
+
+  it("carimbo ilegível devolve vazio, e quem chama decide o que mostrar", () => {
+    // Vazio e não "Invalid Date": o selo monta "Spreadsheet read at …" em
+    // volta disto, e a frase inteira é melhor sem o instante do que com o
+    // nome de um erro de JavaScript no meio dela.
+    for (const cru of ["", "ontem", "2026-13-45T99:99:99Z"]) {
+      expect(dataEHoraDaLeitura(cru)).toBe("");
+    }
   });
 });
 
 describe("intervaloEmPalavras", () => {
   it("escreve os quatro casos", () => {
-    // As datas entram já formatadas por `lib/date.ts`, no "14 Sep 2026" que
-    // ele passa a devolver. Quem escreve as quatro preposições em volta é esta
-    // função, e são elas que estão travadas aqui.
-    expect(intervaloEmPalavras({ tipo: "dia", dia: "14 Sep 2026" })).toBe(
+    // As datas entram como `lib/date.ts` as devolve — "14/09/2026" —, e saem
+    // por extenso: esta função chama `dataPorExtenso` nas duas pontas, e as
+    // quatro preposições em volta são dela. Passar a data já por extenso aqui
+    // deixaria a asserção verde sem provar a conversão, porque `dataPorExtenso`
+    // devolve intacto o que não souber ler.
+    expect(intervaloEmPalavras({ tipo: "dia", dia: "14/09/2026" })).toBe(
       "on 14 Sep 2026"
     );
     expect(
-      intervaloEmPalavras({ tipo: "deAte", de: "01 Sep 2026", ate: "15 Sep 2026" })
+      intervaloEmPalavras({ tipo: "deAte", de: "01/09/2026", ate: "15/09/2026" })
     ).toBe("01 Sep 2026 to 15 Sep 2026");
-    expect(intervaloEmPalavras({ tipo: "desde", de: "14 Sep 2026" })).toBe(
+    expect(intervaloEmPalavras({ tipo: "desde", de: "14/09/2026" })).toBe(
       "from 14 Sep 2026"
     );
-    expect(intervaloEmPalavras({ tipo: "ate", ate: "14 Sep 2026" })).toBe(
+    expect(intervaloEmPalavras({ tipo: "ate", ate: "14/09/2026" })).toBe(
       "until 14 Sep 2026"
     );
   });
@@ -134,10 +254,10 @@ describe("intervaloEmPalavras", () => {
     // 26 Aug 2026)" —, então espaço na ponta aparece na tela. A varredura de
     // `painel.test.ts` não pega estas, porque não olha o que vem de função.
     const todas = [
-      intervaloEmPalavras({ tipo: "dia", dia: "14 Sep 2026" }),
-      intervaloEmPalavras({ tipo: "deAte", de: "01 Sep 2026", ate: "15 Sep 2026" }),
-      intervaloEmPalavras({ tipo: "desde", de: "14 Sep 2026" }),
-      intervaloEmPalavras({ tipo: "ate", ate: "14 Sep 2026" }),
+      intervaloEmPalavras({ tipo: "dia", dia: "14/09/2026" }),
+      intervaloEmPalavras({ tipo: "deAte", de: "01/09/2026", ate: "15/09/2026" }),
+      intervaloEmPalavras({ tipo: "desde", de: "14/09/2026" }),
+      intervaloEmPalavras({ tipo: "ate", ate: "14/09/2026" }),
     ];
     for (const frase of todas) expect(frase).toBe(frase.trim());
   });

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { verEmDinheiro } from "./ajudantes";
+import { dataComoATelaEscreve, verEmDinheiro } from "./ajudantes";
 import { ROTA, dentro, fim } from "./rotas";
 
 /**
@@ -72,12 +72,17 @@ test("a casa com logo tem nome para o leitor de tela", async ({ page }) => {
 test("o dia de hoje é anunciado no calendário também quando tem aposta", async ({
   page,
 }) => {
+  // Duas formas da mesma data, e cada uma tem o seu lado: o mock de
+  // `/api/bets` fala o formato da planilha, que é o que `parseDateTimestamp`
+  // lê, e o calendário escreve o mês por nome desde a #224. O `pt-BR` daqui é
+  // o formato do DADO, e não do idioma do site.
   const hoje = new Intl.DateTimeFormat("pt-BR", {
     timeZone: "America/Sao_Paulo",
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   }).format(new Date());
+  const hojeNaTela = dataComoATelaEscreve(hoje);
   await page.route(
     (url) => url.pathname === "/api/bets",
     async (rota) => {
@@ -92,7 +97,7 @@ test("o dia de hoje é anunciado no calendário também quando tem aposta", asyn
   await page.goto(ROTA.painel);
   const calendario = page.getByRole("region", { name: "Profit by day" });
   await expect(
-    calendario.getByRole("link", { name: new RegExp(`^${hoje}: .*, today`) })
+    calendario.getByRole("link", { name: new RegExp(`^${hojeNaTela}: .*, today`) })
   ).toBeVisible({
     timeout: 15_000,
   });
@@ -109,7 +114,7 @@ test("Ver todas das Últimas Apostas leva o intervalo do Painel", async ({ page 
   await expect(page).toHaveURL(dentro("apostas", "\\?.*de=2026-08-24&ate=2026-08-26"));
   await expect(page.getByRole("heading", { name: "Bet Feed" })).toBeVisible();
   await expect(page.getByRole("main")).toContainText(
-    /Chronological feed in \S+ \(24\/08\/2026 to 26\/08\/2026\)\./
+    /Chronological feed in \S+ \(24 Aug 2026 to 26 Aug 2026\)\./
   );
 });
 

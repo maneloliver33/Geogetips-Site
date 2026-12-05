@@ -292,7 +292,7 @@ export default function HistoricoPage() {
                   //
                   // O teste é sobre as UNIDADES, que é o que o rótulo escreve, e
                   // não sobre os reais (#103). As duas escalas zeram em pontos
-                  // diferentes: "0,00u" cobre até R$ 0,49, enquanto `ehZero` em
+                  // diferentes: "0.00u" cobre até R$ 0,49, enquanto `ehZero` em
                   // reais para em meio centavo — então um mês de trinta centavos
                   // escrevia "0,00u" e mesmo assim saía colorido. A altura segue
                   // nos reais porque ali é proporção, não teste de zero.

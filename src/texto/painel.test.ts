@@ -279,9 +279,13 @@ describe("texto do painel", () => {
   });
 
   it("o eixo do gráfico escreve o k só acima de mil", () => {
-    expect(T.grafico.eixo.milhar("1.3", false)).toBe("R$ 1.3k");
-    expect(T.grafico.eixo.exato("316", false)).toBe("R$ 316");
-    expect(T.grafico.eixo.zero(false)).toBe("R$ 0");
+    // Sem espaço depois do símbolo: é o que `formatarReais` passou a escrever
+    // na #224, e o eixo desenha o "R$" por conta própria. Em `pt-BR` o `Intl`
+    // punha um espaço duro ali; em `en-US` não põe nada, e um espaço escrito
+    // à mão aqui deixaria o eixo em desacordo com todo o resto da tela.
+    expect(T.grafico.eixo.milhar("1.3", false)).toBe("R$1.3k");
+    expect(T.grafico.eixo.exato("316", false)).toBe("R$316");
+    expect(T.grafico.eixo.zero(false)).toBe("R$0");
   });
 
   /**

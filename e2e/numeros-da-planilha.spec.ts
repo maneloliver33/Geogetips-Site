@@ -30,11 +30,11 @@ test("o dia só com pendentes sai sem sinal e sem cor de lucro", async ({ page }
   expect(quantos).toBeGreaterThan(0);
   for (let i = 0; i < quantos; i++) {
     const selo = selos.nth(i);
-    await expect(selo).toHaveText(/^0,00u$/);
+    await expect(selo).toHaveText(/^0\.00u$/);
     await expect(selo).not.toHaveClass(/green|red/);
   }
   // O resumo do filtro também: pendente não deu lucro nem prejuízo.
-  await expect(page.getByText("Filter Profit").locator("..")).toContainText(/0,00u/);
+  await expect(page.getByText("Filter Profit").locator("..")).toContainText(/0\.00u/);
   await expect(page.getByText("Filter Profit").locator("..")).not.toContainText("+R$");
   // Sem aposta decidida, o ROI é um traço, e o traço saía verde.
   const roi = page.getByText("Filter ROI").locator("..").locator(":scope > div").nth(1);
@@ -51,19 +51,19 @@ test("sem red no recorte, a maior red diz Nenhuma", async ({ page }) => {
     .filter({ has: page.locator("dt", { hasText: "Biggest red" }) });
   await expect(red.locator("dd span").first()).toHaveText("None", { timeout: 15_000 });
   await expect(red).toContainText("No reds in this view");
-  await expect(bloco).not.toContainText(/\+0,00u/);
+  await expect(bloco).not.toContainText(/\+0\.00u/);
 });
 
 test("ROI com duas casas e taxa com uma, também nos cartões animados", async ({
   page,
 }) => {
   // 24/08: uma green, uma red e uma anulada. Taxa de 50% e ROI de 1,8%, que
-  // saíam "50%" e "+1,8%" ao lado das tabelas com "50,0%" e "+1,80%".
+  // saíam "50%" e "+1.8%" ao lado das tabelas com "50.0%" e "+1.80%".
   await page.goto(`${ROTA.painel}?de=2026-08-24&ate=2026-08-24`);
-  await expect(valorDoCartao(page, "Period indicators", "ROI")).toHaveText("+1,80%", {
+  await expect(valorDoCartao(page, "Period indicators", "ROI")).toHaveText("+1.80%", {
     timeout: 15_000,
   });
-  await expect(valorDoCartao(page, "Period indicators", "Win Rate")).toHaveText("50,0%");
+  await expect(valorDoCartao(page, "Period indicators", "Win Rate")).toHaveText("50.0%");
 });
 
 test("aposta de longo prazo não estica as janelas do gráfico", async ({ page }) => {

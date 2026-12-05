@@ -113,7 +113,7 @@ describe("compacto", () => {
   it("cabe numa célula", () => {
     expect(compacto(459.4)).toBe("+459");
     expect(compacto(-969)).toBe("-969");
-    expect(compacto(-2340)).toBe("-2,3k");
+    expect(compacto(-2340)).toBe("-2.3k");
     expect(compacto(12000)).toBe("+12k");
     expect(compacto(999.6)).toBe("+1k");
     expect(compacto(0)).toBe("0");

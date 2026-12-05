@@ -62,9 +62,9 @@ test("os números animados se leem como número, e não dígito a dígito", asyn
 
   const lido = await kpis.ariaSnapshot();
   // Antes: "+ 1 2 . 2 1 2 , 9 5 u". Agora o valor vem inteiro: o lucro com
-  // centavos, e as porcentagens com a vírgula colada nos algarismos.
-  expect(lido).toMatch(/[\d.]+,\d{2}u/);
-  expect(lido).toMatch(/\d+,\d+%/);
+  // centavos, e as porcentagens com o separador colado nos algarismos.
+  expect(lido).toMatch(/[\d,]+\.\d{2}u/);
+  expect(lido).toMatch(/\d+\.\d+%/);
   // O que não pode aparecer é algarismo separado de algarismo por espaço dentro
   // do mesmo número (três em sequência), nem ponto e vírgula soltos entre eles.
   // Dois números vizinhos, como o total e o "5 Green" logo abaixo, são legítimos.

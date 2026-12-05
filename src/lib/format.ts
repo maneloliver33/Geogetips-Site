@@ -27,8 +27,26 @@
  * `taxaDeAcerto` (stats.ts) devolve uma casa, e é o que `formatarTaxa` recebe.
  */
 
-/** A única decisão: virar esta linha vira separador, milhar e símbolo de moeda. */
-export const LOCALE_DOS_NUMEROS = "pt-BR";
+/**
+ * A única decisão: virar esta linha vira separador, milhar e símbolo de moeda.
+ *
+ * Virou na #224, com o site em inglês. Duas consequências medidas, que valem
+ * estar escritas aqui porque não são óbvias ao ler o nome do locale:
+ *
+ * - **o `Intl` tira o espaço do símbolo.** `pt-BR` escreve `R$ 11.771,29`, com
+ *   espaço duro; `en-US` escreve `R$11,771.29`, colado. Não é defeito e não se
+ *   conserta à mão: quem desenhar `R$ ` com espaço próprio em algum canto passa
+ *   a destoar dos cartões, e foi por isso que o eixo do /dashboard perdeu o
+ *   dele;
+ * - **a moeda continua `BRL`.** Este locale decide só como o número se
+ *   escreve; qual moeda é é a #228.
+ *
+ * O painel-ponte do Apps Script **não** acompanha: ele é a vitrine do grupo
+ * brasileiro e fala português de ponta a ponta, então
+ * `scripts/gerar-apps-script.mjs` fixa `pt-BR` no bundle dele, com guarda de
+ * contagem. É a única divergência de propósito, e está escrita lá.
+ */
+export const LOCALE_DOS_NUMEROS = "en-US";
 
 /**
  * O locale que os **campos** leem e escrevem, separado do de exibição de
@@ -48,14 +66,15 @@ export const LOCALE_DOS_NUMEROS = "pt-BR";
  *
  * A separação existe porque as duas decisões podem divergir de propósito: um
  * site em inglês com campo que aceita o jeito brasileiro de escrever é escolha
- * defensável. Até hoje nunca divergiram — as duas nasceram `pt-BR` na #132 e
- * seguem assim —, e é a #218 que decide se vão.
+ * defensável. Nunca divergiram: as duas nasceram `pt-BR` na #132 e viraram
+ * juntas para `en-US` na #224. A separação fica porque o dia em que divergirem
+ * é o dia em que ter uma constante só custaria caro.
  */
-export const LOCALE_DE_ENTRADA = "pt-BR";
+export const LOCALE_DE_ENTRADA = "en-US";
 
 const MOEDA = "BRL" as const;
 
-/** O separador decimal do locale, perguntado a ele: "1,1" sem os dígitos. */
+/** O separador decimal do locale, perguntado a ele: "1.1" sem os dígitos. */
 const DECIMAL = (1.1).toLocaleString(LOCALE_DOS_NUMEROS).replace(/\d/g, "");
 
 const BRL = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
@@ -69,13 +88,13 @@ const BRL_SINAL = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
   signDisplay: "exceptZero",
 });
 
-/** 9.22 -> "R$ 9,22" */
+/** 9.22 -> "R$9.22" */
 export function formatarReais(valor: number): string {
   return BRL.format(valor);
 }
 
 /**
- * 9.22 -> "+R$ 9,22"  ·  -9.22 -> "-R$ 9,22"  ·  0 -> "R$ 0,00"
+ * 9.22 -> "+R$9.22"  ·  -9.22 -> "-R$9.22"  ·  0 -> "R$0.00"
  *
  * Zero sai sem sinal. Com `signDisplay: "always"`, o dia só com apostas
  * pendentes aparecia no feed como "+R$ 0,00", que se lê como lucro, e um zero
@@ -149,7 +168,7 @@ export function varDoValor(valor: number): string {
 
 const PORCENTAGEM = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, FORMATO_ROI);
 
-/** "+9,69%", "-9,17%" e "0,00%" — o zero sem sinal, como nos reais. */
+/** "+9.69%", "-9.17%" e "0.00%" — o zero sem sinal, como nos reais. */
 export function formatarPorcentagem(valor: number): string {
   return `${PORCENTAGEM.format(valor)}%`;
 }
@@ -157,7 +176,7 @@ export function formatarPorcentagem(valor: number): string {
 const TAXA = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, FORMATO_TAXA);
 
 /**
- * 68.2 -> "68,2%". O mesmo `FORMATO_TAXA` do KPI animado, para o número da
+ * 68.2 -> "68.2%". O mesmo `FORMATO_TAXA` do KPI animado, para o número da
  * tabela e o do cartão não discordarem na primeira casa.
  *
  * Aqui o `Intl` é seguro, ao contrário do resto do arquivo: `taxaDeAcerto`
@@ -171,7 +190,7 @@ export function formatarTaxa(valor: number): string {
 
 /**
  * Decimal sem separador de milhar, com o arredondamento do `toFixed` — que é o
- * que a tela já mostrava. `(1.4, 1)` -> "1,4", `(2, 2)` -> "2,00".
+ * que a tela já mostrava. `(1.4, 1)` -> "1.4", `(2, 2)` -> "2.00".
  *
  * É o **único** lugar do módulo que escreve o separador, e ele vem de `DECIMAL`.
  */
@@ -220,6 +239,23 @@ export function formatarInteiro(valor: number): string {
  */
 export const UNIDADE_MINIMA = 0.01;
 export const UNIDADE_MAXIMA = 1_000_000;
+
+/**
+ * O número que as frases usam para **mostrar** como se agrupa o milhar.
+ *
+ * É número, e não a string `"1,000"`, e a diferença é o ponto inteiro: quem
+ * escreve a frase passa isto por `escreverUnidade`, que usa o mesmo
+ * `LOCALE_DE_ENTRADA` que `lerNumeroDigitado` lê. A frase deixa de poder
+ * discordar do campo.
+ *
+ * Nasceu porque discordou. A #218 traduziu "o ponto pode separar o milhar,
+ * como em 1.000" para "a comma can separate thousands, as in 1,000" — inglês
+ * correto, formato errado: a constante ainda era `pt-BR`, e quem seguisse a
+ * instrução digitava `1,000` e tinha a banca lida como **1**, sem recusa e sem
+ * aviso. A #224 virou a constante e tirou o exemplo da prosa no mesmo PR, para
+ * não repetir o erro do outro lado.
+ */
+export const EXEMPLO_DE_MILHAR = 1000;
 
 /**
  * Os dois separadores de um locale, perguntados a ele.
@@ -321,8 +357,8 @@ export function lerNumeroDigitado(
 
 /**
  * O par de escrita do `lerNumeroDigitado`: escreve a unidade como se escreve
- * dinheiro, sem o "R$" que já está no campo. 1000 vira "1.000" e 1500.5 vira
- * "1.500,50" — e não "1.500,5", que parece valor pela metade.
+ * dinheiro, sem o "R$" que já está no campo. 1000 vira "1,000" e 1500.5 vira
+ * "1,500.50" — e não "1,500.5", que parece valor pela metade.
  *
  * Mora aqui, e não no componente do campo, porque é o inverso exato da função
  * logo acima: as duas têm de virar juntas, e separadas uma esquece a outra.
@@ -341,14 +377,14 @@ export function escreverUnidade(
   });
 }
 
-/** 1.72 -> "1,72" */
+/** 1.72 -> "1.72" */
 export function formatarOdd(odd: number): string {
   return formatarDecimal(odd, 2);
 }
 
 /**
  * Odd como a casa escreve: duas casas, ou três quando a terceira existe.
- * 2 -> "2,00", 1.875 -> "1,875", 1.85 -> "1,85". É a odd digitada na
+ * 2 -> "2.00", 1.875 -> "1.875", 1.85 -> "1.85". É a odd digitada na
  * calculadora, que aceita três casas: com duas, 1,875 viraria "1,88".
  */
 export function formatarOddExata(odd: number): string {
@@ -356,7 +392,7 @@ export function formatarOddExata(odd: number): string {
 }
 
 /**
- * Odd justa, sempre com três casas: 2.7811 -> "2,781".
+ * Odd justa, sempre com três casas: 2.7811 -> "2.781".
  *
  * É a régua contra a qual se compara a odd encontrada, que pode ter três
  * casas. Com duas, a odd justa de 2,781 aparecia como "2,78", e a tela dizia
@@ -368,7 +404,7 @@ export function formatarOddJusta(odd: number): string {
 }
 
 /**
- * 2.5 -> "+2,50u"  ·  -1.25 -> "-1,25u"  ·  0 -> "0,00u", sem sinal, como nos reais.
+ * 2.5 -> "+2.50u"  ·  -1.25 -> "-1.25u"  ·  0 -> "0.00u", sem sinal, como nos reais.
  *
  * O zero é decidido por `ehZero`, e não comparando o texto contra "0,00" como
  * antes: ali o separador estava no **fluxo de controle**, não só na saída, e
@@ -384,15 +420,15 @@ export function formatarUnidades(unidades: number): string {
 }
 
 /**
- * -9.35 -> "9,35u": o tamanho, para ir ao lado de um valor em reais que já
- * leva o sinal e a cor. "-R$ 935,00 (-9,35u)" diria o sinal duas vezes.
+ * -9.35 -> "9.35u": o tamanho, para ir ao lado de um valor em reais que já
+ * leva o sinal e a cor. "-R$935.00 (-9.35u)" diria o sinal duas vezes.
  */
 export function formatarUnidadesSemSinal(unidades: number): string {
   return `${formatarDecimal(Math.abs(unidades), 2)}u`;
 }
 
 /**
- * -9.35 -> "-9,35u"; 9.35 -> "9,35u". O par de `formatarReais` para unidade.
+ * -9.35 -> "-9.35u"; 9.35 -> "9.35u". O par de `formatarReais` para unidade.
  *
  * Diferente de `formatarUnidadesSemSinal`, que joga fora o sinal porque vai ao
  * lado de um valor que já o carrega: aqui o número aparece sozinho, e um lucro
@@ -409,10 +445,24 @@ export function formatarUnidadesSimples(unidades: number): string {
 /**
  * Classe de tamanho para o número grande de um card de KPI.
  *
- * O card tem largura fixa e o valor cresce com a banca: "+R$ 461,00" cabe em
- * 4xl, "+R$ 38.898,40" já encosta na borda, e o conversor de unidade permite
+ * O card tem largura fixa e o valor cresce com a banca: "+R$461.00" cabe em
+ * 4xl, "+R$38,898.40" já encosta na borda, e o conversor de unidade permite
  * valores bem maiores. Encolher a fonte conforme o texto cresce evita estouro
  * sem precisar quebrar linha no meio de um valor monetário.
+ *
+ * ## A medida é em caracteres, e o valor em reais encurtou um na #224
+ *
+ * O `Intl` do `pt-BR` punha um espaço duro entre "R$" e o número, e o do
+ * `en-US` não põe nada: toda quantia em reais perdeu exatamente um caractere.
+ * Os degraus abaixo foram afinados com o espaço, então cada ordem de grandeza
+ * continua caindo no mesmo degrau de antes — menos duas, as de **seis** e de
+ * **oito** dígitos inteiros, que desceram de 14 para 13 e de 17 para 16 e
+ * passaram a receber uma fonte um degrau maior.
+ *
+ * Fica assim de propósito, e não por descuido: ajustar os degraus pela conta
+ * encolheria o valor em **unidade**, que não perdeu caractere nenhum (só trocou
+ * os separadores de lugar), e afinar isso de verdade é medir pixel na tela, não
+ * contar letra. Está na #232, com a conferência visual que o caso pede.
  */
 export function tamanhoDoValor(texto: string, compacto = false): string {
   const n = texto.length;

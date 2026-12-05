@@ -16,51 +16,78 @@ import { lerNumeroDigitado } from "./format";
  */
 
 describe("digitandoDecimal", () => {
-  const odd = (t: string) => digitandoDecimal(t, 3, 4);
+  const odd = (t: string, locale?: string) => digitandoDecimal(t, 3, 4, locale);
 
-  it("troca o ponto pela vírgula e deixa o resto como foi digitado", () => {
-    expect(odd("1.85")).toBe("1,85");
-    expect(odd("1.850")).toBe("1,850");
-    expect(odd("2")).toBe("2");
-    expect(odd("2,")).toBe("2,");
+  it("os dois sinais entram e sai o decimal do locale", () => {
+    // Quem digita vem de teclado brasileiro ou de linha de casa estrangeira, e
+    // o campo não sabe qual. Os dois chegam ao mesmo lugar.
+    expect(odd("1.85", "en-US")).toBe("1.85");
+    expect(odd("1,85", "en-US")).toBe("1.85");
+    expect(odd("1.85", "pt-BR")).toBe("1,85");
+    expect(odd("1,85", "pt-BR")).toBe("1,85");
+    expect(odd("1.850", "en-US")).toBe("1.850");
+    expect(odd("2", "en-US")).toBe("2");
+    expect(odd("2.", "en-US")).toBe("2.");
   });
 
-  it("não deixa entrar letra, sinal nem segunda vírgula", () => {
-    expect(odd("abc")).toBe("");
-    expect(odd("1,8a5")).toBe("1,85");
-    expect(odd("-2,10")).toBe("2,10");
-    expect(odd("1,8,5")).toBe("1,85");
-    expect(odd("1.8.5")).toBe("1,85");
+  it("não deixa entrar letra, sinal nem segundo decimal", () => {
+    expect(odd("abc", "en-US")).toBe("");
+    expect(odd("1.8a5", "en-US")).toBe("1.85");
+    expect(odd("-2.10", "en-US")).toBe("2.10");
+    expect(odd("1.8.5", "en-US")).toBe("1.85");
+    expect(odd("1,8,5", "en-US")).toBe("1.85");
   });
 
-  it("para na terceira casa e no quarto dígito antes da vírgula", () => {
-    expect(odd("1,8756")).toBe("1,875");
-    expect(odd("123456")).toBe("1234");
+  it("para na terceira casa e no quarto dígito antes do decimal", () => {
+    expect(odd("1.8756", "en-US")).toBe("1.875");
+    expect(odd("123456", "en-US")).toBe("1234");
   });
 
-  it("tira zero à esquerda e completa a vírgula do começo", () => {
-    expect(odd("01,85")).toBe("1,85");
-    expect(odd("0,5")).toBe("0,5");
-    expect(odd(",5")).toBe("0,5");
-    expect(odd("0")).toBe("0");
+  it("tira zero à esquerda e completa o decimal do começo", () => {
+    expect(odd("01.85", "en-US")).toBe("1.85");
+    expect(odd("0.5", "en-US")).toBe("0.5");
+    expect(odd(".5", "en-US")).toBe("0.5");
+    expect(odd(",5", "pt-BR")).toBe("0,5");
+    expect(odd("0", "en-US")).toBe("0");
   });
 
   it("vale para porcentagem com duas casas", () => {
-    expect(digitandoDecimal("4.567", 2, 2)).toBe("4,56");
-    expect(digitandoDecimal("123", 2, 2)).toBe("12");
+    expect(digitandoDecimal("4.567", 2, 2, "en-US")).toBe("4.56");
+    expect(digitandoDecimal("123", 2, 2, "en-US")).toBe("12");
+  });
+
+  /**
+   * A trava das duas pontas do mesmo campo (#224).
+   *
+   * Esta é a asserção que teria ficado vermelha quando `LOCALE_DOS_NUMEROS`
+   * virou `en-US` com a vírgula ainda datilografada em `digitandoDecimal`: o
+   * campo montava "1,85" a cada tecla e `oddAoSair` devolvia "1.85" ao clicar
+   * fora, a mesma odd com dois sinais, trocando debaixo do cursor.
+   *
+   * Nenhum dos outros testes podia pegar isso, porque cada um olha uma ponta.
+   * E não há locale escrito aqui de propósito: é o **padrão** que as duas
+   * pontas têm de compartilhar, e é dele que a asserção fala.
+   */
+  it("o sinal de teclar e o de sair do campo são o mesmo", () => {
+    for (const digitado of ["1.85", "1,85", "1.875", "2.10"]) {
+      expect(odd(digitado)).toBe(oddAoSair(digitado));
+    }
+    for (const digitado of ["4.5", "4,5"]) {
+      expect(digitandoDecimal(digitado, 2, 2)).toBe(porcentagemAoSair(digitado));
+    }
   });
 });
 
 describe("digitandoValor", () => {
-  it("deixa os pontos para quem lê decidir se são milhar", () => {
-    expect(digitandoValor("1.000")).toBe("1.000");
-    expect(digitandoValor("1.000,5")).toBe("1.000,5");
+  it("em pt-BR deixa os pontos para quem lê decidir se são milhar", () => {
+    expect(digitandoValor("1.000", "pt-BR")).toBe("1.000");
+    expect(digitandoValor("1.000,5", "pt-BR")).toBe("1.000,5");
   });
 
-  it("para na segunda casa depois da vírgula e tira o resto", () => {
-    expect(digitandoValor("R$ 1.000,509")).toBe("1.000,50");
-    expect(digitandoValor("100,5,0")).toBe("100,50");
-    expect(digitandoValor("abc")).toBe("");
+  it("em pt-BR para na segunda casa depois da vírgula e tira o resto", () => {
+    expect(digitandoValor("R$ 1.000,509", "pt-BR")).toBe("1.000,50");
+    expect(digitandoValor("100,5,0", "pt-BR")).toBe("100,50");
+    expect(digitandoValor("abc", "pt-BR")).toBe("");
   });
 
   /**
@@ -100,45 +127,76 @@ describe("digitandoValor", () => {
 });
 
 describe("ao sair do campo", () => {
+  /**
+   * Estas quatro saem no `LOCALE_DE_ENTRADA`, que a #224 virou para `en-US`:
+   * é a camada de formatação que as escreve, e não texto montado à mão aqui.
+   *
+   * A entrada continua aceitando os dois sinais — `lerOdd` e `lerPorcentagem`
+   * leem vírgula e ponto, e `lerNumeroDigitado` deriva as regras do locale.
+   * Por isso há linha com vírgula digitada em cada uma: o que muda com a
+   * constante é o que o campo **devolve**, não o que ele aceita.
+   */
   it("odd com duas casas, ou três quando a terceira existe", () => {
-    expect(oddAoSair("2")).toBe("2,00");
-    expect(oddAoSair("2,1")).toBe("2,10");
-    expect(oddAoSair("1,850")).toBe("1,85");
-    expect(oddAoSair("1,875")).toBe("1,875");
+    expect(oddAoSair("2")).toBe("2.00");
+    expect(oddAoSair("2.1")).toBe("2.10");
+    expect(oddAoSair("2,1")).toBe("2.10");
+    expect(oddAoSair("1.850")).toBe("1.85");
+    expect(oddAoSair("1.875")).toBe("1.875");
   });
 
   it("odd inválida fica como foi digitada, para o erro apontar o que está lá", () => {
     expect(oddAoSair("1")).toBe("1");
-    expect(oddAoSair("0,5")).toBe("0,5");
+    expect(oddAoSair("0.5")).toBe("0.5");
     expect(oddAoSair("")).toBe("");
   });
 
   it("porcentagem sem zero sobrando", () => {
-    expect(porcentagemAoSair("4,50")).toBe("4,5");
+    expect(porcentagemAoSair("4.50")).toBe("4.5");
+    expect(porcentagemAoSair("4,50")).toBe("4.5");
     expect(porcentagemAoSair("4")).toBe("4");
     expect(porcentagemAoSair("0")).toBe("0");
   });
 
   it("reais com milhar e centavos", () => {
-    expect(reaisAoSair("1000")).toBe("1.000,00");
-    expect(reaisAoSair("1.000")).toBe("1.000,00");
-    expect(reaisAoSair("99,9")).toBe("99,90");
+    expect(reaisAoSair("1000")).toBe("1,000.00");
+    expect(reaisAoSair("1,000")).toBe("1,000.00");
+    expect(reaisAoSair("99.9")).toBe("99.90");
     expect(reaisAoSair("")).toBe("");
   });
 
   it("unidades com milhar e sem zero sobrando", () => {
     expect(unidadesAoSair("100")).toBe("100");
-    expect(unidadesAoSair("1000")).toBe("1.000");
-    expect(unidadesAoSair("50,50")).toBe("50,5");
+    expect(unidadesAoSair("1000")).toBe("1,000");
+    expect(unidadesAoSair("50.50")).toBe("50.5");
     expect(unidadesAoSair("x")).toBe("x");
   });
 });
 
 describe("DIGITACAO", () => {
   it("liga cada tipo de campo às suas duas funções", () => {
-    expect(DIGITACAO.odd.digitando("1.8756")).toBe("1,875");
-    expect(DIGITACAO.porcentagem.digitando("4.567")).toBe("4,56");
-    expect(DIGITACAO.reais.aoSair("1000")).toBe("1.000,00");
-    expect(DIGITACAO.unidades.aoSair("1000")).toBe("1.000");
+    expect(DIGITACAO.odd.digitando("1.8756")).toBe("1.875");
+    expect(DIGITACAO.porcentagem.digitando("4.567")).toBe("4.56");
+    expect(DIGITACAO.reais.aoSair("1000")).toBe("1,000.00");
+    expect(DIGITACAO.unidades.aoSair("1000")).toBe("1,000");
+  });
+
+  /**
+   * As duas portas de `digitandoValor` **sem locale na mão** (#224).
+   *
+   * As tabelas acima nomeiam o locale em toda chamada, o que é certo para
+   * provar a regra dos dois separadores — e deixa o padrão sem ninguém
+   * olhando. É justamente o padrão que o campo usa: `SeletorUnidade` e a
+   * banca da calculadora chamam `DIGITACAO.reais.digitando` sem argumento.
+   * Se `LOCALE_DE_ENTRADA` voltasse a `pt-BR` sozinha, as tabelas seguiriam
+   * verdes e o campo pararia em "10,00" de novo — o sintoma da #222.
+   */
+  it("digitando no padrão, as duas portas cortam pelo decimal de en-US", () => {
+    for (const campo of [DIGITACAO.reais, DIGITACAO.unidades]) {
+      expect(campo.digitando("10,000.00")).toBe("10,000.00");
+      expect(campo.digitando("12,345.678")).toBe("12,345.67");
+      expect(campo.digitando("1,000")).toBe("1,000");
+    }
+    // E o que sai daqui chega inteiro ao leitor, que é o que a #222 promete.
+    expect(lerNumeroDigitado(DIGITACAO.reais.digitando("10,000.00"))).toBe(10000);
   });
 });

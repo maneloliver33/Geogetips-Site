@@ -20,11 +20,12 @@ import {
   montarMes,
 } from "@/lib/calendario";
 import { mesEAno } from "@/texto/forma";
+import { dataPorExtenso } from "@/texto/forma";
 import { textoDoPainel } from "@/texto/painel";
 import type { BetItem } from "@/lib/types";
 
 /**
- * O resultado em unidades, entre parênteses: "(9,35u)". Sai das reais da
+ * O resultado em unidades, entre parênteses: "(9.35u)". Sai das reais da
  * planilha, e não das convertidas: a unidade do grupo não muda com a do
  * visitante.
  */
@@ -39,7 +40,7 @@ function emUnidades(reais: number): string {
  *
  * `lucro` chega **já convertido** para a unidade do visitante (#103): é o número
  * que a célula escreve, e a cor tem de sair dele. Lendo o valor cru, um dia que
- * imprime "R$ 0,00" numa unidade pequena pintava a célula inteira de verde.
+ * imprime "R$0.00" numa unidade pequena pintava a célula inteira de verde.
  */
 function tomDoDia(dia: DiaDoCalendario, fora: boolean, lucro: number): string {
   if (fora || dia.futuro || dia.apostas === 0)
@@ -222,7 +223,7 @@ export function CalendarioDeLucro({
                           <>
                             {/* Valor inteiro, em reais e em unidades, só a partir
                                 de lg: abaixo disso a célula tem de 40 a 90 px e
-                                "+R$ 3.622,15" não cabe. Lá fica o resumido, e o
+                                "+R$3,622.15" não cabe. Lá fica o resumido, e o
                                 valor exato vai no nome acessível. */}
                             <span className="block lg:hidden font-mono text-[10.5px] sm:text-xs font-bold mt-0.5 truncate">
                               {compacto(lucroDoDia)}
@@ -263,7 +264,10 @@ export function CalendarioDeLucro({
                               ate: dia.iso,
                             })}`}
                             aria-label={T.dia({
-                              data: dia.data,
+                              // `calendario.ts` monta "DD/MM/YYYY" porque é
+                              // dessa string que sai o `iso` do endereço, ao
+                              // lado. Quem escreve para ler é a tela (#224).
+                              data: dataPorExtenso(dia.data),
                               valor: formatarValorComSinal(dia.lucro),
                               unidades: emUnidade ? "" : emUnidades(dia.lucro),
                               apostas: dia.apostas,

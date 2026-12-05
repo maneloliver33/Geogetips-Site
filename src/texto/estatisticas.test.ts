@@ -33,8 +33,8 @@ describe("texto das estatísticas", () => {
     expect(T.odds.titulo("Agosto26")).toBe("Average Odds (Agosto26)");
     expect(T.distribuicao.linha("423", 38)).toBe("423 (38%)");
     expect(T.esportes.descricao(PERIODO)).toBe("Profitability by sport over all months");
-    expect(T.esportes.roi("+9,69%")).toBe("ROI +9,69%");
-    expect(T.casas.linha({ apostas: 11, roi: "+9,69%" })).toBe("11 bets · ROI +9,69%");
+    expect(T.esportes.roi("+9.69%")).toBe("ROI +9.69%");
+    expect(T.casas.linha({ apostas: 11, roi: "+9.69%" })).toBe("11 bets · ROI +9.69%");
     expect(T.detalheDosEsportes.rotulo(PERIODO)).toBe("All sports over all months");
     expect(T.detalheDasCasas.rotulo(PERIODO)).toBe("All bookmakers over all months");
   });
@@ -142,7 +142,7 @@ describe("texto das estatísticas", () => {
     expect(T.detalheDosEsportes.resumo(7, PERIODO)).toBe("7 sports over all months");
     expect(T.detalheDasCasas.resumo(1, PERIODO)).toBe("1 bookmaker over all months");
     expect(T.detalheDasCasas.resumo(9, PERIODO)).toBe("9 bookmakers over all months");
-    expect(T.casas.linha({ apostas: 1, roi: "0,0%" })).toBe("1 bet · ROI 0,0%");
+    expect(T.casas.linha({ apostas: 1, roi: "0.0%" })).toBe("1 bet · ROI 0.0%");
   });
 
   it("as duas tabelas chamam a mesma coluna pelo mesmo nome", () => {

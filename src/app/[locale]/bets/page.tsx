@@ -41,7 +41,12 @@ import { normalizarTexto } from "@/lib/texto";
 import { classificarAba, VALOR_UNIDADE } from "@/lib/constants";
 import { apostasParaCsv, nomeDoArquivo } from "@/lib/csv";
 import { textoDasApostas } from "@/texto/apostas";
-import { CAMPO_VAZIO, intervaloEmPalavras, periodoDaAba } from "@/texto/forma";
+import {
+  CAMPO_VAZIO,
+  dataPorExtenso,
+  intervaloEmPalavras,
+  periodoDaAba,
+} from "@/texto/forma";
 import { textoDasRotas } from "@/texto/rotas";
 import {
   abaDoEndereco,
@@ -842,7 +847,7 @@ export default function ApostasPage() {
               const idApostas = `apostas-do-dia-${indice}`;
               // O resultado do dia já na unidade do visitante: é o número que a
               // pílula escreve, então é dele que a cor tem de sair (#103). Lendo
-              // o cru, um dia que imprime "R$ 0,00" numa unidade pequena saía
+              // o cru, um dia que imprime "R$0.00" numa unidade pequena saía
               // verde — o mesmo defeito que o comentário lá embaixo já dizia ter
               // consertado, mas com o teste no valor errado.
               const lucroDoDia = converter(dia.lucro);
@@ -882,7 +887,13 @@ export default function ApostasPage() {
                         aria-hidden="true"
                       />
                       <span className="text-xs font-mono font-bold text-[var(--text)] group-hover/dia:text-[var(--accent)] transition-colors">
-                        {dia.data}
+                        {/* A data se escreve AQUI, e não dentro de
+                            `agruparPorDia`: `dia.data` volta a ser reparseada
+                            por `parseDateTimestamp` em `lib/dias.ts` para
+                            ordenar, e é chave de `escolhas` e
+                            `abertosDeSaida`. Formatar na origem zeraria a
+                            ordenação em silêncio (#224). */}
+                        {dataPorExtenso(dia.data)}
                       </span>
                       <span className="text-[11px] text-[var(--text-3)]">
                         {T.dias.contagem(dia.apostas.length)}
@@ -1067,7 +1078,7 @@ export default function ApostasPage() {
                         className="hover:bg-[var(--bg-soft)] cursor-pointer transition-colors"
                       >
                         <td className="py-2.5 px-4 font-mono text-[11px] text-[var(--text-2)] whitespace-nowrap">
-                          {bet.data}
+                          {dataPorExtenso(bet.data)}
                         </td>
                         <td className="py-2.5 px-3">
                           <SportBadge sport={bet.esporte} />

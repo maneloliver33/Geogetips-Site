@@ -5,6 +5,7 @@ import { AlertTriangle, Coins, RotateCcw } from "lucide-react";
 import { useUnidade } from "@/hooks/useUnidade";
 import { VALOR_UNIDADE } from "@/lib/constants";
 import {
+  EXEMPLO_DE_MILHAR,
   UNIDADE_MAXIMA,
   UNIDADE_MINIMA,
   escreverUnidade,
@@ -36,8 +37,9 @@ export function SeletorUnidade() {
    *
    * Aqui morava o defeito mais caro da tela: `parseFloat("1.000")` é 1, então
    * quem digitava mil reais passava a ver o site inteiro cem vezes menor, sem
-   * nenhum aviso. Quem lê número agora é `lerNumeroDigitado`, que entende o ponto de
-   * milhar brasileiro e tem teto e piso.
+   * nenhum aviso. Quem lê número agora é `lerNumeroDigitado`, que pergunta os
+   * dois separadores a `LOCALE_DE_ENTRADA` — vírgula de milhar desde a #224 — e
+   * tem teto e piso.
    */
   function aplicar(texto: string) {
     const n = lerNumeroDigitado(texto);
@@ -47,7 +49,7 @@ export function SeletorUnidade() {
       return;
     }
     setRecusado(false);
-    // Devolve o valor escrito como o site escreve: 1000 vira "1.000".
+    // Devolve o valor escrito como o site escreve: 1000 vira "1,000".
     setRascunho(escreverUnidade(n));
     definirUnidade(n);
   }
@@ -193,6 +195,7 @@ export function SeletorUnidade() {
           {T.recusado({
             minimo: formatarReais(UNIDADE_MINIMA),
             maximo: formatarReais(UNIDADE_MAXIMA),
+            exemplo: escreverUnidade(EXEMPLO_DE_MILHAR),
           })}
         </p>
       )}

@@ -118,7 +118,7 @@ export interface TextoDaPergunta {
  * Um exemplo de conversão de unidades para reais, com os dois lados juntos.
  *
  * **Os dois lados moram no mesmo lugar de propósito.** A frase da unidade
- * escreve "a bet of 2u is R$ 200,00": se o "2" fosse palavra, no
+ * escreve "a bet of 2u is R$200.00": se o "2" fosse palavra, no
  * dicionário, e o "× 2" fosse conta, aqui, trocar o exemplo na tradução
  * deixaria a conta para trás — a frase diria "3u" e continuaria mostrando o
  * valor de duas, sem nada ficar vermelho. Antes do PR 7b os dois estavam na
@@ -126,9 +126,9 @@ export interface TextoDaPergunta {
  * criaria essa divergência.
  */
 interface ExemploDeUnidade {
-  /** Quantas unidades, como a frase escreve: "2", "9,35". */
+  /** Quantas unidades, como a frase escreve: "2", "9.35". */
   unidades: string;
-  /** O mesmo tanto em reais, formatado: "R$ 200,00". */
+  /** O mesmo tanto em reais, formatado: "R$200.00". */
   reais: string;
 }
 

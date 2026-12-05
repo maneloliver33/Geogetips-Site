@@ -8,7 +8,7 @@ import { ROTA } from "./rotas";
  * A regra do site é "zero não é lucro", e ela já tinha teste — mas só pelo eixo
  * do dado: um mês que fecha em zero, um dia só com pendentes. Faltava o eixo que
  * deixou a família inteira passar: a **unidade do visitante**. Quando 1u vale
- * pouco, um resultado real encolhe até imprimir "R$ 0,00", e a cor, que saía do
+ * pouco, um resultado real encolhe até imprimir "R$0.00", e a cor, que saía do
  * valor cru da planilha, continuava dizendo ganho ou perda.
  *
  * Este arquivo existe porque a ausência dele custou caro: a varredura de #93
@@ -17,18 +17,19 @@ import { ROTA } from "./rotas";
  *
  * O que NÃO é testado aqui, de propósito: o número resumido das células do
  * calendário abaixo de `lg`, onde `compacto` imprime inteiro e escreve "0" para
- * valores até meio real. Ali é abreviação por falta de espaço — como "2,3k" — e
+ * valores até meio real. Ali é abreviação por falta de espaço — como "2.3k" — e
  * o valor cheio vai no nome acessível. O viewport da suíte é Desktop Chrome,
  * acima de `lg`, então esse trecho nem entra na página.
  */
 
 /** O piso que o campo aceita. Põe os valores do mock na faixa em que a conversão zera o texto. */
-const UNIDADE_MINIMA = "0,01";
+const UNIDADE_MINIMA = "0.01";
 
 /**
  * Um lucro pequeno o bastante para zerar no piso da unidade, e diferente de zero.
  *
  * R$ 2,50 vira R$ 0,00025 com 1u = R$ 0,01, que o conversor arredonda para zero.
+ * (Os valores desta linha são prosa em português; o que a tela escreve é "R$0.00".)
  * O valor **não** é zero: é isso que separa "a tela escreve zero" de "o dado é
  * zero", e é exatamente onde a cor mentia.
  */
@@ -77,7 +78,7 @@ async function comMesQueZera(page: Page) {
 }
 
 /**
- * Todo elemento cujo próprio texto é exatamente "R$ 0,00", com a cor que ele
+ * Todo elemento cujo próprio texto é exatamente "R$0.00", com a cor que ele
  * exibe — e, junto, a prova de que a varredura soube ler a paleta (#135).
  *
  * A cor do token é resolvida pelo próprio navegador, num elemento de prova, e
@@ -126,7 +127,7 @@ async function zerosNaTela(page: Page) {
     };
 
     const zeros = [...document.querySelectorAll("*")]
-      .filter((e) => /^R\$\s0,00$/.test(textoProprio(e)))
+      .filter((e) => /^R\$\s?0\.00$/.test(textoProprio(e)))
       .map((e) => {
         const cor = getComputedStyle(e).color;
         return {
@@ -158,7 +159,7 @@ function conferirQueLeuAPaleta(paleta: { ganho: string; perda: string; padrao: s
 }
 
 /**
- * Qualquer texto que escreva zero com sinal: "+R$ 0,00" ou "-R$ 0,00".
+ * Qualquer texto que escreva zero com sinal: "+R$0.00" ou "-R$0.00".
  *
  * Duas correções que a irmã acima já tinha e esta não:
  *
@@ -166,7 +167,7 @@ function conferirQueLeuAPaleta(paleta: { ganho: string; perda: string; padrao: s
  * escrito no comentário de `zerosNaTela`, e vale igual aqui: o span colorido de
  * Estatísticas (`src/app/[locale]/stats/page.tsx:427-436`) carrega um `<span>` de
  * ROI dentro, não é folha, e escapava desta varredura nas duas pontas — nem
- * como folha, nem pelo `textContent`, que ali é "+R$ 0,00ROI 0,0%".
+ * como folha, nem pelo `textContent`, que ali é "+R$0.00ROI 0.0%".
  *
  * O controle de volume não vem daqui: vem do `expect(zeros.length)` do irmão,
  * na linha de cima de cada ponto de chamada. Ele já prova que a tela rendeu
@@ -186,7 +187,7 @@ async function zerosComSinal(page: Page) {
 
     return [...document.querySelectorAll("*")]
       .map(textoProprio)
-      .filter((t) => /^[+-]R\$\s0,00$/.test(t));
+      .filter((t) => /^[+-]R\$\s?0\.00$/.test(t));
   });
 }
 
@@ -200,11 +201,11 @@ async function zerosComSinal(page: Page) {
 const TELAS = [
   { rota: ROTA.painel, ancora: "Top Sports" },
   { rota: ROTA.estatisticas, ancora: "Top Sports" },
-  { rota: ROTA.apostas, ancora: "24/08/2026" },
+  { rota: ROTA.apostas, ancora: "24 Aug 2026" },
 ] as const;
 
 for (const { rota, ancora } of TELAS) {
-  test(`em ${rota}, com a unidade no piso, nenhum "R$ 0,00" sai colorido`, async ({
+  test(`em ${rota}, com a unidade no piso, nenhum "R$0.00" sai colorido`, async ({
     page,
   }) => {
     await guardarUnidadeMinima(page);
@@ -221,7 +222,7 @@ for (const { rota, ancora } of TELAS) {
   });
 }
 
-test('no Histórico, o mês que encolheu até "R$ 0,00" não sai colorido', async ({
+test('no Histórico, o mês que encolheu até "R$0.00" não sai colorido', async ({
   page,
 }) => {
   await guardarUnidadeMinima(page);
@@ -238,7 +239,7 @@ test('no Histórico, o mês que encolheu até "R$ 0,00" não sai colorido', asyn
   expect(await zerosComSinal(page)).toEqual([]);
 });
 
-test("o calendário não pinta a célula de um dia que escreve R$ 0,00", async ({
+test("o calendário não pinta a célula de um dia que escreve R$0.00", async ({
   page,
 }) => {
   await guardarUnidadeMinima(page);
@@ -247,10 +248,10 @@ test("o calendário não pinta a célula de um dia que escreve R$ 0,00", async (
   // 24/08 fechou em +R$ 4,50 no mock: positivo de verdade, mas no piso da
   // unidade o valor convertido imprime zero. Era o caso que pintava a célula
   // inteira de verde.
-  const celula = page.getByRole("link", { name: /24\/08\/2026/ });
+  const celula = page.getByRole("link", { name: /24 Aug 2026/ });
   await expect(celula).toBeVisible({ timeout: 15_000 });
 
-  await expect(celula).toHaveAttribute("aria-label", /R\$\s0,00/);
+  await expect(celula).toHaveAttribute("aria-label", /R\$\s?0\.00/);
   const classe = (await celula.getAttribute("class")) ?? "";
   expect(classe).not.toMatch(/green|red/);
 });

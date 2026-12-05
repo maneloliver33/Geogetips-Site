@@ -44,7 +44,7 @@ test("o bloco Atenção tem a maior alta ao lado da maior queda e não tem mais 
   const alta = bloco
     .locator("div")
     .filter({ has: page.locator("dt", { hasText: "Max run-up" }) });
-  await expect(alta.locator("dd span").first()).toHaveText(/^(\+[\d.]+,\d{2}u|None)$/);
+  await expect(alta.locator("dd span").first()).toHaveText(/^(\+[\d,]+\.\d{2}u|None)$/);
   const [yQueda, yAlta] = await Promise.all(
     ["Max drawdown", "Max run-up"].map((r) =>
       bloco
@@ -75,20 +75,23 @@ test("cada dia do calendário mostra unidade, e dinheiro quando pedido", async (
   // No padrão, só unidade: o parêntese que repetia o valor em unidade ao lado
   // dos reais deixou de existir, porque o próprio valor já é a unidade.
   const texto = (await dia.innerText()).replace(/\s+/g, " ");
-  const emUnidade = texto.match(/([+-]?[\d.]+,\d{2})u/);
+  const emUnidade = texto.match(/([+-]?[\d,]+\.\d{2})u/);
   expect(emUnidade, `"${texto}"`).not.toBeNull();
   expect(texto).not.toContain("R$");
-  await expect(dia).toHaveAttribute("aria-label", /[\d.]+,\d{2}u from /);
+  await expect(dia).toHaveAttribute("aria-label", /[\d,]+\.\d{2}u from /);
 
   // Em dinheiro, o valor volta a reais e o parêntese de unidade reaparece —
   // é ali que ele deixa de ser repetição. A relação entre os dois é a mesma
   // que esta prova verificava antes: 1u = R$ 100 na unidade do grupo.
   await page.getByRole("button", { name: "Money" }).click();
   const comDinheiro = (await dia.innerText()).replace(/\s+/g, " ");
-  const m = comDinheiro.match(/([+-]?)R\$ ([\d.]+,\d{2}) \((\d+,\d{2})u\)/);
+  // O `\s?` é porque o `Intl` do `en-US` não põe espaço nenhum entre "R$" e o
+  // número, e o do `pt-BR` punha um espaço duro (#224). O que esta prova mede é
+  // a relação entre os dois valores, não o espaçamento do símbolo.
+  const m = comDinheiro.match(/([+-]?)R\$\s?([\d,]+\.\d{2}) \((\d+\.\d{2})u\)/);
   expect(m, `"${comDinheiro}"`).not.toBeNull();
-  const reais = Number((m?.[2] ?? "").replace(/\./g, "").replace(",", "."));
-  const unidades = Number((m?.[3] ?? "").replace(",", "."));
+  const reais = Number((m?.[2] ?? "").replace(/,/g, ""));
+  const unidades = Number(m?.[3] ?? "");
   expect(unidades).toBeCloseTo(reais / 100, 2);
 });
 

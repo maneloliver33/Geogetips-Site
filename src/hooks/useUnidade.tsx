@@ -69,7 +69,7 @@ interface UnidadeContexto {
   /**
    * Um valor da planilha, pronto para a tela, no modo de quem lê.
    *
-   * As telas chamam só isto: quem decide entre "1,24u" e "R$ 124,00" é o
+   * As telas chamam só isto: quem decide entre "1.24u" e "R$124.00" é o
    * contexto, num lugar só. Antes cada tela fazia
    * `formatarReais(converter(x))`, e virar a chave teria exigido mexer em
    * todas elas — e deixar uma de fora passaria sem erro nenhum.

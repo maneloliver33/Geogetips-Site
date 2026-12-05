@@ -128,6 +128,20 @@ export function inicioDeHoje(ref: Date = new Date()): number {
  * não rótulo que alguém traduza. A regra que a #151 decidiu: símbolo em volta
  * de número que o código calculou é da biblioteca; palavra que a pessoa lê é da
  * camada de texto. O corte fica entre `doISO` e as quatro preposições.
+ *
+ * ## E o que a tela mostra não é mais o que `doISO` devolve (#224)
+ *
+ * "24 Aug 2026" é o que a pessoa lê, e "Aug" é **palavra** — cai do lado da
+ * camada de texto pela mesma regra. Quem a escreve é `dataPorExtenso`, em
+ * `src/texto/forma.ts`, recebendo o "24/08/2026" daqui. Então a saída de
+ * `doISO` virou um passo do meio: formato de dado, não de tela.
+ *
+ * Mexer nela para "consertar" o idioma seria o pior conserto possível, e é por
+ * isso que este aviso está aqui. `src/lib/data.ts` monta as datas das apostas
+ * de demonstração do grupo pago com `doISO`, e `parseDateTimestamp` devolve 0
+ * para o que não souber ler: um `doISO` que devolvesse "24 Aug 2026" não daria
+ * erro nenhum — `aplicarAtraso` simplesmente **sumiria** com as apostas, e o
+ * teste de atraso de `e2e/grupos.spec.ts` passaria verde sem provar nada.
  */
 export type Intervalo =
   | { tipo: "dia"; dia: string }
@@ -146,7 +160,12 @@ export function intervaloDeDatas(de: string, ate: string): Intervalo | null {
   return null;
 }
 
-/** "YYYY-MM-DD" -> "DD/MM/YYYY", para exibir no padrão do grupo. */
+/**
+ * "YYYY-MM-DD" -> "DD/MM/YYYY", o padrão do grupo.
+ *
+ * Formato do meio, e não de tela: desde a #224 quem escreve data para alguém
+ * ler é `dataPorExtenso`, em `src/texto/forma.ts`. Ver o aviso mais acima.
+ */
 export function doISO(iso: string): string {
   if (!iso) return "";
   const [a, m, d] = iso.split("-");
