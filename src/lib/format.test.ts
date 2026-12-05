@@ -3,12 +3,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   LOCALE_DE_ENTRADA,
+  MOEDA_PADRAO,
   UNIDADE_MAXIMA,
   casasDaOdd,
   formatarDecimal,
   formatarInteiro,
   formatarTaxa,
   corDoValor,
+  arredondarPara,
+  casasDaMoeda,
   ehZero,
   formatarOdd,
   formatarOddExata,
@@ -173,11 +176,111 @@ describe("zero em reais", () => {
     expect(formatarPorcentagem(-0)).toBe("0.00%");
   });
 
-  it("ehZero vale até meio centavo", () => {
+  it("ehZero vale até meio centavo, que é o padrão de duas casas", () => {
     expect(ehZero(0)).toBe(true);
     expect(ehZero(-0.004)).toBe(true);
     expect(ehZero(0.005)).toBe(false);
     expect(ehZero(-12)).toBe(false);
+  });
+});
+
+/**
+ * A moeda e o número de casas (#237, a caminho da #228).
+ *
+ * Tudo aqui é sobre uma pergunta só: **o que a tela vai imprimir**. A cor sai
+ * disso, o arredondamento sai disso, e enquanto a moeda era uma só os dois
+ * podiam ter o centavo escrito no corpo sem ninguém notar.
+ *
+ * Nenhuma destas asserções muda o que o site mostra hoje — a moeda continua
+ * `BRL` em todo chamador de produção. Elas existem para o dia em que houver
+ * escolha, e para que esse dia não traga de volta o defeito que a #103
+ * consertou: um zero pintado de verde.
+ */
+describe("a moeda e as casas que ela escreve", () => {
+  // As quatro classes que existem: sem subunidade, centavo, e mil.
+  const CASAS = [
+    ["BRL", 2],
+    ["USD", 2],
+    ["EUR", 2],
+    ["JPY", 0],
+    ["KRW", 0],
+    ["BHD", 3],
+  ] as const;
+
+  it.each(CASAS)("%s escreve %i casas", (moeda, casas) => {
+    expect(casasDaMoeda(moeda)).toBe(casas);
+  });
+
+  it("as casas saem do Intl, e não de uma tabela daqui", () => {
+    // A tabela acima é a expectativa escrita à mão; esta asserção prova que a
+    // função não a copiou. Se o CLDR mudar as casas de uma moeda, é a tabela
+    // que fica vermelha — e é isso que se quer, porque aí é decisão humana.
+    for (const [moeda] of CASAS) {
+      const doIntl = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: moeda,
+      }).resolvedOptions().maximumFractionDigits;
+      expect(casasDaMoeda(moeda)).toBe(doIntl);
+    }
+  });
+
+  it("o padrão é a moeda do grupo", () => {
+    expect(MOEDA_PADRAO).toBe("BRL");
+    expect(casasDaMoeda()).toBe(casasDaMoeda(MOEDA_PADRAO));
+    expect(formatarReais(9.22)).toBe(formatarReais(9.22, MOEDA_PADRAO));
+  });
+
+  /**
+   * A trava das duas pontas, e é a que paga esta issue.
+   *
+   * Se `formatarReais` imprime um zero, a cor TEM de concordar que é zero.
+   * Com o limiar cravado em meio centavo, o iene imprimia "¥0" e `ehZero`
+   * dizia `false`: verde num valor que a tela mostra zerado — exatamente o
+   * defeito que `e2e/unidade-e-cor.spec.ts` existe para impedir, e que a
+   * suíte de tela não pegaria, porque os regexes dela são o literal
+   * `R\$\s?0\.00` e não acham "¥0".
+   */
+  it.each([
+    ["BRL", 0.004, 0.005],
+    ["JPY", 0.4, 0.5],
+    ["KRW", 0.49, 0.5],
+    ["BHD", 0.0004, 0.0005],
+  ])("em %s, o que imprime zero é zero para a cor", (moeda, zero, naoZero) => {
+    const casas = casasDaMoeda(moeda);
+
+    expect(ehZero(zero, casas)).toBe(true);
+    expect(ehZero(naoZero, casas)).toBe(false);
+    expect(ehZero(-zero, casas)).toBe(true);
+
+    // E a ponta de verdade: o que o Intl escreve para cada um dos dois.
+    const semSinalNemSimbolo = (v: number) =>
+      formatarReais(v, moeda).replace(/[^\d]/g, "");
+    expect(Number(semSinalNemSimbolo(zero))).toBe(0);
+    expect(Number(semSinalNemSimbolo(naoZero))).toBeGreaterThan(0);
+  });
+
+  it("arredondarPara não inventa nem come casa", () => {
+    // O defeito medido: 2,5u a 0,25 BHD saía "BHD 0.010" com `toFixed(2)`.
+    expect(arredondarPara(0.00625, 3)).toBe(0.006);
+    expect(arredondarPara(0.00625, 2)).toBe(0.01);
+    // Em iene não há subunidade: a casa não existe, e não se finge que existe.
+    expect(arredondarPara(1234.5, 0)).toBe(1235);
+    // O padrão continua o centavo, que é o que a unidade usa.
+    expect(arredondarPara(1.005)).toBe(arredondarPara(1.005, 2));
+  });
+
+  it("o campo aceita o símbolo que ele mesmo desenha, em qualquer moeda", () => {
+    // O campo de 1u desenha o símbolo ao lado do número, então colar o valor
+    // de volta com símbolo é o caso normal. Era um `R\$` literal no corpo:
+    // quem lesse em euro e digitasse "€20" era recusado, com `null`.
+    expect(lerNumeroDigitado("R$ 20", LOCALE_DE_ENTRADA, "BRL")).toBe(20);
+    expect(lerNumeroDigitado("€20", LOCALE_DE_ENTRADA, "EUR")).toBe(20);
+    expect(lerNumeroDigitado("¥2,000", LOCALE_DE_ENTRADA, "JPY")).toBe(2000);
+    expect(lerNumeroDigitado("£1,500.50", LOCALE_DE_ENTRADA, "GBP")).toBe(1500.5);
+
+    // O símbolo de OUTRA moeda continua recusado: não é número, e aceitar
+    // seria adivinhar o que a pessoa quis dizer.
+    expect(lerNumeroDigitado("€20", LOCALE_DE_ENTRADA, "BRL")).toBeNull();
   });
 });
 
@@ -483,6 +586,8 @@ describe("a convenção de formatação", () => {
     // Carregam a decisão de formato.
     LOCALE_DOS_NUMEROS: "decide",
     LOCALE_DE_ENTRADA: "decide",
+    MOEDA_PADRAO: "decide",
+    casasDaMoeda: "decide",
     separadoresDe: "decide",
     FORMATO_REAIS_COM_SINAL: "decide",
     FORMATO_UNIDADE_COM_SINAL: "decide",
@@ -493,6 +598,7 @@ describe("a convenção de formatação", () => {
     corDoValor: "não formata",
     varDoValor: "não formata",
     ehZero: "não formata",
+    arredondarPara: "não formata",
     UNIDADE_MINIMA: "não formata",
     UNIDADE_MAXIMA: "não formata",
     // Número cru, de propósito: quem escreve a frase o passa por

@@ -12,8 +12,11 @@ import { reaisParaUnidades, VALOR_UNIDADE } from "@/lib/constants";
 import {
   FORMATO_REAIS_COM_SINAL,
   FORMATO_UNIDADE_COM_SINAL,
+  arredondarPara,
+  casasDaMoeda,
   formatarReais,
   formatarReaisComSinal,
+  MOEDA_PADRAO,
   formatarUnidades,
   formatarUnidadesSimples,
 } from "@/lib/format";
@@ -164,7 +167,12 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
 
   const valor = useMemo<UnidadeContexto>(() => {
     const fator = unidade / VALOR_UNIDADE;
-    const converter = (v: number) => parseFloat((v * fator).toFixed(2));
+    // As casas vêm da moeda, e não do centavo: ver `arredondarPara`. Enquanto
+    // a moeda é uma só isto é o mesmo `toFixed(2)` de antes — e é de propósito
+    // que seja, porque este passo não muda nada na tela. O que ele muda é de
+    // onde o 2 sai, para a #228 poder trocá-lo num lugar só.
+    const casas = casasDaMoeda(MOEDA_PADRAO);
+    const converter = (v: number) => arredondarPara(v * fator, casas);
 
     return {
       unidade,
@@ -172,7 +180,7 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       restaurarPadrao,
       personalizada: unidade !== VALOR_UNIDADE,
       converter,
-      desconverter: (v: number) => parseFloat((v / fator).toFixed(2)),
+      desconverter: (v: number) => arredondarPara(v / fator, casas),
       modo,
       definirModo,
       formatarValor: (v: number) =>

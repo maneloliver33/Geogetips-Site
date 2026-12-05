@@ -595,17 +595,7 @@ var Contas = (() => {
 
   // src/lib/format.ts
   var LOCALE_DOS_NUMEROS = "pt-BR";
-  var MOEDA = "BRL";
   var DECIMAL = 1.1.toLocaleString(LOCALE_DOS_NUMEROS).replace(/\d/g, "");
-  var BRL = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
-    style: "currency",
-    currency: MOEDA
-  });
-  var BRL_SINAL = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
-    style: "currency",
-    currency: MOEDA,
-    signDisplay: "exceptZero"
-  });
   var FORMATO_ROI = {
     signDisplay: "exceptZero",
     minimumFractionDigits: 2,
@@ -626,8 +616,8 @@ var Contas = (() => {
   function formatarDecimal(valor, casas = 2) {
     return valor.toFixed(casas).replace(".", DECIMAL);
   }
-  function ehZero(valor) {
-    return Math.abs(valor) < 5e-3;
+  function ehZero(valor, casas = 2) {
+    return Math.abs(valor) < 0.5 * 10 ** -casas;
   }
   var INTEIRO = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, { maximumFractionDigits: 0 });
   function formatarUnidades(unidades) {
