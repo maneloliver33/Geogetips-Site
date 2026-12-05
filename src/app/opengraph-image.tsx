@@ -122,7 +122,7 @@ export default async function OpenGraphImage() {
             valor: formatarUnidades(stats.totalUnidades),
             // Hex do CORES, e não corDoValor: o Satori não resolve var(). O
             // grupo empatado, e o recorte só com aposta pendente, escreviam
-            // "0,00u" sem sinal já em verde no card que vai para o WhatsApp.
+            // "0.00u" sem sinal já em verde no card que vai para o WhatsApp.
             cor: ehZero(stats.totalUnidades)
               ? CORES.text
               : stats.totalUnidades > 0

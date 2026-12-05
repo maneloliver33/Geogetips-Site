@@ -16,13 +16,9 @@ import {
   formatarDecimal,
 } from "@/lib/format";
 import { calcularRisco, type DiaFechado } from "@/lib/risco";
+import { dataCurta, dataPorExtenso } from "@/texto/forma";
 import { textoDoPainel } from "@/texto/painel";
 import type { BetItem } from "@/lib/types";
-
-/** "03/09/2026" → "03/09": o ano está no recorte, e o cartão é estreito. */
-function curta(data: string): string {
-  return data.slice(0, 5);
-}
 
 function unidades(reais: number): string {
   return formatarUnidadesSemSinal(reaisParaUnidades(reais));
@@ -93,7 +89,9 @@ function LinkDoDia({
       })}`}
       className="inline-block py-[5px] -my-[5px] font-semibold underline decoration-dotted decoration-tinta/30 underline-offset-2 hover:text-[var(--accent)] hover:decoration-[var(--accent)] transition-colors"
     >
-      {dia.data}
+      {/* O texto vai por extenso; o `de`/`ate` do endereço acima sai de
+          `paraISO(dia.data)`, que é contrato e não muda (#224). */}
+      {dataPorExtenso(dia.data)}
     </Link>
   );
 }
@@ -126,7 +124,11 @@ export function BlocoDeRisco({
   aba: string;
   /** O grupo na tela, pelo mesmo motivo: do Sigma, o dia abre o feed do Sigma. */
   grupo: IdGrupo;
-  /** Como o subtítulo chama o recorte: "Setembro26", "Setembro26 (01/09 a 15/09)". */
+  /**
+   * Como o subtítulo chama o recorte: "Setembro26", ou
+   * "Setembro26 (01 Sep 2026 to 15 Sep 2026)" quando há intervalo. Quem monta
+   * é `painel.risco.recorte`, com o `intervaloEmPalavras` de `@/texto/forma`.
+   */
   recorte: string;
   carregando: boolean;
 }) {
@@ -141,8 +143,8 @@ export function BlocoDeRisco({
     if (valor <= 0 || !ate) return vazio;
     const medida = unidades(valor);
     return de
-      ? T.fase.entre({ valor: medida, de: curta(de), ate: curta(ate) })
-      : T.fase.doInicio({ valor: medida, ate: curta(ate) });
+      ? T.fase.entre({ valor: medida, de: dataCurta(de), ate: dataCurta(ate) })
+      : T.fase.doInicio({ valor: medida, ate: dataCurta(ate) });
   };
 
   return (
@@ -177,7 +179,7 @@ export function BlocoDeRisco({
         // a grade de quatro colunas e a de duas, no celular.
         <dl className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
           {/* O tom sai do número CONVERTIDO, que é o que o cartão escreve: na
-              unidade do visitante um valor pode imprimir "R$ 0,00", e zero não
+              unidade do visitante um valor pode imprimir "R$0.00", e zero não
               é perda nem ganho (#103). Já o corte entre mostrar o valor e dizer
               "None" segue no dado CRU — a curva caiu de verdade, e trocar o
               número por "None" porque ele arredondou mentiria sobre o
@@ -221,7 +223,7 @@ export function BlocoDeRisco({
           )}
 
           {/* Sem red (ou sem green) no recorte, o cartão diz "None", como a
-              maior queda: "+R$ 0,00" se lia como uma aposta que empatou. */}
+              maior queda: "+R$0.00" se lia como uma aposta que empatou. */}
           <Medida
             rotulo={T.red.rotulo}
             valor={risco.maiorRed < 0 ? formatarValorComSinal(risco.maiorRed) : T.nenhuma}

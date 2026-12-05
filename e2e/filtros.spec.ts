@@ -57,8 +57,8 @@ test("o intervalo recorta a tela e esconde a janela do gráfico", async ({ page 
   // de uma nota explicando que não seguiam o resto da tela.
   const casas = page.getByRole("region", { name: "Top Bookmakers" });
   await expect(casas).toBeVisible();
-  await expect(casas.getByText(/Most used \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
-  await expect(page.getByText(/^Breakdown \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
+  await expect(casas.getByText(/Most used \d{2} \w{3} \d{4}/)).toBeVisible();
+  await expect(page.getByText(/^Breakdown \d{2} \w{3} \d{4}/)).toBeVisible();
 
   // Limpar devolve os dois.
   await page.getByRole("button", { name: "Clear date range" }).click();
@@ -80,5 +80,5 @@ test("um dia só é o intervalo com as duas pontas iguais", async ({ page }) => 
   await page.locator("#periodo-de").fill(ultimoDia as string);
   await ate.fill(ultimoDia as string);
 
-  await expect(page.getByText(/^on \d{2}\/\d{2}\/\d{4}$/).first()).toBeVisible();
+  await expect(page.getByText(/^on \d{2} \w{3} \d{4}$/).first()).toBeVisible();
 });

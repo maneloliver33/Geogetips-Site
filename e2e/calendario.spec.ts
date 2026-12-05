@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { dataDoRotulo } from "./ajudantes";
 import { dentro, ROTA } from "./rotas";
 
 /**
@@ -13,15 +14,20 @@ import { dentro, ROTA } from "./rotas";
 const calendario = (page: Page) => page.getByRole("region", { name: "Profit by day" });
 
 /**
- * "+12,34u" → 12.34, com sinal.
+ * "+12.34u" → 12.34, com sinal.
  *
  * A tela fala em unidade desde a #186. A prova continua sendo a mesma — os
  * dias fecham com o total do mês —, só na linguagem em que a tela escreve.
+ *
+ * O separador virou o do `en-US` na #224: milhar com vírgula, decimal com
+ * ponto. Daí o `[\d,]+\.\d{2}` e o `replace` de uma linha só — antes era o
+ * contrário, e tirar o ponto antes de trocar a vírgula era a ordem que fazia
+ * "12.345,67" chegar inteiro.
  */
 function valor(texto: string): number {
-  const m = texto.match(/([+-])?([\d.]+,\d{2})u/);
+  const m = texto.match(/([+-])?([\d,]+\.\d{2})u/);
   if (!m) throw new Error(`sem valor em "${texto}"`);
-  const n = Number(m[2].replace(/\./g, "").replace(",", "."));
+  const n = Number(m[2].replace(/,/g, ""));
   return m[1] === "-" ? -n : n;
 }
 
@@ -57,14 +63,11 @@ test("tocar num dia abre o feed com as apostas dele", async ({ page }) => {
   const dia = calendario(page).getByRole("link").first();
   await expect(dia).toBeVisible({ timeout: 15_000 });
   const rotulo = (await dia.getAttribute("aria-label")) ?? "";
-  const data = rotulo.slice(0, 10);
+  const { texto: data, iso } = dataDoRotulo(rotulo);
   const apostas = Number(rotulo.match(/from (\d+) bets?/)?.[1]);
-  const [d, m, a] = data.split("/");
 
   await dia.click();
-  await expect(page).toHaveURL(
-    dentro("apostas", `\\?.*de=${a}-${m}-${d}&ate=${a}-${m}-${d}`)
-  );
+  await expect(page).toHaveURL(dentro("apostas", `\\?.*de=${iso}&ate=${iso}`));
   await expect(page.getByText(`(on ${data})`)).toBeVisible();
   await expect(
     page.getByRole("button", { name: new RegExp(`${data}.*\\(${apostas} bets?\\)`) })
@@ -75,9 +78,7 @@ test("com intervalo no Painel, os dias de fora ficam sem cor", async ({ page }) 
   await page.goto(ROTA.painel);
   const primeiro = calendario(page).getByRole("link").first();
   await expect(primeiro).toBeVisible({ timeout: 15_000 });
-  const data = ((await primeiro.getAttribute("aria-label")) ?? "").slice(0, 10);
-  const [d, m, a] = data.split("/");
-  const iso = `${a}-${m}-${d}`;
+  const { iso } = dataDoRotulo((await primeiro.getAttribute("aria-label")) ?? "");
 
   await page.goto(`${ROTA.painel}?de=${iso}&ate=${iso}`);
   await expect(calendario(page).locator(`td[data-dia="${iso}"]`)).not.toHaveAttribute(

@@ -160,11 +160,15 @@ describe("o que as respostas do método prometem sobre as contas", () => {
 
 describe("as frases que a biblioteca ainda alimenta", () => {
   /**
-   * Os valores entram pelo acessador, e não como literal, por um motivo
-   * invisível: `formatarReais` escreve "R$ 100,00" com **espaço inquebrável**
-   * (U+00A0) depois do "R$", porque é o que o `Intl` do `pt-BR` produz. Um
-   * literal digitado à mão leva espaço comum e nunca bate — e o diff da falha
-   * mostra as duas frases iguais, letra por letra.
+   * Os valores entram pelo acessador, e não como literal.
+   *
+   * O motivo era invisível: em `pt-BR` o `Intl` punha um **espaço inquebrável**
+   * (U+00A0) depois do "R$", um literal digitado à mão levava espaço comum e
+   * nunca batia — e o diff da falha mostrava as duas frases iguais, letra por
+   * letra. Em `en-US` não há espaço nenhum ("R$100.00"), e um literal passaria
+   * a bater; o acessador fica de qualquer forma, porque é o que mantém estas
+   * duas asserções certas na **próxima** virada de locale, em vez de deixá-las
+   * vermelhas por um motivo que não é o delas (#224).
    *
    * A ordem dos buracos continua escrita aqui, e é o que estes dois provam. Os
    * valores em si estão presos em `src/lib/perguntas.test.ts`.
@@ -191,17 +195,17 @@ describe("as frases que a biblioteca ainda alimenta", () => {
   // que prova que cada buraco está ligado ao campo certo.
   it("cada buraco da frase está ligado ao campo certo", () => {
     const outro = T.conteudo({
-      uma: "R$ 1,00",
+      uma: "R$1.00",
       fator: "1",
-      aposta: { unidades: "7", reais: "R$ 7,00" },
-      lucro: { unidades: "1,50", reais: "R$ 1,50" },
+      aposta: { unidades: "7", reais: "R$7.00" },
+      lucro: { unidades: "1.50", reais: "R$1.50" },
     });
     expect(outro.unidade.resposta[0]).toBe(
-      "One unit (1u) is worth R$ 1,00, so the amount in reais is the number of " +
-        "units multiplied by 1: a bet of 7u is R$ 7,00, and a profit of 1,50u is " +
-        "R$ 1,50."
+      "One unit (1u) is worth R$1.00, so the amount in reais is the number of " +
+        "units multiplied by 1: a bet of 7u is R$7.00, and a profit of 1.50u is " +
+        "R$1.50."
     );
-    expect(outro.travas.resposta[0]).toContain("(base 1u = R$ 1,00)");
+    expect(outro.travas.resposta[0]).toContain("(base 1u = R$1.00)");
   });
 });
 

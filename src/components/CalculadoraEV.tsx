@@ -99,7 +99,7 @@ function exemploDeSelecao(
 const JUSTA_VAZIA = { ...SELECAO_VAZIA, encontrada: "" };
 const HOLD_VAZIO = { base: "", margem: "", encontrada: "" };
 const SUREBET_VAZIA = {
-  investimento: "100,00",
+  investimento: "100.00",
   passo: 0.01 as PassoDaSurebet,
   resultados: 2,
   odds: Array(MAXIMO_DE_RESULTADOS_NA_SUREBET).fill("") as string[],
@@ -108,10 +108,10 @@ const SUREBET_VAZIA = {
 const MAXIMO_DE_SELECOES = 10;
 
 /**
- * 0,0526 → "5,26%". Sem sinal: para isso existe `formatarPorcentagem`.
+ * 0.0526 → "5.26%". Sem sinal: para isso existe `formatarPorcentagem`.
  *
  * O sinal daqui saía de `fracao > 0`, decidido antes do `toFixed` logo abaixo —
- * então um valor mínimo arredondava para 0,00 e ficava "+0,00%". O `Intl` de
+ * então um valor mínimo arredondava para zero e ficava "+0,00%". O `Intl` de
  * `formatarPorcentagem` arredonda primeiro e só então decide, e por isso é ele
  * quem escreve os valores com sinal nesta tela.
  */
@@ -383,7 +383,7 @@ function OddsDoMercado({
       <Campo
         id={`${prefixo}-analisada`}
         rotulo={T.mercado.analisada}
-        exemplo="1,90"
+        exemplo="1.90"
         destaque
         valor={selecao.analisada}
         erro={lida.analisada.erro}
@@ -399,7 +399,7 @@ function OddsDoMercado({
               ? T.mercado.contraria
               : T.mercado.contrariaNumerada(i + 1)
           }
-          exemplo={selecao.resultados === 2 ? "1,90" : "3,60"}
+          exemplo={selecao.resultados === 2 ? "1.90" : "3.60"}
           valor={selecao.contrarias[i]}
           erro={c.erro}
           onChange={(v) => {
@@ -975,7 +975,7 @@ export function CalculadoraEV() {
             <Campo
               id="justa-encontrada"
               rotulo={T.mercado.encontrada}
-              exemplo="2,10"
+              exemplo="2.10"
               destaque
               valor={justa.encontrada}
               erro={encontrada.erro}
@@ -990,8 +990,8 @@ export function CalculadoraEV() {
       <ComoUsar
         onExemplo={() =>
           setJusta({
-            ...exemploDeSelecao(3, "2,00", ["3,40", "3,60"]),
-            encontrada: "2,50",
+            ...exemploDeSelecao(3, "2.00", ["3.40", "3.60"]),
+            encontrada: "2.50",
           })
         }
       >
@@ -1057,7 +1057,7 @@ export function CalculadoraEV() {
             <Campo
               id="hold-base"
               rotulo={T.hold.base}
-              exemplo="1,90"
+              exemplo="1.90"
               destaque
               valor={hold.base}
               erro={base.erro}
@@ -1080,7 +1080,7 @@ export function CalculadoraEV() {
             <Campo
               id="hold-encontrada"
               rotulo={T.mercado.encontrada}
-              exemplo="2,10"
+              exemplo="2.10"
               destaque
               valor={hold.encontrada}
               erro={encontrada.erro}
@@ -1093,7 +1093,7 @@ export function CalculadoraEV() {
     );
     ajuda = (
       <ComoUsar
-        onExemplo={() => setHold({ base: "1,90", margem: "4", encontrada: "2,10" })}
+        onExemplo={() => setHold({ base: "1.90", margem: "4", encontrada: "2.10" })}
       >
         <p>{T.hold.ajuda1}</p>
         <p>{T.hold.ajuda2}</p>
@@ -1163,7 +1163,7 @@ export function CalculadoraEV() {
                 key={i}
                 id={`surebet-odd-${i + 1}`}
                 rotulo={T.surebet.odd(i + 1)}
-                exemplo={["2,08", "2,02", "3,60", "4,50"][i]}
+                exemplo={["2.08", "2.02", "3.60", "4.50"][i]}
                 valor={surebet.odds[i]}
                 erro={o.erro}
                 onChange={(v) => {
@@ -1184,7 +1184,7 @@ export function CalculadoraEV() {
               <Campo
                 id="surebet-investimento"
                 rotulo={T.surebet.investimento}
-                exemplo="100,00"
+                exemplo="100.00"
                 tipo="reais"
                 valor={surebet.investimento}
                 erro={erroInvestimento}
@@ -1230,7 +1230,7 @@ export function CalculadoraEV() {
         onExemplo={() =>
           setSurebet({
             ...SUREBET_VAZIA,
-            odds: ["2,08", "2,02", "", ""],
+            odds: ["2.08", "2.02", "", ""],
           })
         }
       >
@@ -1353,7 +1353,7 @@ export function CalculadoraEV() {
             <Campo
               id="multipla-odd"
               rotulo={T.multipla.odd}
-              exemplo="4,60"
+              exemplo="4.60"
               destaque
               valor={oddMultipla}
               erro={multipla.erro}
@@ -1368,10 +1368,10 @@ export function CalculadoraEV() {
       <ComoUsar
         onExemplo={() => {
           setSelecoes([
-            exemploDeSelecao(2, "1,90", ["1,90"]),
-            exemploDeSelecao(3, "2,00", ["3,40", "3,60"]),
+            exemploDeSelecao(2, "1.90", ["1.90"]),
+            exemploDeSelecao(3, "2.00", ["3.40", "3.60"]),
           ]);
-          setOddMultipla("4,60");
+          setOddMultipla("4.60");
         }}
       >
         <p>{T.multipla.ajuda1}</p>

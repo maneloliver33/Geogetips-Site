@@ -184,10 +184,19 @@ As duas formas estavam presas por teste verde, uma de cada lado.
 
 **O exemplo de milhar não acompanha o idioma do texto, e sim o locale que lê o
 número.** A tradução pôs "a comma can separate thousands, as in 1,000", que é a
-regra do inglês — mas `LOCALE_DE_ENTRADA` continua `pt-BR`, e
-`lerNumeroDigitado("1,000")` devolve **1**. Quem seguisse a instrução punha um
-real de banca sem ver recusa nenhuma. O exemplo volta ao ponto até a #224 virar
-a constante, e o docblock passa a dizer de onde ele sai.
+regra do inglês — mas `LOCALE_DE_ENTRADA` ainda era `pt-BR`, e
+`lerNumeroDigitado("1,000")` devolvia **1**. Quem seguisse a instrução punha um
+real de banca sem ver recusa nenhuma. O exemplo voltou ao ponto, e o docblock
+passou a dizer de onde ele sai.
+
+A #224 fechou o caso dos dois lados: virou a constante **e** tirou o exemplo da
+prosa. Ele agora entra escrito por `escreverUnidade`, no mesmo locale que
+`lerNumeroDigitado` consulta, e o teste amarra escritor a leitor
+(`lerNumeroDigitado(exemplo) === EXEMPLO_DE_MILHAR`). A frase também deixou de
+**nomear** o separador: dizer "a comma" exigiria um mapa de símbolo para
+palavra inglesa que não fecha — `fr-FR` e `sv-SE` agrupam com espaço estreito
+sem quebra, que não tem nome em frase, e `de-CH` usa apóstrofo. O exemplo
+mostrado carrega a informação inteira sem vocabulário por locale.
 
 **A preposição é dado, não prosa.** `periodoDaAba` devolve `{ prefixo, nome }`
 justamente porque a preposição muda entre o mês ("in Novembro26") e o agregado
@@ -254,6 +263,61 @@ pílula solta num cartão, a ausência da pílula já diz, e nada entra. E o CSV
 continua exportando o campo cru: célula vazia numa planilha quer dizer "sem
 dado", e frase de tela num arquivo de dados seria a mesma inversão, do lado de
 fora.
+
+---
+
+## A virada dos números (#224)
+
+A #218 traduziu as **palavras**; a #224 virou os **números**. São duas linhas
+de decisão, em `src/lib/format.ts`, e três consequências que não se adivinham
+a partir delas.
+
+### A data vai por nome do mês, e a palavra é da camada de texto
+
+`08/09/2026` é 8 de setembro para um britânico e 9 de agosto para um
+americano, e o site é lido pelos dois: a leitura errada é **silenciosa**. O
+formato decidido é `24 Aug 2026`.
+
+Quem escreve é `dataPorExtenso`, em `forma.ts`, e **não** `src/lib/date.ts`.
+Dois motivos, e o segundo é o que decide:
+
+1. "Aug" é palavra, e a régua da #151 manda palavra para esta camada. `date.ts`
+   está na cerca de `padroes.test.ts`, que o proíbe de importar `@/texto`.
+2. `doISO` tem três chamadores, e um **não é tela**: `src/lib/data.ts` monta
+   com ele as datas da demonstração do grupo pago. Um `doISO` que devolvesse
+   `24 Aug 2026` não daria erro — `parseDateTimestamp` devolve 0 para o que
+   não sabe ler, `aplicarAtraso` filtra por timestamp, e as apostas sumiriam
+   caladas, com o teste de atraso passando em vazio.
+
+Então `doISO` continua devolvendo `24/08/2026`, que é formato **do meio**.
+
+Os doze meses vão à mão porque `Intl` não escreve este formato: `en-US` com
+`month: "short"` devolve `Aug 24, 2026`, e `en-GB` devolve `24 Aug 2026` em
+agosto mas `01 Sept 2026` em setembro, porque o CLDR britânico abrevia
+setembro com quatro letras. Certo no mês da conferência, errado no seguinte.
+
+### O "R$" perdeu o espaço, e isso é do `Intl`
+
+Em `pt-BR` o `Intl` punha um espaço **inquebrável** (U+00A0) entre símbolo e
+valor: `R$ 11.771,29`. Em `en-US` não põe nada: `R$11,771.29`. Não é
+descuido de quem escreveu as asserções — é o CLDR de cada locale.
+
+Onde o símbolo é desenhado à mão, o espaço saiu junto: os três rótulos do eixo
+do gráfico, em `painel.ts`. Onde "R$" é **rótulo** e não dinheiro formatado —
+os botões de arredondamento (`R$ 1`, `R$ 5`) e o `(R$)` do campo de
+investimento, em `calculadora.ts` — o espaço fica, porque ali o símbolo é
+texto, e não moldura de um número que o código calculou.
+
+### O painel-ponte do Telegram fica em pt-BR
+
+Decisão do Carlos. O painel é a vitrine do grupo brasileiro, e a interface
+dele é portuguesa de ponta a ponta — incluindo as palavras de campo vazio que
+a #226 pôs em `apps-script/cliente.html`. Um painel em português escrevendo
+`1.24u` e `+9.69%` seria o mesmo defeito que estas issues desfazem, espelhado.
+
+A troca é no gerador (`scripts/gerar-apps-script.mjs`), com **guarda de
+contagem**: se `format.ts` mudar o nome da constante, o gerador para em vez de
+publicar um painel em inglês sem ninguém notar.
 
 ---
 

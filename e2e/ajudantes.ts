@@ -281,6 +281,69 @@ export function conferirQueMediu(v: Varredura, onde: string) {
   expect(problemasDoMedidor(v, onde)).toEqual([]);
 }
 
+const MESES_CURTOS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/**
+ * A data que a tela escreve, lida de volta: "24 Aug 2026" → as duas formas.
+ *
+ * Existe porque cortar por posição quebra. A suíte fazia
+ * `rotulo.slice(0, 10)` e `data.split("/")` para tirar a data de um
+ * `aria-label`, e isso valia enquanto a tela escrevia "24/08/2026" — dez
+ * caracteres, sempre. Com "24 Aug 2026" o corte devolve "24 Aug 202" e o
+ * `split` devolve uma peça só: o endereço montado a partir dele sai errado, e
+ * a falha aponta para a URL, não para o corte (#224).
+ *
+ * Devolve `texto` — o que a tela mostra, para procurar na página — e `iso`,
+ * para montar `?de=...&ate=...`. Lança quando não acha, em vez de devolver
+ * `undefined` e deixar a asserção falhar três linhas depois por outro motivo.
+ */
+export function dataDoRotulo(rotulo: string): { texto: string; iso: string } {
+  const m = rotulo.match(/(\d{2}) ([A-Z][a-z]{2}) (\d{4})/);
+  if (!m) throw new Error(`sem data em "${rotulo}"`);
+  const [, dia, mes, ano] = m;
+  const i = MESES_CURTOS.indexOf(mes);
+  if (i === -1) throw new Error(`mês desconhecido em "${rotulo}"`);
+  return {
+    texto: m[0],
+    iso: `${ano}-${String(i + 1).padStart(2, "0")}-${dia}`,
+  };
+}
+
+/**
+ * O caminho de volta: "05/12/2026" → "05 Dec 2026".
+ *
+ * Para quem **monta** o dado do mock e depois precisa achá-lo na tela. O mock
+ * de `/api/bets` fala o formato da planilha (`DD/MM/YYYY`), porque é o que
+ * `parseDateTimestamp` lê; a tela escreve o mês por nome. Os dois lados da
+ * mesma data, e a suíte precisa dos dois.
+ *
+ * A tabela de meses é a daqui, e não a de `src/texto/forma.ts`, de propósito:
+ * asserção que usa a função do próprio código para montar o esperado não
+ * prova nada. Se as duas divergirem, é este arquivo que fica vermelho — que é
+ * exatamente o que se quer.
+ */
+export function dataComoATelaEscreve(data: string): string {
+  const m = data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) throw new Error(`esperava DD/MM/YYYY, recebi "${data}"`);
+  const [, dia, mes, ano] = m;
+  const nome = MESES_CURTOS[Number(mes) - 1];
+  if (!nome) throw new Error(`mês fora da faixa em "${data}"`);
+  return `${dia} ${nome} ${ano}`;
+}
+
 /**
  * Põe a tela em dinheiro, para alcançar o valor de 1u.
  *
@@ -294,3 +357,4 @@ export async function verEmDinheiro(page: Page) {
   await expect(botao).toBeVisible({ timeout: 15_000 });
   await botao.click();
 }
+

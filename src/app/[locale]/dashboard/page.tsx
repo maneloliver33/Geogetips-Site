@@ -70,6 +70,9 @@ import {
 import Link from "next/link";
 import {
   CAMPO_VAZIO,
+  dataCurta,
+  dataEHoraDaLeitura,
+  dataPorExtenso,
   intervaloEmPalavras,
   periodoDaAba,
   rotuloDaAba,
@@ -130,7 +133,7 @@ export default function PainelPage() {
    *
    * Em dinheiro, `chartData.yMax` já está na escala de quem lê e vai direto.
    * Em unidade é preciso desfazer essa escala e então dividir pelo valor da
-   * unidade — só o `desconverter` escrevia "502u" onde o certo é "5,02u".
+   * unidade — só o `desconverter` escrevia "502u" onde o certo é "5.02u".
    */
   const noEixo = (yMax: number) =>
     emUnidade ? reaisParaUnidades(desconverter(yMax)) : yMax;
@@ -571,11 +574,7 @@ export default function PainelPage() {
             {!erro && !isMock && !loading && (
               <span
                 className="px-2.5 py-0.5 bg-[var(--green-soft)] text-[var(--green)] text-xs font-bold rounded-full"
-                title={
-                  lidoEm
-                    ? T.selo.titulo(new Date(lidoEm).toLocaleString("pt-BR"))
-                    : undefined
-                }
+                title={lidoEm ? T.selo.titulo(dataEHoraDaLeitura(lidoEm)) : undefined}
               >
                 {T.selo.rotulo}
                 {lidoEm ? T.selo.desde(tempoDecorrido(lidoEm, agora)) : ""}
@@ -862,7 +861,7 @@ export default function PainelPage() {
                   <span className="text-[var(--text)] font-medium">
                     {T.grafico
                       .ponto({
-                        dia: hoveredPoint.date,
+                        dia: dataPorExtenso(hoveredPoint.date),
                         acumulado: formatarValorComSinal(
                           desconverter(hoveredPoint.cumProfit)
                         ),
@@ -940,8 +939,10 @@ export default function PainelPage() {
                 role="img"
                 aria-label={T.grafico.aria({
                   aba: trecho,
-                  primeiroDia: chartPoints[0]?.date ?? "",
-                  ultimoDia: chartPoints[chartPoints.length - 1]?.date ?? "",
+                  primeiroDia: dataPorExtenso(chartPoints[0]?.date ?? ""),
+                  ultimoDia: dataPorExtenso(
+                    chartPoints[chartPoints.length - 1]?.date ?? ""
+                  ),
                   resultado: formatarReaisComSinal(chartData.periodGain),
                   queda: formatarReais(chartData.drawdown),
                 })}
@@ -1106,7 +1107,10 @@ export default function PainelPage() {
                       textAnchor={chartData.points.length > 1 ? "start" : "middle"}
                       className="text-[10px] font-mono fill-[var(--text-3)]"
                     >
-                      {chartData.points[0].date}
+                      {/* Sem o ano nos três rótulos do eixo: o recorte já o diz
+                          no cabeçalho, e "24 Aug 2026" é largo demais para três
+                          marcas num eixo de celular. */}
+                      {dataCurta(chartData.points[0].date)}
                     </text>
 
                     {chartData.points.length > 2 && (
@@ -1116,7 +1120,9 @@ export default function PainelPage() {
                         textAnchor="middle"
                         className="text-[10px] font-mono fill-[var(--text-3)]"
                       >
-                        {chartData.points[Math.floor(chartData.points.length / 2)].date}
+                        {dataCurta(
+                          chartData.points[Math.floor(chartData.points.length / 2)].date
+                        )}
                       </text>
                     )}
 
@@ -1127,7 +1133,7 @@ export default function PainelPage() {
                         textAnchor="end"
                         className="text-[10px] font-mono fill-[var(--text-3)]"
                       >
-                        {chartData.points[chartData.points.length - 1].date}
+                        {dataCurta(chartData.points[chartData.points.length - 1].date)}
                       </text>
                     )}
                   </>

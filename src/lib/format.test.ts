@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  LOCALE_DE_ENTRADA,
   UNIDADE_MAXIMA,
   casasDaOdd,
   formatarDecimal,
@@ -32,67 +33,72 @@ import {
  * Erro aqui não quebra conta nenhuma — só faz o site parecer de outro país, ou
  * estourar o cartão. Os dois são visíveis para qualquer visitante.
  *
- * O espaço que o Intl põe entre "R$" e o valor é **não separável** (U+00A0), e
- * não o espaço comum. Por isso as comparações abaixo usam  : escrever um
- * espaço normal aqui faria o teste falhar por um motivo invisível na tela.
+ * ## O espaço do símbolo sumiu na #224, e isso é do `Intl`
+ *
+ * Em `pt-BR` o `Intl` punha um espaço **não separável** (U+00A0) entre "R$" e
+ * o valor, e as comparações daqui precisavam escrevê-lo — espaço comum fazia o
+ * teste falhar por um motivo invisível na tela. Em `en-US` não há espaço
+ * nenhum: `R$11,771.29`. Não é defeito nem descuido de quem escreveu estas
+ * linhas; é o CLDR de cada locale, e quem virar `LOCALE_DOS_NUMEROS` de novo
+ * tem de reler estas asserções com o `Intl` na mão, não com a intuição.
  */
 
 describe("formatarReais", () => {
   it("usa o padrão brasileiro", () => {
-    expect(formatarReais(9.22)).toBe("R$ 9,22");
-    expect(formatarReais(11771.29)).toBe("R$ 11.771,29");
+    expect(formatarReais(9.22)).toBe("R$9.22");
+    expect(formatarReais(11771.29)).toBe("R$11,771.29");
   });
 
   it("mostra centavo mesmo em valor redondo", () => {
-    expect(formatarReais(100)).toBe("R$ 100,00");
+    expect(formatarReais(100)).toBe("R$100.00");
   });
 });
 
 describe("formatarReaisComSinal", () => {
   it("põe o sinal sempre, inclusive no positivo", () => {
-    // Num painel de resultado, "R$ 9,22" e "+R$ 9,22" contam histórias
+    // Num painel de resultado, "R$9.22" e "+R$9.22" contam histórias
     // diferentes: o sinal é a informação.
-    expect(formatarReaisComSinal(9.22)).toBe("+R$ 9,22");
-    expect(formatarReaisComSinal(-9.22)).toBe("-R$ 9,22");
+    expect(formatarReaisComSinal(9.22)).toBe("+R$9.22");
+    expect(formatarReaisComSinal(-9.22)).toBe("-R$9.22");
   });
 });
 
 describe("formatarInteiro", () => {
   it("separa o milhar", () => {
-    // A home mostrava "+R$ 39.867,60" ao lado de "1970 green".
-    expect(formatarInteiro(1970)).toBe("1.970");
+    // A home mostrava "+R$39,867.60" ao lado de "1970 green".
+    expect(formatarInteiro(1970)).toBe("1,970");
     expect(formatarInteiro(758)).toBe("758");
   });
 
   it("não deixa casa decimal aparecer numa contagem", () => {
-    expect(formatarInteiro(1970.4)).toBe("1.970");
+    expect(formatarInteiro(1970.4)).toBe("1,970");
   });
 });
 
 describe("formatarOddExata e formatarOddJusta", () => {
   it("a odd digitada sai com a terceira casa só quando ela existe", () => {
-    expect(formatarOddExata(2)).toBe("2,00");
-    expect(formatarOddExata(1.85)).toBe("1,85");
-    expect(formatarOddExata(1.875)).toBe("1,875");
+    expect(formatarOddExata(2)).toBe("2.00");
+    expect(formatarOddExata(1.85)).toBe("1.85");
+    expect(formatarOddExata(1.875)).toBe("1.875");
   });
 
   it("a odd justa sai sempre com três casas", () => {
-    expect(formatarOddJusta(2.7811)).toBe("2,781");
-    expect(formatarOddJusta(2)).toBe("2,000");
+    expect(formatarOddJusta(2.7811)).toBe("2.781");
+    expect(formatarOddJusta(2)).toBe("2.000");
   });
 });
 
 describe("formatarOdd", () => {
-  it("usa vírgula e duas casas", () => {
-    expect(formatarOdd(1.72)).toBe("1,72");
-    expect(formatarOdd(2)).toBe("2,00");
+  it("usa o separador do locale e duas casas", () => {
+    expect(formatarOdd(1.72)).toBe("1.72");
+    expect(formatarOdd(2)).toBe("2.00");
   });
 });
 
 describe("formatarUnidadesSimples", () => {
   it("mostra o sinal negativo e não acrescenta o positivo", () => {
-    expect(formatarUnidadesSimples(2.5)).toBe("2,50u");
-    expect(formatarUnidadesSimples(-1.25)).toBe("-1,25u");
+    expect(formatarUnidadesSimples(2.5)).toBe("2.50u");
+    expect(formatarUnidadesSimples(-1.25)).toBe("-1.25u");
   });
 
   /**
@@ -103,25 +109,25 @@ describe("formatarUnidadesSimples", () => {
    */
   it("não transforma prejuízo em lucro", () => {
     expect(formatarUnidadesSimples(-17.491)).not.toBe(formatarUnidadesSemSinal(-17.491));
-    expect(formatarUnidadesSimples(-17.491)).toBe("-17,49u");
+    expect(formatarUnidadesSimples(-17.491)).toBe("-17.49u");
   });
 
   it("zero não recebe sinal", () => {
-    expect(formatarUnidadesSimples(0)).toBe("0,00u");
-    expect(formatarUnidadesSimples(-0.001)).toBe("0,00u");
+    expect(formatarUnidadesSimples(0)).toBe("0.00u");
+    expect(formatarUnidadesSimples(-0.001)).toBe("0.00u");
   });
 });
 
 describe("formatarUnidades", () => {
   it("marca o positivo e fecha com u", () => {
-    expect(formatarUnidades(2.5)).toBe("+2,50u");
-    expect(formatarUnidades(-1.25)).toBe("-1,25u");
+    expect(formatarUnidades(2.5)).toBe("+2.50u");
+    expect(formatarUnidades(-1.25)).toBe("-1.25u");
   });
 
   it("zero sai sem sinal, como nos reais", () => {
-    expect(formatarUnidades(0)).toBe("0,00u");
-    expect(formatarUnidades(-0.001)).toBe("0,00u");
-    expect(formatarUnidades(0.004)).toBe("0,00u");
+    expect(formatarUnidades(0)).toBe("0.00u");
+    expect(formatarUnidades(-0.001)).toBe("0.00u");
+    expect(formatarUnidades(0.004)).toBe("0.00u");
   });
 });
 
@@ -129,10 +135,14 @@ describe("zero em reais", () => {
   // O dia só com pendentes aparecia "+R$ 0,00" no feed, e um zero negativo de
   // soma de ponto flutuante sairia "-R$ 0,00".
   it("sai sem sinal, inclusive o zero negativo e o que arredonda para zero", () => {
-    expect(formatarReaisComSinal(0)).toMatch(/^R\$\s0,00$/);
-    expect(formatarReaisComSinal(-0)).toMatch(/^R\$\s0,00$/);
-    expect(formatarReaisComSinal(-0.001)).toMatch(/^R\$\s0,00$/);
-    expect(formatarReaisComSinal(-0.01)).toMatch(/^-R\$\s0,01$/);
+    // O `\s?` é de propósito: `pt-BR` punha U+00A0 entre símbolo e valor e
+    // `en-US` não põe nada. O que esta asserção prende é o SINAL, não o
+    // espaçamento — deixá-la exigir um espaço faria o locale derrubá-la por um
+    // motivo que não é o dela.
+    expect(formatarReaisComSinal(0)).toMatch(/^R\$\s?0\.00$/);
+    expect(formatarReaisComSinal(-0)).toMatch(/^R\$\s?0\.00$/);
+    expect(formatarReaisComSinal(-0.001)).toMatch(/^R\$\s?0\.00$/);
+    expect(formatarReaisComSinal(-0.01)).toMatch(/^-R\$\s?0\.01$/);
   });
 
   it("corDoValor não pinta o zero", () => {
@@ -156,11 +166,11 @@ describe("zero em reais", () => {
   });
 
   it("formatarPorcentagem marca o sinal, menos no zero", () => {
-    expect(formatarPorcentagem(9.69)).toBe("+9,69%");
-    expect(formatarPorcentagem(-9.17)).toBe("-9,17%");
-    expect(formatarPorcentagem(3.5)).toBe("+3,50%");
-    expect(formatarPorcentagem(0)).toBe("0,00%");
-    expect(formatarPorcentagem(-0)).toBe("0,00%");
+    expect(formatarPorcentagem(9.69)).toBe("+9.69%");
+    expect(formatarPorcentagem(-9.17)).toBe("-9.17%");
+    expect(formatarPorcentagem(3.5)).toBe("+3.50%");
+    expect(formatarPorcentagem(0)).toBe("0.00%");
+    expect(formatarPorcentagem(-0)).toBe("0.00%");
   });
 
   it("ehZero vale até meio centavo", () => {
@@ -173,9 +183,9 @@ describe("zero em reais", () => {
 
 describe("formatarUnidadesSemSinal", () => {
   it("dá só o tamanho, porque o sinal já está no valor em reais ao lado", () => {
-    expect(formatarUnidadesSemSinal(9.35)).toBe("9,35u");
-    expect(formatarUnidadesSemSinal(-38.24)).toBe("38,24u");
-    expect(formatarUnidadesSemSinal(0)).toBe("0,00u");
+    expect(formatarUnidadesSemSinal(9.35)).toBe("9.35u");
+    expect(formatarUnidadesSemSinal(-38.24)).toBe("38.24u");
+    expect(formatarUnidadesSemSinal(0)).toBe("0.00u");
   });
 });
 
@@ -274,9 +284,34 @@ describe("tempoDecorrido", () => {
 
 describe("lerNumeroDigitado", () => {
   /**
+   * O locale implícito é o de `LOCALE_DE_ENTRADA`, e esta é a trava dele.
+   *
+   * As duas tabelas abaixo nomeiam o locale que cada uma exercita, e nenhuma
+   * usa o padrão — de propósito: se usassem, virariam de sentido junto com a
+   * constante, e quem lesse o vermelho não saberia se o defeito era do leitor
+   * ou da constante. Esta asserção é a única que fala do padrão, e é por isso
+   * a que morde quando alguém o vira.
+   *
+   * Os cinco textos são escolhidos: `1,000` vale 1000 em `en-US` e **1** em
+   * `pt-BR`, e `1.000` vale o contrário. Nenhum dos dois é `null`, e é nisso
+   * que está o perigo — virar a constante sem reler o resto não deixa campo
+   * vermelho nem erro no console, só faz a banca ser lida mil vezes menor.
+   */
+  it("sem locale, lê pelo LOCALE_DE_ENTRADA", () => {
+    for (const texto of ["1,000", "1.000", "1500.50", "1.500,50", "250"]) {
+      expect(lerNumeroDigitado(texto)).toBe(lerNumeroDigitado(texto, LOCALE_DE_ENTRADA));
+    }
+  });
+
+  /**
    * O campo de unidade lia "1.000" como 1 — mil reais viravam um real, e todo
    * valor do site aparecia cem vezes menor para quem digitou. Estes casos são
    * os que uma pessoa digita de verdade, em teclado de celular e de computador.
+   *
+   * A tabela continua em `pt-BR` depois da #224, e passa o locale na mão: o
+   * site virou para `en-US`, mas o leitor não perdeu o português — a planilha,
+   * o painel-ponte e quem digita em teclado brasileiro continuam existindo, e
+   * esta é a tabela que prova que continuam atendidos.
    */
   it.each([
     ["1.000", 1000],
@@ -291,20 +326,20 @@ describe("lerNumeroDigitado", () => {
     ["R$ 1.000", 1000],
     [" 80 ", 80],
     ["0,01", 0.01],
-  ])("lê %s como %s", (texto, esperado) => {
-    expect(lerNumeroDigitado(texto as string)).toBe(esperado);
+  ])("em pt-BR lê %s como %s", (texto, esperado) => {
+    expect(lerNumeroDigitado(texto as string, "pt-BR")).toBe(esperado);
   });
 
   it.each([["0"], ["-5"], ["abc"], [""], ["99999999999"], ["1e9"], ["0,001"]])(
-    "recusa %s",
+    "em pt-BR recusa %s",
     (texto) => {
-      expect(lerNumeroDigitado(texto)).toBeNull();
+      expect(lerNumeroDigitado(texto, "pt-BR")).toBeNull();
     }
   );
 
-  it("recusa acima do teto e aceita o teto exato", () => {
-    expect(lerNumeroDigitado("1.000.000")).toBe(UNIDADE_MAXIMA);
-    expect(lerNumeroDigitado("1.000.001")).toBeNull();
+  it("em pt-BR recusa acima do teto e aceita o teto exato", () => {
+    expect(lerNumeroDigitado("1.000.000", "pt-BR")).toBe(UNIDADE_MAXIMA);
+    expect(lerNumeroDigitado("1.000.001", "pt-BR")).toBeNull();
   });
 
   /**
@@ -460,6 +495,10 @@ describe("a convenção de formatação", () => {
     ehZero: "não formata",
     UNIDADE_MINIMA: "não formata",
     UNIDADE_MAXIMA: "não formata",
+    // Número cru, de propósito: quem escreve a frase o passa por
+    // `escreverUnidade`. Se um dia virar a string pronta, volta a ser
+    // separador datilografado e muda de classe.
+    EXEMPLO_DE_MILHAR: "não formata",
     tamanhoDoValor: "não formata",
     tempoDecorrido: "não formata",
     percentuaisRedondos: "não formata",
@@ -520,7 +559,12 @@ describe("a convenção de formatação", () => {
         const finalizadas = g + r;
         const taxa =
           finalizadas === 0 ? 0 : Number.parseFloat(((g / finalizadas) * 100).toFixed(1));
-        expect(formatarTaxa(taxa)).toBe(`${taxa.toFixed(1).replace(".", ",")}%`);
+        // Compara DÍGITO, não separador: o que esta varredura prende é que
+        // `formatarTaxa` arredonda igual ao `toFixed(1)` que estava espalhado
+        // pelas dez telas. O separador tem travas próprias acima, e escrevê-lo
+        // aqui só faria esta asserção quebrar a cada virada de locale por um
+        // motivo que não é o dela.
+        expect(formatarTaxa(taxa).replace(/[.,]/g, ".")).toBe(`${taxa.toFixed(1)}%`);
       }
     }
   });
@@ -529,12 +573,12 @@ describe("a convenção de formatação", () => {
     // Antes, `formatarUnidades` comparava o texto contra "0,00": o separador
     // estava no fluxo de controle, e trocá-lo faria o zero voltar a receber
     // sinal. As bordas abaixo são as mesmas de `ehZero`.
-    expect(formatarUnidades(0)).toBe("0,00u");
-    expect(formatarUnidades(-0)).toBe("0,00u");
-    expect(formatarUnidades(0.004)).toBe("0,00u");
-    expect(formatarUnidades(-0.004)).toBe("0,00u");
-    expect(formatarUnidades(0.005)).toBe("+0,01u");
-    expect(formatarUnidades(-0.005)).toBe("-0,01u");
+    expect(formatarUnidades(0)).toBe("0.00u");
+    expect(formatarUnidades(-0)).toBe("0.00u");
+    expect(formatarUnidades(0.004)).toBe("0.00u");
+    expect(formatarUnidades(-0.004)).toBe("0.00u");
+    expect(formatarUnidades(0.005)).toBe("+0.01u");
+    expect(formatarUnidades(-0.005)).toBe("-0.01u");
     for (const u of [0, -0, 0.0049, -0.0049, 0.005, -0.005, 1, -1, 1000, -1000]) {
       expect(
         formatarUnidades(u).startsWith("+") || formatarUnidades(u).startsWith("-")

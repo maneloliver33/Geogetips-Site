@@ -43,7 +43,7 @@ describe("perguntas", () => {
 
 describe("as contas da unidade", () => {
   // O exemplo e a conta dele são um par, e é por isso que moram juntos: a
-  // frase escreve "a bet of 2u is R$ 200,00". Se o "2" fosse palavra, no
+  // frase escreve "a bet of 2u is R$200.00". Se o "2" fosse palavra, no
   // dicionário, e o "× 2" fosse conta, aqui, trocar o exemplo na tradução
   // deixaria o valor para trás sem nada ficar vermelho.
   it("cada exemplo tem as unidades e os reais de acordo", () => {

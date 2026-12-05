@@ -16,10 +16,10 @@ const T = textoDoHistorico();
 describe("texto do histórico", () => {
   it("as frases montadas saem como o JSX escrevia", () => {
     expect(T.consolidado.legenda({ unidades: 4.61, meses: 3 })).toBe(
-      "+4,61u over 3 months"
+      "+4.61u over 3 months"
     );
     expect(T.consolidado.legenda({ unidades: -1.5, meses: 1 })).toBe(
-      "-1,50u over 1 month"
+      "-1.50u over 1 month"
     );
     expect(T.consolidado.emAndamento("ago/26")).toBe("· ago/26 in progress");
 
@@ -40,14 +40,14 @@ describe("texto do histórico", () => {
       T.barras.aria.item({ mes: "ago/26", unidades: 4.61 }),
       T.barras.aria.item({ mes: "set/26", unidades: -1.5 }),
     ];
-    expect(itens).toEqual(["ago/26 4,61 units", "set/26 -1,50 units"]);
+    expect(itens).toEqual(["ago/26 4.61 units", "set/26 -1.50 units"]);
 
     expect(
       T.barras.aria.involucro({
         meses: itens.length,
         lista: itens.join(T.barras.aria.separador),
       })
-    ).toBe("Result for 2 months: ago/26 4,61 units, set/26 -1,50 units");
+    ).toBe("Result for 2 months: ago/26 4.61 units, set/26 -1.50 units");
   });
 
   // Invertida na #180: cobrava "Result for 1 months", para o conserto ser uma
@@ -57,8 +57,8 @@ describe("texto do histórico", () => {
   // Alcançável em `/en/history?grupo=sigma`, onde o atraso de três dias deixa
   // uma aba de mês só.
   it("o aria das barras concorda com o cartão no singular", () => {
-    expect(T.barras.aria.involucro({ meses: 1, lista: "ago/26 4,61 units" })).toBe(
-      "Result for 1 month: ago/26 4,61 units"
+    expect(T.barras.aria.involucro({ meses: 1, lista: "ago/26 4.61 units" })).toBe(
+      "Result for 1 month: ago/26 4.61 units"
     );
     expect(contagem(1, "month", "months")).toBe("1 month");
     expect(T.barras.aria.involucro({ meses: 2, lista: "x" })).toContain("2 months");

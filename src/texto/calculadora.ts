@@ -1,4 +1,5 @@
 import type { FracaoDeKelly, PassoDaSurebet } from "@/lib/calculadora";
+import { EXEMPLO_DE_MILHAR, escreverUnidade } from "@/lib/format";
 import type { Trecho } from "./forma";
 
 /**
@@ -96,11 +97,22 @@ const CALCULADORA = {
      *
      * A chave é o `TipoDeCampo` de `lib/digitacao.ts`: tipo novo sem aviso não
      * compila.
+     *
+     * O exemplo de milhar do `reais` é derivado, pela mesma razão de
+     * `controles.recusado` — e este era o pior dos dois, porque era o
+     * silencioso: `calculadora.test.ts` confere as quatro chaves e o texto de
+     * `erro.odd`, e `erro.reais` não tinha asserção de texto em lugar nenhum,
+     * nem em `e2e/`. Datilografado, ele mandaria digitar um valor que o campo
+     * leria mil vezes menor, com a bateria inteira verde (#224).
+     *
+     * "in reais" fica: a banca foi operada em reais, `MOEDA` ainda é `BRL`, e
+     * `controles.ts` diz o mesmo no rótulo do campo. Trocar a palavra da moeda
+     * é a #228, e se faz nos cinco lugares de uma vez ou em nenhum.
      */
     erro: {
       odd: "Use a number greater than 1, like 1.85.",
       porcentagem: "Use a percentage between 0 and 100, like 4 or 4.5.",
-      reais: "Use an amount in reais, like 100 or 1.000.",
+      reais: `Use an amount in reais, like 100 or ${escreverUnidade(EXEMPLO_DE_MILHAR)}.`,
       unidades: "Use a number of units greater than zero.",
     },
 
@@ -293,11 +305,10 @@ const CALCULADORA = {
      * pela união de `lib/calculadora.ts`. Passo sem rótulo não compila.
      *
      * O "R$" destes dois é rótulo, e não dinheiro formatado. `formatarReais(1)`
-     * devolve a quantia com separador — "R$ 1,00" hoje, "R$ 1.00" quando a
-     * #224 virar a camada de formatação —, que é outra coisa na tela, e "Cent"
-     * nenhum
-     * formatador de moeda produz: os três botões não são três quantias, são o
-     * nome de um arredondamento. Vale o mesmo para o "u" de `stake.sufixoDaBanca`
+     * devolve a quantia com as duas casas — "R$1.00" depois da #224 —, que é
+     * outra coisa na tela, e "Cent" nenhum formatador de moeda produz: os três
+     * botões não são três quantias, são o nome de um arredondamento. Vale o
+     * mesmo para o "u" de `stake.sufixoDaBanca`
      * e o "(R$)" de `investimento`, aqui acima — símbolo dentro de rótulo é
      * texto; símbolo em volta de número que o código calculou é de
      * `lib/format.ts`.

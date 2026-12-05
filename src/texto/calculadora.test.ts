@@ -30,15 +30,15 @@ const destaques = (partes: readonly Trecho[]) =>
 describe("texto da calculadora", () => {
   it("o veredito diz o retorno e o piso da odd, com os dois destacados", () => {
     const partes = T.veredito.frase({
-      aposta: "R$ 100.00",
-      retorno: "R$ 105.00",
+      aposta: "R$100.00",
+      retorno: "R$105.00",
       oddJusta: "2.000",
     });
     expect(corrido(partes)).toBe(
-      "Expected value. For every R$ 100.00 staked at this odd, the average return is " +
-        "R$ 105.00. There's value in any odd above 2.000."
+      "Expected value. For every R$100.00 staked at this odd, the average return is " +
+        "R$105.00. There's value in any odd above 2.000."
     );
-    expect(destaques(partes)).toEqual([{ forte: "R$ 105.00" }, { forte: "2.000" }]);
+    expect(destaques(partes)).toEqual([{ forte: "R$105.00" }, { forte: "2.000" }]);
   });
 
   it("a linha da stake junta a porcentagem, os reais e a unidade", () => {
@@ -83,8 +83,9 @@ describe("texto da calculadora", () => {
     // de um arredondamento, não três quantias de dinheiro.
     //
     // A guarda proíbe os **dois** separadores, porque qual deles aparece é da
-    // camada de formatação — "R$ 1,00" hoje, "R$ 1.00" depois da #224 — e uma
-    // guarda contra um só deixaria o defeito passar metade do tempo.
+    // camada de formatação — "R$1.00" desde a #224, e vírgula de volta no dia
+    // em que a constante virar — e uma guarda contra um só deixaria o defeito
+    // passar metade do tempo.
     expect(T.surebet.passos[1]).not.toMatch(/[.,]/);
     expect(Object.keys(T.surebet.passos).sort()).toEqual(["0.01", "1", "5"]);
   });

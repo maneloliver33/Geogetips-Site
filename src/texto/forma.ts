@@ -1,5 +1,5 @@
 import type { Aba } from "@/lib/constants";
-import type { Intervalo } from "@/lib/date";
+import { type Intervalo, paraISO } from "@/lib/date";
 import { formatarInteiro } from "@/lib/format";
 
 /**
@@ -241,6 +241,122 @@ export const CAMPO_VAZIO = {
   tipster: "No tipster",
 } as const;
 
+/**
+ * Os doze meses abreviados, para a data de uma linha.
+ *
+ * Segunda lista, e de propósito: a de cima escreve o cabeçalho de um mês
+ * inteiro ("September 2026") e esta escreve a data de uma aposta
+ * ("03 Sep 2026"), onde o nome por extenso não caberia numa célula de tabela.
+ */
+const MESES_CURTOS = {
+  1: "Jan",
+  2: "Feb",
+  3: "Mar",
+  4: "Apr",
+  5: "May",
+  6: "Jun",
+  7: "Jul",
+  8: "Aug",
+  9: "Sep",
+  10: "Oct",
+  11: "Nov",
+  12: "Dec",
+} as const satisfies Record<MesDoAno, string>;
+
+/**
+ * A data de uma aposta, como a tela a escreve: "24/08/2026" → "24 Aug 2026".
+ *
+ * ## Por que o mês vai por nome, e não por número
+ *
+ * `08/09/2026` é 8 de setembro para um britânico e 9 de agosto para um
+ * americano, e o site vai ser lido pelos dois. A leitura errada é **silenciosa**
+ * — não há nada na tela que denuncie —, e por isso o formato de número puro
+ * saiu em vez de virar `MM/DD/YYYY` (#224).
+ *
+ * ## Por que aqui, e não em `lib/date.ts`
+ *
+ * Porque "Aug" é **palavra**, e o docblock de `lib/date.ts` escreveu a régua
+ * antes de ela ser necessária: "símbolo em volta de número que o código
+ * calculou é da biblioteca; palavra que a pessoa lê é da camada de texto".
+ * `date.ts` também está na cerca de `padroes.test.ts`, que o proíbe de importar
+ * `@/texto` — e pedir a ele que escreva doze abreviações em inglês seria criar
+ * a terceira lista de meses do repositório, longe das outras duas.
+ *
+ * ## Por que à mão, e não `Intl`
+ *
+ * Medido antes de confiar, e os dois locales candidatos falham:
+ * `en-US` com `month: "short"` devolve **"Aug 24, 2026"** (ordem americana),
+ * e `en-GB` devolve "24 Aug 2026" em agosto mas **"01 Sept 2026"** em setembro
+ * — o CLDR abrevia setembro com quatro letras. Seria certo no mês em que
+ * alguém conferisse e errado no seguinte, que é a classe de defeito que esta
+ * issue existe para matar.
+ *
+ * ## O que não é data passa intacto
+ *
+ * Entra o que a planilha escreveu, e ela nem sempre escreve data: o
+ * `SEM_DATA = "—"` chega aqui como cabeçalho de dia. `paraISO` devolve `""`
+ * para ele e para qualquer coisa ilegível, e aí a entrada volta como veio —
+ * o travessão continua travessão, em vez de virar lixo.
+ */
+export function dataPorExtenso(data: string): string {
+  const iso = paraISO(data);
+  if (!iso) return data;
+  const [ano, mes, dia] = iso.split("-");
+  const nome = MESES_CURTOS[Number(mes) as MesDoAno];
+  return nome ? `${dia} ${nome} ${ano}` : data;
+}
+
+/**
+ * A mesma data sem o ano: "24/08/2026" → "24 Aug".
+ *
+ * Para onde o ano é redundante porque o recorte já o diz, e a largura importa:
+ * o cartão de risco e os rótulos do eixo do gráfico.
+ *
+ * Era `data.slice(0, 5)`, escrito dentro do `BlocoDeRisco`, e funcionava só
+ * porque `DD/MM/YYYY` tem largura fixa. Com "03 Sep 2026" o mesmo corte
+ * devolveria **"03 Se"** — sem erro, sem teste vermelho e sem nada na tela que
+ * denunciasse. Cortar texto por posição é o que deixou de ser possível aqui.
+ */
+export function dataCurta(data: string): string {
+  const iso = paraISO(data);
+  if (!iso) return data;
+  const [, mes, dia] = iso.split("-");
+  const nome = MESES_CURTOS[Number(mes) as MesDoAno];
+  return nome ? `${dia} ${nome}` : data;
+}
+
+/**
+ * O instante da última leitura da planilha: "24 Aug 2026, 14:32:10".
+ *
+ * Entra o ISO 8601 que a rota carimba (`new Date().toISOString()`), e sai no
+ * **relógio de quem lê** — como já era. Isso é de propósito, e é a única data
+ * do site que não segue a convenção de meia-noite em São Paulo do
+ * `lib/date.ts`: aquela convenção existe para decidir a que DIA DO GRUPO uma
+ * aposta pertence, e aqui a pergunta é outra — "há quanto tempo esta página
+ * está velha", que é sobre o instante, não sobre o dia.
+ *
+ * Era `new Date(lidoEm).toLocaleString("pt-BR")`, escrito dentro do
+ * /dashboard: o único nome de locale literal da camada de tela, e a única data
+ * que a #224 não teria alcançado pelo `format.ts` nem pelo `date.ts`. O site
+ * passaria a escrever "24 Aug 2026" em toda parte e "05/12/2026, 14:32:10"
+ * aqui.
+ *
+ * A hora fica em 24 horas, sem `Intl`: é o que o selo já mostrava, e o
+ * glossário fixou inglês britânico, onde 24 horas é o normal. Pôr `Intl` aqui
+ * traria o "2:32:10 PM" americano junto do `en-US` de `LOCALE_DOS_NUMEROS`,
+ * que é decisão de **número**, não de relógio.
+ */
+export function dataEHoraDaLeitura(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const doisDigitos = (n: number) => String(n).padStart(2, "0");
+  const data = `${doisDigitos(d.getDate())} ${
+    MESES_CURTOS[(d.getMonth() + 1) as MesDoAno]
+  } ${d.getFullYear()}`;
+  const hora = [d.getHours(), d.getMinutes(), d.getSeconds()].map(doisDigitos).join(":");
+  return `${data}, ${hora}`;
+}
+
 /** `{ ano: 2026, mes: 9 }` → "September 2026". Era `nomeDoMes`, no `lib`. */
 export function mesEAno({ ano, mes }: MesEAno): string {
   return `${MESES[mes as MesDoAno]} ${ano}`;
@@ -252,14 +368,13 @@ export function mesEAno({ ano, mes }: MesEAno): string {
  *
  * Eram as quatro preposições de `rotuloDoPeriodo`, em `lib/date.ts`, que
  * devolvia a frase pronta. Vieram para cá na #151, e a biblioteca passou a
- * devolver qual dos quatro casos é — `intervaloDeDatas`. As datas continuam
- * formatadas lá, porque data com separador não é rótulo: é de `lib/date.ts` que
- * sai o dia que estas quatro frases emolduram.
+ * devolver qual dos quatro casos é — `intervaloDeDatas`.
  *
- * As palavras daqui foram escritas para o formato `24 Aug 2026`, que é a
- * decisão da #218 e o que a #224 vai fazer `doISO` devolver. Até ela entrar,
- * `doISO` ainda devolve `24/08/2026`, e a moldura fica certa com a data errada
- * — é dependência de ordem, e não defeito destas quatro frases.
+ * A data em si também passou para cá, na #224: `lib/date.ts` segue entregando
+ * `"24/08/2026"`, e é o `dataPorExtenso` acima que a escreve. A frase inteira
+ * — preposição e data — virou de um lado só, e `doISO` continuou sendo o
+ * inverso exato de `paraISO`, que é o que a demonstração do grupo pago
+ * (`lib/data.ts`) depende para montar as datas dela.
  *
  * ## Por que aqui, e não no dicionário de uma tela
  *
@@ -286,13 +401,13 @@ export function intervaloEmPalavras(intervalo: Intervalo | null): string {
   if (!intervalo) return "";
   switch (intervalo.tipo) {
     case "dia":
-      return `on ${intervalo.dia}`;
+      return `on ${dataPorExtenso(intervalo.dia)}`;
     case "deAte":
-      return `${intervalo.de} to ${intervalo.ate}`;
+      return `${dataPorExtenso(intervalo.de)} to ${dataPorExtenso(intervalo.ate)}`;
     case "desde":
-      return `from ${intervalo.de}`;
+      return `from ${dataPorExtenso(intervalo.de)}`;
     case "ate":
-      return `until ${intervalo.ate}`;
+      return `until ${dataPorExtenso(intervalo.ate)}`;
   }
 }
 

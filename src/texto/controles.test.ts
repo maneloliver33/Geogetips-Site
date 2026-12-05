@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EXEMPLO_DE_MILHAR, escreverUnidade, lerNumeroDigitado } from "@/lib/format";
 import { textoDosControles } from "./controles";
 import type { Trecho } from "./forma";
 
@@ -114,14 +115,34 @@ describe("texto dos controles", () => {
     expect(T.unidade.moeda).toBe("R$");
   });
 
-  it("a recusa diz os limites e dá o exemplo do ponto de milhar", () => {
-    // Os limites vêm formatados de `formatarReais`, então são exatamente estes
-    // dois — e o separador do exemplo é o deles, o de `LOCALE_DE_ENTRADA`, que
-    // é o único que `lerNumeroDigitado` lê como milhar. Vira vírgula junto com
-    // a constante, na #224.
-    expect(T.unidade.recusado({ minimo: "R$ 0,01", maximo: "R$ 1.000.000,00" })).toBe(
-      "Value not accepted. Use something between R$ 0,01 and R$ 1.000.000,00 — a " +
-        "dot can separate thousands, as in 1.000."
+  it("o exemplo de milhar da recusa é um número que o campo de fato aceita", () => {
+    const exemplo = escreverUnidade(EXEMPLO_DE_MILHAR);
+
+    // 1. a frase mostra o que o ESCRITOR escreve.
+    expect(
+      T.unidade.recusado({ minimo: "R$0.01", maximo: "R$1,000,000.00", exemplo })
+    ).toBe(
+      "Value not accepted. Use something between R$0.01 and R$1,000,000.00 — " +
+        `thousands can be grouped, as in ${exemplo}.`
+    );
+
+    // 2. e o LEITOR devolve o número inteiro. É esta que morde: a frase estava
+    //    datilografada e dizia "as in 1,000" com a constante em `pt-BR`, onde
+    //    `lerNumeroDigitado("1,000")` é **1**. Amarrar escritor a leitor é o
+    //    que impede a frase de voltar a mentir, em qualquer locale.
+    expect(lerNumeroDigitado(exemplo)).toBe(EXEMPLO_DE_MILHAR);
+
+    // 3. e o separador está mesmo lá — classe de caracteres, para a asserção
+    //    não ficar verde se o agrupamento sumir do locale.
+    expect(exemplo).toMatch(/^1\D000$/);
+  });
+
+  it("cada buraco da recusa está ligado ao campo certo", () => {
+    // Três `string` na mesma frase: trocá-las de lugar não muda nada que o
+    // `tsc` veja. Mesmo teste, e mesma razão, de `perguntas.test.ts`.
+    expect(T.unidade.recusado({ minimo: "MIN", maximo: "MAX", exemplo: "EX" })).toBe(
+      "Value not accepted. Use something between MIN and MAX — thousands can be " +
+        "grouped, as in EX."
     );
   });
 

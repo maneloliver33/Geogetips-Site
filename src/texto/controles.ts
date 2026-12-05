@@ -198,18 +198,31 @@ const CONTROLES = {
     /**
      * A recusa, que o `role="status"` anuncia sem roubar o foco do campo.
      *
-     * O exemplo de milhar do fim acompanha `LOCALE_DE_ENTRADA`, de
-     * `src/lib/format.ts`, e **não** o idioma do texto: é esse locale que
-     * `lerNumeroDigitado` consulta, e ele continua `pt-BR`, onde a vírgula é o
-     * decimal. Com vírgula no exemplo, quem seguisse a instrução digitaria
-     * "1,000" e o campo aceitaria **1** sem reclamar. Em inglês o separador de
-     * milhar é a vírgula, então esta frase está escrita na língua certa e no
-     * formato errado — e é a #224, que vira a constante, que a conserta de
-     * vez, fazendo-a derivar de `separadoresDe(LOCALE_DE_ENTRADA)`.
+     * ## O exemplo de milhar não é mais datilografado
+     *
+     * Ele entra pronto, escrito por `escreverUnidade`, que usa o mesmo
+     * `LOCALE_DE_ENTRADA` que `lerNumeroDigitado` lê. Frase e campo deixaram
+     * de poder discordar.
+     *
+     * Podiam, e discordaram. A #218 traduziu "o ponto pode separar o milhar,
+     * como em 1.000" para "a comma can separate thousands, as in 1,000" —
+     * inglês certo, formato errado, porque a constante ainda era `pt-BR`: quem
+     * seguisse a instrução digitava `1,000` e tinha a banca lida como **1**,
+     * sem recusa, sem aviso e com a suíte verde. A #224 virou a constante e
+     * tirou o exemplo da prosa no mesmo PR, para não repetir o erro de ponta
+     * a ponta.
+     *
+     * ## E a frase deixou de nomear o separador em palavra
+     *
+     * Era "a dot can separate thousands". Dizer qual é o sinal exigiria um
+     * mapa de símbolo para palavra inglesa, e ele não fecha: `fr-FR` e `sv-SE`
+     * agrupam com espaço estreito sem quebra, que não tem nome em frase, e
+     * `de-CH` usa apóstrofo. O exemplo mostrado carrega a informação inteira
+     * sem precisar de vocabulário por locale.
      */
-    recusado: (d: { minimo: string; maximo: string }) =>
-      `Value not accepted. Use something between ${d.minimo} and ${d.maximo} — a ` +
-      "dot can separate thousands, as in 1.000.",
+    recusado: (d: { minimo: string; maximo: string; exemplo: string }) =>
+      `Value not accepted. Use something between ${d.minimo} and ${d.maximo} — ` +
+      `thousands can be grouped, as in ${d.exemplo}.`,
 
     /**
      * O aviso de que o recálculo é simulação, com **dois** destaques de cores

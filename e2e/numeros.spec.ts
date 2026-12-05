@@ -11,13 +11,18 @@ import { ROTA } from "./rotas";
  * aparece quando alguém usa.
  */
 
-test("unidade digitada com ponto de milhar vale mil, não um", async ({ page }) => {
+test("unidade digitada com separador de milhar vale mil, não um", async ({ page }) => {
   await page.goto(ROTA.painel);
   await verEmDinheiro(page);
   const campo = page.getByLabel("Value of 1 unit in reais");
   await expect(campo).toBeVisible({ timeout: 15_000 });
 
-  await campo.fill("1.000");
+  // A vírgula é o milhar do `en-US`, e é o que a recusa do campo manda usar
+  // ("thousands can be grouped, as in 1,000"). Era ponto até a #224, quando o
+  // site escrevia número em português — e a frase de ajuda, já em inglês,
+  // mandava usar vírgula, que o campo lia como **um**. Esta prova é a ponta de
+  // tela daquele defeito: o que a ajuda diz, o campo tem de aceitar.
+  await campo.fill("1,000");
   await campo.blur();
 
   // O que ficou guardado é o que vale para todas as telas.
@@ -25,7 +30,7 @@ test("unidade digitada com ponto de milhar vale mil, não um", async ({ page }) 
     .poll(() => page.evaluate(() => localStorage.getItem("geogetips:unidade")))
     .toBe("1000");
   // E o campo devolve o número escrito como o site escreve.
-  await expect(campo).toHaveValue("1.000");
+  await expect(campo).toHaveValue("1,000");
 });
 
 test("unidade fora dos limites é recusada, e a tela diz", async ({ page }) => {

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dataDoRotulo } from "./ajudantes";
 import { dentro, ROTA } from "./rotas";
 
 /**
@@ -44,12 +45,13 @@ test("a data do pior dia abre o feed daquele dia", async ({ page }) => {
     .filter({ has: page.locator("dt", { hasText: "Worst day" }) })
     .getByRole("link");
   await expect(pior).toBeVisible({ timeout: 15_000 });
-  const data = (await pior.textContent()) ?? "";
-  const [d, m, a] = data.split("/");
+  // O link escreve "24 Aug 2026", e o endereço continua em ISO: são as duas
+  // pontas da mesma data, e `dataDoRotulo` devolve as duas. Era
+  // `data.split("/")`, que com o mês por nome devolvia uma peça só e montava
+  // um endereço com `undefined` dentro (#224).
+  const { texto: data, iso } = dataDoRotulo((await pior.textContent()) ?? "");
 
   await pior.click();
-  await expect(page).toHaveURL(
-    dentro("apostas", `\\?.*de=${a}-${m}-${d}&ate=${a}-${m}-${d}`)
-  );
+  await expect(page).toHaveURL(dentro("apostas", `\\?.*de=${iso}&ate=${iso}`));
   await expect(page.getByText(`(on ${data})`)).toBeVisible();
 });

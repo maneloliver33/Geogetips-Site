@@ -431,7 +431,7 @@ export default function EstatisticasPage() {
                   sports.map((sport) => {
                     // A cor do valor e a barra leem o MESMO número que a linha
                     // escreve: o já convertido para a unidade do visitante
-                    // (#103). Lendo o cru, um esporte que imprime "R$ 0,00"
+                    // (#103). Lendo o cru, um esporte que imprime "R$0.00"
                     // numa unidade pequena saía verde, com a barra verde junto.
                     // A largura segue no cru porque ali é proporção entre
                     // esportes, não teste de zero.

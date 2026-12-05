@@ -138,7 +138,7 @@ export function montarMes(
 }
 
 /**
- * O valor de um dia no espaço de uma célula: "+459", "-2,3k", "+12k".
+ * O valor de um dia no espaço de uma célula: "+459", "-2.3k", "+12k".
  *
  * Arredonda para inteiro abaixo de mil e para uma casa em milhar, sem ",0"
  * sobrando. O valor exato vai no nome acessível da célula.
@@ -152,7 +152,7 @@ export function compacto(valor: number): string {
   const sinal = inteiro === 0 ? "" : valor > 0 ? "+" : "-";
   if (inteiro < 1000) return `${sinal}${inteiro}`;
   // Décimos de milhar, e a casa decimal só quando ela diz alguma coisa:
-  // 2300 vira "2,3k" e 12000 vira "12k", não "12,0k".
+  // 2300 vira "2.3k" e 12000 vira "12k", não "12.0k".
   const decimos = Math.round(abs / 100);
   const mil = formatarDecimal(decimos / 10, decimos % 10 === 0 ? 0 : 1);
   return `${sinal}${mil}k`;
