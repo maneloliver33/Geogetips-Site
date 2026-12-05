@@ -1,5 +1,6 @@
 import type React from "react";
 import { normalizarTexto } from "@/lib/texto";
+import { CAMPO_VAZIO } from "@/texto/forma";
 import { textoDosSelos } from "@/texto/selos";
 
 interface BookieBadgeProps {
@@ -960,7 +961,36 @@ function dimensoesDaLogo(ratio: number): { width: number; height: number } {
 
 export function BookieBadge({ bookie = "", className = "" }: BookieBadgeProps) {
   const nomeCru = bookie.trim();
-  if (!nomeCru) return null;
+
+  /*
+   * Campo vazio: a planilha não informou a casa (#226).
+   *
+   * Isto é **ausência**, e não "casa fora do registro" — por isso sai como
+   * texto apagado, sem pílula e sem o pontinho. Pílula com a palavra dentro
+   * leria como uma casa chamada "No bookmaker", que é exatamente a confusão
+   * que o `SEM_CASA = "Sem Casa"` causava até esta issue: ele caía no ramo de
+   * baixo e a tela escrevia "Sem Casa — bookmaker not yet registered".
+   *
+   * Antes daqui saía `null`, e os três lugares que mostram a casa de UMA
+   * aposta ficavam com buraco: a célula da coluna "Bookmaker" na visão de
+   * tabela, e a linha do detalhe com o rótulo escrito e nada ao lado. O
+   * comentário do `logo`, acima, já contava essa história: "o detalhe da
+   * aposta saía 'Casa:' e mais nada".
+   *
+   * Quem mostra casa de uma LISTA agregada (`stats.bookies`) nunca cai aqui:
+   * `stats.ts` descarta aposta sem casa do ranking global. E a linha compacta
+   * do /dashboard tem guarda própria (`bet.casa && …`), de propriedade dela:
+   * naquela linha o espaço é de três itens e a palavra atropelaria a tip.
+   */
+  if (!nomeCru) {
+    return (
+      <span
+        className={`text-[10.5px] font-bold tracking-tight text-[var(--text-2)] whitespace-nowrap ${className}`}
+      >
+        {CAMPO_VAZIO.casa}
+      </span>
+    );
+  }
 
   const casa = encontrarCasa(nomeCru);
 

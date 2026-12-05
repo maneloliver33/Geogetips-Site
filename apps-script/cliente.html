@@ -57,6 +57,31 @@
       { id: "Tudo", dias: null },
     ];
 
+    /**
+     * O nome do campo que a planilha não preencheu (#226).
+     *
+     * Estas quatro palavras vinham do `Contas.gs`, que é gerado de
+     * `src/lib/linhas.ts`: a camada de dados do site preenchia a célula vazia
+     * antes de devolver a aposta, e o painel herdava o texto de graça. Isso
+     * deixou de acontecer porque o site passou a falar inglês e aquelas
+     * palavras chegavam à tela em português. Hoje a célula vazia chega vazia, e
+     * quem a nomeia é a tela: no site o `CAMPO_VAZIO` de `src/texto/forma.ts`,
+     * aqui este mapa.
+     *
+     * Ficam em português de propósito, e são as mesmas palavras de antes: a
+     * vitrine do painel é o grupo brasileiro, e nada nele muda de aparência
+     * com esta issue.
+     *
+     * As pílulas de filtro não precisam disto — `valoresDe` já pula valor
+     * vazio, e por isso campo em branco nunca virou uma pílula sem rótulo.
+     */
+    var VAZIO = {
+      partida: "Aposta Registrada",
+      tip: "Aposta",
+      casa: "Sem Casa",
+      tipster: "Geral",
+    };
+
     var estado = {
       aba: D.aba,
       apostas: D.apostas,
@@ -634,9 +659,10 @@
             '<div class="linha-aposta">' +
             '<span class="quando">' + esc(b.data) + "</span>" +
             "<span>" +
-            '<span class="partida">' + esc(b.partida) + "</span><br>" +
-            '<span class="oque">' + esc(b.tip) + "</span><br>" +
-            '<span class="onde">' + esc(b.casa) + " · " + esc(b.esporte) + " · " + esc(b.tipster) +
+            '<span class="partida">' + esc(b.partida || VAZIO.partida) + "</span><br>" +
+            '<span class="oque">' + esc(b.tip || VAZIO.tip) + "</span><br>" +
+            '<span class="onde">' + esc(b.casa || VAZIO.casa) + " · " + esc(b.esporte) +
+            " · " + esc(b.tipster || VAZIO.tipster) +
             " · odd " + esc(String(b.odd).replace(".", ",")) + "</span>" +
             "</span>" +
             '<span class="selo ' + (SELO[b.resultado] || "selo-void") + '">' + esc(b.resultado) + "</span>" +

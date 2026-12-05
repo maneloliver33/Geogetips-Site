@@ -33,10 +33,9 @@ describe("grupos", () => {
   it("o gratuito é o padrão e não tem atraso; o Sigma tem três dias", () => {
     expect(GRUPO_PADRAO).toBe("gratis");
     expect(grupoDoId("gratis").atrasoDias).toBe(0);
-    expect(grupoDoId("sigma")).toMatchObject({
-      nome: "GeogeTips - Sigma",
-      atrasoDias: 3,
-    });
+    // O nome saiu daqui na #171: o catálogo de dados guarda só o `id` e o
+    // atraso, e os rótulos estão em `src/texto/grupos.ts`, com teste próprio.
+    expect(grupoDoId("sigma")).toEqual({ id: "sigma", atrasoDias: 3 });
   });
 
   it("reconhece só os grupos que existem", () => {

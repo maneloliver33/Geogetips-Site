@@ -68,7 +68,12 @@ import {
   Minus,
 } from "lucide-react";
 import Link from "next/link";
-import { intervaloEmPalavras, periodoDaAba, rotuloDaAba } from "@/texto/forma";
+import {
+  CAMPO_VAZIO,
+  intervaloEmPalavras,
+  periodoDaAba,
+  rotuloDaAba,
+} from "@/texto/forma";
 import { textoDoPainel } from "@/texto/painel";
 import { textoDasRotas } from "@/texto/rotas";
 import { SEM_DATA } from "@/lib/padroes";
@@ -1407,7 +1412,7 @@ export default function PainelPage() {
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <SportBadge sport={bet.esporte} />
                       <span className="font-bold text-[var(--text)] truncate">
-                        {bet.partida}
+                        {bet.partida || CAMPO_VAZIO.partida}
                       </span>
                     </div>
 
@@ -1444,7 +1449,7 @@ export default function PainelPage() {
                         filhos sem reticências. Por isso só o texto da tip
                         encolhe; odd e escudo não cedem espaço. */}
                     <div className="w-full text-[11px] text-[var(--text-2)] flex items-center gap-1.5 min-w-0">
-                      <span className="truncate">{bet.tip}</span>
+                      <span className="truncate">{bet.tip || CAMPO_VAZIO.tip}</span>
                       <span className="shrink-0">·</span>
                       <strong className="font-mono shrink-0">
                         @{formatarOddExata(bet.odd)}

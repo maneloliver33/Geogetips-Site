@@ -41,7 +41,7 @@ import { normalizarTexto } from "@/lib/texto";
 import { classificarAba, VALOR_UNIDADE } from "@/lib/constants";
 import { apostasParaCsv, nomeDoArquivo } from "@/lib/csv";
 import { textoDasApostas } from "@/texto/apostas";
-import { intervaloEmPalavras, periodoDaAba } from "@/texto/forma";
+import { CAMPO_VAZIO, intervaloEmPalavras, periodoDaAba } from "@/texto/forma";
 import { textoDasRotas } from "@/texto/rotas";
 import {
   abaDoEndereco,
@@ -59,7 +59,7 @@ import {
   formatarOdd,
   formatarOddExata,
 } from "@/lib/format";
-import { ADM_GERAL, SEM_DATA } from "@/lib/padroes";
+import { SEM_DATA } from "@/lib/padroes";
 
 /**
  * Quantas apostas a tela desenha de saída.
@@ -299,7 +299,13 @@ export default function ApostasPage() {
     for (const bet of bets) {
       indice.set(
         bet.id,
-        normalizarTexto(`${bet.partida} ${bet.tip} ${bet.casa} ${bet.tipster}`)
+        normalizarTexto(
+          // Os quatro entram pelo rótulo, e não crus: o índice procura o que
+          // a pessoa LÊ. Quem vê "No bookmaker" no cartão e digita isso tem de
+          // achar a aposta; campo cru deixaria a frase da tela sem resposta.
+          `${bet.partida || CAMPO_VAZIO.partida} ${bet.tip || CAMPO_VAZIO.tip} ` +
+            `${bet.casa || CAMPO_VAZIO.casa} ${bet.tipster || CAMPO_VAZIO.tipster}`
+        )
       );
     }
     return indice;
@@ -474,7 +480,9 @@ export default function ApostasPage() {
   }
 
   async function handleCopyBet(bet: BetItem) {
-    const texto = `${bet.partida} - ${bet.tip} @${formatarOddExata(bet.odd)} (${bet.casa})`;
+    const texto =
+      `${bet.partida || CAMPO_VAZIO.partida} - ${bet.tip || CAMPO_VAZIO.tip} ` +
+      `@${formatarOddExata(bet.odd)} (${bet.casa || CAMPO_VAZIO.casa})`;
     try {
       await navigator.clipboard.writeText(texto);
       setCopied(true);
@@ -926,7 +934,10 @@ export default function ApostasPage() {
                             key={bet.id}
                             type="button"
                             onClick={() => setSelectedBet(bet)}
-                            aria-label={T.linha.aria(bet)}
+                            aria-label={T.linha.aria({
+                              partida: bet.partida || CAMPO_VAZIO.partida,
+                              tip: bet.tip || CAMPO_VAZIO.tip,
+                            })}
                             className="w-full text-left bg-[var(--bg-card)] border border-tinta/[0.07] rounded-xl overflow-hidden shadow-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)] cursor-pointer hover:-translate-y-0.5 hover:shadow-card active:translate-y-0 transition-[transform,box-shadow] duration-150 grid grid-cols-[5px_1fr] group animate-aparecer [content-visibility:auto] [contain-intrinsic-size:auto_5.8rem] max-sm:[contain-intrinsic-size:auto_8.5rem]"
                           >
                             <div
@@ -946,7 +957,7 @@ export default function ApostasPage() {
                               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                                 <SportBadge sport={bet.esporte} />
                                 <span className="text-[13.5px] font-bold text-[var(--text)] tracking-tight group-hover:text-[var(--accent)] transition-colors min-w-0 flex-1 truncate">
-                                  {bet.partida}
+                                  {bet.partida || CAMPO_VAZIO.partida}
                                 </span>
                                 <BookieBadge bookie={bet.casa} />
                               </div>
@@ -956,10 +967,10 @@ export default function ApostasPage() {
                                 {/* No mobile a tip ocupa a linha inteira; a
                                         partir de sm divide espaço com o resto. */}
                                 <span className="text-xs text-[var(--text-2)] font-medium w-full sm:w-auto sm:min-w-0 sm:flex-1 truncate">
-                                  {bet.tip}
+                                  {bet.tip || CAMPO_VAZIO.tip}
                                 </span>
 
-                                {bet.tipster && bet.tipster !== ADM_GERAL && (
+                                {bet.tipster && (
                                   <span className="text-[10px] text-[var(--text-3)] px-1.5 py-0.5 bg-[var(--bg)] rounded shrink-0">
                                     {bet.tipster}
                                   </span>
@@ -1073,10 +1084,10 @@ export default function ApostasPage() {
                             }}
                             className="block max-w-full text-left font-bold text-[var(--text)] truncate hover:text-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded"
                           >
-                            {bet.partida}
+                            {bet.partida || CAMPO_VAZIO.partida}
                           </button>
                           <div className="text-[11px] text-[var(--text-2)] truncate">
-                            {bet.tip}
+                            {bet.tip || CAMPO_VAZIO.tip}
                           </div>
                         </td>
                         <td className="py-2.5 px-3 whitespace-nowrap">

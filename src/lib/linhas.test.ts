@@ -230,6 +230,40 @@ describe("linhasParaBets", () => {
     expect(bet.unidades).toBe(0.25);
     expect(bet.lucro).toBe(31);
   });
+
+  it("célula vazia chega vazia, e não com frase de tela", () => {
+    // Até a #226 este caminho escrevia "Geral", "Aposta Registrada", "Aposta" e
+    // "Sem Casa" nas quatro células em branco — camada de dados inventando
+    // texto de tela, que chegava à tela em português num site inglês. E não
+    // havia asserção nenhuma sobre isso em todo o repositório: as duas frases
+    // podiam mudar de palavra sem nada ficar vermelho.
+    //
+    // Quem nomeia o vazio agora é `CAMPO_VAZIO`, em `src/texto/forma.ts`, e
+    // `padroes.test.ts` proíbe a palavra de voltar para cá.
+    const linha = comCelulas(CANONICO, {
+      ESPORTE: "",
+      ADM: "",
+      PARTIDA: "",
+      TIP: "",
+      CASA: "",
+    });
+    const [bet] = linhasParaBets("Setembro26", [linha], mapaDe(cabecalhoDe(CANONICO)));
+    expect({
+      tipster: bet.tipster,
+      partida: bet.partida,
+      tip: bet.tip,
+      casa: bet.casa,
+    }).toEqual({ tipster: "", partida: "", tip: "", casa: "" });
+
+    // O esporte é a exceção, e continua com sentinela: "Futebol" é vocabulário
+    // da planilha de verdade — a coluna ESPORTE o traz às centenas — e
+    // `SportBadge` o casa por substring para escolher o ponto e o rótulo.
+    expect(bet.esporte).toBe("Futebol");
+
+    // A linha sobrevive porque tem data: sem data **e** sem partida ela é
+    // descartada antes, e é esse o par que decide se a linha existe.
+    expect(bet.data).toBe("03/09/2026");
+  });
 });
 
 /**

@@ -1,6 +1,7 @@
 import { ArrowUpRight, Table2 } from "lucide-react";
 import { TELEGRAM_URL, PLANILHA_URL } from "@/lib/constants";
-import { grupoDoId, URL_LISTA_DE_ESPERA } from "@/lib/grupos";
+import { URL_LISTA_DE_ESPERA } from "@/lib/grupos";
+import { textoDosGrupos } from "@/texto/grupos";
 import { textoDoTelegram } from "@/texto/telegram";
 
 /** Logo do X. O lucide não traz ícones de marca. */
@@ -137,7 +138,7 @@ export function SecaoTelegram() {
             botões: a chamada desta faixa continua sendo o grupo grátis. */}
         {URL_LISTA_DE_ESPERA && (
           <p className="mt-6 text-sm text-[color:color-mix(in_srgb,var(--sobre-marca)_85%,transparent)]">
-            {T.secao.listaDeEspera(grupoDoId("sigma").nome)}{" "}
+            {T.secao.listaDeEspera(textoDosGrupos().sigma.nome)}{" "}
             <a
               href={URL_LISTA_DE_ESPERA}
               target="_blank"

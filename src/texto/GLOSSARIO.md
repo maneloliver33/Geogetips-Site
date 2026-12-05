@@ -227,15 +227,33 @@ datilografada da extração da #127, e nenhum teste de dicionário a alcançava 
 apareceu numa varredura de português em `src/components` e `src/app`, que fora
 dela só achou nome de marca de casa de apostas.
 
-### Três sentinelas de dado que chegam à tela em português
+### A camada de dados escrevia texto de tela, e a #226 desfez isso
 
-`SEM_CASA = "Sem Casa"` (`lib/padroes.ts`), `"Aposta Registrada"` e `"Aposta"`
-(`lib/linhas.ts`), e os rótulos do catálogo de grupos (`lib/grupos.ts`:
-"Canal gratuito", "Grátis"). São texto de tela morando na camada de dados, e
-duas delas são **comparadas** por outro código — `stats.ts` agrupa por
-`SEM_CASA`, e Apostas compara contra `ADM_GERAL`. Trocar o valor sem mexer na
-comparação muda comportamento em silêncio, que é o pior defeito pequeno que a
-#151 mapeou. Ficam fora desta issue, com issue própria.
+A #218 saiu com cinco palavras portuguesas ainda chegando à tela pela camada de
+dados: `SEM_CASA = "Sem Casa"` e `ADM_GERAL = "Geral"` (`lib/padroes.ts`),
+`"Aposta Registrada"` e `"Aposta"` (`lib/linhas.ts`), e os rótulos do catálogo
+de grupos (`lib/grupos.ts`). Ficaram fora dela, com issue própria, porque duas
+eram **comparadas** por outro código e trocar o valor sem mexer na comparação
+muda comportamento em silêncio — o pior defeito pequeno que a #151 mapeou.
+
+A #226 as resolveu, e **não traduzindo**: a célula vazia passou a chegar vazia,
+as duas sentinelas foram apagadas, e quem nomeia o campo é `CAMPO_VAZIO`, em
+`forma.ts`. O catálogo de grupos foi para `texto/grupos.ts` (#171). O porquê de
+apagar ser melhor que traduzir está no docblock de `lib/padroes.ts`: a
+comparação do selo do adm vive num componente de cliente, então traduzir tinha
+janela de defasagem de deploy, e esvaziar não tem.
+
+A sentinela que **fica** é `ESPORTE_PADRAO = "Futebol"`: aquela é vocabulário da
+planilha de verdade, e `SportBadge` a casa por substring.
+
+**Nomear a ausência não é "sempre que o campo estiver vazio".** A régua, que o
+docblock do `CAMPO_VAZIO` detalha, é a de quem anuncia o campo: onde há rótulo
+ao lado (`Bookmaker:`) ou cabeçalho de coluna em cima, a palavra entra — rótulo
+com nada depois se lê como tela quebrada, não como "não informado". Onde é
+pílula solta num cartão, a ausência da pílula já diz, e nada entra. E o CSV
+continua exportando o campo cru: célula vazia numa planilha quer dizer "sem
+dado", e frase de tela num arquivo de dados seria a mesma inversão, do lado de
+fora.
 
 ---
 

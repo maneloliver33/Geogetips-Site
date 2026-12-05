@@ -4,6 +4,7 @@ import { Clock3 } from "lucide-react";
 import { doISO, isoDoTimestamp } from "@/lib/date";
 import { type Grupo, grupoDoId, type IdGrupo, ultimoDiaVisivel } from "@/lib/grupos";
 import { textoDosControles } from "@/texto/controles";
+import { textoDosGrupos } from "@/texto/grupos";
 
 /**
  * Qual grupo a tela mostra: o gratuito ou o GeogeTips - Sigma (#72).
@@ -33,7 +34,7 @@ export function SeletorGrupo({
           key={g.id}
           type="button"
           aria-pressed={grupo === g.id}
-          title={g.nome}
+          title={textoDosGrupos()[g.id].nome}
           onClick={() => onChange(g.id)}
           className={`px-3 py-1.5 min-h-[28px] rounded-full text-xs font-bold transition-colors ${
             grupo === g.id
@@ -41,7 +42,7 @@ export function SeletorGrupo({
               : "text-[var(--text-2)] hover:text-[var(--accent)]"
           }`}
         >
-          {g.curto}
+          {textoDosGrupos()[g.id].curto}
         </button>
       ))}
     </div>
@@ -55,7 +56,8 @@ export function SeletorGrupo({
  * recentes "faltando" e acharia que o site está atrasado por defeito.
  */
 export function AvisoAtraso({ grupo }: { grupo: IdGrupo }) {
-  const { nome, atrasoDias } = grupoDoId(grupo);
+  const { atrasoDias } = grupoDoId(grupo);
+  const nome = textoDosGrupos()[grupo].nome;
   if (atrasoDias <= 0) return null;
 
   // `isoDoTimestamp` e não acessor local: `ultimoDiaVisivel` devolve meia-noite

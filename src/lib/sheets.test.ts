@@ -208,14 +208,25 @@ describe("linhasParaBets", () => {
     expect(bets).toHaveLength(1);
   });
 
-  it("preenche o que falta em vez de deixar campo vazio na tela", () => {
+  it("deixa o campo vazio vazio, e preenche só o que o código compara", () => {
     const [bet] = linhasParaBets("Setembro26", [
       linha({ [DATA]: "14/09/2026", [PARTIDA]: "A x B" }),
     ]);
+    // Este teste se chamava "preenche o que falta em vez de deixar campo vazio
+    // na tela", e era a trava do defeito: a camada de dados escrevia "Geral" e
+    // "Sem Casa" para a tela não ficar vazia, e as duas chegavam à tela em
+    // português — a de casa dentro de uma frase inglesa, porque `BookieBadge`
+    // não achava "Sem Casa" no registro e dizia "Sem Casa — bookmaker not yet
+    // registered". A #226 inverteu: campo vazio chega vazio, e quem o nomeia é
+    // `CAMPO_VAZIO`, em `src/texto/forma.ts`.
+    expect({ tipster: bet.tipster, casa: bet.casa }).toEqual({ tipster: "", casa: "" });
+
+    // Os dois que continuam preenchidos são os que o código **compara**:
+    // "Futebol" é vocabulário da planilha e `SportBadge` o casa por substring;
+    // "PENDENTE" é o estado que `parseResultado` entende.
     expect(bet.esporte).toBe("Futebol");
-    expect(bet.tipster).toBe("Geral");
-    expect(bet.casa).toBe("Sem Casa");
     expect(bet.resultado).toBe("PENDENTE");
+
     // Sem RECORD_ID na planilha, o id sai da aba e da linha.
     expect(bet.id).toBe("Setembro26-4");
   });

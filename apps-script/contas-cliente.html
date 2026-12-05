@@ -101,12 +101,27 @@ var Contas = (() => {
   function reaisParaUnidades(valor) {
     return parseFloat((valor / VALOR_UNIDADE).toFixed(2));
   }
+  var SITE_URL_PADRAO = "https://geogetips.vercel.app";
+  function enderecoDoSite(bruto) {
+    const valor = (bruto != null ? bruto : "").trim();
+    if (!valor) return SITE_URL_PADRAO;
+    if (!/^https?:\/\//i.test(valor)) {
+      throw new Error(
+        `NEXT_PUBLIC_SITE_URL precisa come\xE7ar com https:// \u2014 veio "${valor}". Sem esquema, o layout raiz lan\xE7a \`Invalid URL\` e o build de produ\xE7\xE3o n\xE3o termina.`
+      );
+    }
+    try {
+      new URL(valor);
+    } catch {
+      throw new Error(`NEXT_PUBLIC_SITE_URL n\xE3o \xE9 um endere\xE7o v\xE1lido \u2014 veio "${valor}".`);
+    }
+    return valor.replace(/\/+$/, "");
+  }
+  var SITE_URL = enderecoDoSite("");
 
   // src/lib/padroes.ts
   var SEM_DATA = "\u2014";
   var ESPORTE_PADRAO = "Futebol";
-  var ADM_GERAL = "Geral";
-  var SEM_CASA = "Sem Casa";
   var OUTROS_ESPORTES = "Outros";
 
   // src/lib/date.ts
@@ -152,6 +167,7 @@ var Contas = (() => {
       const id = b.admId;
       if (!id) return;
       const ts = parseDateTimestamp(b.data);
+      if (!b.tipster) return;
       const atual = nomeDoId.get(id);
       if (!atual || ts > atual.ts) nomeDoId.set(id, { nome: b.tipster, ts });
       const ids = (_a = idsDoNome.get(b.tipster)) != null ? _a : /* @__PURE__ */ new Set();
@@ -241,7 +257,7 @@ var Contas = (() => {
         porCasa: /* @__PURE__ */ new Map(),
         porEsporte: /* @__PURE__ */ new Map()
       };
-      somar(t.porCasa, b.casa || SEM_CASA, b);
+      somar(t.porCasa, b.casa, b);
       somar(t.porEsporte, b.esporte || OUTROS_ESPORTES, b);
       t.total += 1;
       t.lucro += b.lucro;
@@ -414,6 +430,13 @@ var Contas = (() => {
     "odd",
     "resultado"
   ];
+  var COLUNAS_ESPERADAS = OBRIGATORIOS.map(
+    (campo) => NOMES[campo][0].toUpperCase()
+  );
+  var COLUNAS_DE_STAKE = [
+    NOMES.unidades[0].toUpperCase(),
+    NOMES.valor[0].toUpperCase()
+  ];
   function normalizar(texto) {
     return texto.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
   }
@@ -522,10 +545,23 @@ var Contas = (() => {
         id: cel(mapa.id) || `${tab}-${index + 4}`,
         data: dataStr || SEM_DATA,
         esporte: cel(mapa.esporte) || ESPORTE_PADRAO,
-        tipster: cel(mapa.tipster) || ADM_GERAL,
-        partida: partida || "Aposta Registrada",
-        tip: cel(mapa.tip) || "Aposta",
-        casa: cel(mapa.casa) || SEM_CASA,
+        // Célula vazia chega **vazia** (#226): quem nomeia o que falta é a tela,
+        // pelo `CAMPO_VAZIO` de `src/texto/forma.ts`, e não este arquivo. Antes
+        // daqui saíam "Geral", "Aposta Registrada", "Aposta" e "Sem Casa", e as
+        // quatro iam à tela em português num site inglês.
+        //
+        // Esvaziar é mais seguro que traduzir, e não é questão de gosto: a
+        // comparação que esconde o selo do adm vive num componente de cliente
+        // (`bets/page.tsx` é "use client"), então a constante viaja no bundle do
+        // navegador enquanto a aposta chega do servidor a cada 60 s. Trocar o
+        // valor faria, por uma janela de deploy, dado novo encontrar constante
+        // velha — e o selo apareceria em toda aposta sem adm, sem erro nenhum.
+        // Com o campo vazio, `bet.tipster && …` já é falso: o código **antigo**
+        // acerta com o dado novo.
+        tipster: cel(mapa.tipster),
+        partida,
+        tip: cel(mapa.tip),
+        casa: cel(mapa.casa),
         // Três casas: a planilha tem odds como 2,625, e duas as mostravam
         // "2,63" no feed, no detalhe e no CSV. A tela escreve a terceira só
         // quando ela existe (`formatarOddExata`).

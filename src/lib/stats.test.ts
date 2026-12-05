@@ -286,8 +286,37 @@ describe("recortes do adm", () => {
       aposta({ tipster: "Manel", casa: "", esporte: "", resultado: "GREEN", lucro: 10 }),
     ]);
     const manel = s.tipsters[0];
-    expect(manel.porCasa[0].nome).toBe("Sem Casa");
+    // A casa em branco chega vazia desde a #226, e o balde dela **continua**
+    // aqui: a palavra da linha é da tela (`CAMPO_VAZIO.casa`), e a conta não
+    // perde a aposta. O esporte ainda tem sentinela, porque "Outros" é chave de
+    // agregação e não frase inventada para o campo vazio.
+    expect(manel.porCasa[0].nome).toBe("");
+    expect(manel.porCasa[0].apostas).toBe(1);
     expect(manel.porEsporte[0].nome).toBe("Outros");
+  });
+
+  it("junta num balde só todas as apostas sem casa, e sem adm também", () => {
+    // A guarda que faltava, e que é o motivo de a #226 existir: com UMA aposta
+    // só, duas chaves conviventes passam verde. O cenário que pega a quebra
+    // precisa de duas, e precisa que elas caiam juntas.
+    const s = computeStatsFromBets([
+      aposta({ tipster: "", casa: "", resultado: "GREEN", lucro: 10 }),
+      aposta({ tipster: "", casa: "", resultado: "RED", lucro: -10 }),
+      aposta({ tipster: "Manel", casa: "Bet365", resultado: "GREEN", lucro: 5 }),
+    ]);
+
+    const semAdm = s.tipsters.filter((t) => t.nome === "");
+    expect(semAdm).toHaveLength(1);
+    expect(semAdm[0].totalApostas).toBe(2);
+    expect(semAdm[0].porCasa).toHaveLength(1);
+    expect(semAdm[0].porCasa[0].apostas).toBe(2);
+
+    // E o ranking GLOBAL de casas não ganha linha por elas: "Top Bookmakers" é
+    // lista de casas, e aposta sem casa não é uma casa. A guarda que faz isso
+    // (`if (!b.casa) return;`) existia desde sempre e **nunca disparava**,
+    // porque a camada de dados preenchia o campo — era ela que punha a
+    // sentinela no ranking, dizendo "Sem Casa — bookmaker not yet registered".
+    expect(s.bookies.map((c) => c.casa)).toEqual(["Bet365"]);
   });
 });
 
