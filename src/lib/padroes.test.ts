@@ -1,20 +1,22 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import {
-  ADM_GERAL,
-  ESPORTE_PADRAO,
-  OUTROS_ESPORTES,
-  SEM_CASA,
-  SEM_DATA,
-} from "./padroes";
+import { CAMPO_VAZIO } from "@/texto/forma";
+import { ESPORTE_PADRAO, OUTROS_ESPORTES, SEM_DATA } from "./padroes";
 
 /**
  * As sentinelas (#127).
  *
- * Dois trabalhos. O primeiro é a trava: estes cinco valores atravessam a
+ * Dois trabalhos. O primeiro é a trava: estes três valores atravessam a
  * planilha, a agregação e a tela, e trocar um deles muda comportamento sem
  * mudar nada visível. O segundo é a cerca: o caminho de dados não pode voltar
  * a escrever o literal, nem passar a importar texto de tela.
+ *
+ * Eram cinco. A #226 apagou `ADM_GERAL` e `SEM_CASA`, que não eram vocabulário
+ * da planilha — a célula vem **vazia**, e a palavra era invenção nossa — e por
+ * isso iam à tela em português. Hoje o campo vazio chega vazio e quem o nomeia
+ * é `CAMPO_VAZIO`, de `src/texto/forma.ts`. A terceira guarda deste arquivo
+ * é o outro lado dessa troca: as palavras do dicionário não podem voltar para
+ * o caminho de dados.
  */
 
 /**
@@ -31,6 +33,17 @@ const CAMINHO_DE_DADOS = [
   "src/lib/stats.ts",
   "src/lib/date.ts",
   "src/lib/endereco.ts",
+  // Entrou na #226, e faltava desde o começo: é **este** o arquivo que escreve
+  // todas as sentinelas (`linhasParaBets`), e era o único de todo o caminho de
+  // dados que a cerca não vigiava. As duas frases que a #226 tirou de lá —
+  // "Aposta Registrada" e "Aposta" — estavam datilografadas, e nenhuma guarda
+  // as via.
+  "src/lib/linhas.ts",
+  // Também da #226, e pelo motivo menos óbvio dos cinco: `aplicarAtraso` filtra
+  // por `parseDateTimestamp(b.data)`, e `date.ts` compara contra o `SEM_DATA`.
+  // Aposta de data ilegível **sai** do recorte do grupo pago — a consequência
+  // aqui não é rótulo errado, é aposta que desaparece.
+  "src/lib/grupos.ts",
 ];
 
 /** Sem comentário: `endereco.ts` cita "Futebol,NFL" num docblock de exemplo. */
@@ -45,11 +58,9 @@ describe("sentinelas", () => {
     // A trava. Trocar qualquer uma destas linhas é mudar o que a planilha
     // preenche e o que o código compara ao mesmo tempo — e tem de ser decisão,
     // não efeito colateral de uma tradução.
-    expect({ SEM_DATA, ESPORTE_PADRAO, ADM_GERAL, SEM_CASA, OUTROS_ESPORTES }).toEqual({
+    expect({ SEM_DATA, ESPORTE_PADRAO, OUTROS_ESPORTES }).toEqual({
       SEM_DATA: "—",
       ESPORTE_PADRAO: "Futebol",
-      ADM_GERAL: "Geral",
-      SEM_CASA: "Sem Casa",
       OUTROS_ESPORTES: "Outros",
     });
   });
@@ -63,13 +74,7 @@ describe("sentinelas", () => {
       expect(codigo.length, `${caminho} veio vazio`).toBeGreaterThan(100);
       arquivosLidos += 1;
 
-      for (const valor of [
-        SEM_DATA,
-        ESPORTE_PADRAO,
-        ADM_GERAL,
-        SEM_CASA,
-        OUTROS_ESPORTES,
-      ]) {
+      for (const valor of [SEM_DATA, ESPORTE_PADRAO, OUTROS_ESPORTES]) {
         if (codigo.includes(`"${valor}"`)) culpados.push(`${caminho}: "${valor}"`);
       }
     }
@@ -87,5 +92,24 @@ describe("sentinelas", () => {
       const codigo = codigoSemComentario(caminho);
       expect(codigo, `${caminho} importa de @/texto`).not.toMatch(/from ["']@\/texto/);
     }
+  });
+
+  it("o caminho de dados não datilografa a palavra do campo vazio", () => {
+    // O outro lado da #226. Não dá para proibir o import e deixar a cópia à
+    // mão passar: era exatamente assim que "Aposta Registrada" e "Aposta"
+    // viviam em `linhas.ts` — sem import, sem literal de sentinela e sem
+    // guarda nenhuma.
+    //
+    // Quem tiver de preencher campo vazio tem dois caminhos, e os dois passam
+    // pela tela: ou a tela escreve `campo || CAMPO_VAZIO.x`, ou a palavra nova
+    // entra em `src/texto/forma.ts` ao lado destas.
+    const culpados: string[] = [];
+    for (const caminho of CAMINHO_DE_DADOS) {
+      const codigo = codigoSemComentario(caminho);
+      for (const valor of Object.values(CAMPO_VAZIO)) {
+        if (codigo.includes(valor)) culpados.push(`${caminho}: "${valor}"`);
+      }
+    }
+    expect(culpados).toEqual([]);
   });
 });

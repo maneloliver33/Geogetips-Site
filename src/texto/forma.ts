@@ -187,6 +187,60 @@ const MESES = {
   12: "December",
 } as const satisfies Record<MesDoAno, string>;
 
+/**
+ * O que a tela escreve onde a planilha não preencheu a célula.
+ *
+ * Estas duas frases eram `"Aposta Registrada"` e `"Aposta"`, datilografadas em
+ * `lib/linhas.ts` — camada de dados escrevendo texto de tela, que é o defeito
+ * que a #226 veio desfazer. Hoje o campo vazio chega **vazio**, e quem o nomeia
+ * é esta constante.
+ *
+ * Moram aqui, e não em `apostas.ts`, porque três telas escrevem o mesmo campo:
+ * o feed, a lista do Painel e o diálogo de detalhe. É a regra do topo deste
+ * arquivo — sobe para cá o que mais de uma seção precisa, e só depois de haver
+ * mais de uma.
+ *
+ * A voz é a da casa: o site já escreve "No bets in this period.", "No value" e
+ * "No surebet". Não dizem "aposta não registrada", que contradiria a promessa
+ * do canal — a aposta **está** registrada; o que falta é o campo.
+ *
+ * ## Onde a ausência ganha nome, e onde ela fica calada
+ *
+ * Não é "sempre que o campo estiver vazio". A regra, achada conferindo as
+ * telas, é a de **quem anuncia o campo**:
+ *
+ * - tem rótulo escrito ao lado (`Bookmaker:`, `Tipster:`, no diálogo de
+ *   detalhe) ou cabeçalho de coluna em cima (a visão de tabela do feed) →
+ *   **nomeia**. Rótulo com nada depois não se lê como "não informado", se lê
+ *   como tela quebrada — e célula em branco numa coluna, idem;
+ * - é pílula solta numa linha de cartão, sem rótulo → **fica calada**, e a
+ *   ausência da pílula já diz. É o caso do selo de adm no feed
+ *   (`bet.tipster && …`) e da linha compacta do /dashboard
+ *   (`bet.casa && …`): as duas guardas são anteriores à #226, nunca
+ *   disparavam porque a camada de dados preenchia o campo, e hoje fazem o que
+ *   quem as escreveu queria.
+ *
+ * O selo de casa no cartão do feed sai nomeado por tabela: quem decide é o
+ * próprio `BookieBadge`, num lugar só, e ele também serve a tabela e o
+ * detalhe. Trocar isso por três guardas nas chamadas devolveria a decisão para
+ * três arquivos.
+ *
+ * ## O CSV não recebe nenhuma destas palavras
+ *
+ * `lib/csv.ts` exporta o campo cru, e continua assim de propósito: célula
+ * vazia numa planilha quer dizer "sem dado", e pôr frase de tela num arquivo
+ * de dados seria refazer, do lado de fora, exatamente a inversão que a #226
+ * desfez por dentro.
+ */
+export const CAMPO_VAZIO = {
+  partida: "No match recorded",
+  tip: "No market recorded",
+  /** O balde de quem não tem casa, na decomposição por casa de um adm. */
+  casa: "No bookmaker",
+  /** O balde de quem não tem adm, no ranking de adms. */
+  tipster: "No tipster",
+} as const;
+
 /** `{ ano: 2026, mes: 9 }` → "September 2026". Era `nomeDoMes`, no `lib`. */
 export function mesEAno({ ano, mes }: MesEAno): string {
   return `${MESES[mes as MesDoAno]} ${ano}`;
@@ -291,11 +345,11 @@ export function periodoDaAba(aba: Aba): Periodo {
  * Era `rotuloDaAba`, em `lib/constants.ts`, e veio para cá na #151 — a última
  * palavra de tela que aquele arquivo guardava.
  *
- * ## "Geral" era homógrafo de uma sentinela, e a #218 os separou
+ * ## "Geral" era homógrafo de uma sentinela, e hoje a sentinela não existe
  *
- * `ADM_GERAL`, em `lib/padroes.ts`, vale "Geral": é o adm que a planilha não
- * informou, e Apostas **compara** contra ele para esconder o selo. Era a mesma
- * palavra deste rótulo, em papéis sem relação nenhuma.
+ * `ADM_GERAL`, em `lib/padroes.ts`, valia "Geral": era o adm que a planilha não
+ * informou, e Apostas **comparava** contra ele para esconder o selo. Era a
+ * mesma palavra deste rótulo, em papéis sem relação nenhuma.
  *
  * Esta aqui se traduziu, e virou "Overall"; aquela ficou "Geral", porque é
  * valor lido da planilha e não texto de tela. Unificar as duas por parecerem

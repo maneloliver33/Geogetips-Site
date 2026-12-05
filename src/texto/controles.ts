@@ -27,11 +27,13 @@ import { contagem, type Trecho } from "./forma";
  * quem o abre — hoje `adms.ts`, `estatisticas.ts` e o `DetalheAposta`. Foi
  * conferido arquivo por arquivo: ele é moldura de acessibilidade, não texto.
  *
- * **O nome dos grupos não entra.** "Canal gratuito", "Grátis",
- * "GeogeTips - Sigma" e "Sigma" moram em `src/lib/grupos.ts`, junto do `id`
- * que vai ao endereço e do atraso em dias. É o mesmo caso dos catorze arquivos
- * de `src/lib`, e é da #151. O `SeletorGrupo` recebe o catálogo pronto; o que
- * ele escreve de seu é o nome da barra de botões.
+ * **O nome dos grupos não entra aqui, mas saiu do `lib`.** "Free channel",
+ * "Free", "GeogeTips - Sigma" e "Sigma" moravam em `src/lib/grupos.ts`, junto
+ * do `id` e do atraso em dias; a #171 os pôs em `src/texto/grupos.ts`, com a
+ * trava de exaustividade de um `Record<IdGrupo, …>`. Ficam em dicionário
+ * próprio, e não nesta seção, porque são indexados pelo `id` do grupo — o
+ * `SeletorGrupo` lê o rótulo pelo `id` que recebe. O que esta seção escreve de
+ * seu é o nome da barra de botões e o aviso de atraso.
  *
  * **O rótulo da aba agregada tem dois donos, e os dois ficam.** O seletor
  * escreve "All Months (Overall)" na opção; `rotuloDaAba`, em

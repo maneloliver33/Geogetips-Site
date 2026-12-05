@@ -64,7 +64,7 @@ test("escolher o Sigma no Painel põe o grupo no endereço e avisa do atraso", a
   page,
 }) => {
   await page.goto(ROTA.painel);
-  await expect(seletor(page).getByRole("button", { name: "Grátis" })).toHaveAttribute(
+  await expect(seletor(page).getByRole("button", { name: "Free" })).toHaveAttribute(
     "aria-pressed",
     "true",
     { timeout: 15_000 }

@@ -14,7 +14,7 @@
 import type { BetItem, BetResult } from "./types";
 import { reaisParaUnidades, VALOR_UNIDADE } from "./constants";
 import { inicioDeHoje, parseDateTimestamp } from "./date";
-import { SEM_DATA, ESPORTE_PADRAO, ADM_GERAL, SEM_CASA } from "./padroes";
+import { SEM_DATA, ESPORTE_PADRAO } from "./padroes";
 
 /**
  * Onde cada campo da aposta está na linha. `-1` significa ausente.
@@ -415,10 +415,23 @@ export function linhasParaBets(
       id: cel(mapa.id) || `${tab}-${index + 4}`,
       data: dataStr || SEM_DATA,
       esporte: cel(mapa.esporte) || ESPORTE_PADRAO,
-      tipster: cel(mapa.tipster) || ADM_GERAL,
-      partida: partida || "Aposta Registrada",
-      tip: cel(mapa.tip) || "Aposta",
-      casa: cel(mapa.casa) || SEM_CASA,
+      // Célula vazia chega **vazia** (#226): quem nomeia o que falta é a tela,
+      // pelo `CAMPO_VAZIO` de `src/texto/forma.ts`, e não este arquivo. Antes
+      // daqui saíam "Geral", "Aposta Registrada", "Aposta" e "Sem Casa", e as
+      // quatro iam à tela em português num site inglês.
+      //
+      // Esvaziar é mais seguro que traduzir, e não é questão de gosto: a
+      // comparação que esconde o selo do adm vive num componente de cliente
+      // (`bets/page.tsx` é "use client"), então a constante viaja no bundle do
+      // navegador enquanto a aposta chega do servidor a cada 60 s. Trocar o
+      // valor faria, por uma janela de deploy, dado novo encontrar constante
+      // velha — e o selo apareceria em toda aposta sem adm, sem erro nenhum.
+      // Com o campo vazio, `bet.tipster && …` já é falso: o código **antigo**
+      // acerta com o dado novo.
+      tipster: cel(mapa.tipster),
+      partida,
+      tip: cel(mapa.tip),
+      casa: cel(mapa.casa),
       // Três casas: a planilha tem odds como 2,625, e duas as mostravam
       // "2,63" no feed, no detalhe e no CSV. A tela escreve a terceira só
       // quando ela existe (`formatarOddExata`).

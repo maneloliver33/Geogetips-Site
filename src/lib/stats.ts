@@ -11,7 +11,7 @@ import type {
 } from "./types";
 import { reaisParaUnidades } from "./constants";
 import { parseDateTimestamp } from "./date";
-import { SEM_CASA, OUTROS_ESPORTES } from "./padroes";
+import { OUTROS_ESPORTES } from "./padroes";
 
 /**
  * Quem é quem no ranking de adms, quando a planilha traz `ADM_ID` (#187).
@@ -47,6 +47,10 @@ function identidadeDosAdms(bets: readonly BetItem[]) {
     const id = b.admId;
     if (!id) return;
     const ts = parseDateTimestamp(b.data);
+    // Nome vazio não nomeia ninguém: desde a #226 a célula de adm em branco
+    // chega vazia, e deixá-la entrar aqui daria ao ID um rótulo em branco e
+    // fundiria todas as apostas sem adm num nome só.
+    if (!b.tipster) return;
     const atual = nomeDoId.get(id);
     if (!atual || ts > atual.ts) nomeDoId.set(id, { nome: b.tipster, ts });
     const ids = idsDoNome.get(b.tipster) ?? new Set<string>();
@@ -202,7 +206,18 @@ export function computeStatsFromBets(bets: BetItem[]) {
       porCasa: new Map(),
       porEsporte: new Map(),
     };
-    somar(t.porCasa, b.casa || SEM_CASA, b);
+    // Chave crua, inclusive vazia: desde a #226 a célula de casa em branco
+    // chega vazia, e o balde dela **continua** aqui. É invariante com teste —
+    // a decomposição por casa de um adm soma o total dele —, e quem escreve a
+    // palavra do balde vazio é a tela, pelo `CAMPO_VAZIO` de `texto/forma.ts`.
+    //
+    // O ranking GLOBAL de casas é o contrário, logo abaixo: lá `if (!b.casa)`
+    // deixa a aposta de fora, porque "Top Bookmakers" é lista de casas e
+    // aposta sem casa não é uma casa. Essa guarda existia desde sempre e nunca
+    // disparava, porque `linhas.ts` preenchia o campo com "Sem Casa" — era ela
+    // que punha a sentinela no ranking, dizendo "Sem Casa — bookmaker not yet
+    // registered".
+    somar(t.porCasa, b.casa, b);
     somar(t.porEsporte, b.esporte || OUTROS_ESPORTES, b);
     t.total += 1;
     t.lucro += b.lucro;

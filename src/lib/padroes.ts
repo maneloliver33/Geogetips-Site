@@ -27,26 +27,40 @@
  * - `"—"` é sentinela em cinco lugares — a data que não deu para ler. Nos
  *   outros dez é texto de tela, o travessão de "não há valor" que aparece em
  *   "average odd —" e no ROI sem apostas. Só os cinco primeiros são daqui.
- * - `"Geral"` é sentinela quando é o adm que a planilha não informou. Era
- *   homógrafo de `rotuloDaAba`, em `src/texto/forma.ts`, que escrevia "Geral"
- *   para o agregado de todos os meses — mesma palavra, papel sem relação
- *   nenhuma —, e a #218 traduziu aquele para "Overall": as duas já nem
- *   coincidem. A cerca continua pelo mesmo motivo, porque unificá-las faz o
- *   selo do adm aparecer sempre, sem erro, e `forma.test.ts` confere que
- *   aquele arquivo não importa nada daqui.
  * - `"Futebol"` é sentinela quando é o esporte que a planilha não informou, e
  *   continua sendo o padrão que `SportBadge` casa. O selo guarda só a `chave`
  *   do catálogo e escreve o rótulo de `src/texto/selos.ts`, que a #218
  *   traduziu para "Football": aquele se traduziu, este não.
  *
- * **O que NÃO está aqui, e por quê.** `sheets.ts` também escreve
- * `"Aposta Registrada"` e `"Aposta"` quando partida e tip vêm vazias — e esses
- * dois **nunca são comparados**. São texto de tela puro, e congelá-los aqui
- * seria torná-los intraduzíveis por engano. Mas também não cabem em
- * `src/texto/` ainda: quem os escreve é o caminho de dados, que não pode
- * importar texto. O conserto certo é a camada de dados parar de escrever texto
- * de tela e a própria tela decidir o que mostrar com o campo vazio — e isso
- * muda o formato da resposta da API, então é trabalho próprio.
+ * ## As duas sentinelas que a #226 apagou, e por que apagar foi melhor que
+ * traduzir
+ *
+ * Até a #226 este arquivo tinha mais duas: `ADM_GERAL = "Geral"` e
+ * `SEM_CASA = "Sem Casa"`, escritas por `linhas.ts` quando a célula de adm ou
+ * de casa vinha vazia. Elas não eram vocabulário da planilha — a planilha vem
+ * com a célula **vazia**, e a palavra era invenção nossa —, e por isso iam à
+ * tela em português num site inglês. Duas medições decidiram o conserto:
+ *
+ * 1. **A tela já mentia com elas.** `BookieBadge` procurava "Sem Casa" no
+ *    registro das 99 casas, não achava, e caía no rótulo de reserva: a tela
+ *    dizia "Sem Casa — bookmaker not yet registered", apresentando a sentinela
+ *    como casa de apostas que faltava cadastrar. Traduzir o valor trocaria a
+ *    palavra e manteria a mentira.
+ * 2. **Traduzir tinha janela de defasagem; esvaziar não tem.** A comparação
+ *    que esconde o selo do adm vive em `bets/page.tsx`, que é `"use client"`:
+ *    a constante viaja no bundle do navegador, e a aposta chega do servidor a
+ *    cada 60 s. Trocar o valor faria, entre o deploy e o recarregamento, dado
+ *    novo encontrar constante velha. Com o campo vazio, `bet.tipster && …` já
+ *    é falso, e o código antigo acerta com o dado novo.
+ *
+ * Esvaziar também fez duas guardas voltarem a funcionar. `stats.ts` tinha
+ * `if (!b.casa) return;` para manter aposta sem casa fora do ranking de casas,
+ * e ela **nunca disparava**, porque `linhas.ts` já havia preenchido o campo.
+ *
+ * Quem nomeia o campo vazio agora é `CAMPO_VAZIO`, em `src/texto/forma.ts`.
+ * A regra que sobrou aqui é a mesma, e mais estreita: só entra neste arquivo
+ * valor que o código **compara**, e todo valor que só vai à tela mora em
+ * `src/texto/`.
  */
 
 /** A data que não deu para ler. Escrita por `sheets.ts`, lida por `date.ts`. */
@@ -54,12 +68,6 @@ export const SEM_DATA = "—";
 
 /** O esporte que a planilha não informou. */
 export const ESPORTE_PADRAO = "Futebol";
-
-/** O adm que a planilha não informou. A tela esconde o selo quando é este. */
-export const ADM_GERAL = "Geral";
-
-/** A casa que a planilha não informou. Vira chave de agrupamento em `stats.ts`. */
-export const SEM_CASA = "Sem Casa";
 
 /** O balde de esportes sem classificação, em `stats.ts`. Nasce como chave. */
 export const OUTROS_ESPORTES = "Outros";

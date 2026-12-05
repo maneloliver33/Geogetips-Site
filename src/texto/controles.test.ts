@@ -47,9 +47,10 @@ describe("texto dos controles", () => {
   it("o seletor de mês tem a opção do agregado e o botão de recarregar", () => {
     expect(T.aba.rotulo).toBe("Select month");
     // "All Months (Overall)" aqui, e "Overall" em `rotuloDaAba`, de
-    // `src/texto/forma.ts`: duas palavras para a mesma aba, de propósito. As
-    // duas se traduzem; o `ADM_GERAL` de `lib/padroes.ts`, que era a mesma
-    // palavra em português, não.
+    // `src/texto/forma.ts`: duas palavras para a mesma aba, de propósito. Em
+    // português as duas colidiam com o `ADM_GERAL` de `lib/padroes.ts`, que
+    // valia "Geral" e não podia se traduzir — a #226 apagou aquela sentinela, e
+    // a colisão deixou de existir dos dois lados.
     expect(T.aba.todas).toBe("All Months (Overall)");
     expect(T.aba.recarregar).toBe("Reload data");
   });

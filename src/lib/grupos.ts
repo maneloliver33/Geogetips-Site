@@ -11,16 +11,34 @@ import type { BetItem } from "./types";
  *
  * Este arquivo não lê variável de servidor, de propósito: as telas também o
  * importam.
+ *
+ * ## O nome dos grupos não mora aqui (#171)
+ *
+ * Até a #171 cada entrada tinha `nome` e `curto` — "Canal gratuito", "Grátis",
+ * "GeogeTips - Sigma", "Sigma" —, e as quatro atravessavam a fronteira da API:
+ * `sheets.ts` importa este catálogo, as duas rotas serializam os objetos
+ * inteiros em `json.grupos`, e os hooks sobrescrevem a lista do cliente com
+ * eles. Texto de tela viajando numa resposta de dados, quando o cliente já tem
+ * o `id` e pode montar o rótulo sozinho.
+ *
+ * Os rótulos estão em `src/texto/grupos.ts`, indexados pelo `id`, com a trava
+ * de exaustividade que um `Record<IdGrupo, …>` dá. Aqui ficou o que o código
+ * **compara e calcula**: o `id`, que é contrato de endereço, e o atraso.
+ *
+ * ## Este arquivo é consumidor de sentinela, e isso não é óbvio
+ *
+ * `aplicarAtraso`, abaixo, filtra por `parseDateTimestamp(b.data)`, e
+ * `lib/date.ts` compara essa data contra o `SEM_DATA` de `lib/padroes.ts`. A
+ * consequência aqui é mais grave que rótulo errado: é **aposta que desaparece**
+ * do recorte do grupo pago. Por isso este arquivo entrou na cerca de
+ * `padroes.test.ts` na #226 — ele não pode importar `@/texto`, nem datilografar
+ * sentinela.
  */
 
 export type IdGrupo = "gratis" | "sigma";
 
 export interface Grupo {
   id: IdGrupo;
-  /** Nome inteiro, para frases: "Resultados do GeogeTips - Sigma". */
-  nome: string;
-  /** Nome curto, para o seletor. */
-  curto: string;
   /**
    * Quantos dias a aposta leva para aparecer no site.
    *
@@ -34,8 +52,8 @@ export interface Grupo {
 export const GRUPO_PADRAO: IdGrupo = "gratis";
 
 export const GRUPOS: readonly Grupo[] = [
-  { id: "gratis", nome: "Canal gratuito", curto: "Grátis", atrasoDias: 0 },
-  { id: "sigma", nome: "GeogeTips - Sigma", curto: "Sigma", atrasoDias: 3 },
+  { id: "gratis", atrasoDias: 0 },
+  { id: "sigma", atrasoDias: 3 },
 ];
 
 /**

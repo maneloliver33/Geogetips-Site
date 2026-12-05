@@ -6,6 +6,7 @@ import type { BetItem } from "@/lib/types";
 import { SportBadge } from "@/components/SportBadge";
 import { BookieBadge } from "@/components/BookieBadge";
 import { textoDasApostas } from "@/texto/apostas";
+import { CAMPO_VAZIO } from "@/texto/forma";
 import { corDoValor, formatarOddExata, formatarUnidadesSemSinal } from "@/lib/format";
 
 const T = textoDasApostas().detalhe;
@@ -45,7 +46,7 @@ export function DetalheAposta({
   formatarValorComSinal,
 }: DetalheApostaProps) {
   return (
-    <Dialogo rotulo={T.rotulo(bet.partida)} onFechar={onFechar}>
+    <Dialogo rotulo={T.rotulo(bet.partida || CAMPO_VAZIO.partida)} onFechar={onFechar}>
       <div className="flex items-center justify-between pb-3 border-b border-tinta/[0.06]">
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -85,7 +86,7 @@ export function DetalheAposta({
             id="titulo-detalhe-aposta"
             className="text-base font-bold text-[var(--text)] mt-0.5"
           >
-            {bet.partida}
+            {bet.partida || CAMPO_VAZIO.partida}
           </h2>
         </div>
 
@@ -94,7 +95,7 @@ export function DetalheAposta({
             {T.tip}
           </div>
           <p className="text-sm font-medium text-[var(--text-2)] mt-0.5 bg-[var(--bg-soft)] p-3 rounded-xl border border-tinta/[0.04]">
-            {bet.tip}
+            {bet.tip || CAMPO_VAZIO.tip}
           </p>
         </div>
 
@@ -154,7 +155,10 @@ export function DetalheAposta({
             <BookieBadge bookie={bet.casa} />
           </div>
           <span>
-            {T.adm} <strong className="text-[var(--text)]">{bet.tipster}</strong>
+            {T.adm}{" "}
+            <strong className="text-[var(--text)]">
+              {bet.tipster || CAMPO_VAZIO.tipster}
+            </strong>
           </span>
           <span>
             {T.data} <strong className="text-[var(--text)]">{bet.data}</strong>

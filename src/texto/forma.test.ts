@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { ADM_GERAL } from "@/lib/padroes";
 import {
   contagem,
   intervaloEmPalavras,
@@ -195,21 +194,19 @@ describe("rotuloDaAba", () => {
 });
 
 /**
- * A trava do homógrafo, que é o pior defeito pequeno que a #151 mapeou.
+ * A cerca do lado da tela: a camada de texto não alcança as sentinelas.
  *
- * "Geral" era duas coisas sem relação nenhuma:
+ * Nasceu como trava de um homógrafo. "Geral" era duas coisas sem relação
+ * nenhuma — aqui o rótulo da aba agregada, que a #218 traduziu para "Overall",
+ * e em `lib/padroes.ts` o `ADM_GERAL`, que Apostas comparava para esconder o
+ * selo do adm. Unificar as duas por parecerem iguais fazia o selo aparecer
+ * sempre, sem erro e sem teste vermelho.
  *
- * - aqui, o rótulo da aba agregada — **texto de tela, que se traduziu** e
- *   virou "Overall" na #218;
- * - em `lib/padroes.ts`, o `ADM_GERAL`: o adm que a planilha não informou,
- *   que Apostas **compara** para esconder o selo — e que ficou "Geral".
- *
- * Unificar as duas por parecerem iguais faz o selo do adm aparecer sempre,
- * sem erro e sem teste vermelho. O que impede isso é não haver caminho entre
- * os dois arquivos, e é isso que se confere aqui — do mesmo jeito que
- * `lib/padroes.test.ts` confere a cerca do outro lado. A cerca continua
- * valendo depois da virada: as palavras se separaram, o caminho é que nunca
- * existiu.
+ * A #226 apagou aquele lado: a célula de adm em branco passou a chegar vazia, e
+ * a palavra "Geral" deixou de existir no projeto. O homógrafo acabou, mas a
+ * cerca fica — ela nunca foi sobre uma palavra, e sim sobre a direção da
+ * dependência. Ainda há três sentinelas (`SEM_DATA`, `ESPORTE_PADRAO`,
+ * `OUTROS_ESPORTES`), e `lib/padroes.test.ts` confere o outro lado.
  */
 /** Sem comentário: os docblocks citam de propósito o que o código não pode ter. */
 function codigoSemComentario(caminho: string): string {
@@ -218,20 +215,17 @@ function codigoSemComentario(caminho: string): string {
     .replace(/^[ \t]*\/\/.*$/gm, "");
 }
 
-describe("o homógrafo de Geral", () => {
-  it("a camada de texto não importa sentinela nenhuma de `padroes.ts`", () => {
+describe("a cerca da camada de texto", () => {
+  it("não importa sentinela nenhuma de `padroes.ts`", () => {
     const codigo = codigoSemComentario("src/texto/forma.ts");
     expect(codigo).not.toMatch(/from ["'].*padroes["']/);
-    expect(codigo).not.toContain("ADM_GERAL");
   });
 
-  it("o rótulo traduziu e a sentinela não, então já não coincidem", () => {
-    // Era aqui que a coincidência ficava registrada, para quem traduzisse o
-    // rótulo lembrar de **não** traduzir o `ADM_GERAL` junto. O rótulo mudou na
-    // #218; a sentinela ficou, porque é valor lido da planilha e não texto de
-    // tela. Traduzi-la fazia o selo do adm aparecer sempre, sem erro.
+  it("o rótulo da aba agregada é o da tela, e não sobrou palavra de sentinela", () => {
     expect(rotuloDaAba({ tipo: "todas" })).toBe("Overall");
-    expect(ADM_GERAL).toBe("Geral");
-    expect(rotuloDaAba({ tipo: "todas" })).not.toBe(ADM_GERAL);
+    // A palavra que era o homógrafo não existe mais em lugar nenhum da camada
+    // de texto: se alguém a trouxer de volta como rótulo, é porque trouxe de
+    // volta a sentinela junto.
+    expect(codigoSemComentario("src/texto/forma.ts")).not.toContain('"Geral"');
   });
 });

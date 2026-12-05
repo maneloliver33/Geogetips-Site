@@ -30,7 +30,7 @@ import { classificarAba } from "@/lib/constants";
 import { abaDoEndereco, abaParaEndereco } from "@/lib/endereco";
 import type { RecorteDoAdm } from "@/lib/types";
 import { textoDosAdms } from "@/texto/adms";
-import { periodoDaAba } from "@/texto/forma";
+import { CAMPO_VAZIO, periodoDaAba } from "@/texto/forma";
 import { textoDasRotas } from "@/texto/rotas";
 
 export default function AdmsPage() {
@@ -157,6 +157,16 @@ export default function AdmsPage() {
               // não subia — só a sombra mudava. Em Estatísticas o botão é comum,
               // e era por isso que lá o efeito funcionava e aqui não.
               <motion.div
+                /*
+                 * A chave e o `setAberto` vão com o `adm.nome` CRU, e não com o
+                 * rótulo: `""` é identidade válida — `aberto` é
+                 * `string | null`, e quem diz "nada aberto" é o `null`. Pôr a
+                 * palavra da tela aqui faria o diálogo abrir por TEXTO, e um
+                 * adm que um dia se chamasse "No tipster" na planilha
+                 * colidiria com o balde dos sem adm. É a mesma armação do
+                 * homógrafo de "Geral" que a #226 desfez, e não vale refazer
+                 * do lado da tela.
+                 */
                 key={adm.nome}
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -168,14 +178,14 @@ export default function AdmsPage() {
                 <button
                   type="button"
                   onClick={() => setAberto(adm.nome)}
-                  aria-label={T.cartao.aria(adm.nome)}
+                  aria-label={T.cartao.aria(adm.nome || CAMPO_VAZIO.tipster)}
                   className="w-full h-full text-left bg-[var(--bg-card)] border border-tinta/[0.07] rounded-2xl p-6 shadow-sm space-y-5 flex flex-col justify-between cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent)] hover:-translate-y-1 hover:shadow-card active:translate-y-0 transition-[transform,box-shadow] duration-150"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-base font-bold text-[var(--text)] tracking-tight">
-                          {adm.nome}
+                          {adm.nome || CAMPO_VAZIO.tipster}
                         </span>
                         {/* Primeiro da lista não basta: num mês em que todos
                             perderam, o selo verde ia para quem perdeu menos. */}
@@ -273,7 +283,7 @@ export default function AdmsPage() {
                       className="h-2 bg-[var(--bg-tinted)] rounded-full overflow-hidden flex origin-left animate-surgir-x"
                       role="img"
                       aria-label={T.cartao.ariaDaBarra({
-                        adm: adm.nome,
+                        adm: adm.nome || CAMPO_VAZIO.tipster,
                         greens: formatarInteiro(adm.greens),
                         reds: formatarInteiro(adm.reds),
                         anuladas: adm.voids,
@@ -312,13 +322,13 @@ export default function AdmsPage() {
       {detalhe && (
         <Dialogo
           key="detalhe-adm"
-          rotulo={T.detalhe.rotulo(detalhe.nome)}
+          rotulo={T.detalhe.rotulo(detalhe.nome || CAMPO_VAZIO.tipster)}
           onFechar={() => setAberto(null)}
           largura="max-w-2xl"
         >
           <div className="pb-3 border-b border-tinta/[0.06]">
             <h2 className="text-base font-bold text-[var(--text)] tracking-tight">
-              {detalhe.nome}
+              {detalhe.nome || CAMPO_VAZIO.tipster}
             </h2>
             <p className="text-xs text-[var(--text-3)]">
               {T.detalhe.resumo({
@@ -390,6 +400,11 @@ function Recorte({
           {itens.map((i) => (
             <div key={i.nome} className="py-2 flex items-center justify-between gap-3">
               <div className="min-w-0 space-y-0.5">
+                {/* O balde de casa vazia existe de propósito (#226): a conta
+                    por casa de um adm não perde a aposta, e quem nomeia a
+                    linha é o próprio `BookieBadge`, que trata nome vazio como
+                    ausência. Esporte não cai nesse caso — `porEsporte` agrupa
+                    sob o `OUTROS_ESPORTES`. */}
                 {casa ? <BookieBadge bookie={i.nome} /> : <SportBadge sport={i.nome} />}
                 <div className="text-[10.5px] text-[var(--text-3)] whitespace-nowrap">
                   {textoDosAdms().detalhe.linha({
