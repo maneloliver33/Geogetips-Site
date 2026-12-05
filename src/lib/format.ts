@@ -72,25 +72,75 @@ export const LOCALE_DOS_NUMEROS = "en-US";
  */
 export const LOCALE_DE_ENTRADA = "en-US";
 
-const MOEDA = "BRL" as const;
+/**
+ * A moeda do grupo, e o padrão de tudo que escreve dinheiro.
+ *
+ * A planilha é em real e continua sendo: `VALOR_UNIDADE` é R$ 100,00 e
+ * `parseCurrency` lê "R$ 150,00" da aba. O que a #228 vai decidir é outra
+ * coisa — em que moeda o **visitante** lê o próprio dinheiro, que é dele e
+ * não do grupo. Esta constante é o chão: enquanto ninguém escolher, é ela.
+ */
+export const MOEDA_PADRAO = "BRL";
 
 /** O separador decimal do locale, perguntado a ele: "1.1" sem os dígitos. */
 const DECIMAL = (1.1).toLocaleString(LOCALE_DOS_NUMEROS).replace(/\d/g, "");
 
-const BRL = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
-  style: "currency",
-  currency: MOEDA,
-});
+/**
+ * Quantas casas decimais esta moeda escreve — perguntado ao `Intl`, nunca
+ * escrito à mão.
+ *
+ * Não é detalhe de formatação: é o que decide quando um valor **é zero na
+ * tela**, e daí sai a cor. O iene não tem subunidade, então 0,4 imprime "¥0";
+ * o dinar do Bahrein tem três casas, e 0,004 imprime "BHD 0.004", que é ganho
+ * de verdade. Uma régua de centavo para as duas erra nos dois sentidos — pinta
+ * de verde um zero num caso e de cinza um ganho no outro.
+ *
+ * Medido: BRL 2, USD 2, EUR 2, GBP 2, JPY 0, KRW 0, CLP 0, VND 0, ISK 0,
+ * BHD 3. Tabela à mão envelheceria; o `Intl` já sabe.
+ */
+const CASAS_POR_MOEDA = new Map<string, number>();
 
-const BRL_SINAL = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
-  style: "currency",
-  currency: MOEDA,
-  signDisplay: "exceptZero",
-});
+export function casasDaMoeda(moeda: string = MOEDA_PADRAO): number {
+  const guardado = CASAS_POR_MOEDA.get(moeda);
+  if (guardado !== undefined) return guardado;
+  // O tipo diz `number | undefined` porque a opção é opcional na ENTRADA; com
+  // `style: "currency"` o CLDR sempre resolve uma. O `?? 2` é o padrão do
+  // próprio ISO 4217 para moeda desconhecida, e é o que o `Intl` usaria.
+  const casas =
+    new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
+      style: "currency",
+      currency: moeda,
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+  CASAS_POR_MOEDA.set(moeda, casas);
+  return casas;
+}
 
-/** 9.22 -> "R$9.22" */
-export function formatarReais(valor: number): string {
-  return BRL.format(valor);
+/**
+ * Os formatadores, um por moeda, construídos na primeira vez e guardados.
+ *
+ * Antes eram duas constantes de módulo, porque só havia uma moeda. Construir
+ * um `Intl.NumberFormat` a cada chamada custaria caro nas listas — o feed
+ * formata uma vez por aposta —, e são objetos sem estado: dá para guardar.
+ */
+const DINHEIRO = new Map<string, Intl.NumberFormat>();
+const DINHEIRO_COM_SINAL = new Map<string, Intl.NumberFormat>();
+
+function formatadorDe(moeda: string, comSinal: boolean): Intl.NumberFormat {
+  const cache = comSinal ? DINHEIRO_COM_SINAL : DINHEIRO;
+  const guardado = cache.get(moeda);
+  if (guardado) return guardado;
+  const feito = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
+    style: "currency",
+    currency: moeda,
+    ...(comSinal ? { signDisplay: "exceptZero" as const } : {}),
+  });
+  cache.set(moeda, feito);
+  return feito;
+}
+
+/** 9.22 -> "R$9.22"  ·  (9.22, "JPY") -> "¥9" */
+export function formatarReais(valor: number, moeda: string = MOEDA_PADRAO): string {
+  return formatadorDe(moeda, false).format(valor);
 }
 
 /**
@@ -101,8 +151,11 @@ export function formatarReais(valor: number): string {
  * negativo de soma de ponto flutuante sairia "-R$ 0,00". `exceptZero` decide
  * depois de arredondar: -0,001 também vira "R$ 0,00".
  */
-export function formatarReaisComSinal(valor: number): string {
-  return BRL_SINAL.format(valor);
+export function formatarReaisComSinal(
+  valor: number,
+  moeda: string = MOEDA_PADRAO
+): string {
+  return formatadorDe(moeda, true).format(valor);
 }
 
 /**
@@ -114,7 +167,7 @@ export function formatarReaisComSinal(valor: number): string {
  */
 export const FORMATO_REAIS_COM_SINAL = {
   style: "currency",
-  currency: MOEDA,
+  currency: MOEDA_PADRAO,
   signDisplay: "exceptZero",
 } as const satisfies Intl.NumberFormatOptions;
 
@@ -211,12 +264,38 @@ export function casasDaOdd(odd: number): 2 | 3 {
 }
 
 /**
- * O valor em reais é zero depois de arredondar ao centavo?
+ * O valor é zero **depois de arredondado para o que a tela mostra**?
  *
  * Para a cor: zero não é ganho nem perda. O dia só com pendentes saía verde.
+ *
+ * ## Por que o parâmetro é a casa, e não a moeda
+ *
+ * A pergunta que decide a cor não é "que moeda é esta", é "quantas casas vão
+ * ser impressas" — e quem chama isto com **unidade** não tem moeda nenhuma:
+ * `ehZero(stats.totalUnidades)`, `ehZero(adm.lucroUnidades)`. Unidade sempre
+ * sai com duas casas, que é o padrão daqui; dinheiro pergunta à moeda, com
+ * `casasDaMoeda`.
+ *
+ * O limiar é meia unidade da última casa, que é onde o arredondamento vira:
+ * 0,005 com duas casas, 0,5 com nenhuma, 0,0005 com três. Com o centavo
+ * cravado, o iene pintava de verde um valor que imprime "¥0", e o dinar
+ * pintava de cinza um "BHD 0.004" que é ganho de verdade.
  */
-export function ehZero(valor: number): boolean {
-  return Math.abs(valor) < 0.005;
+export function ehZero(valor: number, casas = 2): boolean {
+  return Math.abs(valor) < 0.5 * 10 ** -casas;
+}
+
+/**
+ * Arredonda para o que a tela vai mostrar, antes de qualquer conta seguir.
+ *
+ * O par de `ehZero`, e pelo mesmo motivo: a conversão para a banca de quem lê
+ * fixava duas casas (`toFixed(2)`), o que inventa uma casa em iene e **come**
+ * uma em dinar — um lucro de 2,5u a 0,25 BHD saía `BHD 0.010` onde o certo é
+ * `BHD 0.006`. Num site cuja promessa é bater com a planilha, isso é defeito
+ * e não arredondamento.
+ */
+export function arredondarPara(valor: number, casas = 2): number {
+  return Number.parseFloat(valor.toFixed(casas));
 }
 
 const INTEIRO = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, { maximumFractionDigits: 0 });
@@ -289,6 +368,40 @@ export function separadoresDe(locale: string): { milhar: string; decimal: string
 }
 
 /** Separador vira trecho de regex: o ponto do `pt-BR` precisa de escape. */
+/**
+ * Tira o símbolo da moeda do que foi digitado, para o resto poder ser número.
+ *
+ * O campo **desenha** o símbolo ao lado do número (`SeletorUnidade`), então
+ * colar "R$ 20" de volta nele é o caso normal, não o estranho. Era um literal
+ * `R\$` no corpo de `lerNumeroDigitado`, e isso bastava enquanto a moeda era
+ * uma só: quem lesse em euro e digitasse "€20" seria **recusado**, porque o
+ * "€" não está no conjunto de permitidos e a função devolve `null`.
+ *
+ * O símbolo sai do `Intl`, do mesmo jeito que `DECIMAL` sai do locale —
+ * símbolo escrito à mão ao lado de um código de moeda é a forma mais fácil de
+ * os dois discordarem.
+ */
+const SIMBOLO_POR_MOEDA = new Map<string, string>();
+
+function simboloDa(moeda: string): string {
+  const guardado = SIMBOLO_POR_MOEDA.get(moeda);
+  if (guardado !== undefined) return guardado;
+  const simbolo =
+    new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
+      style: "currency",
+      currency: moeda,
+    })
+      .formatToParts(0)
+      .find((p) => p.type === "currency")?.value ?? "";
+  SIMBOLO_POR_MOEDA.set(moeda, simbolo);
+  return simbolo;
+}
+
+function semSimbolo(texto: string, moeda: string): string {
+  const simbolo = simboloDa(moeda);
+  return simbolo ? texto.split(simbolo).join("") : texto;
+}
+
 const escaparParaRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -327,10 +440,11 @@ const escaparParaRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
  */
 export function lerNumeroDigitado(
   texto: string,
-  locale: string = LOCALE_DE_ENTRADA
+  locale: string = LOCALE_DE_ENTRADA,
+  moeda: string = MOEDA_PADRAO
 ): number | null {
   const { milhar, decimal } = separadoresDe(locale);
-  const limpo = texto.replace(/\s|R\$/g, "").trim();
+  const limpo = semSimbolo(texto.replace(/\s/g, "").trim(), moeda);
   if (!/\d/.test(limpo)) return null;
 
   const permitidos = new Set([..."0123456789-", ...milhar, ...decimal]);
