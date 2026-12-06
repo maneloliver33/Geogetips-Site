@@ -21,6 +21,7 @@ import {
   formatarUnidadesSemSinal,
   lerNumeroDigitado,
   formatarDecimal,
+  prefixoDeMoeda,
 } from "@/lib/format";
 import {
   BANCA_PADRAO_EM_UNIDADES,
@@ -923,6 +924,10 @@ export function CalculadoraEV() {
   // provedor é o da raiz, então a escolha feita no Painel atravessa para cá —
   // do mesmo jeito que o valor de 1u já atravessava.
   const { moeda } = useUnidade();
+  // O que o `Intl` põe antes do número nesta moeda, espaço incluído: é o que
+  // os rótulos da surebet precisam, e não o símbolo cru. Ver `prefixoDeMoeda`.
+  const prefixo = prefixoDeMoeda(moeda);
+  const rotulosDosPassos = T.surebet.passos(prefixo);
   useEffect(() => {
     try {
       const salva = JSON.parse(window.localStorage.getItem(CHAVE_GESTAO) ?? "null");
@@ -1203,7 +1208,7 @@ export function CalculadoraEV() {
             <div className="w-44 max-w-full">
               <Campo
                 id="surebet-investimento"
-                rotulo={T.surebet.investimento}
+                rotulo={T.surebet.investimento(moeda)}
                 exemplo="100.00"
                 tipo="reais"
                 valor={surebet.investimento}
@@ -1236,7 +1241,7 @@ export function CalculadoraEV() {
                         : "text-[var(--text-2)] hover:text-[var(--accent)]"
                     }`}
                   >
-                    {T.surebet.passos[p]}
+                    {rotulosDosPassos[p]}
                   </button>
                 ))}
               </div>
@@ -1256,7 +1261,7 @@ export function CalculadoraEV() {
       >
         <p>{T.surebet.ajuda1}</p>
         <p>{T.surebet.ajuda2}</p>
-        <p>{T.surebet.ajuda3}</p>
+        <p>{T.surebet.ajuda3(prefixo)}</p>
       </ComoUsar>
     );
 

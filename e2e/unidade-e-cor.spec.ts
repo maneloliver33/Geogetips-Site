@@ -44,7 +44,7 @@ const LUCRO_QUE_ZERA = 2.5;
 async function guardarUnidadeMinima(page: Page) {
   await page.goto(ROTA.painel);
   await verEmDinheiro(page);
-  const campo = page.getByLabel("Value of 1 unit in reais");
+  const campo = page.getByLabel("Value of 1 unit in BRL");
   await expect(campo).toBeVisible({ timeout: 15_000 });
   await campo.fill(UNIDADE_MINIMA);
   await campo.blur();

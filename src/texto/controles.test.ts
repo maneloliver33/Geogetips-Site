@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EXEMPLO_DE_MILHAR, escreverUnidade, lerNumeroDigitado } from "@/lib/format";
+import { nomeDaMoeda } from "@/lib/moeda";
 import { textoDosControles } from "./controles";
 import type { Trecho } from "./forma";
 
@@ -93,8 +94,8 @@ describe("texto dos controles", () => {
 
     // Em dinheiro, a pergunta é quanto vale 1u para quem lê.
     expect(T.unidade.explicacao("R$ 100.00", false)).toBe(
-      "The group's unit is R$ 100.00. Enter yours and every value moves to your " +
-        "bankroll — ROI and win rate don't change."
+      "The group's unit is R$ 100.00. Pick your currency, enter your own unit, " +
+        "and every value moves to your bankroll — ROI and win rate don't change."
     );
 
     // Em unidade não há o que configurar, e a explicação não cita moeda
@@ -108,9 +109,30 @@ describe("texto dos controles", () => {
     expect(T.unidade.modo.unidade).toBe("Unit");
     expect(T.unidade.modo.dinheiro).toBe("Money");
     expect(T.unidade.sugeridos).toBe("Suggested values");
-    // O campo continua falando em reais: é a moeda em que a banca foi operada.
-    expect(T.unidade.rotuloDoCampo).toBe("Value of 1 unit in reais");
-    expect(T.unidade.restaurar).toBe("Back to the group's unit");
+
+    // O campo nomeia a moeda escolhida pelo **código**, e não pelo símbolo nem
+    // pelo nome por extenso: "$" é quatro moedas da lista ao mesmo tempo, e
+    // "Value of 1 unit in US Dollar" é inglês torto. É rótulo de áudio, onde
+    // ambiguidade não se desfaz olhando a tela.
+    expect(T.unidade.rotuloDoCampo("BRL")).toBe("Value of 1 unit in BRL");
+    expect(T.unidade.rotuloDoCampo("JPY")).toBe("Value of 1 unit in JPY");
+
+    // O botão volta as duas coisas, e o rótulo promete as duas: é
+    // `personalizada` que decide se ele aparece, e ela conta unidade e moeda.
+    expect(T.unidade.restaurar).toBe("Back to the group's unit and currency");
+  });
+
+  it("o seletor de moeda nomeia a lista e cada opção, com código e nome", () => {
+    expect(T.unidade.moeda.rotulo).toBe("Currency");
+
+    // Código e nome juntos, porque os dois sozinhos falham: "KES" não diz nada
+    // a quem não é do Quênia, e quem já sabe o código da sua procura por ele.
+    // O nome vem do `Intl`, por `nomeDaMoeda`, e nunca datilografado aqui.
+    expect(T.unidade.moeda.opcao("BRL", nomeDaMoeda("BRL"))).toBe("BRL — Brazilian Real");
+    expect(T.unidade.moeda.opcao("USD", nomeDaMoeda("USD"))).toBe("USD — US Dollar");
+
+    // O travessão é o do resto do site, e não hífen.
+    expect(T.unidade.moeda.opcao("EUR", "Euro")).toContain("—");
   });
 
   it("o dicionário não desenha mais símbolo de moeda nenhum", () => {

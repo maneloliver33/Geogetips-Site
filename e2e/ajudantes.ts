@@ -358,3 +358,24 @@ export async function verEmDinheiro(page: Page) {
   await botao.click();
 }
 
+/**
+ * Escolhe a moeda, pelo mesmo caminho de quem usa.
+ *
+ * Fica ao lado de `verEmDinheiro` porque tem a mesma condição: o seletor de
+ * moeda só existe no modo dinheiro, e por isso este ajudante começa por lá. Em
+ * unidade não haveria o que escolher.
+ *
+ * Passa pelo `<select>` em vez de escrever a chave no `localStorage`: é o
+ * caminho de quem usa, e é ele que tem de resultar no estado testado — a mesma
+ * razão de `guardarUnidadeMinima` digitar no campo.
+ */
+export async function escolherMoeda(page: Page, codigo: string) {
+  await verEmDinheiro(page);
+  const seletor = page.getByLabel("Currency", { exact: true });
+  await expect(seletor).toBeVisible({ timeout: 15_000 });
+  await seletor.selectOption(codigo);
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("geogetips:moeda")))
+    .toBe(codigo);
+}
+

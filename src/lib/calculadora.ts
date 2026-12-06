@@ -244,11 +244,19 @@ export interface ResultadoSurebet {
 
 /**
  * Os arredondamentos que a tela oferece para as apostas da surebet. Aposta
- * quebrada em centavos é o sinal mais óbvio de surebet para a casa; em reais
- * redondos, ela passa por aposta comum, e o lucro encolhe um pouco.
+ * quebrada no centavo é o sinal mais óbvio de surebet para a casa; em quantia
+ * redonda, ela passa por aposta comum, e o lucro encolhe um pouco.
  *
- * Só os valores, como em `FRACOES_DE_KELLY`: "Centavo", "R$ 1" e "R$ 5" são
- * rótulos, e estão no dicionário (#151).
+ * Só os valores, como em `FRACOES_DE_KELLY`: os rótulos estão no dicionário
+ * (#151). Dos três, só o primeiro é palavra — "Cent" —, e os outros dois são
+ * montados com o sinal da moeda que o visitante escolheu (#228): em real saem
+ * "R$1" e "R$5", em franco suíço "CHF 1" e "CHF 5". Por isso não se citam
+ * aqui; citá-los era citar o real, e esta constante não sabe de moeda nenhuma.
+ *
+ * E o menor passo ainda é o centavo **do real**, datilografado: em moeda sem
+ * subunidade ele não arredonda nada, e três apostas de 333,33 iene imprimiriam
+ * "¥333" sem somar o total ao lado. É a #241, e é o que mantém essas moedas
+ * fora da lista do seletor por enquanto.
  *
  * O `passo` de `calcularSurebet` continua `number` de propósito: a conta
  * arredonda a qualquer passo, e esta lista é só a dos três que a tela oferece.

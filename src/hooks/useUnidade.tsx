@@ -21,9 +21,11 @@ import {
   MOEDA_PADRAO,
   simboloDa,
 } from "@/lib/format";
+import { type Moeda, moedaGuardada } from "@/lib/moeda";
 
 const CHAVE = "geogetips:unidade";
 const CHAVE_MODO = "geogetips:modo-valor";
+const CHAVE_MOEDA = "geogetips:moeda";
 
 /**
  * Em que linguagem a tela fala de valor.
@@ -46,27 +48,45 @@ interface UnidadeContexto {
   unidade: number;
   definirUnidade: (valor: number) => void;
   restaurarPadrao: () => void;
-  /** true quando o visitante escolheu uma unidade diferente da do grupo. */
+  /**
+   * true quando a escala de quem lê não é a do grupo — por unidade, por moeda,
+   * ou pelas duas.
+   *
+   * A moeda conta, e isso é decisão, não detalhe: escolher euro sem digitar 1u
+   * deixa o fator em 1, então o histórico do grupo apareceria 1:1 em euro. O
+   * remédio não é câmbio — o site não tem cotação nenhuma e não deve ter, e uma
+   * cotação de hoje aplicada a uma aposta de agosto mentiria de outro jeito. O
+   * remédio é esta linha: trocar a moeda acende o aviso de simulação, que já
+   * existe e que já põe as duas escalas lado a lado.
+   */
   personalizada: boolean;
 
   /**
    * A moeda em que o modo dinheiro escreve, e o que se deriva dela.
    *
-   * Hoje é uma só, `MOEDA_PADRAO`, e é de propósito que este passo não a deixe
-   * variar: o que ele faz é levá-la **do contexto até tudo que imprime**, para
-   * o seletor da #228 ter um lugar só onde mudá-la. Enquanto o valor não muda,
-   * nada na tela muda — e é isso que torna este passo conferível.
-   *
    * O número já era neutro de moeda antes de haver escolha: `converter` é um
-   * fator, e quem digita 20 está dizendo "1u vale 20 **para mim**". O que está
-   * pinado é só o símbolo, e ele afirma real a quem lê de Lisboa ou de Miami.
+   * fator, e quem digita 20 está dizendo "1u vale 20 **para mim**". O que
+   * estava pinado era só o símbolo, e ele afirmava real a quem lê de Lisboa ou
+   * de Miami. A #239 levou a moeda do contexto até tudo que imprime; esta é a
+   * metade que a deixa variar.
+   *
+   * O tipo é `Moeda`, e não `string`, e é a diferença que faz o `tsc` recusar
+   * um código que o seletor não oferece. A conversão de fora para dentro é
+   * `moedaGuardada`, e ela é a **única** porta: ver `lib/moeda.ts`.
    *
    * `simbolo` e `casas` saem do `Intl`, nunca de tabela. Quem precisa deles são
    * os dois lugares que **desenham** sem formatar — o adorno do campo de 1u e
    * o eixo do gráfico, que escreve "R$1.3k" — e o campo, que arredonda o que se
    * digita à casa que a moeda tem.
    */
-  moeda: string;
+  moeda: Moeda;
+  /**
+   * Recebe `string`, e não `Moeda`, porque quem chama é um `<select>`: o
+   * `onChange` entrega o `value` do navegador, e é `moedaGuardada` que o vira
+   * em moeda. Sem isto a tela precisaria de `as Moeda`, que é afirmação e não
+   * conferência — e seria a mesma afirmação para o que vem do `localStorage`.
+   */
+  definirMoeda: (bruto: string) => void;
   simbolo: string;
   casas: number;
   /**
@@ -136,6 +156,7 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
   // a preferência salva entra depois da hidratação. Vale igual para o modo.
   const [unidade, setUnidade] = useState<number>(VALOR_UNIDADE);
   const [modo, setModo] = useState<ModoDeValor>(MODO_PADRAO);
+  const [moeda, setMoeda] = useState<Moeda>(MOEDA_PADRAO);
 
   useEffect(() => {
     try {
@@ -146,6 +167,9 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       }
       const modoSalvo = window.localStorage.getItem(CHAVE_MODO);
       if (modoSalvo === "unidade" || modoSalvo === "dinheiro") setModo(modoSalvo);
+      // Sem peneira aqui: `moedaGuardada` já devolve a do grupo para o que não
+      // está na lista, e é por isso que ela recebe `string | null`.
+      setMoeda(moedaGuardada(window.localStorage.getItem(CHAVE_MOEDA)));
     } catch {
       // localStorage indisponível (aba privada, storage bloqueado)
     }
@@ -155,9 +179,20 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
   // isto, duas abas abertas mostravam o mesmo número em escalas diferentes.
   useEffect(() => {
     function deOutraAba(e: StorageEvent) {
-      if (e.key !== CHAVE) return;
-      const n = e.newValue === null ? VALOR_UNIDADE : parseFloat(e.newValue);
-      setUnidade(valido(n) ? n : VALOR_UNIDADE);
+      if (e.key === CHAVE) {
+        const n = e.newValue === null ? VALOR_UNIDADE : parseFloat(e.newValue);
+        setUnidade(valido(n) ? n : VALOR_UNIDADE);
+        return;
+      }
+      // A moeda atravessa pelo mesmo motivo que a unidade: duas abas abertas
+      // mostrariam o mesmo número em moedas diferentes.
+      //
+      // E não se escreve na chave daqui, em nenhum dos dois casos: aba que
+      // escreve ao RECEBER acorda a outra, que escreve de volta, e o
+      // ping-pong não tem fim.
+      if (e.key === CHAVE_MOEDA) setMoeda(moedaGuardada(e.newValue));
+      // O modo ainda não atravessa, e é defeito conhecido: #244. Ficou de fora
+      // daqui porque é outro assunto, e não porque passou batido.
     }
     window.addEventListener("storage", deOutraAba);
     return () => window.removeEventListener("storage", deOutraAba);
@@ -173,12 +208,32 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  /**
+   * Volta à escala do grupo: a unidade **e** a moeda.
+   *
+   * As duas juntas porque é `personalizada` que decide se o botão aparece, e
+   * ela conta as duas. Voltando só a unidade, quem tivesse escolhido euro
+   * clicaria no botão e ele continuaria lá, com o aviso de simulação aceso —
+   * um controle que não resolve o que diz resolver.
+   */
   const restaurarPadrao = useCallback(() => {
     setUnidade(VALOR_UNIDADE);
+    setMoeda(MOEDA_PADRAO);
     try {
       window.localStorage.removeItem(CHAVE);
+      window.localStorage.removeItem(CHAVE_MOEDA);
     } catch {
       // nada a fazer
+    }
+  }, []);
+
+  const definirMoeda = useCallback((bruto: string) => {
+    const nova = moedaGuardada(bruto);
+    setMoeda(nova);
+    try {
+      window.localStorage.setItem(CHAVE_MOEDA, nova);
+    } catch {
+      // segue funcionando na sessão mesmo sem conseguir persistir
     }
   }, []);
 
@@ -192,9 +247,6 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const valor = useMemo<UnidadeContexto>(() => {
-    // A moeda ainda não varia: ver o docblock de `moeda` no contexto. É daqui
-    // que o seletor da #228 passa a tirá-la, e é o único lugar que muda.
-    const moeda: string = MOEDA_PADRAO;
     const fator = unidade / VALOR_UNIDADE;
     // As casas vêm da moeda, e não do centavo. Em iene o arredondamento é ao
     // inteiro, e em real continua ao centavo — o mesmo `toFixed(2)` de sempre,
@@ -206,8 +258,9 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       unidade,
       definirUnidade,
       restaurarPadrao,
-      personalizada: unidade !== VALOR_UNIDADE,
+      personalizada: unidade !== VALOR_UNIDADE || moeda !== MOEDA_PADRAO,
       moeda,
+      definirMoeda,
       simbolo: simboloDa(moeda),
       casas,
       converter,
@@ -235,7 +288,7 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
               suffix: "",
             },
     };
-  }, [unidade, modo, definirUnidade, restaurarPadrao, definirModo]);
+  }, [unidade, modo, moeda, definirUnidade, restaurarPadrao, definirModo, definirMoeda]);
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

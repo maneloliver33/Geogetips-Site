@@ -105,17 +105,21 @@ const CALCULADORA = {
      * nem em `e2e/`. Datilografado, ele mandaria digitar um valor que o campo
      * leria mil vezes menor, com a bateria inteira verde (#224).
      *
-     * "in reais" fica: a banca foi operada em reais, a moeda do contexto ainda
-     * é `MOEDA_PADRAO`, e `controles.ts` diz o mesmo no rótulo do campo.
-     * Trocar a palavra da moeda é a #228, e se faz em TODAS de uma vez ou em
-     * nenhuma — a lista não está escrita aqui de propósito, porque contagem
-     * datilografada envelhece: `grep -n 'R\$\|reais' src/texto/*.ts` é como se
-     * acha. (Dizia "nos cinco lugares", e eram dez.)
+     * O "in reais" saiu na #228, e **nenhuma** palavra de moeda entrou no
+     * lugar. Nome de moeda não flexiona de graça — o `Intl` dá "US Dollar", e
+     * "Use an amount in US Dollar" é inglês torto —, e o campo já diz qual é a
+     * moeda pelo símbolo que a tela desenha ao lado dele. O aviso só precisa
+     * dizer que forma de número serve, e é o que ele faz.
+     *
+     * A varredura que acha as palavras de moeda na camada de texto é
+     * `grep -n 'R\$\|reais' src/texto/*.ts`, e `forma.test.ts` a tem como
+     * trava. Contagem datilografada envelhece: esta nota já dizia "nos cinco
+     * lugares" quando eram dez.
      */
     erro: {
       odd: "Use a number greater than 1, like 1.85.",
       porcentagem: "Use a percentage between 0 and 100, like 4 or 4.5.",
-      reais: `Use an amount in reais, like 100 or ${escreverUnidade(EXEMPLO_DE_MILHAR)}.`,
+      reais: `Use an amount like 100 or ${escreverUnidade(EXEMPLO_DE_MILHAR)}.`,
       unidades: "Use a number of units greater than zero.",
     },
 
@@ -297,30 +301,51 @@ const CALCULADORA = {
     investir: {
       titulo: "How much to invest",
       descricao:
-        "The total you want to split across the results. A bet in round reais draws " +
-        "less attention from the bookmaker than one broken down to the cent.",
+        "The total you want to split across the results. A bet in a round amount " +
+        "draws less attention from the bookmaker than one broken down to the cent.",
     },
-    investimento: "Total investment (R$)",
+
+    /**
+     * O rótulo do campo leva o **código** da moeda, e não o símbolo.
+     *
+     * Pelo mesmo motivo que `controles.rotuloDoCampo`: "$" é dólar americano,
+     * canadense, australiano e peso mexicano ao mesmo tempo, e este rótulo
+     * existe justamente para dizer em que moeda o número está. Código não é
+     * ambíguo e cabe em três caracteres.
+     */
+    investimento: (codigo: string) => `Total investment (${codigo})`,
     arredondar: "Round bets",
 
     /**
      * O rótulo de cada arredondamento: mapa de **valor para rótulo**, indexado
      * pela união de `lib/calculadora.ts`. Passo sem rótulo não compila.
      *
-     * O "R$" destes dois é rótulo, e não dinheiro formatado. `formatarReais(1)`
-     * devolve a quantia com as duas casas — "R$1.00" depois da #224 —, que é
-     * outra coisa na tela, e "Cent" nenhum formatador de moeda produz: os três
-     * botões não são três quantias, são o nome de um arredondamento. Vale o
-     * mesmo para o "u" de `stake.sufixoDaBanca`
-     * e o "(R$)" de `investimento`, aqui acima — símbolo dentro de rótulo é
-     * texto; símbolo em volta de número que o código calculou é de
-     * `lib/format.ts`.
+     * Continua sendo rótulo, e não dinheiro formatado: `formatarReais(1)`
+     * devolve a quantia com as duas casas — "R$1.00" —, que é outra coisa na
+     * tela, e "Cent" nenhum formatador de moeda produz. Os três botões não são
+     * três quantias; são o nome de um arredondamento. Vale o mesmo para o "u"
+     * de `stake.sufixoDaBanca`.
+     *
+     * O que mudou na #228 é de onde vem o sinal. Era "R$ " datilografado, com
+     * espaço próprio, e isso afirmava real a quem escolheu euro — e o espaço
+     * estava errado para parte da lista: o `Intl` cola o símbolo em real e em
+     * euro (`R$1`, `€1`) e o separa quando ele é o próprio código
+     * (`CHF 1`, `SEK 1`). Quem decide agora é `prefixoDeMoeda`, o mesmo que o
+     * eixo do gráfico passou a usar na #239 — então em real o rótulo é "R$1",
+     * sem o espaço de antes, igual ao que os cartões escrevem.
+     *
+     * **"Cent" fica**, e é consequência de uma decisão da lista: as trinta
+     * moedas que o seletor oferece têm todas subunidade de 1/100, então o
+     * passo menor é um centésimo em todas elas. O dia em que a lista ganhar
+     * iene ou won, este rótulo precisa de outra forma — e é parte da #241, que
+     * é o que mantém essas moedas fora por enquanto.
      */
-    passos: {
-      0.01: "Cent",
-      1: "R$ 1",
-      5: "R$ 5",
-    } as const satisfies Record<PassoDaSurebet, string>,
+    passos: (prefixo: string) =>
+      ({
+        0.01: "Cent",
+        1: `${prefixo}1`,
+        5: `${prefixo}5`,
+      }) satisfies Record<PassoDaSurebet, string>,
 
     selo: {
       existe: "Surebet",
@@ -407,7 +432,9 @@ const CALCULADORA = {
       "The calculator splits the investment so the return is the same on any " +
       "result. Rounded, the return varies a little from one result to another; the " +
       "guaranteed profit is the smallest of them.",
-    ajuda3: "Example: R$ 100 on over/under, 2.08 at one bookmaker and 2.02 at the other.",
+    /** O exemplo leva o sinal da moeda escolhida, pelo mesmo caminho dos passos. */
+    ajuda3: (prefixo: string) =>
+      `Example: ${prefixo}100 on over/under, 2.08 at one bookmaker and 2.02 at the other.`,
   },
 
   multipla: {

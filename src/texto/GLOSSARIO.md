@@ -302,11 +302,29 @@ Em `pt-BR` o `Intl` punha um espaço **inquebrável** (U+00A0) entre símbolo e
 valor: `R$ 11.771,29`. Em `en-US` não põe nada: `R$11,771.29`. Não é
 descuido de quem escreveu as asserções — é o CLDR de cada locale.
 
-Onde o símbolo é desenhado à mão, o espaço saiu junto: os três rótulos do eixo
-do gráfico, em `painel.ts`. Onde "R$" é **rótulo** e não dinheiro formatado —
-os botões de arredondamento (`R$ 1`, `R$ 5`) e o `(R$)` do campo de
-investimento, em `calculadora.ts` — o espaço fica, porque ali o símbolo é
-texto, e não moldura de um número que o código calculou.
+Onde o símbolo era desenhado à mão, o espaço saiu junto — e na #228 o símbolo
+saiu inteiro, de todos eles. Nenhum dicionário escreve mais sinal de moeda, e
+`forma.test.ts` tem a varredura que impede isso de voltar por uma porta nova:
+
+| onde era | o que escreve agora |
+| --- | --- |
+| o adorno do campo de 1u (`controles.ts`) | `simboloDa(moeda)` |
+| os três rótulos do eixo (`painel.ts`) | o prefixo de `prefixoDeMoeda(moeda)` |
+| os botões `R$ 1` e `R$ 5` (`calculadora.ts`) | o mesmo prefixo, e por isso `R$1`, sem o espaço |
+| o `(R$)` do campo de investimento | o **código** da moeda: `(BRL)`, `(USD)` |
+
+Os botões continuam sendo **rótulo**, e não dinheiro formatado: `formatarReais(1)`
+devolveria `R$1.00`, que é outra coisa na tela. O que mudou é de onde vem o
+sinal — e o espaço, que o `Intl` põe quando o símbolo é o próprio código
+(`CHF 1`, `SEK 1`) e não põe em real nem em euro. Datilografar um espaço
+próprio acertava o real e errava 22 das 37 moedas medidas.
+
+O rótulo do campo de investimento leva código, e não símbolo, porque `$` é
+quatro moedas da lista ao mesmo tempo (USD, CAD, AUD, MXN) e o rótulo existe
+justamente para dizer qual é.
+
+A palavra "reais" sobrou num lugar só, de propósito: a resposta do FAQ que
+fala da unidade **do grupo**. A planilha é em real, e aquela frase é sobre ela.
 
 ### O painel-ponte do Telegram fica em pt-BR
 
