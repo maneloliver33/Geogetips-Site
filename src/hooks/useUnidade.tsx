@@ -191,8 +191,8 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       // escreve ao RECEBER acorda a outra, que escreve de volta, e o
       // ping-pong não tem fim.
       if (e.key === CHAVE_MOEDA) setMoeda(moedaGuardada(e.newValue));
-      // O modo ainda não atravessa, e é defeito conhecido: #244. Fica de fora
-      // deste PR porque é outro assunto, e não porque passou batido.
+      // O modo ainda não atravessa, e é defeito conhecido: #244. Ficou de fora
+      // daqui porque é outro assunto, e não porque passou batido.
     }
     window.addEventListener("storage", deOutraAba);
     return () => window.removeEventListener("storage", deOutraAba);
