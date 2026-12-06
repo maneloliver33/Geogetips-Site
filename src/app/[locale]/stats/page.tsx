@@ -65,7 +65,7 @@ export default function EstatisticasPage() {
     }
   );
 
-  const { converter, formatarValorComSinal, formatarValor } = useUnidade();
+  const { naEscalaDaTela, formatarValorComSinal, formatarValor } = useUnidade();
 
   const totalBets = stats?.totalBets ?? 0;
   const greens = stats?.greens ?? 0;
@@ -429,13 +429,14 @@ export default function EstatisticasPage() {
                   <p className="text-xs text-[var(--text-3)]">{T.esportes.vazio}</p>
                 ) : (
                   sports.map((sport) => {
-                    // A cor do valor e a barra leem o MESMO número que a linha
-                    // escreve: o já convertido para a unidade do visitante
-                    // (#103). Lendo o cru, um esporte que imprime "R$0.00"
-                    // numa unidade pequena saía verde, com a barra verde junto.
-                    // A largura segue no cru porque ali é proporção entre
-                    // esportes, não teste de zero.
-                    const lucroExibido = converter(sport.lucro);
+                    // A cor do valor e a barra leem o MESMO número que a
+                    // linha escreve — o impresso, que em unidade é unidade e em
+                    // dinheiro é a moeda de quem lê (#103, #260). Era
+                    // `converter`, que é só a metade de dinheiro: um esporte de
+                    // trinta centavos escrevia "0.00u" em verde. A largura
+                    // segue no cru porque ali é proporção entre esportes, não
+                    // teste de zero.
+                    const lucroExibido = naEscalaDaTela(sport.lucro);
                     const zerado = ehZero(lucroExibido);
                     const positivo = lucroExibido > 0;
                     const largura = (Math.abs(sport.lucro) / maiorLucroAbs) * 100;
@@ -502,7 +503,7 @@ export default function EstatisticasPage() {
                       <div className="flex justify-between items-center text-xs font-semibold gap-3">
                         <BookieBadge bookie={b.casa} />
                         <span className="font-mono flex flex-wrap items-baseline justify-end gap-x-2 text-right">
-                          <span className={corDoValor(converter(b.lucro))}>
+                          <span className={corDoValor(naEscalaDaTela(b.lucro))}>
                             {formatarValorComSinal(b.lucro)}
                           </span>
                           <span className="text-[10.5px] text-[var(--text-3)] font-medium">
@@ -596,7 +597,7 @@ export default function EstatisticasPage() {
                     </td>
                     <td
                       className={`py-2.5 pl-1.5 sm:pl-3 text-right font-mono font-bold whitespace-nowrap ${corDoValor(
-                        converter(s.lucro)
+                        naEscalaDaTela(s.lucro)
                       )}`}
                     >
                       {formatarValorComSinal(s.lucro)}
@@ -681,7 +682,7 @@ export default function EstatisticasPage() {
                     </td>
                     <td
                       className={`py-2.5 pl-1.5 sm:pl-3 text-right font-mono font-bold whitespace-nowrap ${corDoValor(
-                        converter(b.lucro)
+                        naEscalaDaTela(b.lucro)
                       )}`}
                     >
                       {formatarValorComSinal(b.lucro)}

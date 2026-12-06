@@ -60,8 +60,7 @@ export default function HistoricoPage() {
   useEstadoNaUrl({ grupo: grupoParaEndereco(grupo) }, (lidos) => {
     if (ehGrupo(lidos.grupo) && lidos.grupo !== grupo) trocarGrupo(lidos.grupo);
   });
-  const { converter, formatarValorComSinal, numeroAnimado, naEscalaDaTela } =
-    useUnidade();
+  const { formatarValorComSinal, numeroAnimado, naEscalaDaTela } = useUnidade();
 
   // Do mais antigo para o mais recente, que é como se lê um gráfico de evolução
   const cronologico = useMemo(() => [...meses].reverse(), [meses]);
@@ -441,7 +440,7 @@ export default function HistoricoPage() {
                       </td>
                       <td
                         className={`py-3 px-4 font-mono text-right font-bold whitespace-nowrap ${corDoValor(
-                          converter(m.lucro)
+                          naEscalaDaTela(m.lucro)
                         )}`}
                       >
                         {formatarValorComSinal(m.lucro)}

@@ -118,7 +118,6 @@ export default function PainelPage() {
   } = useBets();
 
   const {
-    converter,
     naEscalaDaTela,
     formatarValorComSinal,
     numeroAnimado,
@@ -1297,7 +1296,7 @@ export default function PainelPage() {
                     </div>
                     <div
                       className={`font-mono text-xs font-bold ${corDoValor(
-                        converter(sport.lucro)
+                        naEscalaDaTela(sport.lucro)
                       )}`}
                     >
                       {formatarValorComSinal(sport.lucro)}
@@ -1314,7 +1313,7 @@ export default function PainelPage() {
           mostra. Segue o recorte da tela, como os blocos ao redor. */}
       <BlocoDeRisco
         bets={scopedBets}
-        converter={converter}
+        naEscalaDaTela={naEscalaDaTela}
         formatarValorComSinal={formatarValorComSinal}
         aba={activeTab}
         grupo={grupo}
@@ -1399,7 +1398,7 @@ export default function PainelPage() {
                 </div>
                 <span
                   className={`font-mono text-xs font-bold shrink-0 ${corDoValor(
-                    converter(b.lucro)
+                    naEscalaDaTela(b.lucro)
                   )}`}
                 >
                   {formatarValorComSinal(b.lucro)}

@@ -328,3 +328,252 @@ test("em unidade, o calendário não pinta a célula de um dia que escreve 0.00u
     []
   );
 });
+
+/**
+ * A mesma regra na tela inteira, e no modo que é o padrão dela (#260).
+ *
+ * Os quatro primeiros testes deste arquivo medem em DINHEIRO, e o do calendário
+ * mede em unidade num sítio só. Faltava a varredura: dezessete chamadas de cor
+ * ainda decidiam sobre `converter(x)` — a escala de dinheiro de quem lê —
+ * enquanto o texto ao lado saía de `formatarValorComSinal(x)`, que em unidade
+ * divide pela unidade do GRUPO. As duas réguas de zero diferem por cem vezes, e
+ * a de dinheiro é a fina: um esporte que rendeu R$ 0,30 no recorte escrevia
+ * "0.00u" em verde.
+ *
+ * Medido antes do conserto, com o dado encolhido e a tela em unidade: doze
+ * mentiras no Painel (o Top Sports, as cinco casas e os seis cartões do bloco
+ * de risco), quatro em Apostas (a pílula de cada dia), seis em Estatísticas e
+ * cinco no Histórico — mais as duas listas de dentro dos diálogos, que
+ * varredura de página nenhuma alcança.
+ *
+ * A sexta tela de valor é a home, onde a cor lê reais crus porque ali não há
+ * contexto — é a #253. Ela **não** entra nesta lista nem depois de consertada:
+ * o dado dela é lido no servidor, direto da planilha, e nunca vira pedido do
+ * navegador — `page.route` não tem o que interceptar, e sem encolher o dado não
+ * há como alcançar a janela de zero. A trava da #253 terá de ser de outro tipo.
+ */
+
+/**
+ * Todo campo que fala de lucro ou de unidade, em qualquer lugar da resposta.
+ *
+ * Por nome de campo, e não por lista datilografada, porque as duas APIs
+ * respondem em três formas: as apostas cruas (`lucro`), o resumo por mês
+ * (`lucro` e `unidades`) e as estatísticas já somadas que `only=stats`
+ * devolve (`lucroUnidades`, `totalLucro`, `totalUnidades`). Encolher só duas
+ * delas deixava a tela de Adms contando duas histórias — os cartões com o
+ * número do mock e as listas do diálogo com zero.
+ *
+ * Razão e contagem ficam de fora por construção: `roi`, `taxaAcerto`,
+ * `apostas` e `odd` não falam de lucro nem de unidade.
+ */
+const FALA_DE_VALOR = /lucro|unidade/i;
+
+function miudo(valor: unknown): unknown {
+  if (Array.isArray(valor)) return valor.map(miudo);
+  if (valor && typeof valor === "object") {
+    return Object.fromEntries(
+      Object.entries(valor as Record<string, unknown>).map(([chave, v]) => [
+        chave,
+        FALA_DE_VALOR.test(chave) && typeof v === "number" ? v * MIUDO : miudo(v),
+      ])
+    );
+  }
+  return valor;
+}
+
+/**
+ * Põe as duas APIs na janela de zero da unidade, de uma vez.
+ *
+ * As cinco telas saem de `/api/bets` e `/api/resumo` — nenhuma outra —, e o
+ * encolhimento desce pelos dois campos juntos porque `unidades` é
+ * `reaisParaUnidades(lucro)` do lado do servidor: mexer só no lucro deixaria o
+ * dado contando duas histórias.
+ */
+async function comTudoMiudo(page: Page) {
+  await page.route(
+    (url) => url.pathname === "/api/bets" || url.pathname === "/api/resumo",
+    async (rota) => {
+      try {
+        const resposta = await rota.fetch();
+        await rota.fulfill({ response: resposta, json: miudo(await resposta.json()) });
+      } catch {
+        // Pedido cancelado pela própria página: o `useBets` aborta a leitura
+        // anterior ao trocar de aba ou ao desmontar, e aí o `rota.fetch()`
+        // rejeita. Sem este resgate a rota fica sem resposta, e a tela espera
+        // para sempre num esqueleto — medido uma vez, em Apostas.
+        await rota.abort().catch(() => {});
+      }
+    }
+  );
+}
+
+/**
+ * Todo elemento cujo texto próprio é um zero em UNIDADE, com a cor que ele exibe.
+ *
+ * Irmão de `zerosNaTela`, e deliberadamente uma cópia da varredura em vez de uma
+ * generalização dela: o que muda não é só o padrão do texto, é a pergunta — lá
+ * "a tela escreve R$0.00", aqui "a tela escreve 0.00u". Um parâmetro de regex
+ * economizaria vinte linhas e esconderia que são dois estados diferentes da
+ * tela, medidos em dois modos diferentes.
+ *
+ * A cor lida é a do TEXTO porque é texto que todos os decisores pintam, o
+ * `tomDoValor` do bloco de risco incluído: o mapa dele é `COR`, três classes de
+ * `text-[var(--...)]` (BlocoDeRisco.tsx:35-39). As células do calendário, que
+ * pintam fundo, têm trava própria logo acima.
+ *
+ * ## O que ela pula, e por quê
+ *
+ * O lucro que tem um selo de resultado como IRMÃO: no cartão de aposta e na
+ * lista de últimas, a cor sai de `isGreen`/`isRed` — do **resultado**, não do
+ * valor. É outra regra e é a #262; varrer os dois juntos faria este teste
+ * afirmar duas coisas e falhar sem dizer qual. São treze elementos, cinco no
+ * Painel e oito em Apostas, e o dia em que a #262 fechar esta exceção sai.
+ */
+async function zerosEmUnidadeNaTela(page: Page) {
+  return page.evaluate(() => {
+    const textoProprio = (e: Element) =>
+      [...e.childNodes]
+        .filter((n) => n.nodeType === Node.TEXT_NODE)
+        .map((n) => n.textContent)
+        .join("")
+        .trim();
+
+    const resolver = (token: string) => {
+      const prova = document.createElement("span");
+      prova.style.color = `var(${token})`;
+      document.body.appendChild(prova);
+      const cor = getComputedStyle(prova).color;
+      prova.remove();
+      return cor;
+    };
+
+    const paleta = {
+      ganho: resolver("--green"),
+      perda: resolver("--red"),
+      padrao: resolver("--token-que-nao-existe"),
+    };
+
+    /** O selo que diz como a aposta fechou, ao lado do número. Ver #262. */
+    const irmaoDeResultado = (e: Element) =>
+      [...(e.parentElement?.children ?? [])].some(
+        (irmao) => irmao !== e && /^(GREEN|RED|VOID|PENDENTE)$/.test(textoProprio(irmao))
+      );
+
+    const zeros = [...document.querySelectorAll("*")]
+      .filter((e) => /^0\.00u$/.test(textoProprio(e)) && !irmaoDeResultado(e))
+      .map((e) => {
+        const cor = getComputedStyle(e).color;
+        return {
+          cor,
+          mente: cor === paleta.ganho || cor === paleta.perda,
+          onde:
+            e.parentElement?.textContent?.replace(/\s+/g, " ").trim().slice(0, 60) ?? "",
+        };
+      });
+
+    return { zeros, paleta };
+  });
+}
+
+/** Zero em unidade com sinal: "+0.00u" ou "-0.00u". Nenhum pode existir. */
+async function zerosComSinalEmUnidade(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll("*")]
+      .map((e) =>
+        [...e.childNodes]
+          .filter((n) => n.nodeType === Node.TEXT_NODE)
+          .map((n) => n.textContent)
+          .join("")
+          .trim()
+      )
+      .filter((t) => /^[+-]0\.00u$/.test(t))
+  );
+}
+
+/**
+ * Espera a tela render o dado já encolhido.
+ *
+ * Duas esperas, e a segunda não é luxo: a âncora prova que a tela montou, e o
+ * primeiro "0.00u" prova que os números chegaram. Em Adms não há esqueleto
+ * nenhum para esperar, e a varredura rodava com a página ainda sem adm — media
+ * zero zeros e reprovava por vacuidade, dizendo "o dado não encolheu" quando o
+ * que faltava era o dado.
+ */
+async function prontaEMiuda(page: Page, ancora: string) {
+  await expect(page.getByText(ancora).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("0.00u").first()).toBeVisible({ timeout: 15_000 });
+}
+
+/** Confere a varredura de zeros em unidade da tela como ela está agora. */
+async function conferirZerosEmUnidade(page: Page) {
+  const { zeros, paleta } = await zerosEmUnidadeNaTela(page);
+  conferirQueLeuAPaleta(paleta);
+  expect(zeros.length, "nenhum 0.00u na varredura").toBeGreaterThan(0);
+  expect(zeros.filter((z) => z.mente)).toEqual([]);
+  expect(await zerosComSinalEmUnidade(page)).toEqual([]);
+}
+
+const TELAS_EM_UNIDADE = [
+  { rota: ROTA.painel, ancora: "Top Sports" },
+  { rota: ROTA.estatisticas, ancora: "Top Sports" },
+  { rota: ROTA.apostas, ancora: "24 Aug 2026" },
+  { rota: ROTA.historico, ancora: "Overall Result" },
+  { rota: ROTA.adms, ancora: "Tipster Performance" },
+] as const;
+
+for (const { rota, ancora } of TELAS_EM_UNIDADE) {
+  test(`em ${rota}, em unidade, nenhum "0.00u" sai colorido`, async ({ page }) => {
+    await comTudoMiudo(page);
+    await page.goto(rota);
+    await prontaEMiuda(page, ancora);
+    await conferirZerosEmUnidade(page);
+  });
+}
+
+/**
+ * Os dois diálogos, que varredura de página nenhuma alcança.
+ *
+ * O detalhe da aposta e o detalhe do adm só existem no DOM depois do clique, e
+ * os dois tinham o defeito: `corDoValor(converter(bet.lucro))` ao lado de
+ * `formatarValorComSinal(bet.lucro)` num, e a mesma dupla nas duas listas do
+ * outro. São os sítios que mais tempo ficariam escondidos — não aparecem em
+ * captura de tela, nem em varredura de rota.
+ */
+test("em unidade, o detalhe da aposta não pinta um lucro que escreve 0.00u", async ({
+  page,
+}) => {
+  await comTudoMiudo(page);
+  await page.goto(ROTA.apostas);
+  await prontaEMiuda(page, "24 Aug 2026");
+
+  // Decidida, e não pendente nem anulada: nessas duas o detalhe escreve "—".
+  const aposta = page
+    .getByRole("button", { name: /^View details: / })
+    .filter({ hasText: /GREEN|RED/ })
+    .first();
+  await expect(aposta).toBeVisible({ timeout: 15_000 });
+  await aposta.click();
+
+  const dialogo = page.getByRole("dialog");
+  await expect(dialogo).toBeVisible({ timeout: 15_000 });
+  await expect(dialogo.getByText("0.00u").first()).toBeVisible({ timeout: 15_000 });
+  await conferirZerosEmUnidade(page);
+});
+
+test("em unidade, o detalhe do adm não pinta uma casa que escreve 0.00u", async ({
+  page,
+}) => {
+  await comTudoMiudo(page);
+  await page.goto(ROTA.adms);
+  await prontaEMiuda(page, "Tipster Performance");
+
+  await page
+    .getByRole("button", { name: /^View the performance of / })
+    .first()
+    .click();
+
+  const dialogo = page.getByRole("dialog");
+  await expect(dialogo).toBeVisible({ timeout: 15_000 });
+  await expect(dialogo.getByText("0.00u").first()).toBeVisible({ timeout: 15_000 });
+  await conferirZerosEmUnidade(page);
+});
