@@ -347,7 +347,10 @@ test("em unidade, o calendário não pinta a célula de um dia que escreve 0.00u
  * varredura de página nenhuma alcança.
  *
  * A sexta tela de valor é a home, onde a cor lê reais crus porque ali não há
- * contexto — é a #253, e entra nesta lista quando ela fechar.
+ * contexto — é a #253. Ela **não** entra nesta lista nem depois de consertada:
+ * o dado dela é lido no servidor, direto da planilha, e nunca vira pedido do
+ * navegador — `page.route` não tem o que interceptar, e sem encolher o dado não
+ * há como alcançar a janela de zero. A trava da #253 terá de ser de outro tipo.
  */
 
 /**
