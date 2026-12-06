@@ -103,11 +103,11 @@ function cabecalho(moeda: string): readonly string[] {
  * e **quantas casas** o número de dinheiro leva.
  *
  * As casas vêm de `casasDaMoeda`, como a coluna Odd já tira as suas de
- * `casasDaOdd`. Hoje o seletor só oferece moeda de duas casas, então nenhum
- * arquivo muda por causa disto — mas o duas cravado era um dos dois defeitos
- * que seguram as moedas de zero casa fora da lista (ver o docblock de
- * `moeda.ts`): em iene, `333` sairia `333,00`, e o arquivo deixaria de bater
- * com a tela num site cuja promessa é bater com a planilha.
+ * `casasDaOdd`. O duas cravado era um dos dois defeitos que seguravam as
+ * moedas de zero casa fora da lista: em iene, `333` sairia `333,00`, e o
+ * arquivo deixaria de bater com a tela num site cuja promessa é bater com a
+ * planilha. Desde a #268 o seletor oferece sete moedas assim, e esta linha
+ * deixou de ser preparo para passar a ser o que o arquivo faz todo dia.
  */
 export function apostasParaCsv(
   bets: readonly BetItem[],

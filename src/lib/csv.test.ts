@@ -107,12 +107,16 @@ describe("apostasParaCsv", () => {
  *    em euro, libra ou rand;
  * 2. o dinheiro saía sempre com duas casas, que são as do real.
  *
- * A (2) não é alcançável pelo seletor **hoje**: as 30 moedas que ele oferece
- * têm duas casas, e é `moeda.ts` quem segura as outras fora da lista — em
- * parte por causa deste defeito. Por isso os casos de iene e de dinar abaixo
- * chamam a função direto, com código que o seletor ainda não mostra: é o que
- * prova que a porta está destrancada para quando as sete de zero casa
- * entrarem na lista, que é a #268.
+ * A (2) não era alcançável pelo seletor quando estes testes foram escritos: as
+ * 30 moedas de então tinham duas casas, e era `moeda.ts` quem segurava as
+ * outras fora da lista — em parte por causa deste defeito. O caso do **iene**
+ * abaixo deixou de ser preparo na #268, que pôs as sete de zero casa no
+ * seletor: hoje ele é o arquivo que alguém baixa.
+ *
+ * O caso do **dinar** continua sendo preparo, e de propósito: as três casas
+ * seguem fora da lista pela cor nos 57 sítios de JSX (#239), e chamar a função
+ * direto é o que prova que a porta está destrancada do lado do CSV para quando
+ * aquilo for resolvido.
  */
 describe("o CSV e a moeda", () => {
   const colunasDe = (csv: string) => csv.slice(1).split("\r\n")[1].split(";");
@@ -165,8 +169,9 @@ describe("o CSV e a moeda", () => {
   });
 
   it("em moeda de duas casas, o arquivo é o de sempre", () => {
-    // A garantia de que a mudança de casas não mexeu em nada do que já existia:
-    // as 30 moedas do seletor são todas de duas casas.
+    // A garantia de que a mudança de casas não mexeu em nada do que já
+    // existia: trinta das trinta e sete moedas do seletor têm duas casas, e
+    // são elas que respondem por todo arquivo baixado até a #268.
     const colunas = colunasDe(apostasParaCsv([aposta({})], (r) => r, 100, "USD"));
 
     expect(colunas[7]).toBe("100,00");

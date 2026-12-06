@@ -143,8 +143,8 @@ export function SeletorUnidade() {
       >
         {/* A moeda vem antes dos atalhos de propósito: é ela que diz o que os
             números deles significam. E o `<select>` é nativo, como o resto dos
-            controles desta tela — lista de trinta itens é exatamente o que ele
-            faz bem, com teclado e leitor de tela de graça. */}
+            controles desta tela — lista de trinta e sete itens é exatamente o
+            que ele faz bem, com teclado e leitor de tela de graça. */}
         <div>
           <label htmlFor="campo-moeda" className="sr-only">
             {T.moeda.rotulo}

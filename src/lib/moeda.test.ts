@@ -12,8 +12,8 @@ import { MOEDAS, type Moeda, ehMoeda, moedaGuardada, nomeDaMoeda } from "./moeda
  * trigrama e escreve lixo, ou recusa o que não é trigrama e derruba a página.
  */
 describe("a lista de moedas", () => {
-  it("é o que diz ser: trinta códigos ISO, sem repetição", () => {
-    expect(MOEDAS.length).toBe(30);
+  it("é o que diz ser: trinta e sete códigos ISO, sem repetição", () => {
+    expect(MOEDAS.length).toBe(37);
     expect(new Set(MOEDAS).size).toBe(MOEDAS.length);
     for (const moeda of MOEDAS) {
       expect(moeda).toMatch(/^[A-Z]{3}$/);
@@ -42,7 +42,7 @@ describe("a lista de moedas", () => {
     }
   });
 
-  it("o Intl formata todas as trinta, e com símbolo", () => {
+  it("o Intl formata todas as trinta e sete, e com símbolo", () => {
     for (const moeda of MOEDAS) {
       const escrito = formatarReais(1234.5, moeda);
       expect(escrito).toMatch(/\d/);
@@ -52,7 +52,7 @@ describe("a lista de moedas", () => {
     }
   });
 
-  it("todas as trinta têm nome por extenso, e nenhuma repete o código", () => {
+  it("todas as trinta e sete têm nome por extenso, e nenhuma repete o código", () => {
     // Se o CLDR não conhecesse um código, `Intl.DisplayNames` devolveria o
     // próprio código sem lançar, e a opção do seletor apareceria como
     // "ZZZ — ZZZ". É o modo silencioso de um código errado entrar na lista.
@@ -73,23 +73,69 @@ describe("a lista de moedas", () => {
     expect(nomeDaMoeda("EUR")).toBe("Euro");
   });
 
-  it("a lista tem uma classe de casa decimal só, e é a de duas", () => {
+  it("a lista tem duas classes de casa decimal: zero e duas", () => {
     // Afirmação forte de propósito, e é `toEqual` e não `has`: o que decide
     // quais moedas o seletor pode oferecer **não** é o `Intl` nem esta lista.
     // O docblock de `moeda.ts` tem a tabela e os motivos; o resumo é:
     //
-    // - zero casa (iene, won, dong...) não espera defeito nenhum: os dois que
-    //   a seguravam fecharam — o CSV na #242, que passou a moeda a
-    //   `apostasParaCsv`, e a surebet na #241, que passou as casas a
-    //   `calcularSurebet`. Espera a #268, que é acrescentar as sete, e é por
-    //   ela que esta asserção vira `[0, 2]`;
-    // - três casas (os seis dinares) espera a cor: os 57 sítios de JSX usam o
-    //   padrão de duas casas, e a #239 mediu que a propriedade cai na terceira.
+    // - zero casa (iene, won, dong...) entrou na #268, depois de os dois
+    //   defeitos que a seguravam fecharem — o CSV na #242, que passou a moeda
+    //   a `apostasParaCsv`, e a surebet na #241, que passou as casas a
+    //   `calcularSurebet`. Esta asserção era `[2]` até lá;
+    // - três casas (os seis dinares) continua de fora, e espera a cor: os 57
+    //   sítios de JSX usam o padrão de duas casas, e a #239 mediu que a
+    //   propriedade cai na terceira.
     //
-    // Quem acrescentar uma moeda de outra classe chega aqui, em vermelho, e
-    // não na tela de alguém.
+    // Quem acrescentar um dinar chega aqui, em vermelho, e não na tela de
+    // alguém.
     const classes = [...new Set(MOEDAS.map((m) => casasDaMoeda(m)))].sort();
-    expect(classes).toEqual([2]);
+    expect(classes).toEqual([0, 2]);
+  });
+
+  /**
+   * As sete sem subunidade (#268).
+   *
+   * Datilografadas, e não filtradas da própria lista com `casasDaMoeda`: um
+   * teste que peneira com a mesma função que está sob teste passa até quando
+   * ela erra. Aqui a lista das sete é uma afirmação independente — se o CLDR
+   * mudar o número de casas de uma delas, ou se alguém tirá-la da lista, isto
+   * fica vermelho.
+   */
+  describe("as sete sem subunidade", () => {
+    const SEM_SUBUNIDADE = ["JPY", "KRW", "VND", "CLP", "COP", "HUF", "IDR"] as const;
+
+    it("estão na lista, e o Intl diz que nenhuma tem casa decimal", () => {
+      for (const moeda of SEM_SUBUNIDADE) {
+        expect(ehMoeda(moeda)).toBe(true);
+        expect(casasDaMoeda(moeda)).toBe(0);
+      }
+      // E são sete, não seis nem oito: a tabela do docblock de `moeda.ts` diz
+      // sete, e as duas têm de concordar.
+      expect(MOEDAS.filter((m) => casasDaMoeda(m) === 0)).toHaveLength(
+        SEM_SUBUNIDADE.length
+      );
+    });
+
+    it("nenhuma imprime casa decimal, nem em valor que a tem", () => {
+      // O que o visitante vê. `1234.56` é o caso que importa: um valor que
+      // veio da planilha em real e passou pela conversão. Em iene a tela
+      // escreve "¥1,235" — e o que não pode aparecer é separador decimal.
+      for (const moeda of SEM_SUBUNIDADE) {
+        const escrito = formatarReais(1234.56, moeda);
+        expect(escrito).toMatch(/\d/);
+        // O ponto é o separador decimal do locale dos números (en-US); a
+        // vírgula é o milhar, e essa pode aparecer.
+        expect(escrito).not.toContain(".");
+      }
+    });
+
+    it("o iene escreve o que a #241 e a #242 prometeram", () => {
+      // Os dois números do docblock de `moeda.ts`, agora alcançáveis pelo
+      // seletor: é o que distingue "a porta está destrancada" de "alguém
+      // passou por ela".
+      expect(formatarReais(333, "JPY")).toBe("¥333");
+      expect(formatarReais(1000, "JPY")).toBe("¥1,000");
+    });
   });
 });
 
@@ -119,7 +165,7 @@ describe("a guarda do que vem do navegador", () => {
     expect(moedaGuardada(null)).toBe(MOEDA_PADRAO);
   });
 
-  it("aceita, e devolve, cada uma das trinta", () => {
+  it("aceita, e devolve, cada uma das trinta e sete", () => {
     for (const moeda of MOEDAS) {
       expect(ehMoeda(moeda)).toBe(true);
       expect(moedaGuardada(moeda)).toBe(moeda);
@@ -134,10 +180,16 @@ describe("a guarda do que vem do navegador", () => {
   });
 
   it("uma moeda válida de fora da lista também volta ao padrão", () => {
-    // `JPY` é ISO, o `Intl` a formata, e ela **não** está na lista — é o caso
+    // `KWD` é ISO, o `Intl` a formata, e ela **não** está na lista — é o caso
     // da chave guardada por uma versão futura do site, ou pela de ontem se a
     // lista encurtar. Não é erro de ninguém, e volta ao padrão em silêncio.
-    expect(moedaGuardada("JPY")).toBe(MOEDA_PADRAO);
+    //
+    // Era `JPY` até a #268, que a pôs na lista. O dinar kuwaitiano é o
+    // substituto certo porque a exclusão dele é **escrita**: três casas, e o
+    // docblock de `moeda.ts` diz o que falta para entrar. No dia em que os
+    // dinares entrarem, este teste e o das classes de casa decimal ficam
+    // vermelhos juntos — que é o que se quer.
+    expect(moedaGuardada("KWD")).toBe(MOEDA_PADRAO);
   });
 });
 

@@ -109,6 +109,106 @@ test("o símbolo que é o próprio código não cola no número do eixo", async 
   }
 });
 
+/**
+ * Uma moeda **sem subunidade** na tela (#268).
+ *
+ * Até a #268 o seletor oferecia trinta moedas, todas de duas casas, e nenhum
+ * teste de tela podia escolher uma de zero casa — não havia como. Era o ponto
+ * cego mais largo da moeda: os dois defeitos que seguravam o iene fora da
+ * lista (#241, #242) foram achados lendo código, não vendo tela.
+ *
+ * ## O que esta varredura chama de casa decimal, e o que não
+ *
+ * `¥1,234.56` é defeito: iene não tem subunidade, e a tela estaria escrevendo
+ * um número que a moeda não tem. `¥1.3k` **não** é: ali o ponto é abreviação
+ * de milhar, como em "1.3 mil", e o eixo do gráfico abrevia de propósito. Por
+ * isso o `(?![kKmM])` — sem ele a varredura reprovaria o eixo por fazer o que
+ * ele existe para fazer.
+ */
+const CASA_DECIMAL_DE_VERDADE = /¥[\d,]*\d\.\d+(?![kKmM])/g;
+
+test("em moeda sem subunidade, nenhuma quantia da tela tem casa decimal", async ({
+  page,
+}) => {
+  await page.goto(ROTA.painel);
+  await escolherMoeda(page, "JPY");
+
+  // O rótulo do campo nomeia a moeda escolhida, como em euro.
+  await expect(page.getByLabel("Value of 1 unit in JPY")).toBeVisible({ timeout: 15_000 });
+
+  // O texto da tela, sem a caixa de unidade — que cita o real de propósito.
+  await expect
+    .poll(async () => (await forasDaCaixa(page)).match(CASA_DECIMAL_DE_VERDADE) ?? [], {
+      timeout: 15_000,
+    })
+    .toEqual([]);
+
+  // E o que a varredura de texto não alcança: o eixo do gráfico é SVG, e o
+  // `innerText` não o inclui. Era por fora dessa varredura que o eixo passaria
+  // escrevendo "¥1,234.56" sem ninguém ver.
+  const grafico = page.getByRole("img", { name: /^Bankroll curve/ });
+  await expect(grafico).toBeVisible({ timeout: 15_000 });
+
+  const rotulos = await grafico.locator("text").allTextContents();
+  const comMoeda = rotulos.filter((t) => t.includes("¥"));
+  // Mesmo controle do teste do franco: sem rótulo nenhum com a moeda, a
+  // asserção abaixo passaria em vazio.
+  expect(comMoeda.length).toBeGreaterThan(0);
+  expect(comMoeda.join(" ").match(CASA_DECIMAL_DE_VERDADE) ?? []).toEqual([]);
+
+  // O nome acessível do gráfico escreve as quantias por conta própria (#251),
+  // e por isso é o terceiro lugar que a varredura de texto não cobre.
+  const nome = (await grafico.getAttribute("aria-label")) ?? "";
+  expect(nome).toContain("¥");
+  expect(nome.match(CASA_DECIMAL_DE_VERDADE) ?? []).toEqual([]);
+});
+
+/**
+ * E a surebet fecha a conta em iene (#241 vista pela tela, enfim).
+ *
+ * A #241 consertou o arredondamento e provou por teste de unidade, porque o
+ * seletor não oferecia moeda nenhuma de zero casa. Este é o mesmo caso, pelo
+ * caminho de quem usa — e os números são os que o docblock de `moeda.ts` cita
+ * desde antes de serem alcançáveis.
+ */
+test("em iene, as apostas impressas somam o investimento impresso", async ({ page }) => {
+  await page.goto(ROTA.painel);
+  await escolherMoeda(page, "JPY");
+
+  await page.goto(`${ROTA.calculadora}?modo=surebet`);
+
+  const investimento = page.getByLabel("Total investment (JPY)", { exact: true });
+  await expect(investimento).toBeVisible({ timeout: 15_000 });
+
+  for (const [rotulo, valor] of [
+    ["Odd for result 1", "2.08"],
+    ["Odd for result 2", "2.02"],
+  ] as const) {
+    await page.getByLabel(rotulo, { exact: true }).fill(valor);
+  }
+  await investimento.fill("2000");
+  await investimento.blur();
+
+  // O campo normaliza na casa da moeda: "2,000", e não "2,000.00" como em
+  // real. É o mesmo campo que o teste em real prende com duas casas.
+  await expect(investimento).toHaveValue("2,000");
+
+  const tabela = page.getByRole("region", { name: "Result" }).getByRole("table");
+  await expect(tabela).toContainText("¥985");
+  await expect(tabela).toContainText("¥1,015");
+
+  // A conta que o defeito da #241 não fechava: 985 + 1,015 = 2,000, o
+  // investimento que a pessoa digitou. Com o centavo do real, a tela escrevia
+  // duas apostas que somavam um iene a mais do que o total ao lado.
+  expect(985 + 1015).toBe(2000);
+
+  // Dois botões de arredondamento, não três: em moeda sem subunidade o piso é
+  // 1, que já era o segundo passo, e "Cent" não existe.
+  await expect(page.getByRole("button", { name: "¥1", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "¥5", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cent", exact: true })).toHaveCount(0);
+});
+
 test("a calculadora herda a moeda de quem nunca abriu o seletor dela", async ({ page }) => {
   await page.goto(ROTA.painel);
   await escolherMoeda(page, "EUR");
