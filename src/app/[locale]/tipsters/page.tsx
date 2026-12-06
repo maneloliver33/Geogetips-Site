@@ -63,7 +63,7 @@ export default function AdmsPage() {
   );
 
   const adms = stats?.tipsters ?? [];
-  const { converter, formatarValorComSinal } = useUnidade();
+  const { naEscalaDaTela, formatarValorComSinal } = useUnidade();
 
   /** Adm cujo detalhe está aberto, se algum. */
   const [aberto, setAberto] = useState<string | null>(null);
@@ -346,14 +346,14 @@ export default function AdmsPage() {
             <Recorte
               titulo={T.detalhe.porCasa}
               itens={detalhe.porCasa}
-              converter={converter}
+              naEscalaDaTela={naEscalaDaTela}
               formatarValorComSinal={formatarValorComSinal}
               casa
             />
             <Recorte
               titulo={T.detalhe.porEsporte}
               itens={detalhe.porEsporte}
-              converter={converter}
+              naEscalaDaTela={naEscalaDaTela}
               formatarValorComSinal={formatarValorComSinal}
             />
           </div>
@@ -377,13 +377,13 @@ export default function AdmsPage() {
 function Recorte({
   titulo,
   itens,
-  converter,
+  naEscalaDaTela,
   formatarValorComSinal,
   casa = false,
 }: {
   titulo: string;
   itens: RecorteDoAdm[];
-  converter: (v: number) => number;
+  naEscalaDaTela: (valorDaPlanilha: number) => number;
   formatarValorComSinal: (v: number) => string;
   /** Usa a pílula da casa em vez do selo de esporte. */
   casa?: boolean;
@@ -416,7 +416,7 @@ function Recorte({
               </div>
               <span
                 className={`font-mono text-xs font-bold shrink-0 ${corDoValor(
-                  converter(i.lucro)
+                  naEscalaDaTela(i.lucro)
                 )}`}
               >
                 {formatarValorComSinal(i.lucro)}

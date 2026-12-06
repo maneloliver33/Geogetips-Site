@@ -16,7 +16,7 @@ interface DetalheApostaProps {
   onFechar: () => void;
   onCopiar: (bet: BetItem) => void;
   copiado: boolean;
-  converter: (v: number) => number;
+  naEscalaDaTela: (valorDaPlanilha: number) => number;
   formatarValor: (v: number) => string;
   formatarValorComSinal: (v: number) => string;
 }
@@ -41,7 +41,7 @@ export function DetalheAposta({
   onFechar,
   onCopiar,
   copiado,
-  converter,
+  naEscalaDaTela,
   formatarValor,
   formatarValorComSinal,
 }: DetalheApostaProps) {
@@ -129,15 +129,18 @@ export function DetalheAposta({
               className={`font-mono text-base font-bold mt-0.5 ${
                 bet.resultado === "PENDENTE" || bet.resultado === "VOID"
                   ? "text-[var(--text-3)]"
-                  : // A cor sai do mesmo número que o texto abaixo escreve, já
-                    // convertido: aposta finalizada em zero dizia "R$ 0,00",
-                    // sem sinal, pintado de verde no mesmo <div>.
-                    corDoValor(converter(bet.lucro))
+                  : // A cor sai do mesmo número que o texto abaixo escreve,
+                    // na escala em que ele o escreve: aposta finalizada em zero
+                    // dizia "R$ 0,00", sem sinal, pintada de verde no mesmo
+                    // <div>. Era `converter`, que é a escala de dinheiro, e a
+                    // tela está em unidade por padrão (#260).
+                    corDoValor(naEscalaDaTela(bet.lucro))
               }`}
             >
-              {/* Mesma regra do card que abriu este modal: converter para a
-                    unidade do visitante, e anulada sem lucro a mostrar. Antes o
-                    card dizia R$ 62,50 e o modal R$ 125,00 para a mesma aposta. */}
+              {/* Mesma regra do card que abriu este modal: o valor da
+                    planilha vai cru para quem imprime, que o põe na escala da
+                    tela, e anulada não tem lucro a mostrar. Antes o card dizia
+                    R$ 62,50 e o modal R$ 125,00 para a mesma aposta. */}
               {bet.resultado === "PENDENTE" || bet.resultado === "VOID"
                 ? T.semLucro
                 : formatarValorComSinal(bet.lucro)}

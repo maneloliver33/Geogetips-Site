@@ -855,12 +855,13 @@ export default function ApostasPage() {
             {dias.map((dia, indice) => {
               const aberto = estaAberto(dia.data);
               const idApostas = `apostas-do-dia-${indice}`;
-              // O resultado do dia já na unidade do visitante: é o número que a
-              // pílula escreve, então é dele que a cor tem de sair (#103). Lendo
-              // o cru, um dia que imprime "R$0.00" numa unidade pequena saía
-              // verde — o mesmo defeito que o comentário lá embaixo já dizia ter
+              // O resultado do dia no número que a pílula ESCREVE: é dele
+              // que a cor tem de sair (#103, #260). Era `converter`, a escala
+              // de dinheiro, enquanto a pílula imprime unidade — um dia de
+              // trinta centavos escrevia "0.00u" em verde. Lendo o cru seria o
+              // outro erro, e é o que o comentário lá embaixo já dizia ter
               // consertado, mas com o teste no valor errado.
-              const lucroDoDia = converter(dia.lucro);
+              const lucroDoDia = naEscalaDaTela(dia.lucro);
               // Sem `layout` do framer: ela anima mudanças de tamanho por
               // transform, e ao mudar a altura das linhas a seção inteira
               // travou em scaleY(11.67) com translateY de 1504px — o feed
@@ -1189,7 +1190,7 @@ export default function ApostasPage() {
           onFechar={fecharDetalhe}
           onCopiar={handleCopyBet}
           copiado={copied}
-          converter={converter}
+          naEscalaDaTela={naEscalaDaTela}
           formatarValor={formatarValor}
           formatarValorComSinal={formatarValorComSinal}
         />

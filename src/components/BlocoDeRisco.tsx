@@ -26,10 +26,19 @@ function unidades(reais: number): string {
 
 type Tom = "verde" | "vermelho" | "neutro";
 
-/** Pela conta, e não pela posição do cartão: um dia zerado não é verde nem vermelho. */
-function tomDoValor(reais: number): Tom {
-  if (ehZero(reais)) return "neutro";
-  return reais > 0 ? "verde" : "vermelho";
+/**
+ * Pela conta, e não pela posição do cartão: um dia zerado não é verde nem
+ * vermelho.
+ *
+ * O parâmetro é o número que o cartão ESCREVE, e não o da planilha nem o da
+ * moeda: `ehZero` pergunta "isto é zero depois de arredondado para o que a
+ * tela mostra", e a resposta muda com a escala. Chamava-se `reais`, e era o
+ * nome certo para o que chegava — `converter(x)` — e o errado para o que
+ * devia chegar (#260).
+ */
+function tomDoValor(naTela: number): Tom {
+  if (ehZero(naTela)) return "neutro";
+  return naTela > 0 ? "verde" : "vermelho";
 }
 
 const COR: Record<Tom, string> = {
@@ -104,13 +113,14 @@ function LinkDoDia({
  * intervalo de datas), como os outros blocos, e não a janela do gráfico: a
  * janela é só do desenho.
  *
- * As contas estão em lib/risco.ts, em reais da planilha; aqui os valores
- * passam para a unidade do visitante com `converter`. Unidades e contagens não
- * mudam com ela.
+ * As contas estão em lib/risco.ts, em reais da planilha. Os cartões imprimem
+ * esse valor cru com `formatarValorComSinal`, que converte por dentro; o que
+ * `naEscalaDaTela` serve aqui é só a **cor**, que precisa do mesmo número que
+ * o cartão escreve. Contagens e ROI não passam por nenhum dos dois.
  */
 export function BlocoDeRisco({
   bets,
-  converter,
+  naEscalaDaTela,
   formatarValorComSinal,
   aba,
   grupo,
@@ -118,7 +128,7 @@ export function BlocoDeRisco({
   carregando,
 }: {
   bets: readonly BetItem[];
-  converter: (reais: number) => number;
+  naEscalaDaTela: (valorDaPlanilha: number) => number;
   formatarValorComSinal: (v: number) => string;
   /** A aba ativa, para o link de um dia abrir o feed na mesma aba. */
   aba: string;
@@ -178,16 +188,19 @@ export function BlocoDeRisco({
         // alta, pior e melhor dia, maior red e maior green. Oito cartões fecham
         // a grade de quatro colunas e a de duas, no celular.
         <dl className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-          {/* O tom sai do número CONVERTIDO, que é o que o cartão escreve: na
-              unidade do visitante um valor pode imprimir "R$0.00", e zero não
-              é perda nem ganho (#103). Já o corte entre mostrar o valor e dizer
-              "None" segue no dado CRU — a curva caiu de verdade, e trocar o
-              número por "None" porque ele arredondou mentiria sobre o
-              recorte. Mesma divisão nos seis cartões abaixo. */}
+          {/* O tom sai do número IMPRESSO, que em unidade é unidade e em
+              dinheiro é a moeda de quem lê: um valor pode escrever "0.00u", e
+              zero não é perda nem ganho (#103, #260). Era `converter`, a
+              metade de dinheiro, e com a tela em unidade — o padrão dela — a
+              régua ficava cem vezes mais fina que a do número ao lado. Já o
+              corte entre mostrar o valor e dizer "None" segue no dado CRU: a
+              curva caiu de verdade, e trocar o número por "None" porque ele
+              arredondou mentiria sobre o recorte. Mesma divisão nos seis
+              cartões abaixo. */}
           <Medida
             rotulo={T.queda.rotulo}
             valor={queda.valor > 0 ? formatarValorComSinal(-queda.valor) : T.nenhuma}
-            tom={queda.valor > 0 ? tomDoValor(-converter(queda.valor)) : "neutro"}
+            tom={queda.valor > 0 ? tomDoValor(naEscalaDaTela(-queda.valor)) : "neutro"}
           >
             {fase(queda.valor, queda.pico, queda.vale, T.queda.vazio)}
           </Medida>
@@ -195,7 +208,7 @@ export function BlocoDeRisco({
           <Medida
             rotulo={T.alta.rotulo}
             valor={alta.valor > 0 ? formatarValorComSinal(alta.valor) : T.nenhuma}
-            tom={alta.valor > 0 ? tomDoValor(converter(alta.valor)) : "neutro"}
+            tom={alta.valor > 0 ? tomDoValor(naEscalaDaTela(alta.valor)) : "neutro"}
           >
             {fase(alta.valor, alta.vale, alta.pico, T.alta.vazio)}
           </Medida>
@@ -204,7 +217,7 @@ export function BlocoDeRisco({
             <Medida
               rotulo={T.piorDia}
               valor={formatarValorComSinal(risco.piorDia.lucro)}
-              tom={tomDoValor(converter(risco.piorDia.lucro))}
+              tom={tomDoValor(naEscalaDaTela(risco.piorDia.lucro))}
             >
               <LinkDoDia dia={risco.piorDia} aba={aba} grupo={grupo} />
               {T.apostasDoDia(risco.piorDia.apostas)}
@@ -215,7 +228,7 @@ export function BlocoDeRisco({
             <Medida
               rotulo={T.melhorDia}
               valor={formatarValorComSinal(risco.melhorDia.lucro)}
-              tom={tomDoValor(converter(risco.melhorDia.lucro))}
+              tom={tomDoValor(naEscalaDaTela(risco.melhorDia.lucro))}
             >
               <LinkDoDia dia={risco.melhorDia} aba={aba} grupo={grupo} />
               {T.apostasDoDia(risco.melhorDia.apostas)}
@@ -227,7 +240,9 @@ export function BlocoDeRisco({
           <Medida
             rotulo={T.red.rotulo}
             valor={risco.maiorRed < 0 ? formatarValorComSinal(risco.maiorRed) : T.nenhuma}
-            tom={risco.maiorRed < 0 ? tomDoValor(converter(risco.maiorRed)) : "neutro"}
+            tom={
+              risco.maiorRed < 0 ? tomDoValor(naEscalaDaTela(risco.maiorRed)) : "neutro"
+            }
           >
             {risco.maiorRed < 0 ? T.umaAposta : T.red.vazio}
           </Medida>
@@ -238,7 +253,9 @@ export function BlocoDeRisco({
               risco.maiorGreen > 0 ? formatarValorComSinal(risco.maiorGreen) : T.nenhuma
             }
             tom={
-              risco.maiorGreen > 0 ? tomDoValor(converter(risco.maiorGreen)) : "neutro"
+              risco.maiorGreen > 0
+                ? tomDoValor(naEscalaDaTela(risco.maiorGreen))
+                : "neutro"
             }
           >
             {risco.maiorGreen > 0 ? T.umaAposta : T.green.vazio}
