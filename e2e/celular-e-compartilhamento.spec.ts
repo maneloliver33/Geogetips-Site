@@ -94,3 +94,48 @@ test("a imagem de compartilhamento sai", async ({ request }) => {
   expect(resposta.headers()["content-type"]).toContain("image/png");
   expect((await resposta.body()).length).toBeGreaterThan(10_000);
 });
+
+/**
+ * E a imagem chega ao HTML das oito rotas (#221).
+ *
+ * O teste acima prova que a imagem **existe**; este prova que cada página
+ * **manda** o endereço dela. Eram perguntas diferentes, e a segunda estava
+ * sem resposta: seis das oito rotas saíam sem `og:image` e sem
+ * `twitter:image`, declarando `twitter:card = summary_large_image`.
+ *
+ * Nos bytes servidos, e não na tela: `og:image` é lido pelo robô de prévia do
+ * Telegram e do WhatsApp, que não roda JavaScript nenhum. Contar as tags com
+ * regex é de propósito — é o que o robô faz.
+ */
+test("as oito rotas mandam o endereço da imagem que prometem", async ({ request }) => {
+  const conta = (html: string, re: RegExp) => (html.match(re) ?? []).length;
+  const medido: Record<string, { og: number; twitter: number; card: string }> = {};
+  const enderecos = new Set<string>();
+
+  for (const caminho of Object.values(ROTA)) {
+    const resposta = await request.get(caminho);
+    expect(resposta.ok()).toBe(true);
+    const html = await resposta.text();
+    medido[caminho] = {
+      og: conta(html, /property="og:image"/g),
+      twitter: conta(html, /name="twitter:image"/g),
+      card: html.match(/name="twitter:card" content="([^"]*)"/)?.[1] ?? "nenhum",
+    };
+    for (const [, url] of html.matchAll(/property="og:image" content="([^"]*)"/g)) {
+      enderecos.add(url);
+    }
+  }
+
+  // A lista dos errados, e não oito asserções: quando fica vermelho, a
+  // mensagem nomeia a rota e diz quantas tags saíram.
+  const errados = Object.entries(medido).filter(
+    ([, m]) => m.og !== 1 || m.twitter !== 1 || m.card !== "summary_large_image"
+  );
+  expect(errados).toEqual([]);
+
+  // E as oito apontam para a MESMA imagem, com a mesma chave de versão. Duas
+  // URLs para a mesma imagem seriam duas entradas no cache do robô de prévia,
+  // e uma delas nunca mais seria buscada.
+  expect([...enderecos]).toHaveLength(1);
+  expect([...enderecos][0]).toMatch(/^https?:\/\/.+\/opengraph-image\?.+$/);
+});

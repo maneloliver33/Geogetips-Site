@@ -1,3 +1,4 @@
+import type { ResolvingMetadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { LinkPlanilha } from "@/components/LinkPlanilha";
@@ -24,8 +25,10 @@ import {
  */
 const CONTEUDO = T.conteudo(valoresDaUnidade());
 
-export function generateMetadata({ params }: ParamsDeIdioma) {
-  return metadadosDaRota("perguntas", textoDasRotas().perguntas, params);
+// O `pai` é por onde as imagens do cartão chegam — ver o docblock de
+// `metadadosDaPagina` em `src/lib/metadados.ts` (#221).
+export function generateMetadata({ params }: ParamsDeIdioma, pai: ResolvingMetadata) {
+  return metadadosDaRota("perguntas", textoDasRotas().perguntas, params, pai);
 }
 
 /** Link de uma resposta: para fora do site abre em outra aba, dentro dele navega. */

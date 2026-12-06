@@ -1,7 +1,7 @@
 import { caminho, type Idioma, IDIOMAS, idiomaPublicado, textoEm } from "@/lib/caminhos";
 import { idiomasAlternativos } from "@/lib/metadados";
 import { textoDasRotas } from "@/texto/rotas";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
 
 const { titulo: TITULO, descricao: DESCRICAO } = textoDasRotas().home;
@@ -36,11 +36,21 @@ interface Props {
  * `title.template`, `description`, `applicationName`, `keywords` e `robots`.
  * Nenhum deles depende do idioma, e a raiz precisa deles para a rota
  * `/_not-found` sair com título e `metadataBase` resolvido.
+ *
+ * As **imagens** do cartão saem do `pai`, que aqui é o layout da raiz — onde a
+ * convenção `src/app/opengraph-image.tsx` as põe. A home saía com imagem mesmo
+ * sem esta linha, e por um comportamento do Next que não consegui explicar; a
+ * #221 pôs a linha para ela não depender dele. O docblock de
+ * `metadadosDaPagina`, em `src/lib/metadados.ts`, tem a medição.
  */
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: Props,
+  pai: ResolvingMetadata
+): Promise<Metadata> {
   const { locale } = await params;
   if (!idiomaPublicado(locale)) notFound();
   const url = caminho("home", locale);
+  const herdado = await pai;
 
   return {
     alternates: { canonical: url, languages: idiomasAlternativos("home") },
@@ -51,12 +61,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName: "GeogeTips",
       title: TITULO,
       description: DESCRICAO,
+      images: herdado.openGraph?.images,
     },
     twitter: {
       card: "summary_large_image",
       site: "@GeogeTips",
       title: TITULO,
       description: DESCRICAO,
+      images: herdado.twitter?.images,
     },
   };
 }
