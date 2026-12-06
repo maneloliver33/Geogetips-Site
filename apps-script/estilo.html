@@ -203,6 +203,12 @@ h1 {
 .verde { color: var(--green); }
 .vermelho { color: var(--red); }
 
+/* O zero (#255). Nem ganho nem perda, e por isso a cor do texto comum — o
+   mesmo que corDoValor devolve no site, onde o zero sai em text-[var(--text)].
+   Sem esta classe o cliente.html nao teria o que escrever para o caso neutro,
+   que foi como o zero acabou verde. */
+.neutro { color: var(--text); }
+
 .grafico {
   background: var(--bg-card);
   border: 1px solid var(--border);

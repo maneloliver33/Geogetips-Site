@@ -19,6 +19,11 @@
  * Separador, sufixo e sinal saem de format.ts, que não importa nada e por isso
  * entra inteiro no bundle.
  *
+ * **A cor do número.** Quinto motivo, da #255: o painel decidia a cor com
+ * `v >= 0`, escrito à mão, e por isso pintava o zero de verde — o defeito que
+ * o site corrigiu na #93. A regra é `ehZero`, e ela não vinha no bundle, então
+ * quem escreveu o `cliente.html` não tinha o que chamar. Agora vem.
+ *
  * **O recorte no tempo e a busca.** Quarto motivo, da #205: o painel ganhou
  * período, janela e busca, que o site já tinha. Comparar data é `date.ts` e
  * comparar texto sem acento é `texto.ts` — escrever qualquer um dos dois à mão
@@ -55,7 +60,7 @@ export { agruparPorDia } from "./src/lib/dias";
 export { linhasParaBets, parseCurrency, parseOdd, parseResultado, parseUnidades, mapaDeCabecalho, localizarCabecalho } from "./src/lib/linhas";
 export { reaisParaUnidades, abaDoMesAtual, ordemDaAba, VALOR_UNIDADE } from "./src/lib/constants";
 export { parseDateTimestamp, paraISO, timestampDoISO, inicioDeHoje } from "./src/lib/date";
-export { formatarUnidades, formatarUnidadesSimples, formatarPorcentagem, formatarTaxa } from "./src/lib/format";
+export { formatarUnidades, formatarUnidadesSimples, formatarPorcentagem, formatarTaxa, ehZero } from "./src/lib/format";
 export { normalizarTexto } from "./src/lib/texto";
 `;
 
@@ -268,6 +273,12 @@ h1 {
 
 .verde { color: var(--green); }
 .vermelho { color: var(--red); }
+
+/* O zero (#255). Nem ganho nem perda, e por isso a cor do texto comum — o
+   mesmo que corDoValor devolve no site, onde o zero sai em text-[var(--text)].
+   Sem esta classe o cliente.html nao teria o que escrever para o caso neutro,
+   que foi como o zero acabou verde. */
+.neutro { color: var(--text); }
 
 .grafico {
   background: var(--bg-card);

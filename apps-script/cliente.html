@@ -31,6 +31,31 @@
     var emUnidades = Contas.reaisParaUnidades;
 
     /**
+     * A cor de um valor, pela MESMA regra do site (#255).
+     *
+     * Duas coisas de uma vez, e as duas doem quando faltam.
+     *
+     * `Contas.ehZero` é a regra: zero não é ganho nem perda, e sai neutro.
+     * Aqui estava escrito `v >= 0 ? "verde" : "vermelho"` — a expressão que o
+     * docblock de `corDoValor` condena pelo nome —, e por isso o recorte só
+     * com apostas pendentes mostrava `0.00u` em verde, e a aposta anulada
+     * também.
+     *
+     * E o argumento vem na escala que a tela ESCREVE, que neste painel é
+     * sempre unidade. Decidir sobre os reais pintaria de verde um lucro de
+     * R$ 0,40, que a tela imprime como `0.00u`: é a lição da #259 e da #263,
+     * que o site pagou para aprender.
+     *
+     * Mora aqui, e não dentro de `pintarCartoes`, porque o feed pinta o mesmo
+     * número — e foi uma segunda cópia da comparação à mão que fez o defeito
+     * existir em dois lugares.
+     */
+    function sinal(naTela) {
+      if (Contas.ehZero(naTela)) return "neutro";
+      return naTela > 0 ? "verde" : "vermelho";
+    }
+
+    /**
      * Quantos valores um grupo de filtro mostra antes de "mais N".
      *
      * Setembro26 tem 33 casas. Todas abertas, as pílulas de casa ocupavam
@@ -493,15 +518,18 @@
 
     function pintarCartoes(bets) {
       var s = Contas.computeStatsFromBets(bets);
-      var sinal = function (v) {
-        return v >= 0 ? "verde" : "vermelho";
-      };
 
       // Quatro cartões, não cinco: com cinco, o último caía sozinho numa
       // linha inteira em tela média. Pendentes vira a nota de Apostas, que é
       // onde ele faz sentido — pendente é aposta que ainda não resolveu.
       $("cartoes").innerHTML =
-        cartao("Lucro", unidades(emUnidades(s.totalLucro)), sinal(s.totalLucro)) +
+        cartao(
+          "Lucro",
+          unidades(emUnidades(s.totalLucro)),
+          sinal(emUnidades(s.totalLucro))
+        ) +
+        // O ROI já vem na escala em que é impresso: `formatarPorcentagem`
+        // escreve as mesmas duas casas que o `ehZero` olha.
         cartao("ROI", Contas.formatarPorcentagem(s.roi), sinal(s.roi)) +
         cartao(
           "Apostas",
@@ -651,7 +679,9 @@
               // aposta tem de concreto até resolver. `b.unidades` já está em
               // unidade: não passa por `emUnidades`.
               ? '<span class="quando">' + esc(unidadesSimples(b.unidades)) + "</span>"
-              : '<span class="' + (b.lucro >= 0 ? "verde" : "vermelho") + '">' +
+              // Anulada zera o lucro, e anulada é rotina: era aqui que o
+              // feed escrevia `0.00u` em verde.
+              : '<span class="' + sinal(emUnidades(b.lucro)) + '">' +
                 esc(unidades(emUnidades(b.lucro))) +
                 "</span>";
 
