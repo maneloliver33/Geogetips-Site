@@ -46,8 +46,6 @@ import {
   formatarInteiro,
   formatarOddExata,
   formatarPorcentagem,
-  formatarReais,
-  formatarReaisComSinal,
   prefixoDeMoeda,
   formatarUnidades,
   tamanhoDoValor,
@@ -961,8 +959,15 @@ export default function PainelPage() {
                   ultimoDia: dataPorExtenso(
                     chartPoints[chartPoints.length - 1]?.date ?? ""
                   ),
-                  resultado: formatarReaisComSinal(chartData.periodGain),
-                  queda: formatarReais(chartData.drawdown),
+                  // Os dois números pelo contexto, e com `desconverter`,
+                  // exatamente como os selos visíveis ao lado (l. 859 e 873):
+                  // o nome acessível é a MESMA frase que a tela mostra, então
+                  // falar outra escala ou outra moeda é mentir para quem não vê
+                  // (#251). Era `formatarReais*` sobre o valor já convertido,
+                  // que no dado da suíte escrevia "+R$461.00" com os selos em
+                  // "+4.61u", e "+R$461.00" com eles em "+€461.00".
+                  resultado: formatarValorComSinal(desconverter(chartData.periodGain)),
+                  queda: formatarValor(desconverter(chartData.drawdown)),
                 })}
                 onMouseMove={(e) => aproximar(e.currentTarget, e.clientX)}
                 onMouseLeave={() => setHoveredPoint(null)}
