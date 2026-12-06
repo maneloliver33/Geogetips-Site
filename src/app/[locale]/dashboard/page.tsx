@@ -29,7 +29,7 @@ import {
   intervaloDeDatas,
   timestampDoISO,
 } from "@/lib/date";
-import { ABA_TODOS, classificarAba, reaisParaUnidades } from "@/lib/constants";
+import { ABA_TODOS, classificarAba, VALOR_UNIDADE } from "@/lib/constants";
 import {
   abaDoEndereco,
   abaParaEndereco,
@@ -122,7 +122,6 @@ export default function PainelPage() {
     naEscalaDaTela,
     formatarValorComSinal,
     numeroAnimado,
-    desconverter,
     formatarValor,
     modo,
     moeda,
@@ -131,29 +130,6 @@ export default function PainelPage() {
   // O que o `Intl` põe antes do número, para o eixo poder desenhá-lo à mão sem
   // datilografar símbolo nenhum. Ver `prefixoDeMoeda`.
   const prefixo = prefixoDeMoeda(moeda);
-
-  /**
-   * O topo do eixo do gráfico, na linguagem da tela.
-   *
-   * Em dinheiro, `chartData.yMax` já está na escala de quem lê e vai direto.
-   * Em unidade é preciso desfazer essa escala e então dividir pelo valor da
-   * unidade — só o `desconverter` escrevia "502u" onde o certo é "5.02u".
-   *
-   * **E o limiar do "k" passa por aqui também (#235).** Ele comparava
-   * `chartData.yMax` cru, que está em dinheiro, enquanto o número impresso
-   * logo abaixo saía em unidade: com 1u = R$ 100.000, o `yMax` de 501.880
-   * escolhia o ramo do milhar e imprimia **"0.0k u"**, porque 5,02 unidades
-   * divididas por mil são zero. O modo unidade é o padrão da tela desde a
-   * #193, então o defeito morava no caminho mais comum.
-   *
-   * A trava disto é de tela (`e2e/eixo-do-grafico.spec.ts`), e não de unidade,
-   * por uma razão: o que decide o ramo é a escala do leitor, que só existe
-   * depois do contexto montar. Em unidade o rótulo é **o mesmo** qualquer que
-   * seja o valor de 1u — é disso que o modo unidade serve —, e é essa
-   * igualdade que a prova afirma, sem datilografar número do mock.
-   */
-  const noEixo = (yMax: number) =>
-    emUnidade ? reaisParaUnidades(desconverter(yMax)) : yMax;
 
   const [period, setPeriod] = useState<"7D" | "30D" | "90D" | "120D" | "Tudo">("30D");
   const [de, setDe] = useState("");
@@ -323,7 +299,13 @@ export default function PainelPage() {
         reds: 0,
         total: 0,
       };
-      current.dayProfit += converter(b.lucro);
+      // O lucro CRU, na escala da planilha, e a de quem lê entra uma vez só,
+      // em quem imprime (#259). Convertendo aqui, por aposta, a soma perdia a
+      // aposta inteira: `converter` arredonda à casa da moeda, então com
+      // 1u = R$ 0,01 um lucro de R$ 33,20 vale 0,00332 e vira zero. Medido no
+      // selo da janela, no dado da suíte: "+3.00u" onde o mesmo dado em
+      // 1u = R$ 100 escreve "+4.61u".
+      current.dayProfit += b.lucro;
       current.total += 1;
       if (b.resultado === "GREEN") current.greens += 1;
       if (b.resultado === "RED") current.reds += 1;
@@ -348,7 +330,7 @@ export default function PainelPage() {
         total: d.total,
       };
     });
-  }, [allBets, converter]);
+  }, [allBets]);
 
   // Filter points according to selected period (or if a specific day is selected, focus on it)
   const chartPoints = useMemo(() => {
@@ -400,10 +382,12 @@ export default function PainelPage() {
 
     const profits = chartPoints.map((p) => p.cumProfit);
     const minVal = Math.min(0, ...profits);
-    // O piso evita que o eixo degenere quando o lucro é pequeno, mas precisa
-    // acompanhar a unidade do visitante: em unidade de R$ 5 os valores caem
-    // 20x e um piso fixo de R$ 100 achatava a curva inteira.
-    const maxVal = Math.max(converter(100), ...profits);
+    // O piso evita que o eixo degenere quando o lucro é pequeno, e é a unidade
+    // do GRUPO porque é nela que a curva está: desde a #259 os pontos são o
+    // valor da planilha, e a escala de quem lê entra só no rótulo. Antes ele
+    // precisava acompanhar o visitante — era `converter(100)` —, porque os
+    // pontos acompanhavam.
+    const maxVal = Math.max(VALOR_UNIDADE, ...profits);
     const range = maxVal - minVal || 1;
     const yMin = minVal - range * 0.05;
     const yMax = maxVal + range * 0.08;
@@ -469,7 +453,7 @@ export default function PainelPage() {
       pctZero,
       drawdown,
     };
-  }, [chartPoints, converter]);
+  }, [chartPoints]);
 
   // Re-triggers the draw-in animation only when the dataset itself changes
   // Inclui as pontas da janela: dois períodos podem ter a mesma quantidade de
@@ -477,6 +461,34 @@ export default function PainelPage() {
   const chartKey = `${activeTab}-${period}-${de}-${ate}-${chartPoints.length}-${
     chartPoints[0]?.date ?? ""
   }-${chartPoints[chartPoints.length - 1]?.date ?? ""}`;
+
+  /**
+   * O ganho da janela e a maior queda no número que os selos ESCREVEM.
+   *
+   * Mesma razão do `lucroNaTela` lá acima: imprimir quer o cru, decidir quer o
+   * impresso. A queda entra aqui também porque o selo dela não é só cor — é
+   * **existir**: uma queda de R$ 0,30 escreve "0.00u", e selo de maior queda
+   * zerada é pior que selo nenhum. Com o valor cru a condição seria verdadeira
+   * para qualquer centavo da planilha.
+   */
+  const ganhoNaTela = chartData ? naEscalaDaTela(chartData.periodGain) : 0;
+  const quedaNaTela = chartData ? naEscalaDaTela(chartData.drawdown) : 0;
+
+  /**
+   * A cor do ponto apontado, nas duas formas que a tela pede: classe para o
+   * texto da frase, variável para o desenho do SVG.
+   *
+   * Pela mesma razão das duas de cima, e fora do JSX por uma a mais: a linha
+   * do `<strong>` leva um `biome-ignore` logo acima, e ele só vale para a
+   * linha seguinte — quebrar o elemento em três linhas o desatarraxava da
+   * chave que ele dispensa.
+   */
+  const corDoPonto = hoveredPoint
+    ? corDoValor(naEscalaDaTela(hoveredPoint.cumProfit))
+    : "";
+  const varDoPonto = hoveredPoint
+    ? varDoValor(naEscalaDaTela(hoveredPoint.cumProfit))
+    : "";
 
   /**
    * Ponto mais próximo do X apontado. Mouse e toque usam o mesmo caminho — antes
@@ -524,9 +536,19 @@ export default function PainelPage() {
   }, [allBets, periodoAtivo, de, ate]);
 
   const totalLucro = useMemo(
-    () => converter(scopedBets.reduce((acc, b) => acc + b.lucro, 0)),
-    [scopedBets, converter]
+    () => scopedBets.reduce((acc, b) => acc + b.lucro, 0),
+    [scopedBets]
   );
+
+  /**
+   * O mesmo total, no número que o cartão ESCREVE: é dele que sai a cor.
+   *
+   * Dois valores e não um porque as duas perguntas são diferentes. Imprimir
+   * quer o cru, que os impressores convertem uma vez; decidir a cor quer o
+   * impresso, porque a régua de zero é a da casa que vai aparecer — meia
+   * unidade em unidade, meio centavo em dinheiro (ver `ehZero`).
+   */
+  const lucroNaTela = naEscalaDaTela(totalLucro);
 
   const totalBets = scopedBets.length;
   const greens = scopedBets.filter((b) => b.resultado === "GREEN").length;
@@ -679,16 +701,16 @@ export default function PainelPage() {
                   gráfico, que já mostrava o mesmo zero em cinza. */}
               <div
                 className={`hidden sm:flex w-8 h-8 rounded-lg items-center justify-center ${
-                  ehZero(totalLucro)
+                  ehZero(lucroNaTela)
                     ? "bg-[var(--text-soft)] text-[var(--text-3)]"
-                    : totalLucro > 0
+                    : lucroNaTela > 0
                       ? "bg-[var(--green-soft)] text-[var(--green)]"
                       : "bg-[var(--red-soft)] text-[var(--red)]"
                 }`}
               >
-                {ehZero(totalLucro) ? (
+                {ehZero(lucroNaTela) ? (
                   <Minus className="w-4 h-4" />
-                ) : totalLucro > 0 ? (
+                ) : lucroNaTela > 0 ? (
                   <TrendingUp className="w-4 h-4" />
                 ) : (
                   <TrendingDown className="w-4 h-4" />
@@ -697,17 +719,17 @@ export default function PainelPage() {
             </div>
             <div
               className={`font-serif ${tamanhoDoValor(
-                formatarValorComSinal(desconverter(totalLucro)),
+                formatarValorComSinal(totalLucro),
                 true
               )} tracking-tight leading-none ${
-                ehZero(totalLucro)
+                ehZero(lucroNaTela)
                   ? "text-[var(--text)]"
-                  : totalLucro > 0
+                  : lucroNaTela > 0
                     ? "text-[var(--green)]"
                     : "text-[var(--red)]"
               }`}
             >
-              <NumeroAnimado {...numeroAnimado(desconverter(totalLucro))} />
+              <NumeroAnimado {...numeroAnimado(totalLucro)} />
             </div>
             <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
               {T.indicadores.lucro.rodape(recorte)}
@@ -847,16 +869,14 @@ export default function PainelPage() {
                 {chartData && (
                   <span
                     className={`font-mono text-xs font-bold px-2 py-0.5 rounded-full ${
-                      ehZero(chartData.periodGain)
+                      ehZero(ganhoNaTela)
                         ? "bg-[var(--text-soft)] text-[var(--text-2)]"
-                        : chartData.periodGain > 0
+                        : ganhoNaTela > 0
                           ? "bg-[var(--green-soft)] text-[var(--green)]"
                           : "bg-[var(--red-soft)] text-[var(--red)]"
                     }`}
                   >
-                    <NumeroAnimado
-                      {...numeroAnimado(desconverter(chartData.periodGain))}
-                    />
+                    <NumeroAnimado {...numeroAnimado(chartData.periodGain)} />
                     {T.grafico.seloDaJanela(
                       periodoAtivo ? periodo : T.grafico.janelas[period]
                     )}
@@ -864,12 +884,12 @@ export default function PainelPage() {
                 )}
                 {/* Maior queda de pico a vale. Lucro e ROI dizem onde a banca
                     chegou; isto diz quanto ela chegou a devolver no caminho. */}
-                {chartData && chartData.drawdown > 0 && (
+                {chartData && quedaNaTela > 0 && (
                   <span
                     className="font-mono text-xs font-bold px-2 py-0.5 rounded-full bg-[var(--text-soft)] text-[var(--text-2)]"
                     title={T.grafico.tituloDaQueda}
                   >
-                    {T.grafico.queda(formatarValor(desconverter(chartData.drawdown)))}
+                    {T.grafico.queda(formatarValor(chartData.drawdown))}
                   </span>
                 )}
               </div>
@@ -879,12 +899,8 @@ export default function PainelPage() {
                     {T.grafico
                       .ponto({
                         dia: dataPorExtenso(hoveredPoint.date),
-                        acumulado: formatarValorComSinal(
-                          desconverter(hoveredPoint.cumProfit)
-                        ),
-                        noDia: formatarValorComSinal(
-                          desconverter(hoveredPoint.dayProfit)
-                        ),
+                        acumulado: formatarValorComSinal(hoveredPoint.cumProfit),
+                        noDia: formatarValorComSinal(hoveredPoint.dayProfit),
                         apostas: hoveredPoint.total,
                       })
                       .map((parte, i) =>
@@ -892,7 +908,7 @@ export default function PainelPage() {
                           parte
                         ) : parte.papel === "valor" ? (
                           // biome-ignore lint/suspicious/noArrayIndexKey: a frase é fixa
-                          <strong key={i} className={corDoValor(hoveredPoint.cumProfit)}>
+                          <strong key={i} className={corDoPonto}>
                             {parte.forte}
                           </strong>
                         ) : (
@@ -960,15 +976,16 @@ export default function PainelPage() {
                   ultimoDia: dataPorExtenso(
                     chartPoints[chartPoints.length - 1]?.date ?? ""
                   ),
-                  // Os dois números pelo contexto, e com `desconverter`,
-                  // exatamente como os selos visíveis ao lado (l. 859 e 873):
-                  // o nome acessível é a MESMA frase que a tela mostra, então
-                  // falar outra escala ou outra moeda é mentir para quem não vê
-                  // (#251). Era `formatarReais*` sobre o valor já convertido,
-                  // que no dado da suíte escrevia "+R$461.00" com os selos em
-                  // "+4.61u", e "+R$461.00" com eles em "+€461.00".
-                  resultado: formatarValorComSinal(desconverter(chartData.periodGain)),
-                  queda: formatarValor(desconverter(chartData.drawdown)),
+                  // Os dois números pelo contexto e crus, exatamente como os
+                  // selos visíveis ao lado: o nome acessível é a MESMA frase
+                  // que a tela mostra, então falar outra escala ou outra moeda
+                  // é mentir para quem não vê (#251). Era `formatarReais*`
+                  // sobre o valor já convertido, que no dado da suíte escrevia
+                  // "+R$461.00" com os selos em "+4.61u", e "+R$461.00" com
+                  // eles em "+€461.00". O `desconverter` que havia aqui saiu
+                  // com a conversão adiantada (#259).
+                  resultado: formatarValorComSinal(chartData.periodGain),
+                  queda: formatarValor(chartData.drawdown),
                 })}
                 onMouseMove={(e) => aproximar(e.currentTarget, e.clientX)}
                 onMouseLeave={() => setHoveredPoint(null)}
@@ -1029,17 +1046,30 @@ export default function PainelPage() {
                   textAnchor="end"
                   className="text-[9.5px] font-mono fill-[var(--text-3)]"
                 >
-                  {/* O limiar do "k" passa pelo `noEixo` porque o número
-                      impresso passa: decidir numa escala e escrever noutra é o
-                      defeito que a #235 registrou. Ver o docblock de `noEixo`. */}
-                  {noEixo(chartData.yMax) >= 1000
+                  {/* O topo do eixo na linguagem da tela, e o limiar do "k"
+                      pelo MESMO número que vai impresso — decidir numa escala e
+                      escrever noutra é o defeito que a #235 registrou: ele
+                      comparava o `yMax` em dinheiro e imprimia em unidade, e
+                      com 1u = R$ 100.000 o yMax de 501.880 escolhia o ramo do
+                      milhar e escrevia "0.0k u", porque cinco unidades
+                      divididas por mil são zero.
+
+                      Havia um `noEixo` aqui, que desfazia a escala do leitor
+                      antes de dividir pela unidade; com o `yMax` cru (#259) ele
+                      virou exatamente o `naEscalaDaTela` e saiu. A trava é de
+                      tela (`e2e/eixo-do-grafico.spec.ts`), porque a escala de
+                      quem lê só existe depois de o contexto montar. */}
+                  {naEscalaDaTela(chartData.yMax) >= 1000
                     ? T.grafico.eixo.milhar(
-                        formatarDecimal(noEixo(chartData.yMax) / 1000, 1),
+                        formatarDecimal(naEscalaDaTela(chartData.yMax) / 1000, 1),
                         emUnidade,
                         prefixo
                       )
                     : T.grafico.eixo.exato(
-                        formatarDecimal(noEixo(chartData.yMax), emUnidade ? 2 : 0),
+                        formatarDecimal(
+                          naEscalaDaTela(chartData.yMax),
+                          emUnidade ? 2 : 0
+                        ),
                         emUnidade,
                         prefixo
                       )}
@@ -1114,7 +1144,7 @@ export default function PainelPage() {
                           ? 1.5
                           : 3
                     }
-                    fill={varDoValor(p.cumProfit)}
+                    fill={varDoValor(naEscalaDaTela(p.cumProfit))}
                     initial={{ opacity: 0, scale: 0.4 }}
                     animate={{
                       opacity: chartData.points.length > 20 ? 0.6 : 0.8,
@@ -1189,7 +1219,7 @@ export default function PainelPage() {
                       cy={hoveredPoint.y}
                       r="7"
                       fill="none"
-                      stroke={varDoValor(hoveredPoint.cumProfit)}
+                      stroke={varDoPonto}
                       strokeWidth="2"
                       opacity="0.4"
                     />
@@ -1199,7 +1229,7 @@ export default function PainelPage() {
                       cx={hoveredPoint.x}
                       cy={hoveredPoint.y}
                       r="4"
-                      fill={varDoValor(hoveredPoint.cumProfit)}
+                      fill={varDoPonto}
                       stroke="var(--bg-card)"
                       strokeWidth="2"
                     />

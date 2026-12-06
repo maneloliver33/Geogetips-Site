@@ -96,20 +96,20 @@ interface UnidadeContexto {
    * O parâmetro se chamava `valorEmReais`, e a metade de real era a verdadeira:
    * o que ENTRA é real, porque é a escala da planilha do grupo; o que SAI é da
    * moeda de quem lê, e é a mesma conta desde antes de haver escolha.
+   *
+   * **Só para proporção** (#259): altura de barra, domínio de eixo, posição de
+   * ponto. O que vai ser IMPRESSO passa por `naEscalaDaTela` ou por um dos
+   * impressores, e passa **uma vez**, no fim.
+   *
+   * Converter cedo e guardar o convertido não se desfaz: o arredondamento é à
+   * casa da MOEDA, e com 1u = R$ 0,01 um total de R$ 461 vira R$ 0,05 e volta
+   * como R$ 500 — a tela escrevia "+5.00u" onde o mesmo dado em 1u = R$ 100
+   * escreve "+4.61u". Somando aposta por aposta é pior: cada lucro de R$ 33,20
+   * vale 0,00332 e arredonda para zero, e o selo do gráfico saía "+3.00u".
+   * Havia um `desconverter` para desfazer a ida; ele não existe mais porque
+   * ninguém mais vai.
    */
   converter: (valorDaPlanilha: number) => number;
-
-  /**
-   * O caminho de volta: do valor na escala de quem lê para o da planilha.
-   *
-   * Existe porque várias telas convertem **cedo** — somam `converter(b.lucro)`
-   * e guardam o total já na escala do leitor, porque dele saem a cor, o
-   * gráfico e a maior queda. Passar esse total para `formatarValor` ou
-   * `numeroAnimado` o converteria uma segunda vez, e com unidade
-   * personalizada o número sairia errado (com a unidade do grupo o fator é 1
-   * e o defeito fica invisível, que é o pior jeito de ele existir).
-   */
-  desconverter: (valorConvertido: number) => number;
 
   /** Unidade ou dinheiro. */
   modo: ModoDeValor;
@@ -132,6 +132,10 @@ interface UnidadeContexto {
    * impressas", e a régua de zero da unidade é cem vezes mais larga que a do
    * real. Para proporção — altura de barra, domínio de eixo — continua valendo
    * `converter`: lá não há teste de zero.
+   *
+   * E ele recebe o valor **da planilha**, nunca um já convertido: as somas das
+   * telas são cruas desde a #259, e é isso que faz o número em unidade não
+   * depender de quanto vale 1u. O docblock de `converter` tem os números.
    */
   naEscalaDaTela: (valorDaPlanilha: number) => number;
 
@@ -286,7 +290,6 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       simbolo: simboloDa(moeda),
       casas,
       converter,
-      desconverter: (v: number) => arredondarPara(v / fator, casas),
       modo,
       definirModo,
       naEscalaDaTela,

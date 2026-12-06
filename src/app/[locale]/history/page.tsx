@@ -60,7 +60,8 @@ export default function HistoricoPage() {
   useEstadoNaUrl({ grupo: grupoParaEndereco(grupo) }, (lidos) => {
     if (ehGrupo(lidos.grupo) && lidos.grupo !== grupo) trocarGrupo(lidos.grupo);
   });
-  const { converter, formatarValorComSinal, numeroAnimado, desconverter } = useUnidade();
+  const { converter, formatarValorComSinal, numeroAnimado, naEscalaDaTela } =
+    useUnidade();
 
   // Do mais antigo para o mais recente, que é como se lê um gráfico de evolução
   const cronologico = useMemo(() => [...meses].reverse(), [meses]);
@@ -76,7 +77,13 @@ export default function HistoricoPage() {
   // cartão e o rodapé da tabela escrevem, então é dele que a cor, o tom e o
   // ícone têm de sair (#103). Lendo o valor cru, um período que imprime
   // "R$ 0,00" numa unidade pequena ainda saía verde.
-  const lucroConsolidado = consolidado ? converter(consolidado.lucro) : 0;
+  // Cru, na escala da planilha: quem imprime converte uma vez, no fim (#259).
+  // Convertendo aqui, o cartão escrevia "+32.00u" com 1u = R$ 0,01 onde o mesmo
+  // dado em 1u = R$ 100 escreve "+32.42u" — a volta de `desconverter` não
+  // desfazia o arredondamento da ida.
+  const lucroConsolidado = consolidado ? consolidado.lucro : 0;
+  // E o número que o cartão ESCREVE, que é de quem a cor sai. Ver `ehZero`.
+  const consolidadoNaTela = naEscalaDaTela(lucroConsolidado);
 
   // O mês corrente ainda está correndo: tem pendentes, e o resultado dele vai
   // mudar. Entra no consolidado — é dado real —, mas não pode aparecer ao lado
@@ -148,16 +155,16 @@ export default function HistoricoPage() {
                   </span>
                   <div
                     className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                      ehZero(lucroConsolidado)
+                      ehZero(consolidadoNaTela)
                         ? "bg-[var(--text-soft)] text-[var(--text-3)]"
-                        : lucroConsolidado > 0
+                        : consolidadoNaTela > 0
                           ? "bg-[var(--green-soft)] text-[var(--green)]"
                           : "bg-[var(--red-soft)] text-[var(--red)]"
                     }`}
                   >
-                    {ehZero(lucroConsolidado) ? (
+                    {ehZero(consolidadoNaTela) ? (
                       <Minus className="w-4 h-4" />
-                    ) : lucroConsolidado > 0 ? (
+                    ) : consolidadoNaTela > 0 ? (
                       <TrendingUp className="w-4 h-4" />
                     ) : (
                       <TrendingDown className="w-4 h-4" />
@@ -166,10 +173,10 @@ export default function HistoricoPage() {
                 </div>
                 <div
                   className={`font-serif ${tamanhoDoValor(
-                    formatarValorComSinal(desconverter(lucroConsolidado))
-                  )} tracking-tight leading-none ${corDoValor(lucroConsolidado)}`}
+                    formatarValorComSinal(lucroConsolidado)
+                  )} tracking-tight leading-none ${corDoValor(consolidadoNaTela)}`}
                 >
-                  <NumeroAnimado {...numeroAnimado(desconverter(lucroConsolidado))} />
+                  <NumeroAnimado {...numeroAnimado(lucroConsolidado)} />
                 </div>
                 <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
                   {T.consolidado.legenda({
@@ -474,10 +481,10 @@ export default function HistoricoPage() {
                       </td>
                       <td
                         className={`py-3 px-4 font-mono text-right font-bold whitespace-nowrap ${corDoValor(
-                          lucroConsolidado
+                          consolidadoNaTela
                         )}`}
                       >
-                        {formatarValorComSinal(desconverter(lucroConsolidado))}
+                        {formatarValorComSinal(lucroConsolidado)}
                       </td>
                       <td
                         className={`py-3 px-4 font-mono text-right font-bold whitespace-nowrap ${corDoValor(
