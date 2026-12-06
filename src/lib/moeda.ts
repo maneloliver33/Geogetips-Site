@@ -36,24 +36,27 @@ import { MOEDA_PADRAO } from "./format";
  * | casas | quantas no ISO | na lista | o que falta |
  * | --- | --- | --- | --- |
  * | 2 | a maioria | **as 30 daqui** | nada |
- * | 0 | 33 | nenhuma | #268, e só isso |
+ * | 0 | 33 | **as 7 daqui** | nada |
  * | 3 | 6 (BHD, JOD, KWD, LYD, OMR, TND) | nenhuma | a cor, nos 57 sítios |
  *
  * **Zero casa** (iene, won, dong, peso chileno, peso colombiano, forint, rupia
- * indonésia) está de fora por nenhum defeito: os dois que a seguravam
- * fecharam, e o que falta é acrescentar as sete — é a #268.
+ * indonésia) entrou na #268, depois de os dois defeitos que a seguravam
+ * fecharem. Um era o CSV, que escrevia a escala do leitor com duas casas sob um
+ * cabeçalho que diz real; a #242 fechou-o passando a moeda a `apostasParaCsv`,
+ * que tira as casas de `casasDaMoeda` e escreve o código no cabeçalho. O outro
+ * era a surebet, que arredondava ao centavo **do real** e imprimia três apostas
+ * de `¥333` sem somar o `¥1,000` impresso ao lado; a #241 fechou-o passando as
+ * casas a `calcularSurebet` e tirando os passos de `pisoDaUnidade`.
  *
- * Eram eles. Um era o CSV, que escrevia a escala do leitor com duas casas sob
- * um cabeçalho que diz real; a #242 fechou-o passando a moeda a
- * `apostasParaCsv`, que agora tira as casas de `casasDaMoeda` e escreve o
- * código no cabeçalho. O outro era a surebet, que arredondava ao centavo **do
- * real** e imprimia três apostas de `¥333` sem somar o `¥1,000` impresso ao
- * lado; a #241 fechou-o passando as casas a `calcularSurebet` e tirando os
- * passos de `pisoDaUnidade`.
+ * As sete são 33 no ISO, e estas são as sete que alguém poderia querer: as
+ * outras 26 são moedas de país em que o canal não tem público nenhum, e o
+ * motivo de a lista ser curada vale para elas como vale para as 125 de duas
+ * casas que também ficaram fora.
  *
- * Enquanto a #268 não entra, `moeda.test.ts` fica **vermelho** se alguém
- * acrescentar uma das sete aqui sem passar por ela — o teste é o portão
- * daquela issue, não deste defeito.
+ * O que a #268 **não** mudou, e vale saber antes de mexer: `UNIDADE_MAXIMA` é
+ * um milhão, e é teto em real. Em dongue e em rupia um milhão são uns quarenta
+ * dólares, e lá o teto aperta uma banca comum — é a #240, e ela deixou de ser
+ * hipótese no dia em que estas sete entraram.
  *
  * **Três casas** está de fora por uma propriedade medida na #239: os 57 pontos
  * de JSX que decidem zero e cor usam o padrão de duas casas, e isso só está
@@ -81,11 +84,17 @@ export const MOEDAS = [
   "AUD",
   "CAD",
   "CHF",
+  "CLP",
+  "COP",
   "CZK",
   "DKK",
+  "HUF",
+  "IDR",
   "ILS",
   "INR",
+  "JPY",
   "KES",
+  "KRW",
   "MXN",
   "MYR",
   "NGN",
@@ -101,6 +110,7 @@ export const MOEDAS = [
   "TRY",
   "TWD",
   "UYU",
+  "VND",
   "ZAR",
 ] as const;
 
@@ -139,8 +149,9 @@ export function moedaGuardada(bruto: string | null): Moeda {
  * O nome por extenso de uma moeda, perguntado ao `Intl`.
  *
  * Pelo mesmo motivo que `DECIMAL` sai do locale e que as casas saem de
- * `casasDaMoeda`: trinta nomes datilografados ao lado de trinta códigos são
- * trinta chances de os dois discordarem — e o `Intl` já os tem.
+ * `casasDaMoeda`: trinta e sete nomes datilografados ao lado de trinta e sete
+ * códigos são trinta e sete chances de os dois discordarem — e o `Intl` já os
+ * tem.
  *
  * O locale é o **idioma da página**, e não `LOCALE_DOS_NUMEROS`: nome de moeda
  * é palavra, e palavra segue o idioma; o locale dos números decide separador e
