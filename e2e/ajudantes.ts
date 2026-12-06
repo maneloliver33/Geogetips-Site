@@ -379,3 +379,54 @@ export async function escolherMoeda(page: Page, codigo: string) {
     .toBe(codigo);
 }
 
+
+/**
+ * Os quatro eixos que a pessoa que não enxerga a tela recebe.
+ *
+ * Mora aqui, e não dentro de um `.spec.ts`, porque é **uma** superfície com
+ * duas perguntas em arquivos diferentes: `acessibilidade.spec.ts` pergunta
+ * pelo plural colado da #180, e `texto-invisivel.spec.ts` pergunta pela escala
+ * e pela moeda da #251. Duas cópias do seletor deixariam uma delas de fora do
+ * dia em que a superfície crescer.
+ */
+export const SELETOR_DE_EIXOS = "[aria-label], [title], .sr-only, img[alt]";
+
+/**
+ * Todo texto que o olho não lê, da tela como ela está agora.
+ *
+ * Devolve as duas contagens de propósito: a do Playwright, por fora, e a do
+ * `evaluate`, por dentro. Discordarem significa que o coletor parou de
+ * alcançar a página, e é a única prova de que lista vazia quer dizer alguma
+ * coisa — a mesma razão que `pluraisColados` registra.
+ *
+ * `[aria-hidden="true"]` fica de fora: o NumberFlow põe cada algarismo num
+ * elemento próprio, e varrer o `textContent` deles fabricaria texto que
+ * ninguém lê nem ouve.
+ */
+export async function textosInvisiveis(
+  page: Page
+): Promise<{ textos: string[]; porFora: number; porDentro: number }> {
+  const porFora = await page.locator(SELETOR_DE_EIXOS).count();
+
+  const dentro = await page.evaluate((seletor) => {
+    const achados = Array.from(document.querySelectorAll(seletor));
+    const textos: string[] = [];
+
+    for (const el of achados) {
+      if (el.closest('[aria-hidden="true"]')) continue;
+      const candidatos = [
+        el.getAttribute("aria-label"),
+        el.getAttribute("title"),
+        el.getAttribute("alt"),
+        el.classList.contains("sr-only") ? el.textContent : null,
+      ];
+      for (const t of candidatos) {
+        if (t !== null && t.trim() !== "") textos.push(t.trim());
+      }
+    }
+
+    return { textos, porDentro: achados.length };
+  }, SELETOR_DE_EIXOS);
+
+  return { ...dentro, porFora };
+}

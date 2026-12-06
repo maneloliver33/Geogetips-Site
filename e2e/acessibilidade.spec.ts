@@ -1,4 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
+// O seletor dos eixos invisíveis mora em `ajudantes.ts`: é a mesma superfície
+// que `texto-invisivel.spec.ts` varre pela escala e pela moeda (#251), e duas
+// cópias dele deixariam uma das duas perguntas para trás.
+import { SELETOR_DE_EIXOS } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -225,9 +229,6 @@ const CONTADOS = [
   "units",
   "voids",
 ];
-
-/** Os quatro eixos que a pessoa que não enxerga a tela recebe. */
-const SELETOR_DE_EIXOS = "[aria-label], [title], .sr-only, img[alt]";
 
 /** O rótulo que a varredura planta em si mesma para provar que ainda reprova. */
 const PROVA_DE_PLURAL = "1 bets __prova-de-plural__";
