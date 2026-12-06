@@ -255,3 +255,76 @@ test("o calendário não pinta a célula de um dia que escreve R$0.00", async ({
   const classe = (await celula.getAttribute("class")) ?? "";
   expect(classe).not.toMatch(/green|red/);
 });
+
+/**
+ * O fator que põe todo dia do mock na janela de zero da UNIDADE.
+ *
+ * Em modo unidade o número impresso é `reaisParaUnidades(lucro)`, que divide
+ * pela unidade do GRUPO — fixa em R$ 100 — e arredonda a duas casas. Então a
+ * tela escreve "0.00u" para tudo abaixo de meio real, e a unidade escolhida
+ * pelo visitante não desloca essa janela: é o que faz o modo unidade servir
+ * para algo. O único jeito de alcançá-la é encolher o dado.
+ *
+ * 1/10.000 deixa o maior dia do mock (R$ 335) em R$ 0,0335: a tela escreve
+ * "0.00u" e o valor **não** é zero — é essa distância que a cor media errado.
+ */
+const MIUDO = 0.0001;
+
+/** Encolhe o lucro de cada aposta, pelo caminho da resposta da API. */
+async function comApostasMiudas(page: Page) {
+  await page.route(
+    (url) => url.pathname === "/api/bets",
+    async (rota) => {
+      const resposta = await rota.fetch();
+      const json = await resposta.json();
+      if (Array.isArray(json.data)) {
+        json.data = json.data.map((b: { lucro: number }) => ({
+          ...b,
+          lucro: b.lucro * MIUDO,
+        }));
+      }
+      await rota.fulfill({ response: resposta, json });
+    }
+  );
+}
+
+/**
+ * A mesma regra, no modo unidade — que é o padrão da tela e o que faltava (#252).
+ *
+ * O teste acima mede em DINHEIRO: `guardarUnidadeMinima` chama `verEmDinheiro`
+ * antes de medir, e nenhum teste deste arquivo entrava no modo unidade. A cor
+ * da célula saía de `converter(dia.lucro)`, que zera em meio centavo, enquanto
+ * a unidade impressa zera em meio real — cem vezes mais larga. Um dia de trinta
+ * centavos escrevia "0.00u" com a célula verde.
+ */
+test("em unidade, o calendário não pinta a célula de um dia que escreve 0.00u", async ({
+  page,
+}) => {
+  await comApostasMiudas(page);
+  await page.goto(ROTA.painel);
+
+  const calendario = page.getByRole("region", { name: "Profit by day" });
+  const dias = calendario.getByRole("link");
+  await expect(dias.first()).toBeVisible({ timeout: 15_000 });
+
+  const celulas = await dias.evaluateAll((els) =>
+    els.map((e) => ({
+      aria: e.getAttribute("aria-label") ?? "",
+      classe: e.getAttribute("class") ?? "",
+    }))
+  );
+
+  // Vacuidade por dois lados: tem de haver dia, e o dia tem de estar escrevendo
+  // zero. Sem o segundo, o teste passaria no dia em que o encolhimento parasse
+  // de funcionar — e passaria dizendo que a cor está certa.
+  expect(celulas.length).toBeGreaterThan(0);
+  const zerados = celulas.filter((c) => /[\s:]0\.00u/.test(c.aria));
+  expect(
+    zerados.length,
+    `nenhum dia escreveu 0.00u: ${celulas.map((c) => c.aria).join(" · ")}`
+  ).toBe(celulas.length);
+
+  expect(zerados.filter((c) => /green|red/.test(c.classe)).map((c) => c.aria)).toEqual(
+    []
+  );
+});

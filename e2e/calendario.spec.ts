@@ -58,6 +58,73 @@ test("os dias somam o total do mês", async ({ page }) => {
   expect(Math.abs(soma - valor(total ?? ""))).toBeLessThanOrEqual(folga);
 });
 
+/**
+ * O resumido do celular é o mesmo número que o nome acessível diz (#252).
+ *
+ * A célula abaixo de `lg` recebia `converter(dia.lucro)`, a escala de dinheiro,
+ * e escrevia o resumido dela; o valor cheio e o nome acessível saem de
+ * `formatarValorComSinal`, que em modo unidade — o padrão da tela desde a #193
+ * — escreve unidade. Medido antes do conserto, em 375 px: a célula dizia `+5`
+ * onde o rótulo dizia `+0.04u`, e `+502` onde ele dizia `+5.02u`. O "k" piorava
+ * o retrato: o limiar `inteiro < 1000` de `compacto` é mil na MOEDA, que em
+ * unidade são dez unidades, então um dia de R$ 1.200 virava `+1.2k` ao lado de
+ * `+12.00u`.
+ *
+ * ## Por que o viewport muda aqui
+ *
+ * Porque a suíte roda em Desktop Chrome, acima de `lg`, e lá este `span` **não
+ * entra na página** — é por isso que nada pegou. O docblock de
+ * `unidade-e-cor.spec.ts` registra a mesma lacuna pelo outro lado.
+ *
+ * ## Por que a prova é uma relação, e não um número
+ *
+ * Porque o que se afirma é que as duas escritas são o MESMO número: o resumido
+ * cabe na folga da própria abreviação que ele faz (meia unidade no ramo
+ * inteiro, meio milhar no ramo do "k"). Datilografar `+5` prenderia o mock, e
+ * a tolerância assinada pega também a troca de sinal.
+ */
+test("no celular, o resumido do dia é o número que o nome acessível diz", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(ROTA.painel);
+
+  const dias = calendario(page).getByRole("link");
+  await expect(dias.first()).toBeVisible({ timeout: 15_000 });
+
+  const pares = await dias.evaluateAll((els) =>
+    els.map((e) => ({
+      aria: e.getAttribute("aria-label") ?? "",
+      // O `span` que só existe abaixo de `lg`: é ele que carrega o resumido.
+      resumido:
+        [...e.querySelectorAll("span")]
+          .find((s) => s.className.includes("lg:hidden"))
+          ?.textContent?.trim() ?? "",
+    }))
+  );
+
+  // Vacuidade: sem dia nenhum, as asserções abaixo não medem nada.
+  expect(pares.length).toBeGreaterThan(0);
+
+  for (const { aria, resumido } of pares) {
+    const naFrase = valor(aria);
+
+    const m = resumido.match(/^([+-]?)([\d,]+(?:\.\d)?)(k?)$/);
+    expect(m, `resumido fora de forma: "${resumido}" (rótulo: "${aria}")`).not.toBeNull();
+    const bruto = Number((m?.[2] ?? "").replace(/,/g, ""));
+    const emK = m?.[3] === "k";
+    const naCelula = (m?.[1] === "-" ? -1 : 1) * bruto * (emK ? 1000 : 1);
+
+    // A folga é a da abreviação: inteiro arredonda de meia em meia unidade, e
+    // o ramo do "k" escreve décimos de milhar.
+    const folga = emK ? 50 : 0.5;
+    expect(
+      Math.abs(naCelula - naFrase),
+      `"${resumido}" na célula e "${aria}" no rótulo não são o mesmo número`
+    ).toBeLessThanOrEqual(folga);
+  }
+});
+
 test("tocar num dia abre o feed com as apostas dele", async ({ page }) => {
   await page.goto(ROTA.painel);
   const dia = calendario(page).getByRole("link").first();

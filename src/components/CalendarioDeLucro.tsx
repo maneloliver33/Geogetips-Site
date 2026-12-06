@@ -38,9 +38,15 @@ function emUnidades(reais: number): string {
 /**
  * Cor da célula pelo resultado do dia. Os pares `-soft` já passam no contraste.
  *
- * `lucro` chega **já convertido** para a unidade do visitante (#103): é o número
- * que a célula escreve, e a cor tem de sair dele. Lendo o valor cru, um dia que
- * imprime "R$0.00" numa unidade pequena pintava a célula inteira de verde.
+ * `lucro` chega **na escala que a célula escreve**, e a cor sai dele: lendo o
+ * valor cru, um dia que imprime "R$0.00" numa unidade pequena pintava a célula
+ * inteira de verde (#103).
+ *
+ * Dizia "já convertido", e isso valia enquanto a tela só falava dinheiro. Com
+ * o modo unidade sendo o padrão desde a #193, o convertido virou a escala
+ * errada: ele zera em meio centavo e a unidade impressa zera em R$ 0,50, então
+ * um dia de trinta centavos escrevia "0.00u" com a célula verde (#252). Quem
+ * chega aqui agora é `naEscalaDaTela`.
  */
 function tomDoDia(dia: DiaDoCalendario, fora: boolean, lucro: number): string {
   if (fora || dia.futuro || dia.apostas === 0)
@@ -73,7 +79,7 @@ export function CalendarioDeLucro({
   grupo,
   de,
   ate,
-  converter,
+  naEscalaDaTela,
   formatarValorComSinal,
   emUnidade,
   carregando,
@@ -84,7 +90,14 @@ export function CalendarioDeLucro({
   grupo: IdGrupo;
   de: string;
   ate: string;
-  converter: (reais: number) => number;
+  /**
+   * O número que a tela imprime para um valor da planilha, do contexto.
+   *
+   * Recebia `converter` e era o defeito da #252: o calendário decide duas
+   * coisas pelo número — o resumido da célula estreita e a cor — e as duas
+   * precisam da escala IMPRESSA, não da de dinheiro.
+   */
+  naEscalaDaTela: (valorDaPlanilha: number) => number;
   formatarValorComSinal: (v: number) => string;
   /** Em unidade o valor já é a unidade: o parêntese seria repetição. */
   emUnidade: boolean;
@@ -205,10 +218,16 @@ export function CalendarioDeLucro({
                     }
                     const fora = foraDoPeriodo(dia);
                     const clicavel = dia.apostas > 0 && !dia.futuro;
-                    // O resultado do dia na unidade do visitante, calculado uma
-                    // vez: é o que a célula escreve, o que o nome acessível diz
-                    // e o que decide o tom.
-                    const lucroDoDia = converter(dia.lucro);
+                    // O resultado do dia na escala que a tela escreve,
+                    // calculado uma vez: é o número do resumido e é o que decide
+                    // o tom. O valor cheio e o nome acessível saem de
+                    // `formatarValorComSinal`, que deriva do mesmo primitivo.
+                    //
+                    // Era `converter`, que é só a metade de dinheiro: em modo
+                    // unidade o resumido escrevia "+502" onde o nome acessível
+                    // dizia "+5.02u", e o "k" disparava a dez unidades porque o
+                    // limiar de mil estava na escala do real (#252).
+                    const lucroDoDia = naEscalaDaTela(dia.lucro);
                     const tom = tomDoDia(dia, fora, lucroDoDia);
                     const conteudo = (
                       <>
@@ -308,7 +327,7 @@ export function CalendarioDeLucro({
                 parte
               ) : (
                 // biome-ignore lint/suspicious/noArrayIndexKey: a frase é fixa
-                <strong key={i} className={corDoValor(converter(mes.lucro))}>
+                <strong key={i} className={corDoValor(naEscalaDaTela(mes.lucro))}>
                   {parte.forte}
                 </strong>
               )

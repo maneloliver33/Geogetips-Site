@@ -116,6 +116,26 @@ interface UnidadeContexto {
   definirModo: (modo: ModoDeValor) => void;
 
   /**
+   * O **número que a tela imprime** para um valor da planilha.
+   *
+   * Em unidade é a unidade, em dinheiro é a moeda de quem lê. Os três
+   * impressores abaixo o derivam, e por isso ele existe: a escala é uma só, e
+   * tem de ter um dono.
+   *
+   * Nasceu da #252. Quem precisava do número impresso **fora** destes três
+   * recebia `converter`, que é só a metade de dinheiro — e aí o calendário
+   * decidia o "k" do resumido e a cor da célula numa escala cem vezes maior
+   * que a que a célula escrevia. A home fez o mesmo lendo o cru (#253).
+   *
+   * É este o valor que vai para `ehZero` e `corDoValor`, e o docblock de
+   * `ehZero` diz por quê: a pergunta que decide a cor é "quantas casas vão ser
+   * impressas", e a régua de zero da unidade é cem vezes mais larga que a do
+   * real. Para proporção — altura de barra, domínio de eixo — continua valendo
+   * `converter`: lá não há teste de zero.
+   */
+  naEscalaDaTela: (valorDaPlanilha: number) => number;
+
+  /**
    * Um valor da planilha, pronto para a tela, no modo de quem lê.
    *
    * As telas chamam só isto: quem decide entre "1.24u" e "R$124.00" é o
@@ -253,6 +273,8 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
     // só que agora derivado. Ver `arredondarPara` e `casasDaMoeda`.
     const casas = casasDaMoeda(moeda);
     const converter = (v: number) => arredondarPara(v * fator, casas);
+    const naEscalaDaTela = (v: number) =>
+      modo === "unidade" ? reaisParaUnidades(v) : converter(v);
 
     return {
       unidade,
@@ -267,23 +289,28 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       desconverter: (v: number) => arredondarPara(v / fator, casas),
       modo,
       definirModo,
+      naEscalaDaTela,
+      // Os três impressores: o número vem do primitivo e o que varia é só a
+      // FORMA. Antes cada um repetia `modo === "unidade" ? reaisParaUnidades(v)
+      // : converter(v)`, e era essa repetição que não tinha dono — quem
+      // precisava do número por fora não tinha o que chamar.
       formatarValor: (v: number) =>
         modo === "unidade"
-          ? formatarUnidadesSimples(reaisParaUnidades(v))
-          : formatarReais(converter(v), moeda),
+          ? formatarUnidadesSimples(naEscalaDaTela(v))
+          : formatarReais(naEscalaDaTela(v), moeda),
       formatarValorComSinal: (v: number) =>
         modo === "unidade"
-          ? formatarUnidades(reaisParaUnidades(v))
-          : formatarReaisComSinal(converter(v), moeda),
+          ? formatarUnidades(naEscalaDaTela(v))
+          : formatarReaisComSinal(naEscalaDaTela(v), moeda),
       numeroAnimado: (v: number) =>
         modo === "unidade"
           ? {
-              value: reaisParaUnidades(v),
+              value: naEscalaDaTela(v),
               format: FORMATO_UNIDADE_COM_SINAL,
               suffix: "u",
             }
           : {
-              value: converter(v),
+              value: naEscalaDaTela(v),
               format: formatoReaisComSinal(moeda),
               suffix: "",
             },
