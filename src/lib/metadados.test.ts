@@ -1,6 +1,40 @@
+import type { ResolvedMetadata, ResolvingMetadata } from "next";
 import { describe, expect, it } from "vitest";
 import { IDIOMA_PADRAO, IDIOMAS } from "./caminhos";
 import { idiomasAlternativos, metadadosDaRota } from "./metadados";
+
+/**
+ * O endereço que o Next monta para `src/app/opengraph-image.tsx`, como ele sai
+ * no HTML do build: absoluto pelo `metadataBase`, e com a chave de versão que
+ * o Next tira do conteúdo do arquivo.
+ *
+ * É um exemplo **real**, lido no `.next-verifica` em 06/12, e serve para a
+ * forma ficar à vista: absoluto, e com chave de versão. A chave muda quando o
+ * arquivo da imagem muda, e nada aqui a confere contra o build — aqui ela só
+ * entra e volta. Quem confere o endereço de verdade é
+ * `e2e/celular-e-compartilhamento.spec.ts`, nos bytes servidos.
+ */
+const IMAGEM = "https://geogetips.vercel.app/opengraph-image?e8bbe2ec3f21fcee";
+
+/**
+ * Um pai resolvido, de mentira.
+ *
+ * O segundo argumento de `generateMetadata` é uma promessa dos metadados já
+ * resolvidos dos segmentos de cima. `ResolvedMetadata` tem perto de quarenta
+ * campos obrigatórios, e montá-los todos aqui não provaria nada a mais: o que
+ * esta função faz com o pai são **duas leituras**, `openGraph.images` e
+ * `twitter.images`. Por isso o molde, com o `as` explicado em vez de
+ * escondido.
+ */
+function paiCom(imagens: { url: string }[] | undefined): ResolvingMetadata {
+  return Promise.resolve({
+    openGraph: { images: imagens },
+    twitter: { images: imagens },
+  } as unknown as ResolvedMetadata);
+}
+
+/** O pai de verdade: o layout da raiz, com a imagem da convenção de arquivo. */
+const PAI = () => paiCom([{ url: IMAGEM }]);
 
 /**
  * O que estes testes seguram é o **argumento central da #128**: a chave do
@@ -56,7 +90,8 @@ describe("metadadosDaRota", () => {
     const meta = await metadadosDaRota(
       "apostas",
       TEXTO,
-      Promise.resolve({ locale: "en" })
+      Promise.resolve({ locale: "en" }),
+      PAI()
     );
     expect(meta.alternates?.canonical).toBe("/en/bets");
   });
@@ -65,7 +100,8 @@ describe("metadadosDaRota", () => {
     const meta = await metadadosDaRota(
       "apostas",
       TEXTO,
-      Promise.resolve({ locale: "en" })
+      Promise.resolve({ locale: "en" }),
+      PAI()
     );
     // Os dois saem de `TEXTO_EM`: um com hífen, como manda o BCP 47, o outro
     // com sublinhado, como manda o Open Graph. Se um deles passar a sair do
@@ -78,9 +114,67 @@ describe("metadadosDaRota", () => {
     const meta = await metadadosDaRota(
       "apostas",
       TEXTO,
-      Promise.resolve({ locale: "en" })
+      Promise.resolve({ locale: "en" }),
+      PAI()
     );
     expect(meta.title).toBe("Bets");
     expect(meta.openGraph?.title).toBe("Bets · GeogeTips");
+  });
+
+  /**
+   * A imagem do cartão (#221).
+   *
+   * A mescla de metadados do Next é rasa: declarar `openGraph` numa rota
+   * substitui o do pai, imagens inclusas. Esta função declarava os dois
+   * cartões sem as imagens, e as seis rotas internas saíam **sem `og:image`**
+   * enquanto declaravam `twitter:card = summary_large_image` — prévia de
+   * texto onde se prometeu cartão com imagem grande.
+   *
+   * Medido no HTML do build de 06/12: `/en` e `/en/calculator` com 1
+   * `property="og:image"`, as seis com 0.
+   */
+  describe("a imagem do cartão", () => {
+    it("sai do pai, nos dois cartões, com o endereço que ele resolveu", async () => {
+      const meta = await metadadosDaRota(
+        "apostas",
+        TEXTO,
+        Promise.resolve({ locale: "en" }),
+        PAI()
+      );
+      // O endereço vai inteiro, com a chave de versão: é ela que faz o robô
+      // de prévia buscar a imagem de novo quando o arquivo muda. Reescrever
+      // como `/opengraph-image` daria duas URLs para a mesma imagem.
+      expect(meta.openGraph?.images).toEqual([{ url: IMAGEM }]);
+      expect(meta.twitter?.images).toEqual([{ url: IMAGEM }]);
+    });
+
+    it("não promete cartão grande sem mandar imagem", async () => {
+      // As duas metades da promessa, na mesma asserção: era exatamente este
+      // par que a #221 encontrou desfeito.
+      const meta = await metadadosDaRota(
+        "perguntas",
+        TEXTO,
+        Promise.resolve({ locale: "en" }),
+        PAI()
+      );
+      // Por `toMatchObject` porque o tipo de `twitter` é uma união — `card` é
+      // o que escolhe o ramo, e não existe no tipo de cima.
+      expect(meta.twitter).toMatchObject({ card: "summary_large_image" });
+      expect(meta.twitter?.images).not.toBeUndefined();
+    });
+
+    it("pai sem imagem não vira imagem inventada", async () => {
+      // O endereço da imagem mora em um lugar só, que é a convenção de
+      // arquivo. Se um dia ela sair, isto fica sem imagem — e não com um
+      // caminho datilografado aqui apontando para o que não existe mais.
+      const meta = await metadadosDaRota(
+        "apostas",
+        TEXTO,
+        Promise.resolve({ locale: "en" }),
+        paiCom(undefined)
+      );
+      expect(meta.openGraph?.images).toBeUndefined();
+      expect(meta.twitter?.images).toBeUndefined();
+    });
   });
 });
