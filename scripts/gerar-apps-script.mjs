@@ -277,6 +277,62 @@ h1 {
   margin-top: 12px;
 }
 
+/* ----------------------------------------------------- conformidade (#209) */
+
+/*
+ * O aviso de idade e risco, no alto de qualquer estado da página.
+ *
+ * Discreto de propósito — fundo levemente tingido, não vermelho: é aviso
+ * permanente, e aviso permanente que grita vira ruído que o olho aprende a
+ * pular. O vermelho fica só no disco da idade, que é o que precisa ser achado
+ * num relance.
+ *
+ * O texto é --text-2 e não --text-3 por contraste: 5,77:1 sobre o --bg-tinted
+ * claro e 7,45:1 sobre o escuro, contra os 4,17 que o comentário do
+ * globals.css mediu para o tom que o rodapé usava. Aviso legal é o último
+ * texto da página que pode ficar na borda do mínimo.
+ *
+ * (Nenhum comentário daqui para baixo leva crase: isto é um template literal
+ * de JavaScript, e uma crase fecha a string. O módulo deixa de compilar e o
+ * erro aponta para a primeira linha do ESTILO, não para o comentário.)
+ */
+/* O nome é "conformidade", e não "aviso", porque o cliente.html já chama de
+   aviso outra coisa: a frase do intervalo invertido (ver .invertido, mais
+   abaixo, e a variável homônima em pintarPeriodo). Duas coisas com o mesmo
+   nome no mesmo painel confundem quem chegar depois. */
+.conformidade {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  background: var(--bg-tinted);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-2);
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.conformidade strong { color: var(--text); }
+
+/* O disco é TEXTO, e não desenho: quem usa leitor de tela ouve "18+" junto
+   com a frase, e quem aumenta a fonte do navegador vê o selo crescer com
+   ela. Por isso medido em em, e não em pixel. */
+.selo-idade {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6em;
+  height: 2.6em;
+  border: 2px solid var(--red);
+  border-radius: 100px;
+  color: var(--red);
+  font-weight: 800;
+  line-height: 1;
+}
+
 .rodape {
   margin-top: 28px;
   color: var(--text-3);
@@ -285,6 +341,13 @@ h1 {
 }
 
 .rodape a { color: var(--accent); }
+
+/* Três parágrafos agora, e não um: a planilha, o enquadramento legal e o
+   canal de apoio. Centrado como já era, mas com a linha curta — a 1120px de
+   faixa, o aviso de risco sairia numa linha de 150 caracteres. */
+.rodape p { max-width: 68ch; margin: 0 auto; }
+
+.rodape p + p { margin-top: 8px; }
 
 .erro {
   background: var(--red-soft);

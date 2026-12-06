@@ -166,6 +166,45 @@ isso o JSON é **fatiado** em pedaços de 80KB, com uma chave extra guardando em
 quantos ele ficou. Pedaço que falte invalida o conjunto e manda reler: meio
 JSON é pior que nenhum cache.
 
+## Conformidade
+
+O painel mostra lucro, ROI, taxa de acerto, curva e feed de apostas a quem
+abrir o link — e até a #209 não tinha aviso nenhum. Agora tem, em três peças:
+
+| Peça | Onde, no `pagina.html` |
+|---|---|
+| Selo `18+` e o aviso de risco | **antes** do `<? if (dados.erro) ?>` |
+| "Não somos casa de apostas…" | no rodapé, **fora** do `if` |
+| Jogadores Anônimos · CVV 188 | no rodapé, **fora** do `if` |
+
+As duas posições são exigência, não arrumação, e `npm run checar:conformidade`
+cobra as duas:
+
+- **antes do `if`** é a única posição que cumpre "visível sem rolar" no
+  celular. Medido numa prévia estática a 375x812: o aviso ocupa de 24 a 117px
+  e empurra os cartões de KPI de 530 para 642 — e no painel de verdade sobra
+  menos, porque ele mora dentro do iframe do Apps Script. É também a posição
+  que aparece **na tela de erro**, que é onde cai quem abre o link quando a
+  planilha falha: ali a página inteira tem 561px de altura, e aviso, rodapé e
+  canal de apoio cabem sem rolar;
+- **fora do `if`** porque enquadramento legal e canal de apoio que só
+  aparecem quando os números carregam não são conformidade: são enfeite do
+  caso bom.
+
+### Por que o texto é daqui, e não gerado de `src/texto/`
+
+Porque `src/texto/` é **inglês**, e o painel é português de ponta a ponta por
+decisão (#224, #226 — ver "Idioma", abaixo). Gerar o aviso legal de lá poria
+inglês jurídico num painel brasileiro: o mesmo defeito que essas duas issues
+existem para desfazer, espelhado.
+
+A redação daqui não é tradução nova: é a original do rodapé do site, de antes
+de ele virar inglês (`0183f25`). O que mantém as duas em pé juntas é a
+conferência, que cobra **o par** — cada assunto nas duas superfícies, no
+idioma de cada uma. No dia em que a #130 decidir a jurisdição e alguém trocar
+o canal de apoio só no site, ela fica vermelha nomeando o painel que ficou
+atrás.
+
 ## O que ficou fora, de propósito
 
 - **Logos das casas e selos de esporte** — casa e esporte saem como texto.

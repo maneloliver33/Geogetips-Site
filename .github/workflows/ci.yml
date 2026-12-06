@@ -65,6 +65,15 @@ jobs:
       - name: Template do painel-ponte
         run: npm run checar:template
 
+      # O painel é a vitrine pública dos números do grupo, e até a #209 ia ao
+      # ar sem selo de idade, sem aviso de risco, sem a frase que o separa de
+      # uma casa de apostas e sem canal de apoio. Teste de tela não alcança —
+      # o painel não sobe fora do Apps Script —, então a conferência é no
+      # arquivo, e cobra as frases nas duas superfícies de uma vez: painel em
+      # português e site em inglês.
+      - name: Conformidade do painel-ponte
+        run: npm run checar:conformidade
+
       # As regras de número: ROI com pendentes e anuladas dentro, taxa de
       # acerto com elas fora, VOID, fuso de São Paulo, ordem do feed. A
       # cobertura tem limite mínimo configurado no vitest.config.mts e falha

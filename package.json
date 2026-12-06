@@ -16,6 +16,7 @@
     "morto": "knip",
     "checar:cores": "node scripts/checar-cores.mjs",
     "checar:template": "node scripts/checar-template.mjs",
+    "checar:conformidade": "node scripts/checar-conformidade.mjs",
     "otimizar:logos": "node scripts/otimizar-logos.mjs",
     "gerar:contas": "node scripts/gerar-apps-script.mjs"
   },
