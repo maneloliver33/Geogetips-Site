@@ -47,6 +47,72 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pasta = join(raiz, "apps-script");
 await mkdir(pasta, { recursive: true });
 
+/**
+ * Com `--conferir`, gera na memória e compara com o disco em vez de escrever
+ * (#208, #230).
+ *
+ * É o passo que faltava no CI. O bundle está commitado, e nada conferia se ele
+ * era o `src/lib` do PR ou o de três semanas atrás — medido: ao gerar na #226
+ * saíram duas mudanças que eram da #212 e da #215, que mexeram na entrada e
+ * esqueceram de gerar. Defasagem não derruba o painel; ela o faz **divergir em
+ * silêncio**, que é o que o gerador existe para impedir.
+ *
+ * Por que comparar em vez de gerar e olhar o `git diff`: conferência que
+ * escreve no disco não pode rodar numa árvore suja sem destruir o que está lá,
+ * e no CI deixaria a falha em forma de diff solto em vez de mensagem. Assim o
+ * comando é seguro de rodar a qualquer momento, inclusive no meio de uma
+ * edição.
+ */
+const CONFERIR = process.argv.includes("--conferir");
+
+/** O que esta rodada produziu: nome do arquivo e conteúdo, na ordem de saída. */
+const SAIDAS = [];
+
+/** Guarda uma saída. Quem escreve (ou compara) é o `entregar`, no fim. */
+function guardar(nome, conteudo) {
+  SAIDAS.push([nome, conteudo]);
+}
+
+/**
+ * Escreve as saídas, ou compara com o disco quando `--conferir`.
+ *
+ * Num só lugar, e no fim, porque a geração tem uma guarda que pode reprovar no
+ * meio (ver `comLocaleDoPainel`): com os arquivos saindo um a um, uma reprova
+ * deixaria `.gs` e `.html` publicados com locales diferentes.
+ */
+async function entregar() {
+  if (!CONFERIR) {
+    for (const [nome, conteudo] of SAIDAS) {
+      await writeFile(join(pasta, nome), conteudo, "utf8");
+    }
+    return;
+  }
+
+  const atrasados = [];
+
+  for (const [nome, conteudo] of SAIDAS) {
+    const noDisco = await readFile(join(pasta, nome), "utf8").catch(() => null);
+    if (noDisco === null) atrasados.push(`${nome} — não existe`);
+    else if (noDisco !== conteudo) atrasados.push(`${nome} — diferente do que src/ gera`);
+  }
+
+  if (atrasados.length) {
+    console.error(
+      "O painel-ponte está atrasado em relação ao src/lib deste commit:\n" +
+        atrasados.map((a) => `  - apps-script/${a}`).join("\n") +
+        "\n\nRode `npm run gerar:contas` e commite o resultado. Os três são\n" +
+        "retratos compilados — dois de src/lib, um do globals.css. Enquanto não\n" +
+        "forem regerados, o painel soma com uma versão antiga das regras, ou\n" +
+        "pinta com uma paleta antiga, e ninguém vê nada quebrar."
+    );
+    process.exit(1);
+  }
+
+  console.log(
+    `Painel-ponte em dia: ${SAIDAS.length} arquivos gerados conferem com o disco.`
+  );
+}
+
 /* ------------------------------------------------------------------ contas */
 
 /**
@@ -137,7 +203,7 @@ function comLocaleDoPainel(bundle) {
 
 const contas = comLocaleDoPainel(compilado.outputFiles[0].text);
 
-await writeFile(join(pasta, "Contas.gs"), contas, "utf8");
+guardar("Contas.gs", contas);
 
 /**
  * O MESMO bundle, embrulhado para o navegador.
@@ -150,10 +216,9 @@ await writeFile(join(pasta, "Contas.gs"), contas, "utf8");
  *
  * O HtmlService só inclui arquivos .html, por isso a extensão.
  */
-await writeFile(
-  join(pasta, "contas-cliente.html"),
-  `<!-- gerado junto com Contas.gs — ver scripts/gerar-apps-script.mjs -->\n<script>\n${contas}\n</script>\n`,
-  "utf8"
+guardar(
+  "contas-cliente.html",
+  `<!-- gerado junto com Contas.gs — ver scripts/gerar-apps-script.mjs -->\n<script>\n${contas}\n</script>\n`
 );
 
 /* ------------------------------------------------------------------ paleta */
@@ -647,13 +712,18 @@ h1 {
 </style>
 `;
 
-await writeFile(
-  join(pasta, "estilo.html"),
+guardar(
+  "estilo.html",
   `<!-- ${AVISO("src/app/globals.css")
     .replace(/^\/\*\*\n \* | \*\/\n$/g, "")
-    .replace(/^ \* ?/gm, "")} -->\n${ESTILO}`,
-  "utf8"
+    .replace(/^ \* ?/gm, "")} -->\n${ESTILO}`
 );
 
-console.log(`apps-script/Contas.gs    — ${contas.split("\n").length} linhas`);
-console.log(`apps-script/estilo.html  — ${BLOCOS.length} blocos de token do globals.css`);
+await entregar();
+
+if (!CONFERIR) {
+  console.log(`apps-script/Contas.gs    — ${contas.split("\n").length} linhas`);
+  console.log(
+    `apps-script/estilo.html  — ${BLOCOS.length} blocos de token do globals.css`
+  );
+}
