@@ -273,19 +273,26 @@ const PAINEL = {
      *
      * O "mil" do milhar virou o "k" que o eixo em inglês usa: "1.3k u".
      *
-     * **E o símbolo vem colado.** Era `R$ ` com espaço datilografado, e isso
-     * combinava com o `pt-BR`, que escreve `R$\u00a011.771,29` com espaço duro. O
-     * `en-US` da #224 escreve `R$11,771.29`, sem espaço nenhum: manter o
-     * espaço aqui faria o único lugar que desenha o símbolo à mão destoar de
-     * todos os cartões ao lado. Quem trocar `LOCALE_DOS_NUMEROS` de novo olha
-     * para cá.
+     * ## E o símbolo deixou de ser datilografado
+     *
+     * Era `R$ ` com espaço, e isso combinava com o `pt-BR`, que escreve
+     * `R$ 11.771,29` com espaço duro; o `en-US` da #224 escreve
+     * `R$11,771.29` sem espaço nenhum, e a #228 tirou o espaço daqui para o
+     * único lugar que desenha o símbolo à mão não destoar dos cartões ao lado.
+     *
+     * Agora nem o símbolo nem o espaço são escritos aqui: o `prefixo` chega
+     * pronto de `prefixoDeMoeda`, que pergunta ao `Intl` o que ele põe antes
+     * do número. Tirar o espaço à mão era certo para o real e errado para a
+     * maior parte das moedas — em 22 das 37 o símbolo É o próprio código e vem
+     * com espaço ("CHF 1,234.50"), e colar escreveria "CHF1.3k" no eixo ao
+     * lado de cartões com "CHF 11,771.29".
      */
     eixo: {
-      milhar: (valor: string, emUnidade: boolean) =>
-        emUnidade ? `${valor}k u` : `R$${valor}k`,
-      exato: (valor: string, emUnidade: boolean) =>
-        emUnidade ? `${valor}u` : `R$${valor}`,
-      zero: (emUnidade: boolean) => (emUnidade ? "0u" : "R$0"),
+      milhar: (valor: string, emUnidade: boolean, prefixo: string) =>
+        emUnidade ? `${valor}k u` : `${prefixo}${valor}k`,
+      exato: (valor: string, emUnidade: boolean, prefixo: string) =>
+        emUnidade ? `${valor}u` : `${prefixo}${valor}`,
+      zero: (emUnidade: boolean, prefixo: string) => (emUnidade ? "0u" : `${prefixo}0`),
     },
 
     /**

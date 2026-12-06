@@ -13,6 +13,7 @@ import { useEstadoNaUrl } from "@/hooks/useEstadoNaUrl";
 import { useUnidade } from "@/hooks/useUnidade";
 import { escolher } from "@/lib/endereco";
 import {
+  LOCALE_DE_ENTRADA,
   formatarOddExata,
   formatarOddJusta,
   formatarPorcentagem,
@@ -158,6 +159,11 @@ function useDigitacao(
 ) {
   const ref = useRef<HTMLInputElement>(null);
   const cursor = useRef<number | null>(null);
+  // As casas vêm do contexto, e não de uma prop: o campo de dinheiro tem de
+  // seguir a moeda da tela, e passá-la por prop obrigaria cada `<Campo>` a
+  // saber de moeda para repassá-la — inclusive os de odd, que não têm nada com
+  // isso. O provedor está na raiz (`app/layout.tsx`), então o hook alcança.
+  const { casas } = useUnidade();
   const { digitando, aoSair } = DIGITACAO[tipo];
 
   useLayoutEffect(() => {
@@ -179,13 +185,16 @@ function useDigitacao(
     autoComplete: "off",
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
       const bruto = e.target.value;
-      const limpo = digitando(bruto);
-      const antes = digitando(bruto.slice(0, e.target.selectionStart ?? bruto.length));
+      const limpo = digitando(bruto, casas);
+      const antes = digitando(
+        bruto.slice(0, e.target.selectionStart ?? bruto.length),
+        casas
+      );
       cursor.current = Math.min(antes.length, limpo.length);
       onChange(limpo);
     },
     onBlur: () => {
-      const final = aoSair(valor);
+      const final = aoSair(valor, casas);
       if (final !== valor) onChange(final);
     },
     onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
@@ -486,6 +495,7 @@ function Veredito({
   valorEsperado: number;
   oddJusta: number;
 }) {
+  const { moeda } = useUnidade();
   const temValor = valorEsperado > 0;
   return (
     <div className="space-y-2">
@@ -508,8 +518,8 @@ function Veredito({
       <p className="text-xs text-[var(--text-2)] leading-relaxed">
         <Frase
           partes={T.veredito.frase({
-            aposta: formatarReais(100),
-            retorno: formatarReais(100 * (1 + valorEsperado)),
+            aposta: formatarReais(100, moeda),
+            retorno: formatarReais(100 * (1 + valorEsperado), moeda),
             oddJusta: formatarOddJusta(oddJusta),
           })}
         />
@@ -552,8 +562,8 @@ function StakeRecomendada({
   gestao: Gestao;
   onGestao: (gestao: Gestao) => void;
 }) {
-  const { unidade } = useUnidade();
-  const bancaLida = lerNumeroDigitado(gestao.banca);
+  const { unidade, moeda } = useUnidade();
+  const bancaLida = lerNumeroDigitado(gestao.banca, LOCALE_DE_ENTRADA, moeda);
   const bancaValida = bancaLida !== null && bancaLida > 0;
   const stake = stakeDeKelly(
     odd,
@@ -587,8 +597,8 @@ function StakeRecomendada({
             <Frase
               partes={T.stake.linha({
                 daBanca: porcento(stake.fracaoDaBanca),
-                emReais: formatarReais(stake.unidades * unidade),
-                unidade: formatarReais(unidade),
+                emReais: formatarReais(stake.unidades * unidade, moeda),
+                unidade: formatarReais(unidade, moeda),
               })}
             />
           </p>
@@ -747,7 +757,8 @@ function ResumoDeValor({
   probabilidade: number;
   gestao: Gestao;
 }) {
-  const banca = lerNumeroDigitado(gestao.banca);
+  const { moeda } = useUnidade();
+  const banca = lerNumeroDigitado(gestao.banca, LOCALE_DE_ENTRADA, moeda);
   const stake = stakeDeKelly(odd, probabilidade, gestao.fracao, banca ?? 0);
   return (
     <Resumo tom={valorEsperado > 0 ? "verde" : "vermelho"}>
@@ -770,6 +781,7 @@ function ResultadoDaSurebet({
   odds: number[];
   passo: number;
 }) {
+  const { moeda } = useUnidade();
   const r = calcularSurebet(investimento, odds, passo);
   const arredondado = passo > 0.01;
   if (r.existe && !r.ehSurebet) {
@@ -784,7 +796,7 @@ function ResultadoDaSurebet({
           <Frase
             partes={T.surebet.semLucro({
               soma: porcento(1 + margem(odds)),
-              investimento: formatarReais(investimento),
+              investimento: formatarReais(investimento, moeda),
               arredondado,
             })}
           />
@@ -802,7 +814,7 @@ function ResultadoDaSurebet({
           <Frase
             partes={T.surebet.naoHa({
               soma: porcento(1 + margem(odds)),
-              perda: formatarReais(Math.abs(r.lucro)),
+              perda: formatarReais(Math.abs(r.lucro), moeda),
             })}
           />
         </p>
@@ -821,10 +833,10 @@ function ResultadoDaSurebet({
         <p className="text-xs text-[var(--text-2)] leading-relaxed">
           <Frase
             partes={T.surebet.lucro({
-              lucro: formatarReais(r.lucro),
-              maximo: formatarReais(r.lucroMaximo),
+              lucro: formatarReais(r.lucro, moeda),
+              maximo: formatarReais(r.lucroMaximo, moeda),
               temMaximo: arredondado && r.lucroMaximo > r.lucro,
-              investido: formatarReais(r.investido),
+              investido: formatarReais(r.investido, moeda),
               temInvestido: r.investido !== investimento,
             })}
           />
@@ -860,10 +872,10 @@ function ResultadoDaSurebet({
                   {formatarOddExata(a.odd)}
                 </td>
                 <td className="py-2 text-right font-bold text-[var(--text)]">
-                  {formatarReais(a.valor)}
+                  {formatarReais(a.valor, moeda)}
                 </td>
                 <td className="py-2 text-right text-[var(--text-2)]">
-                  {formatarReais(a.retorno)}
+                  {formatarReais(a.retorno, moeda)}
                 </td>
               </tr>
             ))}
@@ -907,6 +919,10 @@ export function CalculadoraEV() {
   // guardadas no navegador. Lidas depois da montagem, para o servidor e a
   // primeira pintura do navegador desenharem igual.
   const [gestao, setGestao] = useState<Gestao>(GESTAO_PADRAO);
+  // A moeda de quem lê: /calculator não monta o `SeletorUnidade`, mas o
+  // provedor é o da raiz, então a escolha feita no Painel atravessa para cá —
+  // do mesmo jeito que o valor de 1u já atravessava.
+  const { moeda } = useUnidade();
   useEffect(() => {
     try {
       const salva = JSON.parse(window.localStorage.getItem(CHAVE_GESTAO) ?? "null");
@@ -1137,7 +1153,11 @@ export function CalculadoraEV() {
       resultado = <FaltaAEncontrada oddJusta={oddJusta} />;
     }
   } else if (modo === "surebet") {
-    const investimento = lerNumeroDigitado(surebet.investimento);
+    const investimento = lerNumeroDigitado(
+      surebet.investimento,
+      LOCALE_DE_ENTRADA,
+      moeda
+    );
     const erroInvestimento = surebet.investimento.trim() !== "" && investimento === null;
     const odds = surebet.odds.slice(0, surebet.resultados).map(lerCampoDeOdd);
 
@@ -1255,7 +1275,7 @@ export function CalculadoraEV() {
           {r.ehSurebet
             ? T.surebet.resumo.comLucro({
                 roi: formatarPorcentagem(r.roi * 100),
-                lucro: formatarReais(r.lucro),
+                lucro: formatarReais(r.lucro, moeda),
               })
             : r.existe
               ? T.surebet.resumo.semLucro

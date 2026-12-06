@@ -6,11 +6,13 @@ import { useUnidade } from "@/hooks/useUnidade";
 import { VALOR_UNIDADE } from "@/lib/constants";
 import {
   EXEMPLO_DE_MILHAR,
+  LOCALE_DE_ENTRADA,
   UNIDADE_MAXIMA,
-  UNIDADE_MINIMA,
+  arredondarPara,
   escreverUnidade,
   formatarReais,
   lerNumeroDigitado,
+  pisoDaUnidade,
 } from "@/lib/format";
 import { textoDosControles } from "@/texto/controles";
 
@@ -21,16 +23,27 @@ const SUGESTOES = [5, 10, 25, 50, 100];
  * Sem isso, os números só falam com quem usa a mesma unidade que a gente.
  */
 export function SeletorUnidade() {
-  const { unidade, definirUnidade, restaurarPadrao, personalizada, modo, definirModo } =
-    useUnidade();
-  const [rascunho, setRascunho] = useState(() => escreverUnidade(unidade));
+  const {
+    unidade,
+    definirUnidade,
+    restaurarPadrao,
+    personalizada,
+    modo,
+    definirModo,
+    moeda,
+    simbolo,
+    casas,
+  } = useUnidade();
+  const [rascunho, setRascunho] = useState(() =>
+    escreverUnidade(unidade, LOCALE_DE_ENTRADA, casas)
+  );
   const [recusado, setRecusado] = useState(false);
 
   // Mantém o campo em sincronia quando a unidade muda por fora (chips, reset)
   useEffect(() => {
-    setRascunho(escreverUnidade(unidade));
+    setRascunho(escreverUnidade(unidade, LOCALE_DE_ENTRADA, casas));
     setRecusado(false);
-  }, [unidade]);
+  }, [unidade, casas]);
 
   /**
    * O que a pessoa digitou vira unidade — ou volta atrás, dizendo por quê.
@@ -40,18 +53,27 @@ export function SeletorUnidade() {
    * nenhum aviso. Quem lê número agora é `lerNumeroDigitado`, que pergunta os
    * dois separadores a `LOCALE_DE_ENTRADA` — vírgula de milhar desde a #224 — e
    * tem teto e piso.
+   *
+   * ## E por que o valor é arredondado à casa da moeda antes de valer
+   *
+   * Porque o campo aceita texto colado, e não só tecla: `lerNumeroDigitado`
+   * recusa abaixo do piso da moeda, mas 20,5 passa o piso do iene (que é 1) e
+   * meio iene não existe. Sem o arredondamento, o campo mostraria "21" — que é
+   * o que `escreverUnidade` escreve com zero casa — enquanto o estado guardava
+   * 20,5 e a frase ao lado dizia "¥21". Três números para a mesma unidade.
    */
   function aplicar(texto: string) {
-    const n = lerNumeroDigitado(texto);
+    const n = lerNumeroDigitado(texto, LOCALE_DE_ENTRADA, moeda);
     if (n === null) {
       setRecusado(true);
-      setRascunho(escreverUnidade(unidade));
+      setRascunho(escreverUnidade(unidade, LOCALE_DE_ENTRADA, casas));
       return;
     }
     setRecusado(false);
+    const naMoeda = arredondarPara(n, casas);
     // Devolve o valor escrito como o site escreve: 1000 vira "1,000".
-    setRascunho(escreverUnidade(n));
-    definirUnidade(n);
+    setRascunho(escreverUnidade(naMoeda, LOCALE_DE_ENTRADA, casas));
+    definirUnidade(naMoeda);
   }
 
   const T = textoDosControles().unidade;
@@ -73,6 +95,10 @@ export function SeletorUnidade() {
             >
               {T.titulo}
             </h2>
+            {/* A unidade do GRUPO, e por isso sem moeda: `formatarReais` sem
+                segundo argumento escreve em real, que é a escala da planilha.
+                As duas pontas desta seção são de moedas diferentes de
+                propósito — ver o aviso de simulação, lá embaixo. */}
             <p className="text-xs text-[var(--text-2)] mt-0.5">
               {T.explicacao(formatarReais(VALOR_UNIDADE), modo === "unidade")}
             </p>
@@ -137,11 +163,15 @@ export function SeletorUnidade() {
             {T.rotuloDoCampo}
           </label>
           <div className="relative">
+            {/* O símbolo vem do `Intl`, e não do dicionário: era "R$"
+                datilografado, e escolher moeda o deixaria mentindo. Para mais
+                da metade das moedas ele É o próprio código ("SEK", "ZAR"), por
+                isso são até três caracteres e não um. */}
             <span
               className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--text-3)] pointer-events-none"
               aria-hidden="true"
             >
-              {T.moeda}
+              {simbolo}
             </span>
             {/* type="text" com teclado decimal: um type="number" descarta o
                   valor inteiro ao receber vírgula em parte dos navegadores, e o
@@ -193,8 +223,8 @@ export function SeletorUnidade() {
           className="mt-3 text-[11.5px] font-medium text-[var(--amber)]"
         >
           {T.recusado({
-            minimo: formatarReais(UNIDADE_MINIMA),
-            maximo: formatarReais(UNIDADE_MAXIMA),
+            minimo: formatarReais(pisoDaUnidade(moeda), moeda),
+            maximo: formatarReais(UNIDADE_MAXIMA, moeda),
             exemplo: escreverUnidade(EXEMPLO_DE_MILHAR),
           })}
         </p>
@@ -211,8 +241,11 @@ export function SeletorUnidade() {
               quem pinta é esta tela. */}
           <p className="text-[11.5px] text-[var(--text-2)] leading-relaxed">
             {T.simulacao({
+              // `original` é a unidade do grupo, em real, porque a planilha é
+              // em real; `escolhida` é a de quem lê, na moeda de quem lê. As
+              // duas lado a lado é o que a frase existe para dizer.
               original: formatarReais(VALOR_UNIDADE),
-              escolhida: formatarReais(unidade),
+              escolhida: formatarReais(unidade, moeda),
             }).map((parte, i) =>
               typeof parte === "string" ? (
                 parte
