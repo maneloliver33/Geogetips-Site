@@ -119,6 +119,7 @@ export default function PainelPage() {
 
   const {
     converter,
+    naEscalaDaTela,
     formatarValorComSinal,
     numeroAnimado,
     desconverter,
@@ -1302,7 +1303,7 @@ export default function PainelPage() {
         grupo={grupo}
         de={de}
         ate={ate}
-        converter={converter}
+        naEscalaDaTela={naEscalaDaTela}
         formatarValorComSinal={formatarValorComSinal}
         emUnidade={modo === "unidade"}
         carregando={loading}

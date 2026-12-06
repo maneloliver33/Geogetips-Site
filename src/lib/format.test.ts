@@ -30,6 +30,10 @@ import {
   tempoDecorrido,
   varDoValor,
 } from "./format";
+// A escala de unidade vive em `constants.ts`, e não aqui: `format.ts` não
+// importa nada de propósito, porque o painel-ponte o empacota sozinho. O teste
+// pode importar os dois, e a trava da régua da unidade precisa.
+import { reaisParaUnidades } from "./constants";
 
 /**
  * Como o número aparece na tela.
@@ -311,15 +315,29 @@ describe("a moeda e as casas que ela escreve", () => {
    *
    * Porque **nenhum desses sítios lê o valor cru**. Todos leem o que saiu de
    * `converter`, e isso foi conquistado na #103, sítio por sítio, com o motivo
-   * escrito em cada um (ver `stats/page.tsx`, `CalendarioDeLucro.tsx:41`,
-   * `BlocoDeRisco.tsx:190-241`). E `converter` arredonda à casa da moeda: em
-   * iene o que sai dele é inteiro, em real é múltiplo de centavo. Para esses
-   * valores, `|v| < 0,005` acerta — só o zero é zero.
+   * escrito em cada um (ver `stats/page.tsx`, `tomDoDia` em
+   * `CalendarioDeLucro.tsx`, `BlocoDeRisco.tsx`). E `converter` arredonda à
+   * casa da moeda: em iene o que sai dele é inteiro, em real é múltiplo de
+   * centavo. Para esses valores, `|v| < 0,005` acerta — só o zero é zero.
    *
    * Então a conclusão é esta, e é ela que esta trava guarda: **enquanto a
    * moeda tiver zero ou duas casas, a cor pode continuar perguntando pelo
    * padrão.** Não é sorte, é consequência do arredondamento — mas é
    * consequência frágil, e o teste abaixo é onde ela está escrita.
+   *
+   * ## O eixo que esta conclusão não tinha: o modo
+   *
+   * "Todos leem o que saiu de `converter`" valia enquanto a tela só falava
+   * dinheiro. Em **unidade** — o padrão desde a #193 — o número impresso é
+   * `reaisParaUnidades(v)`, que divide pela unidade do grupo e arredonda a duas
+   * casas: a régua de zero da tela passa a valer até **meio real**, cem vezes
+   * mais larga que o meio centavo de `converter`. Ler o convertido e imprimir
+   * unidade pinta de verde um dia que escreve "0.00u", e foi isso a #252 no
+   * calendário e a #253 na home.
+   *
+   * Quem responde "qual é o número impresso" agora é `naEscalaDaTela`, no
+   * contexto, e é dele que a cor tem de sair. A segunda trava abaixo guarda
+   * esse lado, com a distância entre as duas réguas medida.
    *
    * ## E o limite, medido
    *
@@ -360,6 +378,31 @@ describe("a moeda e as casas que ela escreve", () => {
     expect(ehZero(convertido)).toBe(true);
     // E com as casas certas, não chamaria.
     expect(ehZero(convertido, casas)).toBe(false);
+  });
+
+  it("em unidade, a régua da cor é a da unidade impressa, e não a do real", () => {
+    // O que `naEscalaDaTela` devolve em modo unidade, e é o que a cor recebe.
+    for (const bruto of [0, 0.004, 0.3, 0.49, 0.5, 1, 49, 50, 50.5, 120, -0.3, -50]) {
+      const impresso = reaisParaUnidades(bruto);
+      // Os dígitos do que a tela escreve, como na trava das moedas acima: o
+      // texto leva sinal e "u", e o que se compara é se ele é zero.
+      const escreveZero = Number(formatarUnidades(impresso).replace(/[^\d]/g, "")) === 0;
+      expect(ehZero(impresso), `${bruto} -> ${formatarUnidades(impresso)}`).toBe(
+        escreveZero
+      );
+    }
+
+    // E a distância entre as duas réguas, que é o defeito quando a decisão sai
+    // de `converter` e a escrita sai da unidade: trinta centavos imprimem
+    // "0.00u" e o convertido jura que não é zero.
+    expect(formatarUnidades(reaisParaUnidades(0.3))).toBe("0.00u");
+    expect(ehZero(reaisParaUnidades(0.3))).toBe(true);
+    expect(ehZero(arredondarPara(0.3, casasDaMoeda("BRL")))).toBe(false);
+
+    // A ponta de cima da janela: meio real é o primeiro valor que a unidade
+    // impressa deixa de chamar de zero.
+    expect(formatarUnidades(reaisParaUnidades(0.49))).toBe("0.00u");
+    expect(formatarUnidades(reaisParaUnidades(0.5))).toBe("+0.01u");
   });
 
   it("arredondarPara não inventa nem come casa", () => {
