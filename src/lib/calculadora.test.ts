@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { pisoDaUnidade } from "./format";
 import {
   calcularMultipla,
   calcularOddJusta,
@@ -11,6 +12,7 @@ import {
   lerOdd,
   lerPorcentagem,
   margem,
+  passosDaSurebet,
   probabilidadesJustas,
   stakeDeKelly,
   valorEsperado,
@@ -176,6 +178,152 @@ describe("calcularSurebet", () => {
     expect(r.ehSurebet).toBe(false);
 
     expect(calcularSurebet(100, [1.9, 1.9]).existe).toBe(false);
+  });
+
+  /**
+   * A conta na moeda de quem lê (#241).
+   *
+   * O arredondamento era ao centavo **do real**, datilografado: `casas` não
+   * existia, e `centavos()` era o fim de toda linha. Em moeda sem subunidade a
+   * tela escreve zero casas, e a conta devolvia 50,50 — número que a tela não
+   * sabe escrever e imprime como outro.
+   *
+   * Os números de "era" abaixo foram medidos no código anterior, rodando, e
+   * são o que cada asserção põe vermelha se o centavo voltar.
+   */
+  describe("na moeda de quem lê", () => {
+    /** As casas de iene, won, guarani, peso chileno: nenhuma. */
+    const SEM_SUBUNIDADE = 0;
+
+    it("não devolve número que a tela não possa escrever", () => {
+      // Era `[50.5, 50.5]` com `investido: 101`, e a tela escrevia "¥51" e
+      // "¥51" debaixo de um total de "¥101": as duas apostas impressas somavam
+      // 102, e o visitante que somasse achava um iene de diferença.
+      const r = calcularSurebet(101, [2.05, 2.05], undefined, SEM_SUBUNIDADE);
+      expect(r.apostas.map((a) => a.valor)).toEqual([51, 51]);
+      expect(r.investido).toBe(102);
+
+      // E a propriedade, que é o que importa e vale para qualquer entrada:
+      // inteiro impresso com zero casas é o próprio inteiro, e por isso as
+      // apostas impressas somam o investido impresso. Vale para todo número
+      // que o cartão escreve, e não só para as apostas.
+      for (const investimento of [7, 20, 35, 101, 480, 1999]) {
+        const x = calcularSurebet(investimento, [2.08, 2.02], undefined, SEM_SUBUNIDADE);
+        const naTela = [
+          ...x.apostas.map((a) => a.valor),
+          ...x.apostas.map((a) => a.retorno),
+          x.investido,
+          x.retornoGarantido,
+          x.lucro,
+          x.lucroMaximo,
+        ];
+        for (const n of naTela) expect(Number.isInteger(n)).toBe(true);
+        expect(x.apostas.reduce((acc, a) => acc + a.valor, 0)).toBe(x.investido);
+      }
+    });
+
+    it("não declara surebet cujo lucro a tela escreve como zero", () => {
+      // Era `ehSurebet: true` com `lucro: 0.03`: o cartão anunciava surebet e
+      // escrevia "¥0" de lucro garantido duas linhas abaixo. Agora o
+      // arredondamento é da moeda, e o que sobra é verdade — a surebet existe
+      // (as odds somam menos de 100%), e arredondar come o lucro inteiro, que
+      // é o aviso que a tela já tinha para esse caso.
+      const r = calcularSurebet(20, [1.9, 2.12], undefined, SEM_SUBUNIDADE);
+      expect(r.existe).toBe(true);
+      expect(r.ehSurebet).toBe(false);
+      expect(r.lucro).toBe(-1);
+
+      // Declarada, o lucro é de um iene para cima. Nunca de um pedaço de iene
+      // que a tela arredonda para zero, que era o caso de todo investimento
+      // pequeno nessas odds.
+      for (let investimento = 5; investimento <= 300; investimento += 1) {
+        const x = calcularSurebet(investimento, [1.9, 2.12], undefined, SEM_SUBUNIDADE);
+        if (x.ehSurebet) expect(x.lucro).toBeGreaterThanOrEqual(1);
+      }
+    });
+
+    it("passo abaixo do piso não produz número impossível", () => {
+      // O estado da tela guarda o passo escolhido, e ele atravessa a troca de
+      // moeda: quem escolheu "Cent" em real e depois escolheu iene chega aqui
+      // com 0,01. Não dá número impossível, porque toda linha termina em
+      // `naMoeda` — mas pode dar OUTRO inteiro, e por isso o componente
+      // levanta o passo ao piso (`passoEfetivo`) em vez de confiar nesta rede.
+      for (let investimento = 5; investimento <= 600; investimento += 1) {
+        const x = calcularSurebet(investimento, [2.05, 2.05], 0.01, SEM_SUBUNIDADE);
+        for (const a of x.apostas) expect(Number.isInteger(a.valor)).toBe(true);
+      }
+
+      // Medido: em 467 o passo de centavo sai um iene acima do piso. É pouco,
+      // e é exatamente o motivo de a tela não oferecer esse botão.
+      expect(
+        calcularSurebet(467, [2.05, 2.05], 0.01, SEM_SUBUNIDADE).apostas.map(
+          (a) => a.valor
+        )
+      ).toEqual([234, 234]);
+      expect(
+        calcularSurebet(467, [2.05, 2.05], undefined, SEM_SUBUNIDADE).apostas.map(
+          (a) => a.valor
+        )
+      ).toEqual([233, 233]);
+    });
+
+    it("em moeda de três casas desce ao milésimo", () => {
+      // O dinar kuwaitiano tem 1000 fils, e o piso dele é 0,001. A conta não
+      // conhece moeda: recebe as casas, e a tela as tira de `casasDaMoeda`.
+      const r = calcularSurebet(100, [2.08, 2.02], undefined, 3);
+      expect(r.apostas.map((a) => a.valor)).toEqual([49.268, 50.732]);
+      expect(r.lucro).toBe(2.477);
+    });
+
+    it("em real nada muda, com ou sem as casas escritas", () => {
+      // A #241 pôs um parâmetro novo com padrão, e isto é o que prova que o
+      // padrão é o comportamento de antes: os dois lados desta igualdade são a
+      // mesma chamada, uma escrita como o código de hoje e outra como o de
+      // ontem. O 2,47 é o número da tela desde a #127.
+      expect(calcularSurebet(100, [2.08, 2.02])).toEqual(
+        calcularSurebet(100, [2.08, 2.02], 0.01, 2)
+      );
+      expect(calcularSurebet(100, [2.08, 2.02]).lucro).toBe(2.47);
+      expect(calcularSurebet(100, [2.08, 2.02], 5)).toEqual(
+        calcularSurebet(100, [2.08, 2.02], 5, 2)
+      );
+    });
+  });
+});
+
+/**
+ * Os passos que a tela oferece, por moeda (#241).
+ *
+ * Era a constante `[0.01, 1, 5]`, e o primeiro valor era o centavo do real.
+ */
+describe("passosDaSurebet", () => {
+  it("em real são os três de sempre, na ordem dos botões", () => {
+    expect(passosDaSurebet(pisoDaUnidade("BRL"))).toEqual([0.01, 1, 5]);
+    expect(passosDaSurebet(pisoDaUnidade("EUR"))).toEqual([0.01, 1, 5]);
+  });
+
+  it("em moeda sem subunidade os três viram dois, por aritmética", () => {
+    // O piso É 1, e 1 já era o segundo passo. Dois botões de "¥1" lado a lado
+    // seria o que sairia sem o `Set` — e o de baixo não faria nada diferente
+    // do de cima.
+    expect(pisoDaUnidade("JPY")).toBe(1);
+    expect(passosDaSurebet(pisoDaUnidade("JPY"))).toEqual([1, 5]);
+    expect(passosDaSurebet(pisoDaUnidade("KRW"))).toEqual([1, 5]);
+  });
+
+  it("em moeda de três casas o piso entra na frente dos dois redondos", () => {
+    expect(passosDaSurebet(pisoDaUnidade("KWD"))).toEqual([0.001, 1, 5]);
+  });
+
+  it("sai sempre em ordem crescente, que é a ordem em que a tela os desenha", () => {
+    // O piso vem primeiro no literal, mas quem garante a ordem é o `sort`:
+    // piso maior que 1 (se algum dia houver moeda assim) não pode abrir a fila.
+    for (const piso of [0.001, 0.01, 1, 5, 10]) {
+      const passos = passosDaSurebet(piso);
+      expect([...passos].sort((a, b) => a - b)).toEqual(passos);
+      expect(new Set(passos).size).toBe(passos.length);
+      expect(passos[0]).toBe(Math.min(piso, 1));
+    }
   });
 });
 

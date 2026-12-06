@@ -111,7 +111,8 @@ describe("apostasParaCsv", () => {
  * têm duas casas, e é `moeda.ts` quem segura as outras fora da lista — em
  * parte por causa deste defeito. Por isso os casos de iene e de dinar abaixo
  * chamam a função direto, com código que o seletor ainda não mostra: é o que
- * prova que a porta está destrancada para quando a #241 fechar.
+ * prova que a porta está destrancada para quando as sete de zero casa
+ * entrarem na lista, que é a #268.
  */
 describe("o CSV e a moeda", () => {
   const colunasDe = (csv: string) => csv.slice(1).split("\r\n")[1].split(";");

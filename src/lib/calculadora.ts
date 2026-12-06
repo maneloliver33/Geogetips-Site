@@ -243,29 +243,30 @@ export interface ResultadoSurebet {
 }
 
 /**
- * Os arredondamentos que a tela oferece para as apostas da surebet. Aposta
- * quebrada no centavo é o sinal mais óbvio de surebet para a casa; em quantia
- * redonda, ela passa por aposta comum, e o lucro encolhe um pouco.
+ * Os arredondamentos que a tela oferece para as apostas da surebet, na moeda
+ * de quem lê (#241).
  *
- * Só os valores, como em `FRACOES_DE_KELLY`: os rótulos estão no dicionário
- * (#151). Dos três, só o primeiro é palavra — "Cent" —, e os outros dois são
- * montados com o sinal da moeda que o visitante escolheu (#228): em real saem
- * "R$1" e "R$5", em franco suíço "CHF 1" e "CHF 5". Por isso não se citam
- * aqui; citá-los era citar o real, e esta constante não sabe de moeda nenhuma.
+ * Aposta quebrada no menor degrau da moeda é o sinal mais óbvio de surebet
+ * para a casa; em quantia redonda, ela passa por aposta comum, e o lucro
+ * encolhe um pouco.
  *
- * E o menor passo ainda é o centavo **do real**, datilografado: em moeda sem
- * subunidade ele não arredonda nada, e três apostas de 333,33 iene imprimiriam
- * "¥333" sem somar o total ao lado. É a #241, e é o que mantém essas moedas
- * fora da lista do seletor por enquanto.
+ * Era a constante `[0.01, 1, 5]`, e o primeiro valor era o centavo **do real**,
+ * datilografado. Em moeda sem subunidade ele não arredonda nada: três apostas
+ * de 333,33 iene imprimiam "¥333" e não somavam o "¥1.000" impresso ao lado, e
+ * o botão "Cent" era um controle que não mudava número nenhum. Agora o menor
+ * sai de `pisoDaUnidade` — 0,01 em real, 1 em iene, 0,001 em dinar —, e a
+ * conta nunca produz aposta que a tela não possa imprimir.
  *
- * O `passo` de `calcularSurebet` continua `number` de propósito: a conta
- * arredonda a qualquer passo, e esta lista é só a dos três que a tela oferece.
- * Estreitar o parâmetro misturaria a oferta da tela com a capacidade da conta.
+ * **Em moeda sem subunidade os três viram dois, e isso é aritmética e não
+ * escolha**: o piso É 1, e 1 já era o segundo passo. O `Set` tira a repetição
+ * em vez de deixar dois botões idênticos lado a lado.
+ *
+ * Os outros dois continuam quantias redondas, que valem em qualquer moeda. Os
+ * rótulos seguem no dicionário (#151): só os valores moram aqui.
  */
-export const PASSOS_DA_SUREBET = [0.01, 1, 5] as const;
-
-/** Um dos arredondamentos que a tela oferece. É a chave do mapa de rótulos. */
-export type PassoDaSurebet = (typeof PASSOS_DA_SUREBET)[number];
+export function passosDaSurebet(piso: number): number[] {
+  return [...new Set([piso, 1, 5])].sort((a, b) => a - b);
+}
 
 /**
  * Modo "Surebet": divide o investimento entre todos os resultados, cada um em
@@ -282,23 +283,36 @@ export type PassoDaSurebet = (typeof PASSOS_DA_SUREBET)[number];
 export function calcularSurebet(
   investimento: number,
   odds: readonly number[],
-  passo = 0.01
+  passo?: number,
+  casas = 2
 ): ResultadoSurebet {
+  // O piso da moeda, e o degrau pedido. Omitir o passo é pedir o menor que a
+  // moeda tem — que em real é o centavo de sempre, e é o que mantém verde
+  // todo chamador escrito antes da #241.
+  const piso = 10 ** -casas;
+  const degrau = passo ?? piso;
+
   const soma = odds.reduce((acc, o) => acc + 1 / o, 0);
   const apostas = odds.map((odd) => {
-    const valor = centavos(Math.round((investimento * (1 / odd)) / soma / passo) * passo);
-    return { odd, valor, retorno: centavos(valor * odd) };
+    const valor = naMoeda(
+      Math.round((investimento * (1 / odd)) / soma / degrau) * degrau,
+      casas
+    );
+    return { odd, valor, retorno: naMoeda(valor * odd, casas) };
   });
-  const investido = centavos(apostas.reduce((acc, a) => acc + a.valor, 0));
+  const investido = naMoeda(
+    apostas.reduce((acc, a) => acc + a.valor, 0),
+    casas
+  );
   const retornos = apostas.map((a) => a.retorno);
   const retornoGarantido = Math.min(...retornos);
-  const lucro = centavos(retornoGarantido - investido);
+  const lucro = naMoeda(retornoGarantido - investido, casas);
   return {
     apostas,
     investido,
     retornoGarantido,
     lucro,
-    lucroMaximo: centavos(Math.max(...retornos) - investido),
+    lucroMaximo: naMoeda(Math.max(...retornos) - investido, casas),
     roi: investido > 0 ? lucro / investido : 0,
     existe: soma < 1,
     ehSurebet: soma < 1 && lucro > 0,
@@ -343,6 +357,17 @@ export function calcularMultipla(
   };
 }
 
-function centavos(valor: number): number {
-  return Math.round(valor * 100) / 100;
+/**
+ * Arredonda à menor fração que a moeda tem.
+ *
+ * Chamava-se `centavos` e cravava duas casas (#241). O corpo é o mesmo com
+ * `casas` no lugar do 100, e de propósito: `arredondarPara`, de `format.ts`,
+ * faz o mesmo trabalho por `toFixed`, que arredonda meio **para longe do
+ * zero** enquanto `Math.round` arredonda meio **para cima**. Trocar aqui
+ * mudaria um centavo em algum caso de meio exato, e esta função decide quanto
+ * alguém vai apostar.
+ */
+function naMoeda(valor: number, casas: number): number {
+  const fator = 10 ** casas;
+  return Math.round(valor * fator) / fator;
 }

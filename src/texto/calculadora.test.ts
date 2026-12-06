@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { prefixoDeMoeda } from "@/lib/format";
+import { passosDaSurebet } from "@/lib/calculadora";
+import { pisoDaUnidade, prefixoDeMoeda } from "@/lib/format";
 import { textoDaCalculadora } from "./calculadora";
 import type { Trecho } from "./forma";
 
@@ -89,11 +90,11 @@ describe("texto da calculadora", () => {
     expect(Object.keys(T.stake.fracoes).sort()).toEqual(["0.125", "0.25", "0.5", "1"]);
   });
 
-  it("os três arredondamentos são o nome do passo, não a quantia", () => {
+  it("os arredondamentos são o nome do passo, não a quantia", () => {
     const emReal = T.surebet.passos(prefixoDeMoeda("BRL"));
-    expect(emReal[0.01]).toBe("Cent");
-    expect(emReal[1]).toBe("R$1");
-    expect(emReal[5]).toBe("R$5");
+    expect(emReal(0.01)).toBe("Cent");
+    expect(emReal(1)).toBe("R$1");
+    expect(emReal(5)).toBe("R$5");
     // E não a quantia que `formatarReais(1)` devolveria: estes três são o nome
     // de um arredondamento, não três quantias de dinheiro.
     //
@@ -101,8 +102,18 @@ describe("texto da calculadora", () => {
     // camada de formatação — "R$1.00" desde a #224, e vírgula de volta no dia
     // em que a constante virar — e uma guarda contra um só deixaria o defeito
     // passar metade do tempo.
-    expect(emReal[1]).not.toMatch(/[.,]/);
-    expect(Object.keys(emReal).sort()).toEqual(["0.01", "1", "5"]);
+    expect(emReal(1)).not.toMatch(/[.,]/);
+
+    // Era mapa de três chaves, e a guarda era `Object.keys`. Virou função na
+    // #241, porque a lista dos passos agora depende da moeda: quem a conhece é
+    // `passosDaSurebet`, e o que se guarda aqui é que todo passo que a tela
+    // oferece tem nome — os três de sempre em real, e em moeda sem subunidade
+    // os dois que sobram quando o piso é 1 e já havia um botão de 1.
+    expect(passosDaSurebet(pisoDaUnidade("BRL")).map(emReal)).toEqual([
+      "Cent",
+      "R$1",
+      "R$5",
+    ]);
 
     // O espaço não é datilografado, e é aqui que isso morde: em real o `Intl`
     // cola o símbolo ("R$1"), e em franco suíço o símbolo É o próprio código e
@@ -110,8 +121,49 @@ describe("texto da calculadora", () => {
     // abaixo escreve. Colar à mão escreveria "CHF1" ao lado de cartões com
     // "CHF 1,234.50"; datilografar " " escreveria o espaço errado.
     const emFranco = T.surebet.passos(prefixoDeMoeda("CHF"));
-    expect(emFranco[1]).toBe("CHF 1");
-    expect(emFranco[0.01]).toBe("Cent");
+    expect(emFranco(1)).toBe("CHF 1");
+    expect(emFranco(0.01)).toBe("Cent");
+
+    // Em iene não há centavo, e "Cent" não é nome de passo nenhum: o menor
+    // que a tela oferece é o próprio iene, e o rótulo dele é a quantia (#241).
+    const emIene = T.surebet.passos(prefixoDeMoeda("JPY"));
+    expect(passosDaSurebet(pisoDaUnidade("JPY")).map(emIene)).toEqual(["¥1", "¥5"]);
+    expect(passosDaSurebet(pisoDaUnidade("JPY")).map(emIene)).not.toContain("Cent");
+  });
+
+  it("o menor degrau é palavra onde há centavo, e quantia onde não há", () => {
+    // As duas frases que diziam "the cent" datilografado passaram a pedir
+    // isto (#241). Nas trinta moedas do seletor sai exatamente a palavra de
+    // antes, porque todas têm subunidade de 1/100.
+    expect(T.surebet.menorDegrau(prefixoDeMoeda("BRL"), pisoDaUnidade("BRL"))).toBe(
+      "the cent"
+    );
+    expect(T.surebet.menorDegrau(prefixoDeMoeda("EUR"), pisoDaUnidade("EUR"))).toBe(
+      "the cent"
+    );
+
+    // E em moeda sem subunidade é o próprio valor, com o sinal: "the cent" ali
+    // mandava o visitante descer a um degrau que a moeda não tem.
+    expect(T.surebet.menorDegrau(prefixoDeMoeda("JPY"), pisoDaUnidade("JPY"))).toBe("¥1");
+  });
+
+  it("o conselho da aposta redonda aponta o menor degrau da moeda", () => {
+    // A frase de antes, caractere a caractere, que é o que a #241 tinha de
+    // preservar em real.
+    expect(
+      T.surebet.investir.descricao(
+        T.surebet.menorDegrau(prefixoDeMoeda("BRL"), pisoDaUnidade("BRL"))
+      )
+    ).toBe(
+      "The total you want to split across the results. A bet in a round amount " +
+        "draws less attention from the bookmaker than one broken down to the cent."
+    );
+
+    expect(
+      T.surebet.investir.descricao(
+        T.surebet.menorDegrau(prefixoDeMoeda("JPY"), pisoDaUnidade("JPY"))
+      )
+    ).toContain("broken down to ¥1.");
   });
 
   it("o rótulo do investimento leva o código da moeda, e o exemplo o sinal", () => {
@@ -140,7 +192,14 @@ describe("texto da calculadora", () => {
     // `lib/digitacao.ts`, como `formatarReais` é nome de função), e chave é
     // identificador — não vai à tela e não se traduz. Quem pega o que sai de
     // função é a trava da camada inteira, em `forma.test.ts`.
-    for (const frase of frases(T)) {
+    // A `investir.descricao` era string e virou função na #241, e `frases` não
+    // chama nada — ela sairia da varredura sem ninguém notar. Volta montada, e
+    // em real, que é o caso em que a palavra e o sinal poderiam reaparecer.
+    const aQueVirouFuncao = T.surebet.investir.descricao(
+      T.surebet.menorDegrau(prefixoDeMoeda("BRL"), pisoDaUnidade("BRL"))
+    );
+
+    for (const frase of [...frases(T), aQueVirouFuncao]) {
       expect(frase).not.toContain("reais");
       expect(frase).not.toContain("R$");
     }
@@ -163,6 +222,7 @@ describe("texto da calculadora", () => {
           soma: "98.82%",
           investimento: "R$ 20.00",
           arredondado: true,
+          menorDegrau: "the cent",
         })
       )
     ).toBe(
@@ -178,11 +238,30 @@ describe("texto da calculadora", () => {
           soma: "99.50%",
           investimento: "R$ 10.00",
           arredondado: false,
+          menorDegrau: "the cent",
         })
       )
     ).toBe(
       "The odds add up to 99.50% of probability, so the surebet exists. But with " +
         "R$ 10.00, rounding eats the whole profit. Increase the investment."
+    );
+
+    // Em moeda sem subunidade a saída que a frase oferece é outra, e é a única
+    // que existe ali: descer ao iene (#241). Com "the cent" cravado, a frase
+    // mandava arredondar a um degrau que a moeda não tem.
+    expect(
+      corrido(
+        T.surebet.semLucro({
+          soma: "98.82%",
+          investimento: "¥2,000",
+          arredondado: true,
+          menorDegrau: T.surebet.menorDegrau(prefixoDeMoeda("JPY"), pisoDaUnidade("JPY")),
+        })
+      )
+    ).toBe(
+      "The odds add up to 98.82% of probability, so the surebet exists. But with " +
+        "¥2,000 and the bets rounded, rounding eats the whole profit. Increase the " +
+        "investment or round to ¥1."
     );
   });
 

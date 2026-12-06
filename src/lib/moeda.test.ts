@@ -75,14 +75,14 @@ describe("a lista de moedas", () => {
 
   it("a lista tem uma classe de casa decimal só, e é a de duas", () => {
     // Afirmação forte de propósito, e é `toEqual` e não `has`: o que decide
-    // quais moedas o seletor pode oferecer **não** é o `Intl` nem esta lista,
-    // são três defeitos abertos. O docblock de `moeda.ts` tem a tabela e os
-    // motivos; o resumo é:
+    // quais moedas o seletor pode oferecer **não** é o `Intl` nem esta lista.
+    // O docblock de `moeda.ts` tem a tabela e os motivos; o resumo é:
     //
-    // - zero casa (iene, won, dong...) espera a #241: a surebet arredonda ao
-    //   centavo e as apostas não somam o total impresso. Eram dois, e o
-    //   segundo era o CSV — a #242 passou a moeda a `apostasParaCsv`, que
-    //   agora tira as casas de `casasDaMoeda`;
+    // - zero casa (iene, won, dong...) não espera defeito nenhum: os dois que
+    //   a seguravam fecharam — o CSV na #242, que passou a moeda a
+    //   `apostasParaCsv`, e a surebet na #241, que passou as casas a
+    //   `calcularSurebet`. Espera a #268, que é acrescentar as sete, e é por
+    //   ela que esta asserção vira `[0, 2]`;
     // - três casas (os seis dinares) espera a cor: os 57 sítios de JSX usam o
     //   padrão de duas casas, e a #239 mediu que a propriedade cai na terceira.
     //
