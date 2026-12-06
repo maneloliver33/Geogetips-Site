@@ -1,6 +1,17 @@
-import type { FracaoDeKelly, PassoDaSurebet } from "@/lib/calculadora";
+import type { FracaoDeKelly } from "@/lib/calculadora";
 import { EXEMPLO_DE_MILHAR, escreverUnidade } from "@/lib/format";
 import type { Trecho } from "./forma";
+
+/**
+ * O centésimo, que é a subunidade das trinta moedas que o seletor oferece.
+ *
+ * Número num dicionário de texto, e é exceção consciente: ele não é dado, é a
+ * CONDIÇÃO de um rótulo — "Cent" só é o nome do menor degrau quando o menor
+ * degrau é um centésimo. Pôr a condição em `src/lib` obrigaria o lib a saber
+ * que existe um rótulo chamado "Cent", e a seta deste arquivo é sempre
+ * `src/texto` -> `src/lib`, nunca o contrário (ver o docblock do alto).
+ */
+const CENTESIMO = 0.01;
 
 /**
  * O texto da calculadora de valor esperado (#71).
@@ -300,9 +311,15 @@ const CALCULADORA = {
 
     investir: {
       titulo: "How much to invest",
-      descricao:
+      /**
+       * O fim da frase é o menor degrau da moeda, e não a palavra "cent"
+       * datilografada (#241): em iene não há centavo, e o conselho ficava sem
+       * referente. Em qualquer das trinta moedas do seletor sai exatamente a
+       * frase de antes.
+       */
+      descricao: (menorDegrau: string) =>
         "The total you want to split across the results. A bet in a round amount " +
-        "draws less attention from the bookmaker than one broken down to the cent.",
+        `draws less attention from the bookmaker than one broken down to ${menorDegrau}.`,
     },
 
     /**
@@ -340,12 +357,21 @@ const CALCULADORA = {
      * iene ou won, este rótulo precisa de outra forma — e é parte da #241, que
      * é o que mantém essas moedas fora por enquanto.
      */
-    passos: (prefixo: string) =>
-      ({
-        0.01: "Cent",
-        1: `${prefixo}1`,
-        5: `${prefixo}5`,
-      }) satisfies Record<PassoDaSurebet, string>,
+    passos:
+      (prefixo: string) =>
+      (passo: number): string =>
+        passo === CENTESIMO ? "Cent" : `${prefixo}${passo}`,
+
+    /**
+     * Como a frase chama o menor degrau desta moeda.
+     *
+     * "the cent" nas trinta do seletor, que têm todas subunidade de 1/100; o
+     * próprio valor com o sinal da moeda nas outras. Não é tradução da palavra
+     * "cent": é o NOME do menor degrau, e em iene esse degrau é o próprio
+     * iene — "broken down to ¥1" é o que a frase quer dizer ali.
+     */
+    menorDegrau: (prefixo: string, piso: number): string =>
+      piso === CENTESIMO ? "the cent" : `${prefixo}${piso}`,
 
     selo: {
       existe: "Surebet",
@@ -363,13 +389,18 @@ const CALCULADORA = {
       soma: string;
       investimento: string;
       arredondado: boolean;
+      /** O menor degrau da moeda, por `menorDegrau` — "the cent" em real. */
+      menorDegrau: string;
     }): Trecho[] => [
       "The odds add up to ",
       { forte: d.soma },
       ` of probability, so the surebet exists. But with ${d.investimento}`,
       d.arredondado ? " and the bets rounded" : "",
       ", rounding eats the whole profit. Increase the investment",
-      d.arredondado ? " or round to the cent" : "",
+      // A saída que a frase oferece é descer ao menor degrau, e o nome dele
+      // muda com a moeda (#241). Com "the cent" cravado, em iene a frase
+      // mandava fazer uma coisa que não existe.
+      d.arredondado ? ` or round to ${d.menorDegrau}` : "",
       ".",
     ],
 

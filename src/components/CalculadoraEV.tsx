@@ -22,6 +22,8 @@ import {
   lerNumeroDigitado,
   formatarDecimal,
   prefixoDeMoeda,
+  casasDaMoeda,
+  pisoDaUnidade,
 } from "@/lib/format";
 import {
   BANCA_PADRAO_EM_UNIDADES,
@@ -36,8 +38,7 @@ import {
   lerOdd,
   lerPorcentagem,
   margem,
-  PASSOS_DA_SUREBET,
-  type PassoDaSurebet,
+  passosDaSurebet,
   probabilidadesJustas,
   STAKE_ALTA,
   stakeDeKelly,
@@ -102,7 +103,10 @@ const JUSTA_VAZIA = { ...SELECAO_VAZIA, encontrada: "" };
 const HOLD_VAZIO = { base: "", margem: "", encontrada: "" };
 const SUREBET_VAZIA = {
   investimento: "100.00",
-  passo: 0.01 as PassoDaSurebet,
+  // O menor degrau do real, que é o padrão do grupo. Em moeda sem subunidade
+  // este valor fica abaixo do piso, e quem o levanta é `passoEfetivo` (#241):
+  // basta o visitante trocar de moeda com a calculadora aberta.
+  passo: 0.01,
   resultados: 2,
   odds: Array(MAXIMO_DE_RESULTADOS_NA_SUREBET).fill("") as string[],
 };
@@ -783,8 +787,13 @@ function ResultadoDaSurebet({
   passo: number;
 }) {
   const { moeda } = useUnidade();
-  const r = calcularSurebet(investimento, odds, passo);
-  const arredondado = passo > 0.01;
+  const casas = casasDaMoeda(moeda);
+  const r = calcularSurebet(investimento, odds, passo, casas);
+  // "Arredondado" é em relação ao menor degrau DESTA moeda, e não ao centavo
+  // do real (#241): em iene o menor degrau é 1, e apostas de ¥333 não estão
+  // arredondadas coisa nenhuma.
+  const arredondado = passo > pisoDaUnidade(moeda);
+  const menorDegrau = T.surebet.menorDegrau(prefixoDeMoeda(moeda), pisoDaUnidade(moeda));
   if (r.existe && !r.ehSurebet) {
     // As odds fecham abaixo de 100%, mas as apostas arredondadas não: dizer
     // "No surebet" aqui seria mentir sobre o mercado.
@@ -799,6 +808,7 @@ function ResultadoDaSurebet({
               soma: porcento(1 + margem(odds)),
               investimento: formatarReais(investimento, moeda),
               arredondado,
+              menorDegrau,
             })}
           />
         </p>
@@ -928,6 +938,17 @@ export function CalculadoraEV() {
   // os rótulos da surebet precisam, e não o símbolo cru. Ver `prefixoDeMoeda`.
   const prefixo = prefixoDeMoeda(moeda);
   const rotulosDosPassos = T.surebet.passos(prefixo);
+
+  /**
+   * O passo que vale, que nunca é menor que o piso da moeda (#241).
+   *
+   * O estado guarda o que o visitante escolheu, e ele atravessa a troca de
+   * moeda: quem escolheu "Cent" em real e depois escolheu iene ficaria com
+   * 0,01 — um passo que a lista de botões não oferece mais, e que não
+   * arredonda nada. Levantar ao piso aqui resolve sem `useEffect` e sem
+   * escrever no estado durante a renderização.
+   */
+  const passoEfetivo = Math.max(surebet.passo, pisoDaUnidade(moeda));
   useEffect(() => {
     try {
       const salva = JSON.parse(window.localStorage.getItem(CHAVE_GESTAO) ?? "null");
@@ -1202,7 +1223,9 @@ export function CalculadoraEV() {
         </Bloco>
         <Bloco
           titulo={T.surebet.investir.titulo}
-          descricao={T.surebet.investir.descricao}
+          descricao={T.surebet.investir.descricao(
+            T.surebet.menorDegrau(prefixo, pisoDaUnidade(moeda))
+          )}
         >
           <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
             <div className="w-44 max-w-full">
@@ -1229,19 +1252,19 @@ export function CalculadoraEV() {
                 aria-labelledby="rotulo-arredondar"
                 className="inline-flex items-center gap-0.5 bg-[var(--bg)] p-1 rounded-full border border-tinta/[0.06]"
               >
-                {PASSOS_DA_SUREBET.map((p) => (
+                {passosDaSurebet(pisoDaUnidade(moeda)).map((p) => (
                   <button
                     key={p}
                     type="button"
-                    aria-pressed={surebet.passo === p}
+                    aria-pressed={passoEfetivo === p}
                     onClick={() => setSurebet({ ...surebet, passo: p })}
                     className={`px-3 py-1.5 min-h-[28px] text-xs font-semibold rounded-full transition-colors ${
-                      surebet.passo === p
+                      passoEfetivo === p
                         ? "bg-[var(--accent)] text-[var(--sobre-cor)] font-bold"
                         : "text-[var(--text-2)] hover:text-[var(--accent)]"
                     }`}
                   >
-                    {rotulosDosPassos[p]}
+                    {rotulosDosPassos(p)}
                   </button>
                 ))}
               </div>
@@ -1271,10 +1294,10 @@ export function CalculadoraEV() {
         <ResultadoDaSurebet
           investimento={investimento}
           odds={valores}
-          passo={surebet.passo}
+          passo={passoEfetivo}
         />
       );
-      const r = calcularSurebet(investimento, valores, surebet.passo);
+      const r = calcularSurebet(investimento, valores, passoEfetivo, casasDaMoeda(moeda));
       resumo = (
         <Resumo tom={r.ehSurebet ? "verde" : "vermelho"}>
           {r.ehSurebet

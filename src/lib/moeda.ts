@@ -36,20 +36,24 @@ import { MOEDA_PADRAO } from "./format";
  * | casas | quantas no ISO | na lista | o que falta |
  * | --- | --- | --- | --- |
  * | 2 | a maioria | **as 30 daqui** | nada |
- * | 0 | 33 | nenhuma | #241 e #242 |
+ * | 0 | 33 | nenhuma | #268, e só isso |
  * | 3 | 6 (BHD, JOD, KWD, LYD, OMR, TND) | nenhuma | a cor, nos 57 sítios |
  *
  * **Zero casa** (iene, won, dong, peso chileno, peso colombiano, forint, rupia
- * indonésia) está de fora por um defeito medido, não por escrúpulo: a surebet
- * arredonda ao centavo e imprime três apostas de `¥333` que não somam o
- * `¥1,000` impresso ao lado (#241). As sete entram em uma linha cada no dia em
- * que ele fechar — e `moeda.test.ts` fica **vermelho** se alguém as
- * acrescentar antes, apontando para cá.
+ * indonésia) está de fora por nenhum defeito: os dois que a seguravam
+ * fecharam, e o que falta é acrescentar as sete — é a #268.
  *
- * Eram dois. O segundo era o CSV, que escrevia a escala do leitor com duas
- * casas sob um cabeçalho que diz real; a #242 fechou-o passando a moeda a
+ * Eram eles. Um era o CSV, que escrevia a escala do leitor com duas casas sob
+ * um cabeçalho que diz real; a #242 fechou-o passando a moeda a
  * `apostasParaCsv`, que agora tira as casas de `casasDaMoeda` e escreve o
- * código no cabeçalho.
+ * código no cabeçalho. O outro era a surebet, que arredondava ao centavo **do
+ * real** e imprimia três apostas de `¥333` sem somar o `¥1,000` impresso ao
+ * lado; a #241 fechou-o passando as casas a `calcularSurebet` e tirando os
+ * passos de `pisoDaUnidade`.
+ *
+ * Enquanto a #268 não entra, `moeda.test.ts` fica **vermelho** se alguém
+ * acrescentar uma das sete aqui sem passar por ela — o teste é o portão
+ * daquela issue, não deste defeito.
  *
  * **Três casas** está de fora por uma propriedade medida na #239: os 57 pontos
  * de JSX que decidem zero e cor usam o padrão de duas casas, e isso só está
