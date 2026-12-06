@@ -60,7 +60,8 @@ describe("apostasParaCsv", () => {
     const csv = apostasParaCsv(
       [aposta({ odd: 2.625 }), aposta({ odd: 1.9 })],
       (r) => r,
-      100
+      100,
+      "BRL"
     );
     const [, primeira, segunda] = csv.slice(1).split("\r\n");
     expect(primeira.split(";")[6]).toBe("2,625");
@@ -68,7 +69,7 @@ describe("apostasParaCsv", () => {
   });
 
   it("abre com BOM e cabeçalho, uma linha por aposta, fim de linha do Windows", () => {
-    const csv = apostasParaCsv([aposta({})], (r) => r, 100);
+    const csv = apostasParaCsv([aposta({})], (r) => r, 100, "BRL");
     expect(csv.startsWith("﻿Data;Esporte;Adm;")).toBe(true);
     const linhas = csv.slice(1).split("\r\n");
     expect(linhas).toHaveLength(3);
@@ -82,7 +83,8 @@ describe("apostasParaCsv", () => {
     const csv = apostasParaCsv(
       [aposta({ resultado: "RED", lucro: -100 })],
       (r) => r / 5,
-      100
+      100,
+      "BRL"
     );
     const colunas = csv.split("\r\n")[1].split(";");
     expect(colunas[7]).toBe("20,00");
@@ -92,7 +94,82 @@ describe("apostasParaCsv", () => {
   });
 
   it("recorte vazio sai só com o cabeçalho", () => {
-    expect(apostasParaCsv([], (r) => r, 100).split("\r\n")).toHaveLength(2);
+    expect(apostasParaCsv([], (r) => r, 100, "BRL").split("\r\n")).toHaveLength(2);
+  });
+});
+
+/**
+ * O arquivo diz em que moeda está, e arredonda nas casas dela (#242).
+ *
+ * Duas mentiras diferentes, e a segunda é número errado e não rótulo errado:
+ *
+ * 1. o cabeçalho afirmava real num arquivo que, desde o seletor da #228, sai
+ *    em euro, libra ou rand;
+ * 2. o dinheiro saía sempre com duas casas, que são as do real.
+ *
+ * A (2) não é alcançável pelo seletor **hoje**: as 30 moedas que ele oferece
+ * têm duas casas, e é `moeda.ts` quem segura as outras fora da lista — em
+ * parte por causa deste defeito. Por isso os casos de iene e de dinar abaixo
+ * chamam a função direto, com código que o seletor ainda não mostra: é o que
+ * prova que a porta está destrancada para quando a #241 fechar.
+ */
+describe("o CSV e a moeda", () => {
+  const colunasDe = (csv: string) => csv.slice(1).split("\r\n")[1].split(";");
+  const cabecalhoDe = (csv: string) => csv.slice(1).split("\r\n")[0].split(";");
+
+  it("escreve o código da moeda no cabeçalho, e não o símbolo", () => {
+    const cab = cabecalhoDe(apostasParaCsv([aposta({})], (r) => r, 100, "EUR"));
+
+    expect(cab[7]).toBe("Valor (EUR)");
+    expect(cab[9]).toBe("Lucro (EUR)");
+    // Símbolo depende da codificação do arquivo, e "$" serve a oito moedas da
+    // lista do seletor.
+    expect(cab.join(";")).not.toContain("€");
+  });
+
+  it("diz BRL também no real, e isto é decisão e não descuido", () => {
+    // O arquivo de hoje muda **só** aqui: uma regra só, sem caso especial. Com
+    // o seletor no ar, dois arquivos baixados no mesmo mês já podem estar em
+    // moedas diferentes, e o real deixou de ser o caso normal de que os outros
+    // fogem.
+    const cab = cabecalhoDe(apostasParaCsv([aposta({})], (r) => r, 100, "BRL"));
+
+    expect(cab[7]).toBe("Valor (BRL)");
+    expect(cab[9]).toBe("Lucro (BRL)");
+    expect(cab.join(";")).not.toContain("R$");
+  });
+
+  it("arredonda o dinheiro na casa da moeda, e a unidade não", () => {
+    // Iene não tem subunidade: `333,00` é casa que a tela não imprime, e o
+    // arquivo deixaria de bater com ela.
+    const iene = colunasDe(
+      apostasParaCsv([aposta({ valor: 100, lucro: 124 })], (r) => r * 3.33, 100, "JPY")
+    );
+    expect(iene[7]).toBe("333");
+    expect(iene[9]).toBe("413");
+
+    // E as duas colunas de unidade continuam com duas casas: unidade é razão,
+    // não dinheiro, e não tem moeda.
+    expect(iene[10]).toBe("1,00");
+    expect(iene[11]).toBe("1,24");
+  });
+
+  it("vai até a terceira casa onde a moeda tem três", () => {
+    const dinar = colunasDe(
+      apostasParaCsv([aposta({ valor: 100, lucro: 124 })], (r) => r / 400, 100, "BHD")
+    );
+
+    expect(dinar[7]).toBe("0,250");
+    expect(dinar[9]).toBe("0,310");
+  });
+
+  it("em moeda de duas casas, o arquivo é o de sempre", () => {
+    // A garantia de que a mudança de casas não mexeu em nada do que já existia:
+    // as 30 moedas do seletor são todas de duas casas.
+    const colunas = colunasDe(apostasParaCsv([aposta({})], (r) => r, 100, "USD"));
+
+    expect(colunas[7]).toBe("100,00");
+    expect(colunas[9]).toBe("124,00");
   });
 });
 

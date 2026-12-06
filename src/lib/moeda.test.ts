@@ -79,9 +79,10 @@ describe("a lista de moedas", () => {
     // são três defeitos abertos. O docblock de `moeda.ts` tem a tabela e os
     // motivos; o resumo é:
     //
-    // - zero casa (iene, won, dong...) espera a #241 (a surebet arredonda ao
-    //   centavo e as apostas não somam o total impresso) e a #242 (o CSV
-    //   escreve duas casas sob cabeçalho em real);
+    // - zero casa (iene, won, dong...) espera a #241: a surebet arredonda ao
+    //   centavo e as apostas não somam o total impresso. Eram dois, e o
+    //   segundo era o CSV — a #242 passou a moeda a `apostasParaCsv`, que
+    //   agora tira as casas de `casasDaMoeda`;
     // - três casas (os seis dinares) espera a cor: os 57 sítios de JSX usam o
     //   padrão de duas casas, e a #239 mediu que a propriedade cai na terceira.
     //

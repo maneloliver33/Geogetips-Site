@@ -40,12 +40,16 @@ import { MOEDA_PADRAO } from "./format";
  * | 3 | 6 (BHD, JOD, KWD, LYD, OMR, TND) | nenhuma | a cor, nos 57 sítios |
  *
  * **Zero casa** (iene, won, dong, peso chileno, peso colombiano, forint, rupia
- * indonésia) está de fora por dois defeitos medidos, não por escrúpulo: a
- * surebet arredonda ao centavo e imprime três apostas de `¥333` que não somam
- * o `¥1,000` impresso ao lado (#241), e o CSV escreve a escala do leitor com
- * duas casas sob um cabeçalho que diz real (#242). As sete entram em uma linha
- * cada no dia em que os dois fecharem — e `moeda.test.ts` fica **vermelho** se
- * alguém as acrescentar antes, apontando para cá.
+ * indonésia) está de fora por um defeito medido, não por escrúpulo: a surebet
+ * arredonda ao centavo e imprime três apostas de `¥333` que não somam o
+ * `¥1,000` impresso ao lado (#241). As sete entram em uma linha cada no dia em
+ * que ele fechar — e `moeda.test.ts` fica **vermelho** se alguém as
+ * acrescentar antes, apontando para cá.
+ *
+ * Eram dois. O segundo era o CSV, que escrevia a escala do leitor com duas
+ * casas sob um cabeçalho que diz real; a #242 fechou-o passando a moeda a
+ * `apostasParaCsv`, que agora tira as casas de `casasDaMoeda` e escreve o
+ * código no cabeçalho.
  *
  * **Três casas** está de fora por uma propriedade medida na #239: os 57 pontos
  * de JSX que decidem zero e cor usam o padrão de duas casas, e isso só está

@@ -124,6 +124,9 @@ export default function ApostasPage() {
     formatarValor,
     numeroAnimado,
     naEscalaDaTela,
+    // Para o CSV, que diz no cabeçalho em que moeda está e arredonda nas casas
+    // dela (#242). A tela não precisa dela: quem formata já a carrega.
+    moeda,
   } = useUnidade();
 
   // `search` é o que está digitado; `buscaAplicada` é o que de fato filtra.
@@ -480,7 +483,7 @@ export default function ApostasPage() {
    * mesmo, sem ir ao servidor.
    */
   function baixarCsv() {
-    const csv = apostasParaCsv(filteredBets, converter, VALOR_UNIDADE);
+    const csv = apostasParaCsv(filteredBets, converter, VALOR_UNIDADE, moeda);
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
