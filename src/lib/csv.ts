@@ -1,5 +1,5 @@
 import { classificarAba } from "./constants";
-import { casasDaOdd } from "./format";
+import { casasDaMoeda, casasDaOdd } from "./format";
 import { GRUPO_PADRAO, type IdGrupo } from "./grupos";
 import type { BetItem } from "./types";
 
@@ -50,33 +50,73 @@ export function numero(valor: number, casas = 2): string {
   return valor.toFixed(casas).replace(".", FORMATO_DO_EXCEL.decimal);
 }
 
-const CABECALHO = [
-  "Data",
-  "Esporte",
-  "Adm",
-  "Partida",
-  "Tip",
-  "Casa",
-  "Odd",
-  "Valor (R$)",
-  "Resultado",
-  "Lucro (R$)",
-  "Unidades apostadas",
-  "Lucro em unidades",
-];
+/**
+ * O cabeçalho, com o CÓDIGO da moeda nas duas colunas de dinheiro (#242).
+ *
+ * Era fixo em "R$", e isso estava certo enquanto a moeda era uma só: a escala
+ * mudava com a unidade escolhida, a moeda não. Com o seletor da #228 o arquivo
+ * passou a sair em euro, libra ou rand debaixo de um cabeçalho que afirma
+ * real, e quem abre a planilha três meses depois não tem como saber.
+ *
+ * **Código, e não símbolo**, por dois motivos. Símbolo depende da codificação
+ * do arquivo, e código é ASCII — o BOM existe neste CSV justamente porque
+ * acento já quebrou aqui. E vários símbolos são o mesmo desenho: "$" serve a
+ * oito moedas desta lista, então o símbolo nem sempre responde a pergunta que
+ * o cabeçalho existe para responder.
+ *
+ * Vale **também para o real**: sai "Valor (BRL)", e não "Valor (R$)". Uma
+ * regra só, sem caso especial — e com o seletor no ar dois arquivos baixados
+ * no mesmo mês já podem estar em moedas diferentes, então o real não é mais o
+ * caso normal de que os outros fogem. É mudança no arquivo de hoje, e é
+ * deliberada: `csv.test.ts` tem asserção dizendo exatamente isto.
+ *
+ * As colunas em unidade não levam moeda, e não é esquecimento: unidade é
+ * razão, não dinheiro.
+ */
+function cabecalho(moeda: string): readonly string[] {
+  return [
+    "Data",
+    "Esporte",
+    "Adm",
+    "Partida",
+    "Tip",
+    "Casa",
+    "Odd",
+    `Valor (${moeda})`,
+    "Resultado",
+    `Lucro (${moeda})`,
+    "Unidades apostadas",
+    "Lucro em unidades",
+  ];
+}
 
 /**
  * As apostas em CSV, na ordem em que vieram.
  *
- * `converter` passa os reais para a unidade do visitante, como na tela: quem
+ * `converter` passa os reais para a escala do visitante, como na tela: quem
  * escolheu R$ 20 por unidade baixa a planilha em R$ 20. As colunas em
  * unidades não mudam com ela.
+ *
+ * `moeda` é a terceira peça do mesmo assunto, e é **obrigatória** de propósito
+ * (#242): com valor padrão, um chamador novo baixaria em euro dizendo real sem
+ * escrever uma linha errada. Ela decide duas coisas — o que o cabeçalho afirma
+ * e **quantas casas** o número de dinheiro leva.
+ *
+ * As casas vêm de `casasDaMoeda`, como a coluna Odd já tira as suas de
+ * `casasDaOdd`. Hoje o seletor só oferece moeda de duas casas, então nenhum
+ * arquivo muda por causa disto — mas o duas cravado era um dos dois defeitos
+ * que seguram as moedas de zero casa fora da lista (ver o docblock de
+ * `moeda.ts`): em iene, `333` sairia `333,00`, e o arquivo deixaria de bater
+ * com a tela num site cuja promessa é bater com a planilha.
  */
 export function apostasParaCsv(
   bets: readonly BetItem[],
   converter: (reais: number) => number,
-  valorDaUnidade: number
+  valorDaUnidade: number,
+  moeda: string
 ): string {
+  const casas = casasDaMoeda(moeda);
+
   const linhas = bets.map((b) =>
     [
       celula(b.data),
@@ -86,14 +126,14 @@ export function apostasParaCsv(
       celula(b.tip),
       celula(b.casa),
       numero(b.odd, casasDaOdd(b.odd)),
-      numero(converter(b.valor)),
+      numero(converter(b.valor), casas),
       b.resultado,
-      numero(converter(b.lucro)),
+      numero(converter(b.lucro), casas),
       numero(b.valor / valorDaUnidade),
       numero(b.lucro / valorDaUnidade),
     ].join(SEPARADOR)
   );
-  return `${BOM}${[CABECALHO.join(SEPARADOR), ...linhas].join("\r\n")}\r\n`;
+  return `${BOM}${[cabecalho(moeda).join(SEPARADOR), ...linhas].join("\r\n")}\r\n`;
 }
 
 /**
