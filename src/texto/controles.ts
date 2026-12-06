@@ -183,14 +183,17 @@ const CONTROLES = {
     /** O `<label>` do campo, só no áudio. */
     rotuloDoCampo: "Value of 1 unit in reais",
 
-    /**
-     * O "R$" desenhado dentro do campo, antes do número.
+    /*
+     * O "R$" que ficava aqui saiu na #228.
      *
-     * Entra no dicionário pelo mesmo motivo que o "%" da calculadora: é
-     * símbolo que **a tela desenha**, e não unidade que o `format.ts` acrescenta
-     * ao formatar. O `%` do `NumeroAnimado`, que é do formato, continua no JSX.
+     * Ele entrava no dicionário pelo mesmo motivo que o "%" da calculadora: é
+     * símbolo que **a tela desenha**, e não unidade que o `format.ts`
+     * acrescenta ao formatar. O argumento valia enquanto a moeda era uma só;
+     * com a moeda vindo de fora, símbolo datilografado passa a ser símbolo que
+     * mente, e quem o escreve agora é `simboloDa` — pelo `Intl`, como o
+     * separador decimal. O `%` do `NumeroAnimado`, que é do formato, continua
+     * no JSX.
      */
-    moeda: "R$",
 
     /** `aria-label` e `title` do botão que volta à unidade do grupo. */
     restaurar: "Back to the group's unit",

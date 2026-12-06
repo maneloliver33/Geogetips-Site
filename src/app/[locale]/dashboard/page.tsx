@@ -48,6 +48,7 @@ import {
   formatarPorcentagem,
   formatarReais,
   formatarReaisComSinal,
+  prefixoDeMoeda,
   formatarUnidades,
   tamanhoDoValor,
   tempoDecorrido,
@@ -125,8 +126,12 @@ export default function PainelPage() {
     desconverter,
     formatarValor,
     modo,
+    moeda,
   } = useUnidade();
   const emUnidade = modo === "unidade";
+  // O que o `Intl` põe antes do número, para o eixo poder desenhá-lo à mão sem
+  // datilografar símbolo nenhum. Ver `prefixoDeMoeda`.
+  const prefixo = prefixoDeMoeda(moeda);
 
   /**
    * O topo do eixo do gráfico, na linguagem da tela.
@@ -1008,11 +1013,13 @@ export default function PainelPage() {
                   {chartData.yMax >= 1000
                     ? T.grafico.eixo.milhar(
                         formatarDecimal(noEixo(chartData.yMax) / 1000, 1),
-                        emUnidade
+                        emUnidade,
+                        prefixo
                       )
                     : T.grafico.eixo.exato(
                         formatarDecimal(noEixo(chartData.yMax), emUnidade ? 2 : 0),
-                        emUnidade
+                        emUnidade,
+                        prefixo
                       )}
                 </text>
 
@@ -1034,7 +1041,7 @@ export default function PainelPage() {
                         textAnchor="end"
                         className="text-[9.5px] font-mono font-bold fill-[var(--text-3)]"
                       >
-                        {T.grafico.eixo.zero(emUnidade)}
+                        {T.grafico.eixo.zero(emUnidade, prefixo)}
                       </text>
                     </>
                   )}

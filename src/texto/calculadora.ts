@@ -105,9 +105,12 @@ const CALCULADORA = {
      * nem em `e2e/`. Datilografado, ele mandaria digitar um valor que o campo
      * leria mil vezes menor, com a bateria inteira verde (#224).
      *
-     * "in reais" fica: a banca foi operada em reais, `MOEDA` ainda é `BRL`, e
-     * `controles.ts` diz o mesmo no rótulo do campo. Trocar a palavra da moeda
-     * é a #228, e se faz nos cinco lugares de uma vez ou em nenhum.
+     * "in reais" fica: a banca foi operada em reais, a moeda do contexto ainda
+     * é `MOEDA_PADRAO`, e `controles.ts` diz o mesmo no rótulo do campo.
+     * Trocar a palavra da moeda é a #228, e se faz em TODAS de uma vez ou em
+     * nenhuma — a lista não está escrita aqui de propósito, porque contagem
+     * datilografada envelhece: `grep -n 'R\$\|reais' src/texto/*.ts` é como se
+     * acha. (Dizia "nos cinco lugares", e eram dez.)
      */
     erro: {
       odd: "Use a number greater than 1, like 1.85.",

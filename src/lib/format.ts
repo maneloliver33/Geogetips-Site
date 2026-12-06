@@ -164,15 +164,30 @@ export function formatarReaisComSinal(
  *
  * ROI com duas casas e taxa de acerto com uma, sempre: sem o mínimo, um ROI de
  * 5,10% aparecia "+5,1%" no cartão e "+5,10%" na tabela logo abaixo.
+ *
+ * ## Por que este é função e os outros três são constantes
+ *
+ * Porque é o único que carrega moeda. Era `const` com `MOEDA_PADRAO` dentro, e
+ * foi o último lugar do site a continuar em real depois do seletor: o número
+ * grande dos cartões não passa pelas funções de formatar — ele rola até o
+ * valor e recebe as opções cruas —, então os KPIs seguiriam em R$ com a tela
+ * inteira em euro. É o mesmo defeito que a #186 teve na primeira versão, com
+ * unidade no lugar de moeda.
+ *
+ * O `as const` é o que mantém o tipo estreito o bastante para o `NumeroAnimado`
+ * (ver o comentário em `useUnidade.tsx`): `Intl.NumberFormatOptions` inteiro
+ * não encaixa, porque o `notation` dele é mais largo que o do componente.
  */
-export const FORMATO_REAIS_COM_SINAL = {
-  style: "currency",
-  currency: MOEDA_PADRAO,
-  signDisplay: "exceptZero",
-} as const satisfies Intl.NumberFormatOptions;
+export function formatoReaisComSinal(moeda: string = MOEDA_PADRAO) {
+  return {
+    style: "currency",
+    currency: moeda,
+    signDisplay: "exceptZero",
+  } as const satisfies Intl.NumberFormatOptions;
+}
 
 /**
- * O par do `FORMATO_REAIS_COM_SINAL` para unidade, no `NumeroAnimado`.
+ * O par do `formatoReaisComSinal` para unidade, no `NumeroAnimado`.
  *
  * Sem `style: "currency"`, porque unidade não é moeda: o "u" entra como
  * `suffix` do componente, do mesmo jeito que o "%" do ROI. As duas casas
@@ -311,13 +326,34 @@ export function formatarInteiro(valor: number): string {
 }
 
 /**
- * Menor e maior unidade que o site aceita de quem digita.
+ * Maior unidade que o site aceita de quem digita.
  *
- * O teto não é frescura: com 1u = R$ 1 bilhão, o KPI vira uma tira de dígitos
- * que atravessa o card, e nenhuma banca real chega perto. O piso é um centavo.
+ * Não é frescura: com 1u = R$ 1 bilhão, o KPI vira uma tira de dígitos que
+ * atravessa o card, e nenhuma banca real chega perto.
+ *
+ * É teto em **real**, e isso aparece nas moedas fracas: um milhão de dongs são
+ * uns quarenta dólares, e lá o teto apertaria uma banca comum. Fica para a
+ * issue própria, porque mudá-lo é decisão de produto e não consequência da
+ * moeda ter virado escolha.
  */
-export const UNIDADE_MINIMA = 0.01;
 export const UNIDADE_MAXIMA = 1_000_000;
+
+/**
+ * O menor valor que a moeda escreve, e por isso o piso da unidade: um centavo
+ * em real, **um iene** em iene, um milésimo em dinar.
+ *
+ * Era a constante `UNIDADE_MINIMA = 0.01`, que é o centavo do real e nada
+ * mais. Em iene `formatarReais(0.01, "JPY")` é `"¥0"`, e a frase de recusa do
+ * campo de 1u passava a mandar "usar algo entre ¥0 e ¥1,000,000" — um piso de
+ * zero, num campo que recusa zero.
+ *
+ * Mora aqui, e não em `moeda.ts` com a lista, por dois motivos: é derivado de
+ * `casasDaMoeda`, que é deste arquivo, e `lerNumeroDigitado` o consome logo
+ * abaixo — pôr no outro módulo poria os dois em ciclo.
+ */
+export function pisoDaUnidade(moeda: string = MOEDA_PADRAO): number {
+  return 10 ** -casasDaMoeda(moeda);
+}
 
 /**
  * O número que as frases usam para **mostrar** como se agrupa o milhar.
@@ -367,23 +403,33 @@ export function separadoresDe(locale: string): { milhar: string; decimal: string
   return { milhar: achar("group"), decimal: achar("decimal") };
 }
 
-/** Separador vira trecho de regex: o ponto do `pt-BR` precisa de escape. */
 /**
- * Tira o símbolo da moeda do que foi digitado, para o resto poder ser número.
+ * O símbolo de uma moeda, perguntado ao `Intl`, e o par que o tira de volta.
  *
- * O campo **desenha** o símbolo ao lado do número (`SeletorUnidade`), então
- * colar "R$ 20" de volta nele é o caso normal, não o estranho. Era um literal
- * `R\$` no corpo de `lerNumeroDigitado`, e isso bastava enquanto a moeda era
- * uma só: quem lesse em euro e digitasse "€20" seria **recusado**, porque o
- * "€" não está no conjunto de permitidos e a função devolve `null`.
+ * Os dois existem porque há dois lugares onde o site encosta no símbolo sem
+ * estar formatando um número:
  *
- * O símbolo sai do `Intl`, do mesmo jeito que `DECIMAL` sai do locale —
+ * - **a tela o desenha.** O campo de 1u o põe ao lado do número, e o eixo do
+ *   gráfico o escreve colado ao valor (`src/texto/painel.ts`). Nenhum dos dois
+ *   passa por `formatarReais`, porque nenhum dos dois está escrevendo uma
+ *   quantia — um é adorno de campo, o outro é rótulo de eixo abreviado em "k".
+ * - **o leitor o tira.** Como o campo o desenha, colar "R$ 20" de volta nele é
+ *   o caso normal, não o estranho.
+ *
+ * Era um literal `R\$` no corpo de `lerNumeroDigitado`, e isso bastava
+ * enquanto a moeda era uma só: quem lesse em euro e digitasse "€20" seria
+ * **recusado**, porque o "€" não está no conjunto de permitidos e a função
+ * devolve `null`.
+ *
+ * O símbolo sai do `Intl` pelo mesmo motivo que `DECIMAL` sai do locale —
  * símbolo escrito à mão ao lado de um código de moeda é a forma mais fácil de
- * os dois discordarem.
+ * os dois discordarem. E ele não é só sinal: para mais da metade das moedas da
+ * lista o símbolo **é** o próprio código ("SEK 1,500.50", "ZAR 1,500.50"), o
+ * que torna qualquer suposição de um caractere errada.
  */
 const SIMBOLO_POR_MOEDA = new Map<string, string>();
 
-function simboloDa(moeda: string): string {
+export function simboloDa(moeda: string = MOEDA_PADRAO): string {
   const guardado = SIMBOLO_POR_MOEDA.get(moeda);
   if (guardado !== undefined) return guardado;
   const simbolo =
@@ -397,11 +443,48 @@ function simboloDa(moeda: string): string {
   return simbolo;
 }
 
+/**
+ * O que o `Intl` escreve **antes** do número, símbolo e espaço juntos.
+ *
+ * Existe porque `simboloDa` sozinho não basta para desenhar à mão: o eixo do
+ * gráfico escreve "R$1.3k" colado, e isso combina com as moedas de sinal
+ * ($, €, ¥, R$), que o `en-US` cola mesmo. Medido nas 37 da lista: **22**
+ * levam espaço, porque o símbolo delas é o próprio código — "CHF 1,234.50",
+ * "ZAR 1,234.50". Colar à mão escreveria "CHF1.3k" no eixo ao lado de cartões
+ * com "CHF 11,771.29".
+ *
+ * Não serve ao `semSimbolo` logo abaixo, e é por isso que são duas funções: lá
+ * o espaço já foi tirado do texto digitado, e procurar "CHF " num "CHF20"
+ * colado não acharia nada.
+ *
+ * Pressupõe símbolo **à frente** do número, que é o que `en-US` faz em todas
+ * as 37. Num locale que o ponha atrás — e há — o eixo precisa de outra forma,
+ * não só de outro valor. Quem trocar `LOCALE_DOS_NUMEROS` olha para cá.
+ */
+const PREFIXO_POR_MOEDA = new Map<string, string>();
+
+export function prefixoDeMoeda(moeda: string = MOEDA_PADRAO): string {
+  const guardado = PREFIXO_POR_MOEDA.get(moeda);
+  if (guardado !== undefined) return guardado;
+  const partes = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
+    style: "currency",
+    currency: moeda,
+  }).formatToParts(0);
+  const ondeComeca = partes.findIndex((p) => p.type === "integer");
+  const prefixo = partes
+    .slice(0, ondeComeca === -1 ? partes.length : ondeComeca)
+    .map((p) => p.value)
+    .join("");
+  PREFIXO_POR_MOEDA.set(moeda, prefixo);
+  return prefixo;
+}
+
 function semSimbolo(texto: string, moeda: string): string {
   const simbolo = simboloDa(moeda);
   return simbolo ? texto.split(simbolo).join("") : texto;
 }
 
+/** Separador vira trecho de regex: o ponto do `pt-BR` precisa de escape. */
 const escaparParaRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -434,6 +517,10 @@ const escaparParaRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
  * nenhum chamador de **produção** passa o segundo argumento — só o teste deste
  * módulo, que é justamente quem precisa do outro locale.
  *
+ * O **terceiro** a produção passa: o campo de 1u e o de investimento da
+ * calculadora mandam a moeda, porque dela saem o símbolo a descartar e o piso
+ * a respeitar.
+ *
  * O que sobra fora das três regras é malformado, e `parseFloat` decide, como
  * sempre decidiu. Em `pt-BR` esse resto ainda é útil — "1.2345" vale 1.2345 —,
  * em `en-US` é só lixo entrando.
@@ -465,7 +552,10 @@ export function lerNumeroDigitado(
   }
 
   const n = Number.parseFloat(normalizado);
-  if (!Number.isFinite(n) || n < UNIDADE_MINIMA || n > UNIDADE_MAXIMA) return null;
+  // O piso sai da moeda, e não do centavo: em iene o menor valor que existe é
+  // 1, e aceitar 0,5 faria o campo guardar uma unidade que a tela ao lado
+  // imprime arredondada — o campo dizendo "0.50" e a frase dizendo "¥1".
+  if (!Number.isFinite(n) || n < pisoDaUnidade(moeda) || n > UNIDADE_MAXIMA) return null;
   return n;
 }
 
@@ -478,16 +568,24 @@ export function lerNumeroDigitado(
  * logo acima: as duas têm de virar juntas, e separadas uma esquece a outra.
  * Por isso lê `LOCALE_DE_ENTRADA`, e não o locale de exibição — e por isso
  * recebe o locale pelo mesmo caminho que ela, para a ida e volta poder ser
- * demonstrada nos dois. O padrão é a constante, e nenhum chamador de
- * **produção** passa o segundo argumento.
+ * demonstrada nos dois.
+ *
+ * ## As casas também são parâmetro, e pela mesma razão que o piso
+ *
+ * O valor de 1u é uma quantia na moeda de quem lê, e em iene não existe meio
+ * iene. Com as duas casas cravadas, escolher iene fazia o campo mostrar
+ * "20.50" enquanto a frase ao lado — que passa por `formatarReais` — dizia
+ * "¥21": o campo e a prosa discordando sobre o número que a própria pessoa
+ * acabou de digitar.
  */
 export function escreverUnidade(
   valor: number,
-  locale: string = LOCALE_DE_ENTRADA
+  locale: string = LOCALE_DE_ENTRADA,
+  casas = 2
 ): string {
   return valor.toLocaleString(locale, {
-    minimumFractionDigits: Number.isInteger(valor) ? 0 : 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: Number.isInteger(valor) ? 0 : casas,
+    maximumFractionDigits: casas,
   });
 }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatarReais, prefixoDeMoeda } from "@/lib/format";
 import { textoDoPainel } from "./painel";
 import type { Trecho } from "./forma";
 
@@ -279,13 +280,35 @@ describe("texto do painel", () => {
   });
 
   it("o eixo do gráfico escreve o k só acima de mil", () => {
-    // Sem espaço depois do símbolo: é o que `formatarReais` passou a escrever
-    // na #224, e o eixo desenha o "R$" por conta própria. Em `pt-BR` o `Intl`
-    // punha um espaço duro ali; em `en-US` não põe nada, e um espaço escrito
-    // à mão aqui deixaria o eixo em desacordo com todo o resto da tela.
-    expect(T.grafico.eixo.milhar("1.3", false)).toBe("R$1.3k");
-    expect(T.grafico.eixo.exato("316", false)).toBe("R$316");
-    expect(T.grafico.eixo.zero(false)).toBe("R$0");
+    // O prefixo chega pronto, e aqui ele é o do real, que é o que a tela
+    // escreve hoje. Sem espaço depois do símbolo: é o que `formatarReais`
+    // passou a escrever na #224. Em `pt-BR` o `Intl` punha um espaço duro ali;
+    // em `en-US` não põe nada.
+    const real = prefixoDeMoeda("BRL");
+    expect(T.grafico.eixo.milhar("1.3", false, real)).toBe("R$1.3k");
+    expect(T.grafico.eixo.exato("316", false, real)).toBe("R$316");
+    expect(T.grafico.eixo.zero(false, real)).toBe("R$0");
+  });
+
+  /**
+   * O espaço do símbolo não é mais decisão deste arquivo (#228).
+   *
+   * Era `R$ ` com espaço, virou `R$` colado na #224, e as duas escolhas
+   * estavam certas para o real e erradas para a maior parte das moedas: em 22
+   * das 37 da lista o símbolo é o próprio código e o `Intl` o separa do número
+   * ("CHF 1,234.50"). Esta trava compara o eixo com o que o `Intl` escreve de
+   * verdade, e não com um literal — é o que impede alguém de voltar a colar,
+   * ou a espaçar, à mão.
+   */
+  it("o eixo espaça o símbolo como o Intl espaça, em qualquer moeda", () => {
+    for (const moeda of ["BRL", "USD", "EUR", "JPY", "CHF", "SEK"]) {
+      const prefixo = prefixoDeMoeda(moeda);
+      // O que o `Intl` escreve antes do número de uma quantia qualquer.
+      const doIntl = formatarReais(1234, moeda).split("1")[0];
+      expect(prefixo).toBe(doIntl);
+      expect(T.grafico.eixo.exato("316", false, prefixo)).toBe(`${doIntl}316`);
+      expect(T.grafico.eixo.zero(false, prefixo)).toBe(`${doIntl}0`);
+    }
   });
 
   /**
@@ -293,16 +316,21 @@ describe("texto do painel", () => {
    * último ponto do painel a continuar dizendo "R$" com a tela em unidade.
    */
   it("o eixo fala em unidade quando a tela fala em unidade", () => {
-    expect(T.grafico.eixo.milhar("1.3", true)).toBe("1.3k u");
-    expect(T.grafico.eixo.exato("316", true)).toBe("316u");
-    expect(T.grafico.eixo.zero(true)).toBe("0u");
+    // O prefixo chega mesmo assim, e o ramo de unidade tem de ignorá-lo: em
+    // unidade não há moeda nenhuma, seja qual for a escolhida.
+    for (const moeda of ["BRL", "EUR", "CHF"]) {
+      const prefixo = prefixoDeMoeda(moeda);
+      expect(T.grafico.eixo.milhar("1.3", true, prefixo)).toBe("1.3k u");
+      expect(T.grafico.eixo.exato("316", true, prefixo)).toBe("316u");
+      expect(T.grafico.eixo.zero(true, prefixo)).toBe("0u");
 
-    for (const texto of [
-      T.grafico.eixo.milhar("1.3", true),
-      T.grafico.eixo.exato("316", true),
-      T.grafico.eixo.zero(true),
-    ]) {
-      expect(texto).not.toContain("R$");
+      for (const texto of [
+        T.grafico.eixo.milhar("1.3", true, prefixo),
+        T.grafico.eixo.exato("316", true, prefixo),
+        T.grafico.eixo.zero(true, prefixo),
+      ]) {
+        expect(texto).not.toContain(prefixo.trim());
+      }
     }
   });
 

@@ -86,10 +86,19 @@ export function digitandoDecimal(
  * `SeletorUnidade` não passava por aqui (guarda o texto cru), e por isso o
  * conserto valia lá e não aqui — o tipo de assimetria que só aparece quando se
  * segue a corrente até o fim.
+ *
+ * ## E por que ela também pergunta as casas
+ *
+ * Porque duas casas são as do real. Em iene não existe meio iene, e o campo
+ * deixava digitar "2000.50" num valor que a conta ao lado arredonda para 2001
+ * — o campo contradizendo o resultado que ele mesmo alimenta. Com zero casas o
+ * decimal não entra, e é isso que `casas === 0` faz logo abaixo: corta o
+ * separador junto com a fração, em vez de deixar um "2000." pendurado.
  */
 export function digitandoValor(
   texto: string,
-  locale: string = LOCALE_DE_ENTRADA
+  locale: string = LOCALE_DE_ENTRADA,
+  casas = 2
 ): string {
   const { milhar, decimal } = separadoresDe(locale);
   const permitidos = new Set([..."0123456789", ...milhar, ...decimal]);
@@ -97,12 +106,14 @@ export function digitandoValor(
 
   const i = s.indexOf(decimal);
   if (i === -1) return s;
+  // Moeda sem subunidade: o decimal não sobra sozinho na ponta.
+  if (casas === 0) return s.slice(0, i);
 
   // Depois do decimal não cabe separador nenhum: nem outro decimal, nem milhar.
   const fracao = [...s.slice(i + decimal.length)]
     .filter((c) => c !== milhar && c !== decimal)
     .join("")
-    .slice(0, 2);
+    .slice(0, casas);
   return `${s.slice(0, i)}${decimal}${fracao}`;
 }
 
@@ -113,10 +124,27 @@ export function oddAoSair(texto: string): string {
 }
 
 const CURTO = new Intl.NumberFormat(LOCALE_DE_ENTRADA, { maximumFractionDigits: 2 });
-const REAIS = new Intl.NumberFormat(LOCALE_DE_ENTRADA, {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+
+/**
+ * O formatador do campo de dinheiro, um por número de casas.
+ *
+ * Era uma constante de módulo com duas casas, porque só havia o real. Guardar
+ * por casa em vez de construir a cada tecla é o mesmo motivo de
+ * `format.ts`: `Intl.NumberFormat` é objeto sem estado, e o campo formata a
+ * cada saída de foco.
+ */
+const DINHEIRO_DIGITADO = new Map<number, Intl.NumberFormat>();
+
+function comCasas(casas: number): Intl.NumberFormat {
+  const guardado = DINHEIRO_DIGITADO.get(casas);
+  if (guardado) return guardado;
+  const feito = new Intl.NumberFormat(LOCALE_DE_ENTRADA, {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  });
+  DINHEIRO_DIGITADO.set(casas, feito);
+  return feito;
+}
 
 /** Porcentagem sem zero sobrando: "4.50" → "4.5", "4.0" → "4". */
 export function porcentagemAoSair(texto: string): string {
@@ -124,10 +152,10 @@ export function porcentagemAoSair(texto: string): string {
   return n === null ? texto : CURTO.format(n);
 }
 
-/** Reais com milhar e centavos: "1000" → "1,000.00". */
-export function reaisAoSair(texto: string): string {
+/** Dinheiro com milhar e as casas da moeda: "1000" → "1,000.00", ou "1,000". */
+export function reaisAoSair(texto: string, casas = 2): string {
   const n = lerNumeroDigitado(texto);
-  return n === null ? texto : REAIS.format(n);
+  return n === null ? texto : comCasas(casas).format(n);
 }
 
 /** Unidades com milhar e sem zero sobrando: "1000" → "1,000", "100.50" → "100.5". */
@@ -138,14 +166,27 @@ export function unidadesAoSair(texto: string): string {
 
 export type TipoDeCampo = "odd" | "porcentagem" | "reais" | "unidades";
 
-/** As duas funções de cada tipo de campo. */
+/**
+ * As duas funções de cada tipo de campo.
+ *
+ * As assinaturas recebem `casas`, e **só o campo de dinheiro a usa**: odd tem
+ * três casas por natureza, porcentagem duas, e unidade duas porque unidade não
+ * é moeda. Quem chama não precisa saber qual é qual — passa as casas da moeda
+ * escolhida e cada campo decide se elas lhe dizem algo.
+ */
 export const DIGITACAO: Record<
   TipoDeCampo,
-  { digitando: (texto: string) => string; aoSair: (texto: string) => string }
+  {
+    digitando: (texto: string, casas: number) => string;
+    aoSair: (texto: string, casas: number) => string;
+  }
 > = {
   // Odd até 1000 (o teto de `lerOdd`): quatro dígitos antes da vírgula.
   odd: { digitando: (t) => digitandoDecimal(t, 3, 4), aoSair: oddAoSair },
   porcentagem: { digitando: (t) => digitandoDecimal(t, 2, 2), aoSair: porcentagemAoSair },
-  reais: { digitando: digitandoValor, aoSair: reaisAoSair },
-  unidades: { digitando: digitandoValor, aoSair: unidadesAoSair },
+  reais: {
+    digitando: (t, casas) => digitandoValor(t, LOCALE_DE_ENTRADA, casas),
+    aoSair: reaisAoSair,
+  },
+  unidades: { digitando: (t) => digitandoValor(t), aoSair: (t) => unidadesAoSair(t) },
 };

@@ -12,6 +12,7 @@ import {
   corDoValor,
   arredondarPara,
   casasDaMoeda,
+  pisoDaUnidade,
   ehZero,
   formatarOdd,
   formatarOddExata,
@@ -257,6 +258,108 @@ describe("a moeda e as casas que ela escreve", () => {
       formatarReais(v, moeda).replace(/[^\d]/g, "");
     expect(Number(semSinalNemSimbolo(zero))).toBe(0);
     expect(Number(semSinalNemSimbolo(naoZero))).toBeGreaterThan(0);
+  });
+
+  /**
+   * O piso do campo de 1u, que era o centavo do real e nada mais.
+   *
+   * A trava das duas pontas, como a do zero: se o piso IMPRIME zero, ele não
+   * é piso de nada — o campo recusa zero. Com `0,005` cravado, em iene a
+   * frase de recusa mandava "usar algo entre ¥0 e ¥1,000,000".
+   */
+  it.each([
+    ["BRL", 0.01],
+    ["USD", 0.01],
+    ["JPY", 1],
+    ["KRW", 1],
+    ["BHD", 0.001],
+  ] as const)("o piso em %s é %f", (moeda, piso) => {
+    expect(pisoDaUnidade(moeda)).toBe(piso);
+    const digitos = formatarReais(piso, moeda).replace(/[^\d]/g, "");
+    expect(Number(digitos)).toBeGreaterThan(0);
+  });
+
+  it("o piso padrão é o centavo, que é o piso de antes", () => {
+    // Enquanto a moeda é a do grupo, isto tem de ser o mesmo número que a
+    // constante `UNIDADE_MINIMA` dava — senão este passo mexeria no campo de
+    // 1u sem ninguém pedir.
+    expect(pisoDaUnidade()).toBe(0.01);
+    expect(pisoDaUnidade(MOEDA_PADRAO)).toBe(0.01);
+  });
+
+  it("o campo recusa abaixo do piso da moeda, e aceita o piso", () => {
+    // A ponta que importa: o piso tem de chegar a `lerNumeroDigitado`, que é
+    // quem recusa. Em iene, meio iene não existe.
+    expect(lerNumeroDigitado("1", LOCALE_DE_ENTRADA, "JPY")).toBe(1);
+    expect(lerNumeroDigitado("0.5", LOCALE_DE_ENTRADA, "JPY")).toBeNull();
+    // E em real nada mudou: o centavo entra, meio centavo não.
+    expect(lerNumeroDigitado("0.01", LOCALE_DE_ENTRADA, "BRL")).toBe(0.01);
+    expect(lerNumeroDigitado("0.005", LOCALE_DE_ENTRADA, "BRL")).toBeNull();
+  });
+
+  /**
+   * A régua do zero sobrevive à moeda — e é o que poupa 57 sítios de JSX.
+   *
+   * ## O que se temia
+   *
+   * `ehZero` tem 2 como padrão, e nenhum dos 57 pontos que decidem zero e cor
+   * em `src/app` e `src/components` passa casa nenhuma. O medo era óbvio: em
+   * iene, um lucro de 0,4 imprime "¥0" e `ehZero(0.4)` diz `false` — zero
+   * pintado de verde, o defeito que a #103 consertou.
+   *
+   * ## Por que não acontece
+   *
+   * Porque **nenhum desses sítios lê o valor cru**. Todos leem o que saiu de
+   * `converter`, e isso foi conquistado na #103, sítio por sítio, com o motivo
+   * escrito em cada um (ver `stats/page.tsx`, `CalendarioDeLucro.tsx:41`,
+   * `BlocoDeRisco.tsx:190-241`). E `converter` arredonda à casa da moeda: em
+   * iene o que sai dele é inteiro, em real é múltiplo de centavo. Para esses
+   * valores, `|v| < 0,005` acerta — só o zero é zero.
+   *
+   * Então a conclusão é esta, e é ela que esta trava guarda: **enquanto a
+   * moeda tiver zero ou duas casas, a cor pode continuar perguntando pelo
+   * padrão.** Não é sorte, é consequência do arredondamento — mas é
+   * consequência frágil, e o teste abaixo é onde ela está escrita.
+   *
+   * ## E o limite, medido
+   *
+   * Em três casas a propriedade **cai**: 0,004 dinar imprime "BHD 0.004", um
+   * ganho de verdade, e `ehZero` o chama de zero. O segundo teste registra
+   * isso em voz alta, porque é o que decide quais moedas a lista da #228 pode
+   * oferecer sem mexer nos 57 sítios.
+   */
+  it.each(["BRL", "USD", "EUR", "JPY", "KRW", "VND", "CLP"])(
+    "em %s, o que `converter` devolve é zero para a cor exatamente quando imprime zero",
+    (moeda) => {
+      const casas = casasDaMoeda(moeda);
+      for (const bruto of [
+        0, 0.001, 0.004, 0.005, 0.4, 0.49, 0.5, 0.6, 1, -0.4, -0.5, 12.345,
+      ]) {
+        // O que `useUnidade.converter` faz, e é o que a tela recebe.
+        const convertido = arredondarPara(bruto, casas);
+        const impresso = Number(formatarReais(convertido, moeda).replace(/[^\d]/g, ""));
+        expect(ehZero(convertido)).toBe(impresso === 0);
+      }
+    }
+  );
+
+  it("em três casas a régua do padrão cai, e é por isso que a oferta para em duas", () => {
+    // Não é teste de defeito a consertar: é o limite da propriedade acima,
+    // escrito onde quem for acrescentar um dinar à lista da #228 vai tropeçar.
+    // Para passar a oferecê-lo, ou a cor recebe as casas nos 57 sítios, ou a
+    // moeda fica fora.
+    const casas = casasDaMoeda("BHD");
+    expect(casas).toBe(3);
+
+    const convertido = arredondarPara(0.004, casas);
+    // Os dígitos, e não o texto: o `Intl` separa código e número com espaço
+    // DURO (U+00A0), e comparar com um espaço comum reprova por um motivo que
+    // não tem nada a ver com o que se quer provar.
+    expect(formatarReais(convertido, "BHD").replace(/[^\d]/g, "")).toBe("0004");
+    // Um ganho de verdade que o padrão da cor chamaria de zero:
+    expect(ehZero(convertido)).toBe(true);
+    // E com as casas certas, não chamaria.
+    expect(ehZero(convertido, casas)).toBe(false);
   });
 
   it("arredondarPara não inventa nem come casa", () => {
@@ -588,8 +691,10 @@ describe("a convenção de formatação", () => {
     LOCALE_DE_ENTRADA: "decide",
     MOEDA_PADRAO: "decide",
     casasDaMoeda: "decide",
+    simboloDa: "decide",
+    prefixoDeMoeda: "decide",
     separadoresDe: "decide",
-    FORMATO_REAIS_COM_SINAL: "decide",
+    formatoReaisComSinal: "decide",
     FORMATO_UNIDADE_COM_SINAL: "decide",
     FORMATO_ROI: "decide",
     FORMATO_TAXA: "decide",
@@ -599,8 +704,8 @@ describe("a convenção de formatação", () => {
     varDoValor: "não formata",
     ehZero: "não formata",
     arredondarPara: "não formata",
-    UNIDADE_MINIMA: "não formata",
     UNIDADE_MAXIMA: "não formata",
+    pisoDaUnidade: "não formata",
     // Número cru, de propósito: quem escreve a frase o passa por
     // `escreverUnidade`. Se um dia virar a string pronta, volta a ser
     // separador datilografado e muda de classe.

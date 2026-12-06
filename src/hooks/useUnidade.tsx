@@ -10,15 +10,16 @@ import {
 } from "react";
 import { reaisParaUnidades, VALOR_UNIDADE } from "@/lib/constants";
 import {
-  FORMATO_REAIS_COM_SINAL,
   FORMATO_UNIDADE_COM_SINAL,
   arredondarPara,
   casasDaMoeda,
   formatarReais,
   formatarReaisComSinal,
-  MOEDA_PADRAO,
+  formatoReaisComSinal,
   formatarUnidades,
   formatarUnidadesSimples,
+  MOEDA_PADRAO,
+  simboloDa,
 } from "@/lib/format";
 
 const CHAVE = "geogetips:unidade";
@@ -41,17 +42,42 @@ export type ModoDeValor = "unidade" | "dinheiro";
 const MODO_PADRAO: ModoDeValor = "unidade";
 
 interface UnidadeContexto {
-  /** Valor em reais de 1u para quem está lendo o site. */
+  /** Valor de 1u, na moeda de quem está lendo. */
   unidade: number;
   definirUnidade: (valor: number) => void;
   restaurarPadrao: () => void;
   /** true quando o visitante escolheu uma unidade diferente da do grupo. */
   personalizada: boolean;
+
   /**
-   * Converte um valor em reais da planilha (base R$ 100,00) para a banca de
-   * quem está lendo. ROI e taxa de acerto são razões e NÃO passam por aqui.
+   * A moeda em que o modo dinheiro escreve, e o que se deriva dela.
+   *
+   * Hoje é uma só, `MOEDA_PADRAO`, e é de propósito que este passo não a deixe
+   * variar: o que ele faz é levá-la **do contexto até tudo que imprime**, para
+   * o seletor da #228 ter um lugar só onde mudá-la. Enquanto o valor não muda,
+   * nada na tela muda — e é isso que torna este passo conferível.
+   *
+   * O número já era neutro de moeda antes de haver escolha: `converter` é um
+   * fator, e quem digita 20 está dizendo "1u vale 20 **para mim**". O que está
+   * pinado é só o símbolo, e ele afirma real a quem lê de Lisboa ou de Miami.
+   *
+   * `simbolo` e `casas` saem do `Intl`, nunca de tabela. Quem precisa deles são
+   * os dois lugares que **desenham** sem formatar — o adorno do campo de 1u e
+   * o eixo do gráfico, que escreve "R$1.3k" — e o campo, que arredonda o que se
+   * digita à casa que a moeda tem.
    */
-  converter: (valorEmReais: number) => number;
+  moeda: string;
+  simbolo: string;
+  casas: number;
+  /**
+   * Converte um valor da planilha (base R$ 100,00) para a banca de quem está
+   * lendo. ROI e taxa de acerto são razões e NÃO passam por aqui.
+   *
+   * O parâmetro se chamava `valorEmReais`, e a metade de real era a verdadeira:
+   * o que ENTRA é real, porque é a escala da planilha do grupo; o que SAI é da
+   * moeda de quem lê, e é a mesma conta desde antes de haver escolha.
+   */
+  converter: (valorDaPlanilha: number) => number;
 
   /**
    * O caminho de volta: do valor na escala de quem lê para o da planilha.
@@ -77,9 +103,9 @@ interface UnidadeContexto {
    * `formatarReais(converter(x))`, e virar a chave teria exigido mexer em
    * todas elas — e deixar uma de fora passaria sem erro nenhum.
    */
-  formatarValor: (valorEmReais: number) => string;
+  formatarValor: (valorDaPlanilha: number) => string;
   /** O mesmo, com "+" no positivo: para lucro, onde o ganho precisa saltar. */
-  formatarValorComSinal: (valorEmReais: number) => string;
+  formatarValorComSinal: (valorDaPlanilha: number) => string;
 
   /**
    * As props do `NumeroAnimado` para um valor da planilha, no modo de quem lê.
@@ -89,12 +115,12 @@ interface UnidadeContexto {
    * continuariam em reais com a tela inteira em unidade — que foi exatamente
    * o que aconteceu na primeira versão desta mudança.
    */
-  numeroAnimado: (valorEmReais: number) => {
+  numeroAnimado: (valorDaPlanilha: number) => {
     value: number;
     // Os dois formatos literais, e não `Intl.NumberFormatOptions`: o
     // NumeroAnimado aceita um recorte mais estreito, e o tipo largo não
     // encaixa nele.
-    format: typeof FORMATO_REAIS_COM_SINAL | typeof FORMATO_UNIDADE_COM_SINAL;
+    format: ReturnType<typeof formatoReaisComSinal> | typeof FORMATO_UNIDADE_COM_SINAL;
     suffix: string;
   };
 }
@@ -166,12 +192,14 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const valor = useMemo<UnidadeContexto>(() => {
+    // A moeda ainda não varia: ver o docblock de `moeda` no contexto. É daqui
+    // que o seletor da #228 passa a tirá-la, e é o único lugar que muda.
+    const moeda: string = MOEDA_PADRAO;
     const fator = unidade / VALOR_UNIDADE;
-    // As casas vêm da moeda, e não do centavo: ver `arredondarPara`. Enquanto
-    // a moeda é uma só isto é o mesmo `toFixed(2)` de antes — e é de propósito
-    // que seja, porque este passo não muda nada na tela. O que ele muda é de
-    // onde o 2 sai, para a #228 poder trocá-lo num lugar só.
-    const casas = casasDaMoeda(MOEDA_PADRAO);
+    // As casas vêm da moeda, e não do centavo. Em iene o arredondamento é ao
+    // inteiro, e em real continua ao centavo — o mesmo `toFixed(2)` de sempre,
+    // só que agora derivado. Ver `arredondarPara` e `casasDaMoeda`.
+    const casas = casasDaMoeda(moeda);
     const converter = (v: number) => arredondarPara(v * fator, casas);
 
     return {
@@ -179,6 +207,9 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       definirUnidade,
       restaurarPadrao,
       personalizada: unidade !== VALOR_UNIDADE,
+      moeda,
+      simbolo: simboloDa(moeda),
+      casas,
       converter,
       desconverter: (v: number) => arredondarPara(v / fator, casas),
       modo,
@@ -186,11 +217,11 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       formatarValor: (v: number) =>
         modo === "unidade"
           ? formatarUnidadesSimples(reaisParaUnidades(v))
-          : formatarReais(converter(v)),
+          : formatarReais(converter(v), moeda),
       formatarValorComSinal: (v: number) =>
         modo === "unidade"
           ? formatarUnidades(reaisParaUnidades(v))
-          : formatarReaisComSinal(converter(v)),
+          : formatarReaisComSinal(converter(v), moeda),
       numeroAnimado: (v: number) =>
         modo === "unidade"
           ? {
@@ -198,7 +229,11 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
               format: FORMATO_UNIDADE_COM_SINAL,
               suffix: "u",
             }
-          : { value: converter(v), format: FORMATO_REAIS_COM_SINAL, suffix: "" },
+          : {
+              value: converter(v),
+              format: formatoReaisComSinal(moeda),
+              suffix: "",
+            },
     };
   }, [unidade, modo, definirUnidade, restaurarPadrao, definirModo]);
 

@@ -111,8 +111,21 @@ describe("texto dos controles", () => {
     // O campo continua falando em reais: é a moeda em que a banca foi operada.
     expect(T.unidade.rotuloDoCampo).toBe("Value of 1 unit in reais");
     expect(T.unidade.restaurar).toBe("Back to the group's unit");
-    // O símbolo que a tela desenha dentro do campo, como o "%" da calculadora.
-    expect(T.unidade.moeda).toBe("R$");
+  });
+
+  it("o dicionário não desenha mais símbolo de moeda nenhum", () => {
+    // Era `unidade.moeda: "R$"`, o símbolo que a tela punha dentro do campo.
+    // Saiu na #228: com a moeda vindo de fora, símbolo datilografado é símbolo
+    // que mente, e quem o escreve passou a ser `simboloDa`, pelo `Intl`.
+    //
+    // A varredura é do dicionário INTEIRO, e não da chave que saiu: é o que
+    // impede o símbolo de voltar por outra porta. As palavras ("reais") são
+    // outra decisão e seguem nas frases até a #228 fechar — por isso só o
+    // sinal é procurado aqui.
+    const tudo = JSON.stringify(T, (_chave, valor) =>
+      typeof valor === "function" ? valor.toString() : valor
+    );
+    expect(tudo).not.toContain("R$");
   });
 
   it("o exemplo de milhar da recusa é um número que o campo de fato aceita", () => {

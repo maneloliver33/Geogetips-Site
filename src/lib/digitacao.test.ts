@@ -90,6 +90,17 @@ describe("digitandoValor", () => {
     expect(digitandoValor("abc", "pt-BR")).toBe("");
   });
 
+  it("com zero casa o decimal não entra, e não sobra pendurado", () => {
+    // O cuidado está no "não sobra": cortar só a fração deixaria "2000." no
+    // campo, com um separador apontando para nada.
+    expect(digitandoValor("2000.50", "en-US", 0)).toBe("2000");
+    expect(digitandoValor("2000.", "en-US", 0)).toBe("2000");
+    expect(digitandoValor("2,000", "en-US", 0)).toBe("2,000");
+    expect(digitandoValor(".5", "en-US", 0)).toBe("");
+    // Três casas entram inteiras quando a moeda as tem.
+    expect(digitandoValor("0.1234", "en-US", 3)).toBe("0.123");
+  });
+
   /**
    * O corte tem de ser no decimal **do locale** (#222).
    *
@@ -164,6 +175,16 @@ describe("ao sair do campo", () => {
     expect(reaisAoSair("")).toBe("");
   });
 
+  it("em moeda sem subunidade, o campo sai inteiro", () => {
+    // Em iene não existe meio iene: o campo que mostrava "2,000.50" ao lado de
+    // um resultado "¥2,001" contradizia o próprio resultado.
+    expect(reaisAoSair("2000", 0)).toBe("2,000");
+    expect(reaisAoSair("2000.5", 0)).toBe("2,001");
+    expect(reaisAoSair("99.4", 0)).toBe("99");
+    // E o padrão continua o centavo, que é o do real.
+    expect(reaisAoSair("2000")).toBe(reaisAoSair("2000", 2));
+  });
+
   it("unidades com milhar e sem zero sobrando", () => {
     expect(unidadesAoSair("100")).toBe("100");
     expect(unidadesAoSair("1000")).toBe("1,000");
@@ -174,10 +195,28 @@ describe("ao sair do campo", () => {
 
 describe("DIGITACAO", () => {
   it("liga cada tipo de campo às suas duas funções", () => {
-    expect(DIGITACAO.odd.digitando("1.8756")).toBe("1.875");
-    expect(DIGITACAO.porcentagem.digitando("4.567")).toBe("4.56");
-    expect(DIGITACAO.reais.aoSair("1000")).toBe("1,000.00");
-    expect(DIGITACAO.unidades.aoSair("1000")).toBe("1,000");
+    expect(DIGITACAO.odd.digitando("1.8756", 2)).toBe("1.875");
+    expect(DIGITACAO.porcentagem.digitando("4.567", 2)).toBe("4.56");
+    expect(DIGITACAO.reais.aoSair("1000", 2)).toBe("1,000.00");
+    expect(DIGITACAO.unidades.aoSair("1000", 2)).toBe("1,000");
+  });
+
+  /**
+   * As casas são da moeda, e só o campo de dinheiro as escuta.
+   *
+   * Odd tem três casas por natureza e porcentagem duas; unidade tem duas
+   * porque unidade **não é moeda** — o "u" não muda com a moeda escolhida. Sem
+   * esta trava, passar as casas a todos os campos de uma vez (que é o que
+   * `useDigitacao` faz) poderia encurtar a odd de quem lê em iene.
+   */
+  it("zero casa encurta só o campo de dinheiro", () => {
+    expect(DIGITACAO.reais.digitando("2000.50", 0)).toBe("2000");
+    expect(DIGITACAO.reais.aoSair("2000.50", 0)).toBe("2,001");
+
+    expect(DIGITACAO.odd.digitando("1.8756", 0)).toBe("1.875");
+    expect(DIGITACAO.porcentagem.digitando("4.567", 0)).toBe("4.56");
+    expect(DIGITACAO.unidades.digitando("100.55", 0)).toBe("100.55");
+    expect(DIGITACAO.unidades.aoSair("100.55", 0)).toBe("100.55");
   });
 
   /**
@@ -185,18 +224,21 @@ describe("DIGITACAO", () => {
    *
    * As tabelas acima nomeiam o locale em toda chamada, o que é certo para
    * provar a regra dos dois separadores — e deixa o padrão sem ninguém
-   * olhando. É justamente o padrão que o campo usa: `SeletorUnidade` e a
-   * banca da calculadora chamam `DIGITACAO.reais.digitando` sem argumento.
-   * Se `LOCALE_DE_ENTRADA` voltasse a `pt-BR` sozinha, as tabelas seguiriam
-   * verdes e o campo pararia em "10,00" de novo — o sintoma da #222.
+   * olhando. É justamente o padrão que o campo usa: a banca da calculadora
+   * chama `DIGITACAO.reais.digitando` sem nomear locale, só com as casas da
+   * moeda. Se `LOCALE_DE_ENTRADA` voltasse a `pt-BR` sozinha, as tabelas
+   * seguiriam verdes e o campo pararia em "10,00" de novo — o sintoma da #222.
+   *
+   * (`SeletorUnidade` não passa por aqui: ele guarda o texto cru e chama
+   * `lerNumeroDigitado` direto. Esta nota dizia que passava, e não passava.)
    */
   it("digitando no padrão, as duas portas cortam pelo decimal de en-US", () => {
     for (const campo of [DIGITACAO.reais, DIGITACAO.unidades]) {
-      expect(campo.digitando("10,000.00")).toBe("10,000.00");
-      expect(campo.digitando("12,345.678")).toBe("12,345.67");
-      expect(campo.digitando("1,000")).toBe("1,000");
+      expect(campo.digitando("10,000.00", 2)).toBe("10,000.00");
+      expect(campo.digitando("12,345.678", 2)).toBe("12,345.67");
+      expect(campo.digitando("1,000", 2)).toBe("1,000");
     }
     // E o que sai daqui chega inteiro ao leitor, que é o que a #222 promete.
-    expect(lerNumeroDigitado(DIGITACAO.reais.digitando("10,000.00"))).toBe(10000);
+    expect(lerNumeroDigitado(DIGITACAO.reais.digitando("10,000.00", 2))).toBe(10000);
   });
 });
