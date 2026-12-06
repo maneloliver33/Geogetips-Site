@@ -33,6 +33,35 @@
 
   <body>
     <div class="faixa">
+      <!--
+        O aviso de idade e risco, e ele fica FORA do `if` de propósito (#209).
+
+        O aviso é da PÁGINA, não dos números: na tela de erro não há lucro
+        nenhum sobre o que avisar, e é justamente ali que alguém de primeira
+        viagem pode cair. O rodapé do site segue a mesma regra, e por isso o
+        bloco de baixo também saiu de dentro do `else`.
+
+        E vem antes do título porque a exigência é ser visto SEM ROLAR.
+        Medido numa prévia estática desta página a 375x812, com cinco meses e
+        sete filtros pintados: o aviso ocupa de 24 a 117px, e os cartões de
+        KPI passam de 530 para 642 — o aviso custa 112px a quem rola. No
+        painel de verdade sobra menos altura ainda, porque ele mora dentro do
+        iframe do Apps Script; o comentário do bloco de 640px no gerador do
+        estilo já media os cartões abaixo da dobra sem este aviso.
+
+        Ou seja: aviso posto depois dos cartões nasceria invisível no aparelho
+        em que o painel mais é aberto, que é o celular de quem recebe o link
+        no Telegram.
+      -->
+      <p class="conformidade">
+        <span class="selo-idade">18+</span>
+        <span>
+          <strong>Proibido para menores de 18 anos.</strong> Apostas envolvem
+          risco de perda financeira. Aposte apenas o que você pode perder e
+          nunca para recuperar prejuízos.
+        </span>
+      </p>
+
       <? if (dados.erro) { ?>
       <h1>GeogeTips</h1>
       <p class="erro" style="margin-top: 20px">
@@ -95,16 +124,6 @@
 
       <div class="cartao feed" id="feed"></div>
 
-      <p class="rodape">
-        Os números saem da
-        <a
-          href="https://docs.google.com/spreadsheets/d/1wIUWUDb4EjV2BfXZgIpYqOwxtjUEpkS46glw0nwdFEc/edit?usp=sharing"
-          target="_blank"
-          rel="noopener"
-          >planilha pública do grupo</a
-        >, em modo somente leitura.
-      </p>
-
       <script>
         // `dadosJson` já sai escapado de jsonParaScript (ver Painel.gs): o
         // texto vem da planilha, e uma etiqueta de fechamento de script solta
@@ -125,6 +144,47 @@
       <?!= include('contas-cliente') ?>
       <?!= include('cliente') ?>
       <? } ?>
+
+      <!--
+        O enquadramento e o canal de apoio, também fora do `if` — ver o aviso
+        do alto.
+
+        A frase da planilha veio para cá junto, e ganhou com isso: é a frase
+        que diz que os números sobrevivem ao defeito do painel, e antes ela
+        sumia exatamente na tela em que o defeito aparece. O rodapé do site
+        existe com essa redação por essa razão, e está escrito lá.
+
+        "Jogadores Anônimos" e "CVV 188" são brasileiros, como no site. A
+        troca é a #130, e quando ela decidir a jurisdição as duas superfícies
+        mudam juntas — é a razão de o texto daqui ser tradução ao pé da letra
+        do rodapé do site, e não uma segunda redação.
+      -->
+      <div class="rodape">
+        <p>
+          Os números saem da
+          <a
+            href="https://docs.google.com/spreadsheets/d/1wIUWUDb4EjV2BfXZgIpYqOwxtjUEpkS46glw0nwdFEc/edit?usp=sharing"
+            target="_blank"
+            rel="noopener"
+            >planilha pública do grupo</a
+          >, em modo somente leitura.
+        </p>
+        <p>
+          O GeogeTips é uma ferramenta de registro e análise de resultados. Não
+          somos casa de apostas, não intermediamos apostas e não garantimos
+          retorno. Desempenho passado não indica resultado futuro.
+        </p>
+        <p>
+          Se o jogo deixou de ser diversão, procure ajuda:
+          <a
+            href="https://jogadoresanonimos.com.br"
+            target="_blank"
+            rel="noopener"
+            >Jogadores Anônimos</a
+          >
+          · CVV 188.
+        </p>
+      </div>
     </div>
   </body>
 </html>
