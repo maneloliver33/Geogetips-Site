@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { escolherMoeda, textosInvisiveis, verEmDinheiro } from "./ajudantes";
+import { escolherMoeda, invisiveisJuntos, verEmDinheiro } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -85,16 +85,6 @@ async function grafico(page: Page): Promise<{ aria: string; visivel: string }> {
  */
 const NUMEROS = /Period result: (.*)\. Max drawdown: (.*)\.$/;
 
-/** Todo texto invisível da tela, com a prova de que a varredura mediu. */
-async function juntos(page: Page): Promise<string> {
-  const v = await textosInvisiveis(page);
-  expect(
-    v.porDentro,
-    `o Playwright achou ${v.porFora} elementos com eixo e a varredura achou ${v.porDentro} — ela parou de alcançar a página`
-  ).toBe(v.porFora);
-  return v.textos.join(" · ");
-}
-
 test("o nome acessível do gráfico escreve os números que os selos escrevem", async ({
   page,
 }) => {
@@ -143,7 +133,7 @@ test("em unidade o texto invisível não fala dinheiro, e em dinheiro fala a moe
   //    o passo 3 reprovava.
   await expect(page.locator(".animate-shimmer")).toHaveCount(0, { timeout: 15_000 });
   const emUnidade = await grafico(page);
-  const invisiveis = await juntos(page);
+  const invisiveis = await invisiveisJuntos(page);
   expect(
     invisiveis.includes(emUnidade.aria),
     "a frase do gráfico não entrou na varredura — ela não está medindo o atributo do defeito"
@@ -154,12 +144,12 @@ test("em unidade o texto invisível não fala dinheiro, e em dinheiro fala a moe
   //    dinheiro a varredura TEM de achar "R$". Sem isto, o passo 1 passaria
   //    também no dia em que o coletor deixasse de alcançar atributo nenhum.
   await verEmDinheiro(page);
-  await expect.poll(() => juntos(page), { timeout: 15_000 }).toContain("R$");
+  await expect.poll(() => invisiveisJuntos(page), { timeout: 15_000 }).toContain("R$");
 
   // 3. E a moeda escolhida atravessa até lá: o símbolo do euro entra e o do
   //    real sai. Era aqui que o `aria-label` do gráfico ficava para trás com a
   //    magnitude certa e a moeda errada.
   await escolherMoeda(page, "EUR");
-  await expect.poll(() => juntos(page), { timeout: 15_000 }).toContain("€");
-  expect(await juntos(page)).not.toContain("R$");
+  await expect.poll(() => invisiveisJuntos(page), { timeout: 15_000 }).toContain("€");
+  expect(await invisiveisJuntos(page)).not.toContain("R$");
 });

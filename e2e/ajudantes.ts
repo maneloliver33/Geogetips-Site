@@ -379,6 +379,28 @@ export async function escolherMoeda(page: Page, codigo: string) {
     .toBe(codigo);
 }
 
+/**
+ * Põe 1u na quantia pedida e volta ao modo unidade.
+ *
+ * Pelo campo, e não pelo `localStorage`: é o caminho de quem usa, e é ele que
+ * tem de resultar no estado testado. O campo só existe em dinheiro, então a
+ * volta ao modo unidade é parte do caminho.
+ *
+ * A quantia vai como a pessoa digita — `"100,000"` com o milhar separado —, e
+ * a chave guardada é o número sem o separador. Quem chama precisa estar numa
+ * tela com o seletor: o Painel tem.
+ */
+export async function comUnidadeDe(page: Page, quantia: string) {
+  await verEmDinheiro(page);
+  const campo = page.getByLabel("Value of 1 unit in BRL");
+  await expect(campo).toBeVisible({ timeout: 15_000 });
+  await campo.fill(quantia);
+  await campo.blur();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("geogetips:unidade")))
+    .toBe(quantia.replace(/,/g, ""));
+  await page.getByRole("button", { name: "Unit", exact: true }).click();
+}
 
 /**
  * Os quatro eixos que a pessoa que não enxerga a tela recebe.
@@ -429,4 +451,21 @@ export async function textosInvisiveis(
   }, SELETOR_DE_EIXOS);
 
   return { ...dentro, porFora };
+}
+
+/**
+ * Todo texto invisível da tela numa string, com a prova de que a varredura mediu.
+ *
+ * Mora aqui pela mesma razão que `SELETOR_DE_EIXOS`: é uma superfície com mais
+ * de uma pergunta — `texto-invisivel.spec.ts` pergunta pelo sinal de dinheiro
+ * (#251) e `escala-impressa.spec.ts` pergunta se a escala mudou (#259). Duas
+ * cópias da conferência de vacuidade deixariam uma delas envelhecer sozinha.
+ */
+export async function invisiveisJuntos(page: Page): Promise<string> {
+  const v = await textosInvisiveis(page);
+  expect(
+    v.porDentro,
+    `o Playwright achou ${v.porFora} elementos com eixo e a varredura achou ${v.porDentro} — ela parou de alcançar a página`
+  ).toBe(v.porFora);
+  return v.textos.join(" · ");
 }

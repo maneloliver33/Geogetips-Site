@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { verEmDinheiro } from "./ajudantes";
+import { comUnidadeDe, verEmDinheiro } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -46,25 +46,6 @@ async function topoDoEixo(page: Page): Promise<string> {
   return topo;
 }
 
-/**
- * Põe 1u na quantia pedida e volta ao modo unidade.
- *
- * Pelo campo, e não pelo `localStorage`: é o caminho de quem usa, e é ele que
- * tem de resultar no estado testado. O campo só existe em dinheiro, então a
- * volta ao modo unidade é parte do caminho.
- */
-async function comUnidadeDe(page: Page, quantia: string) {
-  await verEmDinheiro(page);
-  const campo = page.getByLabel("Value of 1 unit in BRL");
-  await expect(campo).toBeVisible({ timeout: 15_000 });
-  await campo.fill(quantia);
-  await campo.blur();
-  await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("geogetips:unidade")))
-    .toBe(quantia.replace(/,/g, ""));
-  await page.getByRole("button", { name: "Unit", exact: true }).click();
-}
-
 test("em unidade, o topo do eixo não muda com o valor de 1u", async ({ page }) => {
   await page.goto(ROTA.painel);
 
@@ -79,6 +60,14 @@ test("em unidade, o topo do eixo não muda com o valor de 1u", async ({ page }) 
 
   // E uma bem menor, do outro lado do limiar.
   await comUnidadeDe(page, "5");
+  expect(await topoDoEixo(page)).toBe(comPadrao);
+
+  // O piso do campo, que é onde a conta se desfaz por outro motivo que não o
+  // degrau: a curva somava `converter(lucro)` **por aposta**, e com 1u = R$
+  // 0,01 cada lucro de R$ 33,20 vale 0,00332 e arredonda para zero. O eixo
+  // escrevia "3.32u" onde o mesmo dado em 1u = R$ 100 escreve "5.02u" — a
+  // igualdade acima era afirmada com três valores que não perdem nada (#259).
+  await comUnidadeDe(page, "0.01");
   expect(await topoDoEixo(page)).toBe(comPadrao);
 });
 

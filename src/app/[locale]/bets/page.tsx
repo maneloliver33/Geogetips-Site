@@ -118,8 +118,13 @@ export default function ApostasPage() {
     recarregar,
   } = useBets();
 
-  const { converter, formatarValorComSinal, formatarValor, numeroAnimado, desconverter } =
-    useUnidade();
+  const {
+    converter,
+    formatarValorComSinal,
+    formatarValor,
+    numeroAnimado,
+    naEscalaDaTela,
+  } = useUnidade();
 
   // `search` é o que está digitado; `buscaAplicada` é o que de fato filtra.
   // Sem essa separação, cada tecla refiltrava tudo e remontava a lista inteira
@@ -373,7 +378,10 @@ export default function ApostasPage() {
     const reds = filteredBets.filter((b) => b.resultado === "RED").length;
     const pendentes = filteredBets.filter((b) => b.resultado === "PENDENTE").length;
     const voids = filteredBets.filter((b) => b.resultado === "VOID").length;
-    const lucro = converter(filteredBets.reduce((acc, b) => acc + b.lucro, 0));
+    // Cru: quem imprime converte uma vez, no fim (#259). Convertido aqui, o
+    // cartão escrevia "+5.00u" com 1u = R$ 0,01 onde o mesmo recorte em
+    // 1u = R$ 100 escreve "+4.61u".
+    const lucro = filteredBets.reduce((acc, b) => acc + b.lucro, 0);
     const odd =
       filteredBets.length > 0
         ? filteredBets.reduce((acc, b) => acc + b.odd, 0) / filteredBets.length
@@ -389,7 +397,7 @@ export default function ApostasPage() {
       // razão: independe da unidade escolhida
       roi: calcularRoi(filteredBets),
     };
-  }, [filteredBets, converter]);
+  }, [filteredBets]);
 
   // Volta ao primeiro bloco sempre que o recorte muda, senão o visitante
   // continuaria vendo 500 linhas depois de restringir o filtro.
@@ -613,14 +621,16 @@ export default function ApostasPage() {
           </div>
           <div
             className={`font-mono text-xl sm:text-2xl font-bold mt-1 tracking-tight ${
-              ehZero(resumo.lucro)
+              // A cor pelo número que o cartão escreve, e não pelo cru: a
+              // régua de zero é a da casa que vai aparecer (ver `ehZero`).
+              ehZero(naEscalaDaTela(resumo.lucro))
                 ? "text-[var(--text)]"
-                : resumo.lucro > 0
+                : naEscalaDaTela(resumo.lucro) > 0
                   ? "text-[var(--green)]"
                   : "text-[var(--red)]"
             }`}
           >
-            <NumeroAnimado {...numeroAnimado(desconverter(resumo.lucro))} />
+            <NumeroAnimado {...numeroAnimado(resumo.lucro)} />
           </div>
         </div>
 
