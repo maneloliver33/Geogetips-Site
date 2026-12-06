@@ -278,7 +278,7 @@ test("a odd se arruma enquanto se digita e fica com duas ou três casas ao sair"
 
   // Em reais, o milhar aparece ao sair.
   await page.getByRole("button", { name: "Surebet", exact: true }).click();
-  const investimento = page.getByLabel("Total investment (R$)", { exact: true });
+  const investimento = page.getByLabel("Total investment (BRL)", { exact: true });
   await investimento.fill("1000");
   await investimento.blur();
   await expect(investimento).toHaveValue("1,000.00");
@@ -350,7 +350,7 @@ test("surebet arredonda as apostas e mostra o lucro garantido e o máximo", asyn
   await preencher(page, { "Odd for result 1": "2.08", "Odd for result 2": "2.02" });
   await expect(resultado(page)).toContainText("R$2.47");
 
-  await page.getByRole("button", { name: "R$ 5", exact: true }).click();
+  await page.getByRole("button", { name: "R$5", exact: true }).click();
   const linhas = resultado(page).getByRole("table").locator("tbody tr");
   await expect(linhas.nth(0)).toContainText("R$50.00");
   await expect(linhas.nth(1)).toContainText("R$50.00");
@@ -366,7 +366,7 @@ test("surebet que o arredondamento come tem a própria mensagem", async ({ page 
   await preencher(page, {
     "Odd for result 1": "2.001",
     "Odd for result 2": "2.000",
-    "Total investment (R$)": "10",
+    "Total investment (BRL)": "10",
   });
   await expect(resultado(page)).toContainText("Surebet with no profit");
   await expect(resultado(page)).toContainText("the surebet exists");

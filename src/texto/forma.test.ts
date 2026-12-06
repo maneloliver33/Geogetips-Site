@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { paraISO } from "@/lib/date";
 import {
   contagem,
@@ -347,5 +347,43 @@ describe("a cerca da camada de texto", () => {
     // de texto: se alguém a trouxer de volta como rótulo, é porque trouxe de
     // volta a sentinela junto.
     expect(codigoSemComentario("src/texto/forma.ts")).not.toContain('"Geral"');
+  });
+});
+
+/**
+ * A moeda não se datilografa na camada de texto (#228).
+ *
+ * A partir do seletor, a moeda vem do navegador. Símbolo escrito à mão num
+ * dicionário é símbolo que **afirma real** a quem escolheu euro — e o projeto
+ * já tropeçou nisso três vezes no mesmo mês: o adorno do campo de 1u
+ * (`controles.ts`), o eixo do gráfico (`painel.ts`, que ainda por cima colava
+ * o sinal ao número, errado para 22 das moedas medidas) e os rótulos de
+ * arredondamento da surebet (`calculadora.ts`).
+ *
+ * Por isso a varredura é da camada **inteira**, e não das chaves que saíram:
+ * o que ela impede é o símbolo voltar por uma porta nova. Quem escreve sinal de
+ * moeda é `lib/format.ts`, pelo `Intl` — `simboloDa` e `prefixoDeMoeda`.
+ *
+ * Só o sinal é procurado aqui. A **palavra** ("reais") é outra conversa, porque
+ * ela também é nome de chave — `erro.reais` é o `TipoDeCampo` de
+ * `lib/digitacao.ts`, e chave é identificador que não vai à tela —, e porque
+ * uma resposta do FAQ a mantém de propósito: ela fala da unidade DO GRUPO, que
+ * é em real porque a planilha é. Quem peneira as frases por palavra é
+ * `calculadora.test.ts`, no valor e não no código-fonte.
+ */
+describe("a moeda não é datilografada na camada de texto", () => {
+  const DICIONARIOS = readdirSync("src/texto")
+    .filter((a) => a.endsWith(".ts") && !a.endsWith(".test.ts"))
+    .sort();
+
+  it("nenhum dicionário desenha sinal de moeda", () => {
+    // A lista é lida da pasta, e não datilografada: dicionário novo entra na
+    // varredura sem ninguém se lembrar de o acrescentar. A asserção do tamanho
+    // é o que impede a varredura de ficar verde por não ter achado arquivo
+    // nenhum.
+    expect(DICIONARIOS.length).toBeGreaterThan(5);
+    for (const arquivo of DICIONARIOS) {
+      expect(codigoSemComentario(`src/texto/${arquivo}`)).not.toContain("R$");
+    }
   });
 });

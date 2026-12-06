@@ -14,6 +14,7 @@ import {
   lerNumeroDigitado,
   pisoDaUnidade,
 } from "@/lib/format";
+import { MOEDAS, nomeDaMoeda } from "@/lib/moeda";
 import { textoDosControles } from "@/texto/controles";
 
 const SUGESTOES = [5, 10, 25, 50, 100];
@@ -31,6 +32,7 @@ export function SeletorUnidade() {
     modo,
     definirModo,
     moeda,
+    definirMoeda,
     simbolo,
     casas,
   } = useUnidade();
@@ -139,6 +141,28 @@ export function SeletorUnidade() {
           modo === "unidade" ? "hidden" : ""
         }`}
       >
+        {/* A moeda vem antes dos atalhos de propósito: é ela que diz o que os
+            números deles significam. E o `<select>` é nativo, como o resto dos
+            controles desta tela — lista de trinta itens é exatamente o que ele
+            faz bem, com teclado e leitor de tela de graça. */}
+        <div>
+          <label htmlFor="campo-moeda" className="sr-only">
+            {T.moeda.rotulo}
+          </label>
+          <select
+            id="campo-moeda"
+            value={moeda}
+            onChange={(e) => definirMoeda(e.target.value)}
+            className="bg-[var(--bg)] border border-tinta/[0.1] rounded-full px-3 py-1.5 text-xs font-bold text-[var(--text)] outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] transition-colors"
+          >
+            {MOEDAS.map((m) => (
+              <option key={m} value={m}>
+                {T.moeda.opcao(m, nomeDaMoeda(m))}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {/* biome-ignore lint/a11y/useSemanticElements: o que a regra pede no lugar é <fieldset>, que traz borda, margem e padding do navegador e existe para agrupar campo de formulário — não uma barra de botões. */}
         <div className="flex items-center gap-1" role="group" aria-label={T.sugeridos}>
           {SUGESTOES.map((v) => (
@@ -160,15 +184,21 @@ export function SeletorUnidade() {
 
         <div className="flex items-center gap-2">
           <label htmlFor="campo-unidade" className="sr-only">
-            {T.rotuloDoCampo}
+            {T.rotuloDoCampo(moeda)}
           </label>
-          <div className="relative">
-            {/* O símbolo vem do `Intl`, e não do dicionário: era "R$"
-                datilografado, e escolher moeda o deixaria mentindo. Para mais
-                da metade das moedas ele É o próprio código ("SEK", "ZAR"), por
-                isso são até três caracteres e não um. */}
+          {/* O símbolo fica NA LINHA, e não posicionado por cima do campo com
+              um recuo fixo. Era `absolute left-3` com `pl-9`, e isso media o
+              "R$": com a moeda escolhida, "MYR" ocupa 27px e começa a 11px,
+              então o número batia no símbolo — medido, e visível na tela. Um
+              recuo maior só mudaria onde o defeito aparece, porque o símbolo
+              vai de um caractere ("€") a três ("CHF", "NT$"). Em linha, quem
+              decide a largura é o texto, e não um número datilografado aqui.
+
+              A moldura passa a ser do contêiner, e o anel de foco com ela:
+              `focus-within` acende quando o foco está no campo de dentro. */}
+          <div className="flex items-center gap-1.5 w-fit bg-[var(--bg)] border border-tinta/[0.1] rounded-full px-3 py-1.5 focus-within:border-[var(--accent)] focus-within:ring-2 focus-within:ring-[var(--accent)] transition-colors">
             <span
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--text-3)] pointer-events-none"
+              className="text-xs font-bold text-[var(--text-3)] pointer-events-none select-none"
               aria-hidden="true"
             >
               {simbolo}
@@ -196,7 +226,7 @@ export function SeletorUnidade() {
                   aplicar((e.target as HTMLInputElement).value);
                 }
               }}
-              className="w-28 bg-[var(--bg)] border border-tinta/[0.1] rounded-full pl-9 pr-3 py-1.5 text-xs font-bold font-mono text-[var(--text)] outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] transition-colors"
+              className="w-20 bg-transparent text-xs font-bold font-mono text-[var(--text)] outline-none"
             />
           </div>
 

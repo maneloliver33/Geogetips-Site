@@ -43,6 +43,18 @@ import type {
  * `valoresDaUnidade()`, que é aritmética e fica na biblioteca; aqui só se monta
  * a frase, como `intervaloEmPalavras` faz com um `Intervalo`.
  *
+ * **E essas duas seguem em real depois da #228, de propósito.** Elas falam da
+ * unidade DO GRUPO — `VALOR_UNIDADE` é R$ 100,00 e a planilha é em real —, e
+ * não da moeda que o visitante escolhe. O mesmo motivo pelo qual o seletor de
+ * unidade escreve "The group's unit is R$100.00" sem passar moeda nenhuma.
+ *
+ * Quem perdeu a moeda foi o segundo parágrafo da resposta da unidade, que fala
+ * da escolha de quem lê: ali um "R$ 20" datilografado passou a ser exemplo numa
+ * moeda que o leitor pode não ter escolhido. Esta tela é renderizada no
+ * servidor e alimenta o JSON-LD, então ela **não pode** seguir uma escolha que
+ * vive no navegador: a frase ficou sem sinal nenhum, e passou a citar o
+ * controle novo.
+ *
  * Sendo função, todas as dezessete entradas têm a mesma forma — nenhuma é
  * "objeto às vezes, função às vezes" —, e o `satisfies` cobra o mapa inteiro
  * contra o catálogo de verdade: pergunta sem texto não compila, texto sem
@@ -79,7 +91,7 @@ function conteudo(valores: ValoresDaUnidade) {
       pergunta: "How much is one unit worth?",
       resposta: [
         `One unit (1u) is worth ${valores.uma}, so the amount in reais is the number of units multiplied by ${valores.fator}: a bet of ${valores.aposta.unidades}u is ${valores.aposta.reais}, and a profit of ${valores.lucro.unidades}u is ${valores.lucro.reais}.`,
-        "Values appear in units, the way the tips are published in the channel. In the “How do you want to see the values?” box, on the Dashboard and in Bets, you can switch to money and say how much 1 unit is worth to you: with the unit at R$ 20, a bet of 1u shows as R$ 20, and its profit follows.",
+        "Values appear in units, the way the tips are published in the channel. In the “How do you want to see the values?” box, on the Dashboard and in Bets, you can switch to money, pick your currency and say how much 1 unit is worth to you: with the unit at 20, a bet of 1u shows as 20 in the currency you chose, and its profit follows.",
       ],
     },
     roi: {

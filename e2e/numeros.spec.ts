@@ -14,7 +14,7 @@ import { ROTA } from "./rotas";
 test("unidade digitada com separador de milhar vale mil, não um", async ({ page }) => {
   await page.goto(ROTA.painel);
   await verEmDinheiro(page);
-  const campo = page.getByLabel("Value of 1 unit in reais");
+  const campo = page.getByLabel("Value of 1 unit in BRL");
   await expect(campo).toBeVisible({ timeout: 15_000 });
 
   // A vírgula é o milhar do `en-US`, e é o que a recusa do campo manda usar
@@ -36,7 +36,7 @@ test("unidade digitada com separador de milhar vale mil, não um", async ({ page
 test("unidade fora dos limites é recusada, e a tela diz", async ({ page }) => {
   await page.goto(ROTA.painel);
   await verEmDinheiro(page);
-  const campo = page.getByLabel("Value of 1 unit in reais");
+  const campo = page.getByLabel("Value of 1 unit in BRL");
   await expect(campo).toBeVisible({ timeout: 15_000 });
 
   await campo.fill("99999999999");

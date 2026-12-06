@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { prefixoDeMoeda } from "@/lib/format";
 import { textoDaCalculadora } from "./calculadora";
 import type { Trecho } from "./forma";
 
@@ -17,6 +18,19 @@ import type { Trecho } from "./forma";
  * frase inteira, caractere a caractere, agora no vocabulário do
  * `GLOSSARIO.md`; as formas e os destaques não mudaram, só o idioma.
  */
+
+/**
+ * Toda frase pronta do dicionário, sem as chaves e sem o corpo das funções.
+ *
+ * Serve às varreduras de vocabulário: o que a tela escreve são os textos, e
+ * nome de chave é identificador que não vai a lugar nenhum.
+ */
+function frases(no: unknown): string[] {
+  if (typeof no === "string") return [no];
+  if (Array.isArray(no)) return no.flatMap(frases);
+  if (no && typeof no === "object") return Object.values(no).flatMap(frases);
+  return [];
+}
 
 const T = textoDaCalculadora();
 
@@ -76,9 +90,10 @@ describe("texto da calculadora", () => {
   });
 
   it("os três arredondamentos são o nome do passo, não a quantia", () => {
-    expect(T.surebet.passos[0.01]).toBe("Cent");
-    expect(T.surebet.passos[1]).toBe("R$ 1");
-    expect(T.surebet.passos[5]).toBe("R$ 5");
+    const emReal = T.surebet.passos(prefixoDeMoeda("BRL"));
+    expect(emReal[0.01]).toBe("Cent");
+    expect(emReal[1]).toBe("R$1");
+    expect(emReal[5]).toBe("R$5");
     // E não a quantia que `formatarReais(1)` devolveria: estes três são o nome
     // de um arredondamento, não três quantias de dinheiro.
     //
@@ -86,8 +101,49 @@ describe("texto da calculadora", () => {
     // camada de formatação — "R$1.00" desde a #224, e vírgula de volta no dia
     // em que a constante virar — e uma guarda contra um só deixaria o defeito
     // passar metade do tempo.
-    expect(T.surebet.passos[1]).not.toMatch(/[.,]/);
-    expect(Object.keys(T.surebet.passos).sort()).toEqual(["0.01", "1", "5"]);
+    expect(emReal[1]).not.toMatch(/[.,]/);
+    expect(Object.keys(emReal).sort()).toEqual(["0.01", "1", "5"]);
+
+    // O espaço não é datilografado, e é aqui que isso morde: em real o `Intl`
+    // cola o símbolo ("R$1"), e em franco suíço o símbolo É o próprio código e
+    // vem separado — por **espaço duro** (U+00A0), que é o que o ` `
+    // abaixo escreve. Colar à mão escreveria "CHF1" ao lado de cartões com
+    // "CHF 1,234.50"; datilografar " " escreveria o espaço errado.
+    const emFranco = T.surebet.passos(prefixoDeMoeda("CHF"));
+    expect(emFranco[1]).toBe("CHF 1");
+    expect(emFranco[0.01]).toBe("Cent");
+  });
+
+  it("o rótulo do investimento leva o código da moeda, e o exemplo o sinal", () => {
+    // Código no rótulo, e não símbolo: "$" é quatro moedas da lista ao mesmo
+    // tempo (USD, CAD, AUD, MXN), e este rótulo existe para dizer qual é.
+    expect(T.surebet.investimento("BRL")).toBe("Total investment (BRL)");
+    expect(T.surebet.investimento("USD")).toBe("Total investment (USD)");
+
+    // No exemplo é o contrário: ali o número é dinheiro, e dinheiro leva o
+    // sinal que o `Intl` põe antes dele.
+    expect(T.surebet.ajuda3(prefixoDeMoeda("BRL"))).toBe(
+      "Example: R$100 on over/under, 2.08 at one bookmaker and 2.02 at the other."
+    );
+    expect(T.surebet.ajuda3(prefixoDeMoeda("EUR"))).toContain("Example: €100 ");
+  });
+
+  it("nenhuma frase pronta da calculadora nomeia a moeda", () => {
+    // O "in reais" do aviso do campo de dinheiro saiu na #228, e nada entrou
+    // no lugar: nome de moeda não flexiona de graça — o `Intl` dá "US Dollar",
+    // e "an amount in US Dollar" é inglês torto —, e o campo já diz qual é a
+    // moeda pelo símbolo que a tela desenha ao lado.
+    expect(T.campo.erro.reais).toBe("Use an amount like 100 or 1,000.");
+
+    // A varredura é das **frases**, e não do dicionário serializado: a palavra
+    // também é nome de chave (`erro.reais` é o `TipoDeCampo` de
+    // `lib/digitacao.ts`, como `formatarReais` é nome de função), e chave é
+    // identificador — não vai à tela e não se traduz. Quem pega o que sai de
+    // função é a trava da camada inteira, em `forma.test.ts`.
+    for (const frase of frases(T)) {
+      expect(frase).not.toContain("reais");
+      expect(frase).not.toContain("R$");
+    }
   });
 
   it("a frase da odd que falta troca só o nome do campo", () => {

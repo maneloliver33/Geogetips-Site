@@ -168,8 +168,9 @@ const CONTROLES = {
       emUnidade
         ? "Values appear in units, the way the tips are published in the " +
           "channel. It reads the same in every country and every currency."
-        : `The group's unit is ${unidade}. Enter yours and every value moves ` +
-          "to your bankroll — ROI and win rate don't change.",
+        : `The group's unit is ${unidade}. Pick your currency, enter your own ` +
+          "unit, and every value moves to your bankroll — ROI and win rate " +
+          "don't change.",
 
     /** O par de botões que escolhe a linguagem dos valores. */
     modo: {
@@ -180,8 +181,38 @@ const CONTROLES = {
 
     /** O nome da fileira de atalhos de valor, só no áudio. */
     sugeridos: "Suggested values",
-    /** O `<label>` do campo, só no áudio. */
-    rotuloDoCampo: "Value of 1 unit in reais",
+
+    /**
+     * O `<label>` do campo, só no áudio.
+     *
+     * Dizia "in reais", e a palavra saiu na #228: com a moeda vindo de fora,
+     * ela afirmava real a quem escolheu euro. Entra o **código**, e não o
+     * símbolo nem o nome por extenso, por dois motivos medidos:
+     *
+     * - símbolo não basta para identificar: "$" é dólar americano, canadense,
+     *   australiano e peso mexicano ao mesmo tempo, e quem ouve a tela não tem
+     *   como desfazer a ambiguidade;
+     * - nome por extenso não flexiona: o `Intl` dá "US Dollar", e "Value of 1
+     *   unit in US Dollar" é inglês torto. Plural de nome de moeda não se
+     *   deriva, e datilografar trinta plurais é a tabela à mão que o resto
+     *   deste projeto não tem.
+     */
+    rotuloDoCampo: (codigo: string) => `Value of 1 unit in ${codigo}`,
+
+    /**
+     * O seletor de moeda: o `<label>` e cada opção.
+     *
+     * A opção leva código **e** nome porque os dois sozinhos falham com gente
+     * de verdade: "KES" não diz nada a quem não é do Quênia, e "Kenyan
+     * Shilling" não é o que a pessoa procura quando já sabe o código da sua.
+     * O nome vem do `Intl`, por `nomeDaMoeda`, e nunca de tabela aqui.
+     *
+     * O travessão é o mesmo do resto do site (`—`, e não hífen).
+     */
+    moeda: {
+      rotulo: "Currency",
+      opcao: (codigo: string, nome: string) => `${codigo} — ${nome}`,
+    },
 
     /*
      * O "R$" que ficava aqui saiu na #228.
@@ -195,8 +226,14 @@ const CONTROLES = {
      * no JSX.
      */
 
-    /** `aria-label` e `title` do botão que volta à unidade do grupo. */
-    restaurar: "Back to the group's unit",
+    /**
+     * `aria-label` e `title` do botão que volta à escala do grupo.
+     *
+     * Diz "and currency" porque o botão volta as duas coisas, e porque é
+     * `personalizada` que decide se ele aparece — e ela conta as duas desde a
+     * #228. Rótulo que promete menos do que o botão faz é rótulo errado.
+     */
+    restaurar: "Back to the group's unit and currency",
 
     /**
      * A recusa, que o `role="status"` anuncia sem roubar o foco do campo.
