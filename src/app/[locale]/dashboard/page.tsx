@@ -139,6 +139,19 @@ export default function PainelPage() {
    * Em dinheiro, `chartData.yMax` já está na escala de quem lê e vai direto.
    * Em unidade é preciso desfazer essa escala e então dividir pelo valor da
    * unidade — só o `desconverter` escrevia "502u" onde o certo é "5.02u".
+   *
+   * **E o limiar do "k" passa por aqui também (#235).** Ele comparava
+   * `chartData.yMax` cru, que está em dinheiro, enquanto o número impresso
+   * logo abaixo saía em unidade: com 1u = R$ 100.000, o `yMax` de 501.880
+   * escolhia o ramo do milhar e imprimia **"0.0k u"**, porque 5,02 unidades
+   * divididas por mil são zero. O modo unidade é o padrão da tela desde a
+   * #193, então o defeito morava no caminho mais comum.
+   *
+   * A trava disto é de tela (`e2e/eixo-do-grafico.spec.ts`), e não de unidade,
+   * por uma razão: o que decide o ramo é a escala do leitor, que só existe
+   * depois do contexto montar. Em unidade o rótulo é **o mesmo** qualquer que
+   * seja o valor de 1u — é disso que o modo unidade serve —, e é essa
+   * igualdade que a prova afirma, sem datilografar número do mock.
    */
   const noEixo = (yMax: number) =>
     emUnidade ? reaisParaUnidades(desconverter(yMax)) : yMax;
@@ -1010,7 +1023,10 @@ export default function PainelPage() {
                   textAnchor="end"
                   className="text-[9.5px] font-mono fill-[var(--text-3)]"
                 >
-                  {chartData.yMax >= 1000
+                  {/* O limiar do "k" passa pelo `noEixo` porque o número
+                      impresso passa: decidir numa escala e escrever noutra é o
+                      defeito que a #235 registrou. Ver o docblock de `noEixo`. */}
+                  {noEixo(chartData.yMax) >= 1000
                     ? T.grafico.eixo.milhar(
                         formatarDecimal(noEixo(chartData.yMax) / 1000, 1),
                         emUnidade,
