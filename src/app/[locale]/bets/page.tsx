@@ -13,7 +13,7 @@ import {
   Search,
 } from "lucide-react";
 import type { BetItem, BetResult } from "@/lib/types";
-import { SportBadge } from "@/components/SportBadge";
+import { rotuloDoEsporte, SportBadge } from "@/components/SportBadge";
 import { BookieBadge } from "@/components/BookieBadge";
 import { SeletorAba } from "@/components/SeletorAba";
 import { AvisoErro, AvisoMock } from "@/components/AvisoDados";
@@ -234,7 +234,10 @@ export default function ApostasPage() {
     () =>
       Array.from(new Set(bets.map((b) => b.esporte)))
         .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b, "pt-BR")),
+        // Pelo RÓTULO, que é o que a pessoa lê na lista. Ordenar pelo valor
+        // cru punha Football (Futebol) antes de Basketball (NBA), e a lista
+        // deixava de estar em ordem alfabética para quem a lê (#225).
+        .sort((a, b) => rotuloDoEsporte(a).localeCompare(rotuloDoEsporte(b), "pt-BR")),
     [bets]
   );
 
@@ -767,6 +770,7 @@ export default function ApostasPage() {
                 selecionadas={sportsFilter}
                 onChange={setSportsFilter}
                 contagem={contagemPorEsporte}
+                rotuloDoValor={rotuloDoEsporte}
               />
 
               <SeletorMultiplo

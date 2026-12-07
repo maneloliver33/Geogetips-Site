@@ -19,6 +19,18 @@ interface SeletorMultiploProps {
   onChange: (valores: string[]) => void;
   /** Quantas apostas cada opção tem, para o usuário saber o que vale filtrar. */
   contagem?: Map<string, number>;
+  /**
+   * Como cada valor é **lido**, quando o que se lê não é o valor.
+   *
+   * O esporte vem "Futebol" da planilha e a tela escreve "Football": o filtro
+   * precisa do mesmo catálogo que o selo da linha usa, ou a mesma aposta ganha
+   * dois nomes na mesma tela (#225).
+   *
+   * Casa e adm são nome próprio e não passam por catálogo nenhum — ali a função
+   * não vem, e o valor é o rótulo. Quem filtra, conta e compara continua sendo
+   * o **valor**: esta função só desenha.
+   */
+  rotuloDoValor?: (valor: string) => string;
   className?: string;
 }
 
@@ -40,6 +52,7 @@ export function SeletorMultiplo({
   selecionadas,
   onChange,
   contagem,
+  rotuloDoValor = (valor) => valor,
   className = "",
 }: SeletorMultiploProps) {
   const [aberto, setAberto] = useState(false);
@@ -97,7 +110,7 @@ export function SeletorMultiplo({
     n === 0
       ? rotuloVazio
       : n === 1
-        ? selecionadas[0]
+        ? rotuloDoValor(selecionadas[0])
         : T.varios({ quantas: n, substantivo });
 
   return (
@@ -177,7 +190,7 @@ export function SeletorMultiplo({
                     >
                       {marcada && <Check className="w-2.5 h-2.5" strokeWidth={3.5} />}
                     </span>
-                    <span className="truncate flex-1">{op}</span>
+                    <span className="truncate flex-1">{rotuloDoValor(op)}</span>
                     {qtd !== undefined && (
                       <span className="font-mono text-[10px] text-[var(--text-3)] shrink-0">
                         {qtd}
