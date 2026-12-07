@@ -98,6 +98,10 @@ if (process.argv.some((a) => a.includes("playwright"))) {
 }
 
 export default defineConfig({
+  // Antes da primeira tela: a suíte está medindo o build deste diretório, e
+  // desta edição? Roda depois de o `webServer` subir — medido no 1.65.1 —, e
+  // é por isso que ela pode perguntar ao servidor em vez de ao disco (#189).
+  globalSetup: "./scripts/conferir-build-da-suite.mjs",
   testDir: "./e2e",
   // Um navegador só. O site não usa nada que o Chromium renderize diferente do
   // resto, e três navegadores triplicariam o tempo do CI sem achar mais nada.

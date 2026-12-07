@@ -13,7 +13,9 @@
  * git, para não atropelar alteração que alguém tenha em andamento neles.
  */
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { CARIMBO } from "./conferir-build-da-suite.mjs";
 
 const PASTA = ".next-e2e";
 const REESCRITOS = ["tsconfig.json", "next-env.d.ts"];
@@ -35,6 +37,16 @@ const build = spawnSync("npx", ["next", "build"], {
 
 for (const [arquivo, conteudo] of antes) {
   if (!readFileSync(arquivo).equals(conteudo)) writeFileSync(arquivo, conteudo);
+}
+
+// O carimbo do build, para que a suíte possa perguntar ao **servidor** qual
+// build ela está medindo, em vez de perguntar ao disco (#189). Tem de ser
+// gravado aqui, antes do `next start` que vem a seguir na linha de comando do
+// `webServer`: medido, arquivo que entra em `static/` depois do boot sai 404,
+// porque o Next monta a lista de `static/` ao subir. O porquê disso ser a
+// propriedade desejada, e não limitação, está em `conferir-build-da-suite.mjs`.
+if ((build.status ?? 1) === 0) {
+  copyFileSync(join(PASTA, "BUILD_ID"), join(PASTA, "static", CARIMBO));
 }
 
 process.exit(build.status ?? 1);
