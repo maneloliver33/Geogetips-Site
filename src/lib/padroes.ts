@@ -28,8 +28,8 @@
  *   outros dez é texto de tela, o travessão de "não há valor" que aparece em
  *   "average odd —" e no ROI sem apostas. Só os cinco primeiros são daqui.
  * - `"Futebol"` é sentinela quando é o esporte que a planilha não informou, e
- *   continua sendo o padrão que `SportBadge` casa. O selo guarda só a `chave`
- *   do catálogo e escreve o rótulo de `src/texto/selos.ts`, que a #218
+ *   continua sendo o padrão que `src/lib/esportes.ts` casa. De lá sai só a
+ *   `chave` do catálogo, e o rótulo vem de `src/texto/selos.ts`, que a #218
  *   traduziu para "Football": aquele se traduziu, este não.
  *
  * ## As duas sentinelas que a #226 apagou, e por que apagar foi melhor que

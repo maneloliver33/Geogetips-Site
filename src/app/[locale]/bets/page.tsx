@@ -13,7 +13,8 @@ import {
   Search,
 } from "lucide-react";
 import type { BetItem, BetResult } from "@/lib/types";
-import { rotuloDoEsporte, SportBadge } from "@/components/SportBadge";
+import { SportBadge } from "@/components/SportBadge";
+import { rotuloDoEsporte } from "@/texto/selos";
 import { BookieBadge } from "@/components/BookieBadge";
 import { SeletorAba } from "@/components/SeletorAba";
 import { AvisoErro, AvisoMock } from "@/components/AvisoDados";

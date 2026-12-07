@@ -222,8 +222,8 @@ describe("linhasParaBets", () => {
     expect({ tipster: bet.tipster, casa: bet.casa }).toEqual({ tipster: "", casa: "" });
 
     // Os dois que continuam preenchidos são os que o código **compara**:
-    // "Futebol" é vocabulário da planilha e `SportBadge` o casa por substring;
-    // "PENDENTE" é o estado que `parseResultado` entende.
+    // "Futebol" é vocabulário da planilha e `chaveDoEsporte` o casa por
+    // substring; "PENDENTE" é o estado que `parseResultado` entende.
     expect(bet.esporte).toBe("Futebol");
     expect(bet.resultado).toBe("PENDENTE");
 
