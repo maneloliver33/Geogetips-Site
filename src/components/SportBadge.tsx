@@ -117,15 +117,40 @@ const REGRAS: RegraEsporte[] = [
   },
 ];
 
+/** A regra do catálogo que casa com um valor de `ESPORTE`, se alguma casar. */
+function regraDoEsporte(nome: string): RegraEsporte | undefined {
+  const alvo = normalizarTexto(nome);
+  return REGRAS.find((r) => r.padroes.some((p) => alvo.includes(p)));
+}
+
+/**
+ * O rótulo que a tela escreve para um valor de `ESPORTE` da planilha.
+ *
+ * Duas superfícies leem o mesmo esporte: o selo da linha e o filtro de esporte
+ * do feed. Até a #225 cada uma resolvia por conta própria — o selo passava pelo
+ * catálogo e o filtro escrevia o valor cru —, e a mesma aposta aparecia como
+ * "Football" na linha e "Futebol" na pílula ao lado dela.
+ *
+ * O **valor** continua sendo o dado: é ele que filtra, que conta e que compara.
+ * Só o que se LÊ passa por aqui, e é por isso que há uma função só.
+ *
+ * Valor sem regra volta cru, de propósito: é dado, e não rótulo. Em `Setembro26`
+ * a planilha escreve Futebol, NFL, Tênis, MMA e F1, e as cinco casam (#248).
+ */
+export function rotuloDoEsporte(nome: string): string {
+  const cru = (nome || "").trim();
+  const regra = regraDoEsporte(cru);
+  return regra ? textoDosSelos().esportes[regra.chave] : cru;
+}
+
 export function SportBadge({ sport = ESPORTE_PADRAO, className = "" }: SportBadgeProps) {
   const nome = (sport || "").trim();
   if (!nome) return null;
 
-  const alvo = normalizarTexto(nome);
-  const regra = REGRAS.find((r) => r.padroes.some((p) => alvo.includes(p)));
-
-  // Sem regra, o valor da planilha vai cru para a tela: é dado, e não rótulo.
-  const rotulo = regra ? textoDosSelos().esportes[regra.chave] : nome;
+  const regra = regraDoEsporte(nome);
+  // O rótulo sai da mesma função que o filtro do feed usa: duas resoluções
+  // separadas para o mesmo dado foi exatamente o defeito da #225.
+  const rotulo = rotuloDoEsporte(nome);
   const estilo =
     regra?.estilo ?? "bg-[var(--text-2-soft)] text-[var(--text)] border-tinta/10";
   const ponto = regra?.ponto ?? "bg-[var(--text-2)]";
