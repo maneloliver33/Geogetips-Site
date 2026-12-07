@@ -20,13 +20,19 @@ import { ROTA } from "./rotas";
  * no caminho mais comum — só não na unidade padrão, que deixa a curva de
  * demonstração abaixo do limiar. Era por isso que a suíte não pegava.
  *
- * ## Por que a prova é de tela, e não de unidade
+ * ## Por que a prova continua sendo de tela
  *
- * Porque o que decide o ramo é a escala do leitor, que nasce no contexto do
- * `useUnidade` e não existe fora do navegador. `src/texto/painel.test.ts`
- * prende o construtor de texto do eixo, mas ele recebe a string **já
- * formatada**: a escolha de ramo acontece antes, e nenhuma asserção de lá a
- * enxerga.
+ * Quando a #235 escreveu isto, o construtor do eixo recebia a string **já
+ * formatada** e a escolha de ramo acontecia no `.tsx`, fora do alcance de
+ * qualquer teste de unidade. A #272 mudou isso: `eixo.rotulo` recebe um
+ * número, escolhe o degrau e imprime, e `src/texto/painel.test.ts` prende essa
+ * escolha caso a caso.
+ *
+ * O que continua só existindo aqui é a **escala do leitor** — o valor de 1u,
+ * que nasce no contexto do `useUnidade` e não existe fora do navegador. É ela
+ * que leva o número até o degrau, e é por isso que esta trava não virou teste
+ * de unidade quando a escolha virou: o teste de unidade sabe o que acontece
+ * com o número que chega, e só a tela sabe qual número chega.
  *
  * ## E por que a afirmação é uma igualdade, e não um número
  *
@@ -71,9 +77,26 @@ test("em unidade, o topo do eixo não muda com o valor de 1u", async ({ page }) 
   expect(await topoDoEixo(page)).toBe(comPadrao);
 });
 
-test("o 'k' do eixo só aparece quando o número que ele escreve chega a mil", async ({
+test("o eixo abrevia no degrau do milhão quando o número passa de um milhão", async ({
   page,
 }) => {
+  // A #272, na tela. Com 1u = R$ 1.000.000 — que é o teto do campo
+  // (`UNIDADE_MAXIMA`) — o topo do eixo em dinheiro passa dos cinco milhões, e
+  // antes desta mudança ele escrevia `R$5018.8k`: seis dígitos antes da letra,
+  // que é o que a abreviação existe para evitar.
+  //
+  // O degrau do bilhão não é alcançável daqui, e é de propósito: exigiria 1u
+  // acima do teto do campo. Ele está preso em `src/texto/painel.test.ts`.
+  await page.goto(ROTA.painel);
+  await comUnidadeDe(page, "1,000,000");
+  await verEmDinheiro(page);
+
+  const topo = await topoDoEixo(page);
+  expect(topo, `o eixo escreveu "${topo}"`).toMatch(/M$/);
+  expect(topo).not.toMatch(/k/);
+});
+
+test("o degrau do eixo nunca carrega número que não cabe nele", async ({ page }) => {
   await page.goto(ROTA.painel);
 
   // A regra, nos dois modos e nas duas pontas da unidade. O "0.0k u" do
@@ -88,13 +111,15 @@ test("o 'k' do eixo só aparece quando o número que ele escreve chega a mil", a
       const numero = Number(topo.replace(/[^\d.]/g, ""));
       expect(Number.isNaN(numero), `rótulo sem número: ${topo}`).toBe(false);
 
-      if (/k/.test(topo)) {
-        // Com "k", o que está escrito são milhares: abaixo de 1 o degrau está
-        // errado, e é exatamente o estado que a #235 registrou.
-        expect(numero, `"${topo}" escreve k sobre menos de mil`).toBeGreaterThanOrEqual(1);
+      if (/[kMB]/.test(topo)) {
+        // Com letra, o que está escrito é o número já dividido: abaixo de 1 o
+        // degrau está errado, e é exatamente o estado que a #235 registrou.
+        // Acima de mil também está, e é o que a #272 encontrou — `R$5018.8k`.
+        expect(numero, `"${topo}" abrevia sobre menos de um`).toBeGreaterThanOrEqual(1);
+        expect(numero, `"${topo}" cabe no degrau de cima`).toBeLessThan(1000);
       } else {
-        // Sem "k", o número tem de caber sem ele.
-        expect(numero, `"${topo}" devia estar em k`).toBeLessThan(1000);
+        // Sem letra, o número tem de caber sem ela.
+        expect(numero, `"${topo}" devia estar abreviado`).toBeLessThan(1000);
       }
 
       if (modo === "dinheiro") {

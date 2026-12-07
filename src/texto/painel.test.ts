@@ -290,6 +290,71 @@ describe("texto do painel", () => {
     expect(T.grafico.eixo.zero(false, real)).toBe("R$0");
   });
 
+  it("o eixo abrevia no degrau certo, do milhar ao bilhão", () => {
+    // A #272: até ela havia um degrau só, e o "k" carregava o que não cabia
+    // nele — com 1u = R$ 1.000.000 o eixo escrevia `R$5018.8k`, seis dígitos
+    // antes da letra, que é o que a abreviação existe para evitar.
+    const real = prefixoDeMoeda("BRL");
+    expect(T.grafico.eixo.rotulo(316, false, real)).toBe("R$316");
+    expect(T.grafico.eixo.rotulo(1_300, false, real)).toBe("R$1.3k");
+    expect(T.grafico.eixo.rotulo(5_018_800, false, real)).toBe("R$5.0M");
+    expect(T.grafico.eixo.rotulo(2_500_000_000, false, real)).toBe("R$2.5B");
+  });
+
+  it("o bilhão é B, e não MM", () => {
+    // Decisão do Carlos, em 07/12. Em inglês `MM` é convenção de finanças para
+    // MILHÕES, e o eixo já escreve `M` para milhão: `M` e `MM` lado a lado, com
+    // significados vizinhos, não têm como ser lidos por quem chega de fora.
+    const real = prefixoDeMoeda("BRL");
+    expect(T.grafico.eixo.rotulo(3_000_000_000, false, real)).toBe("R$3.0B");
+    expect(T.grafico.eixo.rotulo(3_000_000_000, false, real)).not.toContain("MM");
+  });
+
+  it("o rótulo decide e imprime a partir do mesmo número (#235)", () => {
+    // O defeito que a #235 registrou vivia na junta entre comparar e imprimir,
+    // quando eram duas expressões no `.tsx`. Agora entra um número só, e o
+    // caso exato dele — 5,02 unidades — tem de sair como unidades.
+    expect(T.grafico.eixo.rotulo(5.02, true, prefixoDeMoeda("BRL"))).toBe("5.02u");
+    expect(T.grafico.eixo.rotulo(5.02, true, prefixoDeMoeda("BRL"))).not.toContain("k");
+  });
+
+  it("o rótulo não sai com quatro dígitos nas bordas que a tela alcança", () => {
+    // O defeito da #272 tinha dois lados. O primeiro é o da issue: dividir só
+    // por mil deixava "R$5018.8k". O segundo a revisão achou, e é o da #235
+    // outra vez — 999.950 por mil são 999,95, que impressos com uma casa viram
+    // "1000.0", e o eixo escrevia "R$1000.0k". Quem decide o degrau tem de
+    // olhar o número já arredondado, que é o que vai para a tela.
+    //
+    // Alcançável de verdade: com o dado de demonstração, qualquer 1u de
+    // R$ 199.241 a R$ 199.250 caía nesse rótulo, todos abaixo do teto do campo.
+    const real = prefixoDeMoeda("BRL");
+    expect(T.grafico.eixo.rotulo(999_950, false, real)).toBe("R$1.0M");
+    expect(T.grafico.eixo.rotulo(999_950_000, false, real)).toBe("R$1.0B");
+    // E o degrau exato, que já escrevia "R$1000" antes desta issue existir.
+    expect(T.grafico.eixo.rotulo(999.6, false, real)).toBe("R$1.0k");
+    expect(T.grafico.eixo.rotulo(999.996, true, real)).toBe("1.0k u");
+  });
+
+  it("em unidade o rótulo abreviado leva o u, e ignora a moeda", () => {
+    for (const moeda of ["BRL", "EUR", "CHF"]) {
+      const prefixo = prefixoDeMoeda(moeda);
+      expect(T.grafico.eixo.rotulo(1_300, true, prefixo)).toBe("1.3k u");
+      expect(T.grafico.eixo.rotulo(5_018_800, true, prefixo)).toBe("5.0M u");
+      expect(T.grafico.eixo.rotulo(2_500_000_000, true, prefixo)).toBe("2.5B u");
+    }
+  });
+
+  it("número negativo abrevia igual, por garantia", () => {
+    // Não é tela: o topo do eixo é `Math.max(VALOR_UNIDADE, ...)` mais folga,
+    // então nem com a curva inteira abaixo de zero ele fica negativo. Prende-se
+    // aqui porque o construtor é de texto e não sabe quem o chama — e porque o
+    // símbolo antes do sinal é o que o eixo já fazia no ramo exato antes da
+    // #272, e não muda aqui.
+    const real = prefixoDeMoeda("BRL");
+    expect(T.grafico.eixo.rotulo(-1_200_000, false, real)).toBe("R$-1.2M");
+    expect(T.grafico.eixo.rotulo(-1_200_000, true, real)).toBe("-1.2M u");
+  });
+
   /**
    * O espaço do símbolo não é mais decisão deste arquivo (#228).
    *
@@ -308,6 +373,17 @@ describe("texto do painel", () => {
       expect(prefixo).toBe(doIntl);
       expect(T.grafico.eixo.exato("316", false, prefixo)).toBe(`${doIntl}316`);
       expect(T.grafico.eixo.zero(false, prefixo)).toBe(`${doIntl}0`);
+
+      // Os degraus abreviados pelo caminho que a tela usa. Este pedaço é da
+      // #272 e nasceu de um defeito meu: os três selos abreviados tinham
+      // ganhado um `prefixo.trim()`, e o trim come o espaço duro do `Intl` —
+      // o mesmo eixo escrevia "CHF5.0k" no topo e "CHF 0" na linha de base.
+      // A trava de antes não pegava porque só exercitava `exato` e `zero`,
+      // que não tinham trim; e o e2e de moeda não mexe no 1u, então nunca
+      // saía do degrau exato.
+      expect(T.grafico.eixo.rotulo(1_300, false, prefixo)).toBe(`${doIntl}1.3k`);
+      expect(T.grafico.eixo.rotulo(5_018_800, false, prefixo)).toBe(`${doIntl}5.0M`);
+      expect(T.grafico.eixo.rotulo(2_500_000_000, false, prefixo)).toBe(`${doIntl}2.5B`);
     }
   });
 

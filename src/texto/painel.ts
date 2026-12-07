@@ -1,4 +1,9 @@
-import type { TempoDecorrido } from "@/lib/format";
+import {
+  type DegrauAbreviado,
+  degrauDoEixo,
+  formatarDecimal,
+  type TempoDecorrido,
+} from "@/lib/format";
 import { contagem, type Periodo, type Trecho } from "./forma";
 
 /**
@@ -126,6 +131,44 @@ const UNIDADE_DECORRIDA = {
   horas: "h",
   dias: "d",
 } as const satisfies Record<Exclude<TempoDecorrido["degrau"], "agora">, string>;
+
+/**
+ * As formas do rótulo do eixo: uma por degrau, mais a da linha de base.
+ *
+ * São quatro degraus — `exato`, `milhar`, `milhao`, `bilhao` — e `zero`, que
+ * **não é degrau**: `degrauDoEixo` nunca o devolve, e por isso ele fica fora
+ * do `Record` num `&`. Quem o chama é o componente, direto, para a linha de
+ * baixo do eixo.
+ *
+ * Ficam fora do objeto `PAINEL` porque `eixo.rotulo` precisa chamá-las, e um
+ * literal não se referencia por dentro. `milhar`, `exato` e `zero` vieram de
+ * lá sem mudar uma letra; `milhao` e `bilhao` são da #272.
+ *
+ * **O prefixo entra inteiro, e nunca aparado.** `prefixoDeMoeda` devolve
+ * símbolo e espaço juntos porque em 22 das 37 moedas o símbolo é o próprio
+ * código e o `Intl` o separa do número com espaço duro. Aparar aqui escreve
+ * "CHF1.3k" no topo ao lado de "CHF 0" na base do mesmo eixo — foi o que a
+ * primeira versão desta mudança fez, e o que o teste "o eixo espaça o símbolo
+ * como o Intl espaça" passou a cobrir nos degraus abreviados por causa disso.
+ *
+ * A trava dos dois lados é o tipo: `eixo.rotulo` indexa este objeto com a
+ * chave que vem de `degrauDoEixo`, então degrau novo em `src/lib/format.ts`
+ * sem letra aqui não compila. É o mesmo mecanismo que a #274 usou entre o
+ * catálogo de esportes e as cores do selo.
+ */
+const SELOS_DO_EIXO: Record<
+  DegrauAbreviado | "exato",
+  (valor: string, emUnidade: boolean, prefixo: string) => string
+> & { zero: (emUnidade: boolean, prefixo: string) => string } = {
+  milhar: (valor, emUnidade, prefixo) =>
+    emUnidade ? `${valor}k u` : `${prefixo}${valor}k`,
+  milhao: (valor, emUnidade, prefixo) =>
+    emUnidade ? `${valor}M u` : `${prefixo}${valor}M`,
+  bilhao: (valor, emUnidade, prefixo) =>
+    emUnidade ? `${valor}B u` : `${prefixo}${valor}B`,
+  exato: (valor, emUnidade, prefixo) => (emUnidade ? `${valor}u` : `${prefixo}${valor}`),
+  zero: (emUnidade, prefixo) => (emUnidade ? "0u" : `${prefixo}0`),
+};
 
 const PAINEL = {
   /** O selo que só aparece quando a leitura veio mesmo da planilha. */
@@ -273,6 +316,18 @@ const PAINEL = {
      *
      * O "mil" do milhar virou o "k" que o eixo em inglês usa: "1.3k u".
      *
+     * ## Três degraus, três letras (#272)
+     *
+     * `k`, `M` e `B`. Quem decide em qual deles o número cai é
+     * `degrauDoEixo`, de `src/lib/format.ts`: lá é a comparação, aqui é o que
+     * a pessoa lê. O componente indexa este objeto pela chave que vem de lá,
+     * e é o tipo que trava os dois lados — degrau novo sem letra não compila.
+     *
+     * O bilhão é `B`, e não `MM`. Em inglês `MM` é convenção de finanças para
+     * **milhões**, e o eixo já escreve `M` para milhão: apareceriam `M` e `MM`
+     * lado a lado, com significados vizinhos, para um leitor que não tem como
+     * saber qual é qual.
+     *
      * ## E o símbolo deixou de ser datilografado
      *
      * Era `R$ ` com espaço, e isso combinava com o `pt-BR`, que escreve
@@ -288,11 +343,33 @@ const PAINEL = {
      * lado de cartões com "CHF 11,771.29".
      */
     eixo: {
-      milhar: (valor: string, emUnidade: boolean, prefixo: string) =>
-        emUnidade ? `${valor}k u` : `${prefixo}${valor}k`,
-      exato: (valor: string, emUnidade: boolean, prefixo: string) =>
-        emUnidade ? `${valor}u` : `${prefixo}${valor}`,
-      zero: (emUnidade: boolean, prefixo: string) => (emUnidade ? "0u" : `${prefixo}0`),
+      ...SELOS_DO_EIXO,
+
+      /**
+       * O topo do eixo inteiro, a partir de um número só.
+       *
+       * ## Por que é uma função, e não um ternário na tela
+       *
+       * Porque o ternário estava no `.tsx`, e o defeito da #235 nasceu
+       * exatamente ali: ele comparava o `yMax` numa escala e imprimia noutra,
+       * e com 1u = R$ 100.000 escrevia "0.0k u". Recebendo **um** número e
+       * devolvindo a frase pronta, escolher um degrau e imprimir outra escala
+       * deixa de ser possível — não há duas expressões para discordarem.
+       *
+       * E, de quebra, a composição passa a ter teste de unidade. Enquanto
+       * morava no componente, só a suíte de tela a alcançava, pelo mesmo
+       * motivo que o catálogo de esportes da #274: `vitest` não importa `.tsx`.
+       *
+       * ## As casas
+       *
+       * Abreviado escreve uma casa — é o que faz "5.0M" caber onde
+       * "R$5018.8k" não cabia. Exato escreve duas em unidade e nenhuma em
+       * dinheiro, que é o que a tela já fazia antes da #272.
+       */
+      rotulo: (valorNaTela: number, emUnidade: boolean, prefixo: string): string => {
+        const { degrau, valor, casas } = degrauDoEixo(valorNaTela, emUnidade ? 2 : 0);
+        return SELOS_DO_EIXO[degrau](formatarDecimal(valor, casas), emUnidade, prefixo);
+      },
     },
 
     /**

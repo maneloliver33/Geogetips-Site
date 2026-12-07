@@ -51,7 +51,6 @@ import {
   tamanhoDoValor,
   tempoDecorrido,
   varDoValor,
-  formatarDecimal,
   formatarTaxa,
 } from "@/lib/format";
 import { calcularRoi, computeStatsFromBets, taxaDeAcerto } from "@/lib/stats";
@@ -1045,33 +1044,29 @@ export default function PainelPage() {
                   textAnchor="end"
                   className="text-[9.5px] font-mono fill-[var(--text-3)]"
                 >
-                  {/* O topo do eixo na linguagem da tela, e o limiar do "k"
-                      pelo MESMO número que vai impresso — decidir numa escala e
-                      escrever noutra é o defeito que a #235 registrou: ele
-                      comparava o `yMax` em dinheiro e imprimia em unidade, e
-                      com 1u = R$ 100.000 o yMax de 501.880 escolhia o ramo do
-                      milhar e escrevia "0.0k u", porque cinco unidades
-                      divididas por mil são zero.
+                  {/* Um número entra, a frase sai. O degrau e as casas são
+                      escolhidos dentro de `eixo.rotulo`, em `texto/painel.ts`,
+                      a partir desse mesmo número.
 
-                      Havia um `noEixo` aqui, que desfazia a escala do leitor
+                      Aqui havia um ternário que comparava e imprimia em duas
+                      expressões, e é dessa junta que o defeito da #235 nasceu:
+                      ele comparava o `yMax` em dinheiro e imprimia em unidade,
+                      e com 1u = R$ 100.000 o yMax de 501.880 escolhia o ramo
+                      do milhar e escrevia "0.0k u" — cinco unidades divididas
+                      por mil são zero. Com uma chamada só não há duas
+                      expressões para discordarem.
+
+                      Havia também um `noEixo`, que desfazia a escala do leitor
                       antes de dividir pela unidade; com o `yMax` cru (#259) ele
-                      virou exatamente o `naEscalaDaTela` e saiu. A trava é de
-                      tela (`e2e/eixo-do-grafico.spec.ts`), porque a escala de
-                      quem lê só existe depois de o contexto montar. */}
-                  {naEscalaDaTela(chartData.yMax) >= 1000
-                    ? T.grafico.eixo.milhar(
-                        formatarDecimal(naEscalaDaTela(chartData.yMax) / 1000, 1),
-                        emUnidade,
-                        prefixo
-                      )
-                    : T.grafico.eixo.exato(
-                        formatarDecimal(
-                          naEscalaDaTela(chartData.yMax),
-                          emUnidade ? 2 : 0
-                        ),
-                        emUnidade,
-                        prefixo
-                      )}
+                      virou exatamente o `naEscalaDaTela` e saiu. A trava de
+                      tela (`e2e/eixo-do-grafico.spec.ts`) continua, porque a
+                      escala de quem lê só existe depois de o contexto montar;
+                      a composição em si agora tem teste de unidade. */}
+                  {T.grafico.eixo.rotulo(
+                    naEscalaDaTela(chartData.yMax),
+                    emUnidade,
+                    prefixo
+                  )}
                 </text>
 
                 {/* Grid line: Zero Baseline */}
