@@ -20,13 +20,19 @@ import { ROTA } from "./rotas";
  * no caminho mais comum — só não na unidade padrão, que deixa a curva de
  * demonstração abaixo do limiar. Era por isso que a suíte não pegava.
  *
- * ## Por que a prova é de tela, e não de unidade
+ * ## Por que a prova continua sendo de tela
  *
- * Porque o que decide o ramo é a escala do leitor, que nasce no contexto do
- * `useUnidade` e não existe fora do navegador. `src/texto/painel.test.ts`
- * prende o construtor de texto do eixo, mas ele recebe a string **já
- * formatada**: a escolha de ramo acontece antes, e nenhuma asserção de lá a
- * enxerga.
+ * Quando a #235 escreveu isto, o construtor do eixo recebia a string **já
+ * formatada** e a escolha de ramo acontecia no `.tsx`, fora do alcance de
+ * qualquer teste de unidade. A #272 mudou isso: `eixo.rotulo` recebe um
+ * número, escolhe o degrau e imprime, e `src/texto/painel.test.ts` prende essa
+ * escolha caso a caso.
+ *
+ * O que continua só existindo aqui é a **escala do leitor** — o valor de 1u,
+ * que nasce no contexto do `useUnidade` e não existe fora do navegador. É ela
+ * que leva o número até o degrau, e é por isso que esta trava não virou teste
+ * de unidade quando a escolha virou: o teste de unidade sabe o que acontece
+ * com o número que chega, e só a tela sabe qual número chega.
  *
  * ## E por que a afirmação é uma igualdade, e não um número
  *

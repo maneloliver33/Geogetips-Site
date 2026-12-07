@@ -290,16 +290,6 @@ describe("texto do painel", () => {
     expect(T.grafico.eixo.zero(false, real)).toBe("R$0");
   });
 
-  /**
-   * O espaço do símbolo não é mais decisão deste arquivo (#228).
-   *
-   * Era `R$ ` com espaço, virou `R$` colado na #224, e as duas escolhas
-   * estavam certas para o real e erradas para a maior parte das moedas: em 22
-   * das 37 da lista o símbolo é o próprio código e o `Intl` o separa do número
-   * ("CHF 1,234.50"). Esta trava compara o eixo com o que o `Intl` escreve de
-   * verdade, e não com um literal — é o que impede alguém de voltar a colar,
-   * ou a espaçar, à mão.
-   */
   it("o eixo abrevia no degrau certo, do milhar ao bilhão", () => {
     // A #272: até ela havia um degrau só, e o "k" carregava o que não cabia
     // nele — com 1u = R$ 1.000.000 o eixo escrevia `R$5018.8k`, seis dígitos
@@ -328,7 +318,7 @@ describe("texto do painel", () => {
     expect(T.grafico.eixo.rotulo(5.02, true, prefixoDeMoeda("BRL"))).not.toContain("k");
   });
 
-  it("nenhum rótulo sai com quatro dígitos antes da letra", () => {
+  it("o rótulo não sai com quatro dígitos nas bordas que a tela alcança", () => {
     // O defeito da #272 tinha dois lados. O primeiro é o da issue: dividir só
     // por mil deixava "R$5018.8k". O segundo a revisão achou, e é o da #235
     // outra vez — 999.950 por mil são 999,95, que impressos com uma casa viram
@@ -354,14 +344,27 @@ describe("texto do painel", () => {
     }
   });
 
-  it("topo negativo abrevia igual", () => {
-    // Curva inteira abaixo de zero. O símbolo antes do sinal é o que o eixo já
-    // fazia no ramo exato antes da #272, e não muda aqui.
+  it("número negativo abrevia igual, por garantia", () => {
+    // Não é tela: o topo do eixo é `Math.max(VALOR_UNIDADE, ...)` mais folga,
+    // então nem com a curva inteira abaixo de zero ele fica negativo. Prende-se
+    // aqui porque o construtor é de texto e não sabe quem o chama — e porque o
+    // símbolo antes do sinal é o que o eixo já fazia no ramo exato antes da
+    // #272, e não muda aqui.
     const real = prefixoDeMoeda("BRL");
     expect(T.grafico.eixo.rotulo(-1_200_000, false, real)).toBe("R$-1.2M");
     expect(T.grafico.eixo.rotulo(-1_200_000, true, real)).toBe("-1.2M u");
   });
 
+  /**
+   * O espaço do símbolo não é mais decisão deste arquivo (#228).
+   *
+   * Era `R$ ` com espaço, virou `R$` colado na #224, e as duas escolhas
+   * estavam certas para o real e erradas para a maior parte das moedas: em 22
+   * das 37 da lista o símbolo é o próprio código e o `Intl` o separa do número
+   * ("CHF 1,234.50"). Esta trava compara o eixo com o que o `Intl` escreve de
+   * verdade, e não com um literal — é o que impede alguém de voltar a colar,
+   * ou a espaçar, à mão.
+   */
   it("o eixo espaça o símbolo como o Intl espaça, em qualquer moeda", () => {
     for (const moeda of ["BRL", "USD", "EUR", "JPY", "CHF", "SEK"]) {
       const prefixo = prefixoDeMoeda(moeda);
@@ -370,6 +373,17 @@ describe("texto do painel", () => {
       expect(prefixo).toBe(doIntl);
       expect(T.grafico.eixo.exato("316", false, prefixo)).toBe(`${doIntl}316`);
       expect(T.grafico.eixo.zero(false, prefixo)).toBe(`${doIntl}0`);
+
+      // Os degraus abreviados pelo caminho que a tela usa. Este pedaço é da
+      // #272 e nasceu de um defeito meu: os três selos abreviados tinham
+      // ganhado um `prefixo.trim()`, e o trim come o espaço duro do `Intl` —
+      // o mesmo eixo escrevia "CHF5.0k" no topo e "CHF 0" na linha de base.
+      // A trava de antes não pegava porque só exercitava `exato` e `zero`,
+      // que não tinham trim; e o e2e de moeda não mexe no 1u, então nunca
+      // saía do degrau exato.
+      expect(T.grafico.eixo.rotulo(1_300, false, prefixo)).toBe(`${doIntl}1.3k`);
+      expect(T.grafico.eixo.rotulo(5_018_800, false, prefixo)).toBe(`${doIntl}5.0M`);
+      expect(T.grafico.eixo.rotulo(2_500_000_000, false, prefixo)).toBe(`${doIntl}2.5B`);
     }
   });
 

@@ -928,10 +928,15 @@ describe("degrauDoEixo", () => {
     expect(formatarDecimal(5_018_800 / 1_000, 1)).toBe("5018.8");
   });
 
-  it("nenhum degrau escreve número que não cabe nele", () => {
-    // A propriedade inteira, varrida: de 1 a dez bilhões, o que vai impresso
-    // está sempre abaixo de mil. É a asserção que o e2e faz na tela, aqui
-    // sobre toda a faixa em vez de sobre os dois valores que o mock alcança.
+  it("nenhum degrau escreve número que não cabe, até o teto da escada", () => {
+    // De 1 a dez bilhões, o que vai impresso está sempre abaixo de mil. É a
+    // asserção que o e2e faz na tela, aqui sobre a faixa inteira em vez de
+    // sobre os dois valores que o mock alcança.
+    //
+    // A faixa para em dez bilhões porque a escada tem teto: no bilhão o laço
+    // não sobe mais, e medido, `1e12` sai "1000.0" com a letra do bilhão. Não
+    // há degrau acima, e não é alcançável — o topo é o `yMax` da planilha
+    // vezes 1u, e 1u tem teto de um milhão.
     for (const casasDoExato of [DINHEIRO, UNIDADE]) {
       for (let v = 1; v < 1e10; v = Math.ceil(v * 1.07)) {
         for (const valor of [v, -v, v - 0.05, v + 0.04]) {
@@ -944,7 +949,9 @@ describe("degrauDoEixo", () => {
   });
 
   it("o sinal atravessa, e a comparação olha o módulo", () => {
-    // Curva inteira abaixo de zero: o topo do eixo é negativo e abrevia igual.
+    // Não é tela: o topo do eixo nunca é negativo, porque sai de um
+    // `Math.max(VALOR_UNIDADE, ...)`. Prende-se aqui porque a função é de
+    // `lib/` e não sabe quem a chama.
     expect(degrauDoEixo(-1_200_000, DINHEIRO)).toEqual({
       degrau: "milhao",
       valor: -1.2,

@@ -133,10 +133,23 @@ const UNIDADE_DECORRIDA = {
 } as const satisfies Record<Exclude<TempoDecorrido["degrau"], "agora">, string>;
 
 /**
- * As cinco formas do rótulo do topo do eixo, uma por degrau.
+ * As formas do rótulo do eixo: uma por degrau, mais a da linha de base.
  *
- * Ficam fora do objeto porque `eixo.rotulo` precisa chamá-las, e um literal
- * não se referencia por dentro. O conteúdo é o mesmo que estava lá.
+ * São quatro degraus — `exato`, `milhar`, `milhao`, `bilhao` — e `zero`, que
+ * **não é degrau**: `degrauDoEixo` nunca o devolve, e por isso ele fica fora
+ * do `Record` num `&`. Quem o chama é o componente, direto, para a linha de
+ * baixo do eixo.
+ *
+ * Ficam fora do objeto `PAINEL` porque `eixo.rotulo` precisa chamá-las, e um
+ * literal não se referencia por dentro. `milhar`, `exato` e `zero` vieram de
+ * lá sem mudar uma letra; `milhao` e `bilhao` são da #272.
+ *
+ * **O prefixo entra inteiro, e nunca aparado.** `prefixoDeMoeda` devolve
+ * símbolo e espaço juntos porque em 22 das 37 moedas o símbolo é o próprio
+ * código e o `Intl` o separa do número com espaço duro. Aparar aqui escreve
+ * "CHF1.3k" no topo ao lado de "CHF 0" na base do mesmo eixo — foi o que a
+ * primeira versão desta mudança fez, e o que o teste "o eixo espaça o símbolo
+ * como o Intl espaça" passou a cobrir nos degraus abreviados por causa disso.
  *
  * A trava dos dois lados é o tipo: `eixo.rotulo` indexa este objeto com a
  * chave que vem de `degrauDoEixo`, então degrau novo em `src/lib/format.ts`
@@ -148,11 +161,11 @@ const SELOS_DO_EIXO: Record<
   (valor: string, emUnidade: boolean, prefixo: string) => string
 > & { zero: (emUnidade: boolean, prefixo: string) => string } = {
   milhar: (valor, emUnidade, prefixo) =>
-    emUnidade ? `${valor}k u` : `${prefixo.trim()}${valor}k`,
+    emUnidade ? `${valor}k u` : `${prefixo}${valor}k`,
   milhao: (valor, emUnidade, prefixo) =>
-    emUnidade ? `${valor}M u` : `${prefixo.trim()}${valor}M`,
+    emUnidade ? `${valor}M u` : `${prefixo}${valor}M`,
   bilhao: (valor, emUnidade, prefixo) =>
-    emUnidade ? `${valor}B u` : `${prefixo.trim()}${valor}B`,
+    emUnidade ? `${valor}B u` : `${prefixo}${valor}B`,
   exato: (valor, emUnidade, prefixo) => (emUnidade ? `${valor}u` : `${prefixo}${valor}`),
   zero: (emUnidade, prefixo) => (emUnidade ? "0u" : `${prefixo}0`),
 };

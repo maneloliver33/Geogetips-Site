@@ -804,10 +804,25 @@ const ESCADA: ReadonlyArray<{ degrau: DegrauDoEixo; divisor: number }> = [
  * defeito acima nasce. Exato escreve as casas que a tela pedir — duas em
  * unidade, nenhuma em dinheiro —, abreviado escreve uma.
  *
- * ## O sinal atravessa
+ * ## O sinal atravessa, por garantia e não por tela
  *
- * A comparação olha o módulo e a divisão preserva o sinal: um eixo cujo topo
- * é negativo (curva inteira abaixo de zero) abrevia igual, e escreve `-1.2M`.
+ * A comparação olha o módulo e a divisão preserva o sinal, então um valor
+ * negativo abrevia igual e sai `-1.2M`. **Não é um estado que o painel
+ * produza**: o topo do eixo é `maxVal = Math.max(VALOR_UNIDADE, ...profits)`
+ * mais folga, e `VALOR_UNIDADE` é positivo, então nem com a curva inteira
+ * abaixo de zero o topo fica negativo. Isto aqui é para a função não depender
+ * de quem a chama — ela é de `lib/`, e `lib/` não sabe quem chama.
+ *
+ * ## A escada tem teto, e ele é o bilhão
+ *
+ * O laço para no último degrau mesmo quando o impresso não cabe: medido,
+ * `1e12` sai como `1000.0` no degrau do bilhão, e `NaN` sai `NaN`. A promessa
+ * de três dígitos vale abaixo de `1e12` — um trilhão —, e não acima.
+ *
+ * Não há degrau acima porque não há letra acima que se leia sem pensar: `T` e
+ * `Q` não são isso. E não é alcançável na tela: o topo é o `yMax` da planilha
+ * vezes o valor de 1u, e o campo de 1u tem teto de um milhão, então chegar a
+ * `1e12` pediria um milhão de unidades de banca.
  */
 export function degrauDoEixo(
   valor: number,
