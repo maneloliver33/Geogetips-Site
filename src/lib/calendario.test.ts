@@ -119,6 +119,65 @@ describe("compacto", () => {
     expect(compacto(0)).toBe("0");
   });
 
+  /**
+   * O orçamento de caracteres da célula, medido (#234).
+   *
+   * Em 375 px a célula do calendário tem de 34 a 36 px de área útil — 26 a 28
+   * antes de esta issue afrouxar o padding, conforme o navegador reserve barra
+   * de rolagem — e a fonte é 9 px. Medido com a régua do próprio `font-mono`
+   * da tela: `+1.2M` ocupa 34 px e `+271.5k` ocupa 43. O que cabe é **cinco
+   * caracteres**, contando sinal e letra.
+   *
+   * Por isso a régua aqui é um comprimento, e não uma lista de strings: é a
+   * propriedade que a célula impõe, e qualquer degrau novo tem de respeitá-la.
+   */
+  const CABE_NA_CELULA = 5;
+
+  it("nunca passa de cinco caracteres, em nenhuma ordem de grandeza", () => {
+    // Varre do centavo ao bilhão, nos dois sinais, incluindo as bordas de cada
+    // degrau — que é onde o arredondamento cruza e o texto cresce.
+    for (let v = 0.01; v < 1e10; v *= 1.37) {
+      for (const valor of [v, -v, Math.round(v), v - 0.5, v + 0.5]) {
+        const texto = compacto(valor);
+        expect(texto.length, `${valor} virou ${texto}`).toBeLessThanOrEqual(
+          CABE_NA_CELULA
+        );
+      }
+    }
+  });
+
+  it("sobe de degrau: k, M e B", () => {
+    // O defeito da #234: havia um degrau só, o do milhar, então com 1u grande
+    // a célula recebia "+271.5k" — sete caracteres em 28 px, mais da metade
+    // para fora, e sem reticências que avisassem do corte.
+    expect(compacto(271_500)).toBe("+272k");
+    expect(compacto(2_715_000)).toBe("+2.7M");
+    expect(compacto(-9_900_000)).toBe("-9.9M");
+    expect(compacto(12_000_000)).toBe("+12M");
+    expect(compacto(1_200_000_000)).toBe("+1.2B");
+  });
+
+  it("decide o degrau pelo número já arredondado", () => {
+    // A mesma lição da #272, um módulo adiante: 999.999 dividido por mil são
+    // 999,999, que arredondados sem casa viram "1000" — e sairia "+1000k",
+    // seis caracteres e quatro dígitos antes da letra. Quem decide o degrau
+    // tem de olhar o número como ele vai ser impresso.
+    expect(compacto(999_999)).toBe("+1M");
+    expect(compacto(999_999_999)).toBe("+1B");
+    // E um passo abaixo da borda não sobe.
+    expect(compacto(999_400)).toBe("+999k");
+  });
+
+  it("a casa decimal só aparece quando diz alguma coisa", () => {
+    // Regra que já existia no milhar e agora vale em todos os degraus.
+    expect(compacto(2_340)).toBe("+2.3k");
+    expect(compacto(2_300_000)).toBe("+2.3M");
+    expect(compacto(1_000_000)).toBe("+1M");
+    expect(compacto(2_000_000)).toBe("+2M");
+    // 2,04 escreve "2.0" com uma casa, que não diz nada que "2" não diga.
+    expect(compacto(2_040_000)).toBe("+2M");
+  });
+
   it("não deixa sinal sozinho no que arredondou para zero", () => {
     // O sinal vinha do valor cru e a magnitude do arredondado: o dia de trinta
     // centavos virava "+0", e o de trinta centavos negativos, "-0".

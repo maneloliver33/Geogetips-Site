@@ -243,8 +243,16 @@ export function CalendarioDeLucro({
                             {/* Valor inteiro, em reais e em unidades, só a partir
                                 de lg: abaixo disso a célula tem de 40 a 90 px e
                                 "+R$3,622.15" não cabe. Lá fica o resumido, e o
-                                valor exato vai no nome acessível. */}
-                            <span className="block lg:hidden font-mono text-[10.5px] sm:text-xs font-bold mt-0.5 truncate">
+                                valor exato vai no nome acessível.
+
+                                Os 9 px são medidos, não escolhidos por gosto
+                                (#234): em 375 px o resumido tem de 34 a 36 px
+                                de área útil, e o mais largo que `compacto`
+                                produz ("+1.2M") ocupa 34 ali. A 10,5 px
+                                ocupava 40 e saía cortado. É o mesmo degrau do
+                                rótulo do eixo do gráfico, que já escreve em
+                                9,5 px. */}
+                            <span className="block lg:hidden font-mono text-[9px] sm:text-xs font-bold mt-0.5 truncate">
                               {compacto(lucroDoDia)}
                             </span>
                             <span className="hidden lg:flex flex-wrap items-baseline gap-x-1 mt-0.5 font-mono">
@@ -264,7 +272,12 @@ export function CalendarioDeLucro({
                         )}
                       </>
                     );
-                    const classe = `block h-full min-h-[48px] sm:min-h-[68px] rounded-lg border px-1.5 py-1 sm:px-2 sm:py-1.5 text-left transition-colors ${tom} ${
+                    // O `px-0.5` abaixo de `sm` é da #234, e é metade do
+                    // conserto: os 8 px que o padding devolve levam a área útil
+                    // do resumido de 26-28 para 34-36, que é o que faz "+272k"
+                    // caber. A outra metade é o degrau novo de `compacto`;
+                    // sozinha, nenhuma das duas cumpre o critério da issue.
+                    const classe = `block h-full min-h-[48px] sm:min-h-[68px] rounded-lg border px-0.5 py-1 sm:px-2 sm:py-1.5 text-left transition-colors ${tom} ${
                       dia.hoje ? "ring-2 ring-[var(--accent)]" : ""
                     }`;
                     return (
