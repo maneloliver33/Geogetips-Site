@@ -253,7 +253,8 @@ comparação do selo do adm vive num componente de cliente, então traduzir tinh
 janela de defasagem de deploy, e esvaziar não tem.
 
 A sentinela que **fica** é `ESPORTE_PADRAO = "Futebol"`: aquela é vocabulário da
-planilha de verdade, e `SportBadge` a casa por substring.
+planilha de verdade, e `chaveDoEsporte`, em `lib/esportes.ts`, a casa por
+substring.
 
 **Nomear a ausência não é "sempre que o campo estiver vazio".** A régua, que o
 docblock do `CAMPO_VAZIO` detalha, é a de quem anuncia o campo: onde há rótulo

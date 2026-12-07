@@ -20,13 +20,22 @@ import { ESPORTE_PADRAO, OUTROS_ESPORTES, SEM_DATA } from "./padroes";
  */
 
 /**
- * Onde as sentinelas nascem e são comparadas. São estes quatro, e só.
+ * Onde as sentinelas nascem e são comparadas. São estes sete, e só.
  *
  * A cerca **não** alcança os arquivos de tela, e é de propósito: lá as mesmas
  * palavras aparecem legitimamente como texto. `apostas/page.tsx` escreve "—"
- * em cinco lugares como "não há valor", e `SportBadge` tem `rotulo: "Futebol"`
- * no catálogo. Varrer ali daria alarme falso, e alarme falso treina gente a
- * ignorar alarme.
+ * em cinco lugares como "não há valor". Varrer ali daria alarme falso, e
+ * alarme falso treina gente a ignorar alarme.
+ *
+ * `src/lib/esportes.ts` entrou na #274 e é o caso de borda da lista: tem
+ * `"futebol"` escrito e passa a primeira guarda de qualquer jeito, porque a
+ * sentinela é `"Futebol"` e o padrão de busca é minúsculo — a comparação é
+ * exata, com as aspas em volta.
+ *
+ * Ele entra aqui pela **segunda** guarda. A #274 tirou o catálogo de esportes
+ * de dentro de um componente com a promessa de que `src/lib/` compara e
+ * `src/texto/` escreve, e de que a dependência só vai num sentido. Promessa de
+ * comentário não segura nada; esta cerca segura.
  */
 const CAMINHO_DE_DADOS = [
   "src/lib/sheets.ts",
@@ -44,6 +53,9 @@ const CAMINHO_DE_DADOS = [
   // Aposta de data ilegível **sai** do recorte do grupo pago — a consequência
   // aqui não é rótulo errado, é aposta que desaparece.
   "src/lib/grupos.ts",
+  // Entrou na #274, com o catálogo de esportes. Ver o docblock acima: está
+  // aqui pela guarda do import, não pela do literal.
+  "src/lib/esportes.ts",
 ];
 
 /** Sem comentário: `endereco.ts` cita "Futebol,NFL" num docblock de exemplo. */

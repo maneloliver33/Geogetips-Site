@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type EsporteDoSelo, textoDosSelos } from "./selos";
+import type { ChaveDeEsporte } from "@/lib/esportes";
+import { rotuloDoEsporte, textoDosSelos } from "./selos";
 
 /**
  * A trava dos dois selos (#127).
@@ -43,11 +44,11 @@ describe("texto dos selos", () => {
   });
 
   it("o catálogo tem onze rótulos, e são estas onze chaves", () => {
-    // A trava de verdade é o tipo: `satisfies Record<EsporteDoSelo, string>`
-    // no dicionário e `chave: EsporteDoSelo` em cada regra do componente, que
+    // A trava de verdade é o tipo: `satisfies Record<ChaveDeEsporte, string>`
+    // aqui e `chave: ChaveDeEsporte` em cada regra de `lib/esportes.ts`, que
     // juntos não deixam uma regra ficar sem rótulo. Esta lista pega o outro
     // lado — rótulo que sobrou de uma regra apagada, que o tipo não vê.
-    const chaves: EsporteDoSelo[] = [
+    const chaves: ChaveDeEsporte[] = [
       "turfe",
       "nfl",
       "futebol",
@@ -61,6 +62,51 @@ describe("texto dos selos", () => {
       "formula1",
     ];
     expect(Object.keys(T.esportes).sort()).toEqual([...chaves].sort());
+  });
+
+  it("o rótulo sai do valor que a planilha escreve", () => {
+    // O outro lado da ponte. `selos.ts` guarda chave → texto; `lib/esportes.ts`
+    // guarda valor → chave; `rotuloDoEsporte` é a junção, e é o que as duas
+    // telas chamam desde a #225 — o selo da linha e o filtro de esporte.
+    expect(rotuloDoEsporte("Futebol")).toBe("Football");
+    expect(rotuloDoEsporte("NBA")).toBe("Basketball");
+    expect(rotuloDoEsporte("Tênis")).toBe("Tennis");
+    expect(rotuloDoEsporte("NFL")).toBe("NFL");
+    expect(rotuloDoEsporte("MMA")).toBe("MMA / Fighting");
+    expect(rotuloDoEsporte("Corrida de Cavalos")).toBe("Horse Racing");
+    expect(rotuloDoEsporte("F1")).toBe("Formula 1");
+  });
+
+  it("valor sem regra volta cru, porque é dado e não rótulo", () => {
+    // O caminho de reserva do selo, que escreve o valor da planilha sem cor.
+    // Inventar rótulo aqui esconderia que falta regra.
+    expect(rotuloDoEsporte("Bocha")).toBe("Bocha");
+    expect(rotuloDoEsporte("Premier League")).toBe("Premier League");
+    expect(rotuloDoEsporte("  Futebol ")).toBe("Football");
+    expect(rotuloDoEsporte("")).toBe("");
+    // O `trim` desta função é o único que se observa no caminho do esporte: é
+    // ele que impede a sobra de espaço da célula de ir para a tela junto com o
+    // valor cru. Em `chaveDoEsporte` não dá para medir — lá a comparação é
+    // `includes`, e espaço em volta não muda busca por pedaço de palavra.
+    expect(rotuloDoEsporte("  Bocha  ")).toBe("Bocha");
+  });
+
+  it("os valores que a planilha escreve não disputam o mesmo rótulo", () => {
+    // A trava do filtro de esporte (#225): duas opções lendo igual, cada uma
+    // filtrando um valor diferente, fariam a lista parecer repetida. Com o dado
+    // de hoje não acontece — `Setembro26` tem estes cinco, e o mock o sexto.
+    const daPlanilha = ["Futebol", "NFL", "Tênis", "MMA", "F1", "NBA"];
+    const rotulos = daPlanilha.map(rotuloDoEsporte);
+    expect(new Set(rotulos).size).toBe(daPlanilha.length);
+  });
+
+  it("mas dois valores podem cair no mesmo rótulo, e isso é do catálogo", () => {
+    // Escrito para não ser descoberto por acidente: a regra do futebol casa
+    // "futebol", "soccer" e "football". O selo da linha já fazia isso antes da
+    // #225 — duas linhas com valores diferentes já mostravam "Football" —, e o
+    // filtro passou a fazer igual. É a natureza de um catálogo que casa por
+    // pedaço de palavra, e não efeito da #225.
+    expect(rotuloDoEsporte("Soccer")).toBe(rotuloDoEsporte("Futebol"));
   });
 
   it("a casa fora do registro leva o nome cru e o aviso", () => {

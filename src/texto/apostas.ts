@@ -27,7 +27,7 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  * | `DetalheAposta` | o diálogo inteiro, que é o que o cartão existe para abrir — inclusive o "Copied!" que esta página acende pelo booleano `copied` |
  * | `FiltroPeriodo` | "Start date", "End date", "Clear date range" e a frase do intervalo invertido — hoje em `controles.ts` |
  * | `SeletorMultiplo` | "{n} {substantivo}" e "Clear {substantivo} filter", montadas com o substantivo que vem daqui — hoje em `controles.ts` |
- * | `SportBadge` | onze rótulos de esporte do catálogo |
+ * | `SportBadge` | onze rótulos de esporte, que ele pede a `rotuloDoEsporte` |
  * | `BookieBadge` | o nome da casa do catálogo, e "— bookmaker not yet registered" |
  * | `SeletorAba`, `SeletorGrupo`, `SeletorUnidade`, `AvisoDados` | os rótulos de cada controle |
  *
@@ -35,7 +35,8 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  * planilha entra neles como **padrão de busca** e o que sai na tela é o rótulo
  * do catálogo. A planilha escreve `NBA` e o cartão desenha "Basketball";
  * `src/lib/padroes.ts` já registra que esses rótulos se traduzem e os padrões
- * não.
+ * não. No do esporte os dois lados ficam em arquivos diferentes desde a #274:
+ * os padrões em `src/lib/esportes.ts`, os rótulos em `selos.ts`.
  *
  * Fica fora também o texto que a página copia para a área de transferência —
  * `"{partida} - {tip} @{odd} ({casa})"`. O código escreve o " - ", a arroba e

@@ -1,15 +1,18 @@
+import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
+
 /**
  * O texto dos dois selos: o do esporte e o da casa.
  *
- * Doze entradas, tiradas das 138 linhas de `components/SportBadge.tsx` e das
- * 1019 de `components/BookieBadge.tsx`. Onze são rótulos de esporte; a décima
- * segunda é uma frase do selo de casa.
+ * Doze entradas: onze rótulos de esporte e uma frase do selo de casa. O que
+ * **escolhe** cada uma não mora aqui — os padrões de esporte estão em
+ * `src/lib/esportes.ts` e os de casa nas 1050 linhas de
+ * `components/BookieBadge.tsx`.
  *
  * Os selos aparecem em cinco lugares — Apostas, Painel, Estatísticas,
  * Adms e o diálogo de `DetalheAposta` —, então são arquivo próprio, como
  * `controles.ts` e `telegram.ts`, e não seção de uma tela.
  *
- * ## Por que estes dois arquivos somam 1157 linhas e entregam doze entradas
+ * ## Por que os catálogos são enormes e entregam doze entradas
  *
  * Porque quase tudo neles é **dado**, e dado não entra aqui. Cada selo tem
  * duas metades:
@@ -25,9 +28,9 @@
  * sem teste vermelho, e com a tela parecendo quase certa. `src/lib/padroes.ts`
  * registra essa mesma fronteira do outro lado.
  *
- * **A ordem das regras também é busca, não texto.** Em `SportBadge`, "corrida
- * de cavalo" precisa vir antes de "corrida", que identifica a Fórmula 1. A
- * ordem fica lá, com os padrões; aqui os rótulos são um mapa, sem ordem.
+ * **A ordem das regras também é busca, não texto.** Em `src/lib/esportes.ts`,
+ * "corrida de cavalo" precisa vir antes de "corrida", que identifica a Fórmula
+ * 1. A ordem fica lá, com os padrões; aqui os rótulos são um mapa, sem ordem.
  *
  * ## O homógrafo de "Futebol" se desfez na virada
  *
@@ -36,9 +39,10 @@
  * palavra — "Futebol", dois papéis sem relação nenhuma — e agora é "Football":
  * o da sentinela não se traduz, este se traduziu.
  *
- * E o mecanismo sobreviveu porque quem casa é o padrão `"futebol"`, que fica no
- * componente: a aposta sem esporte continua caindo na regra certa, e o selo
- * escreve "Football". `padroes.ts` já nomeia esse par no comentário dele.
+ * E o mecanismo sobreviveu porque quem casa é o padrão `"futebol"`, que fica em
+ * `src/lib/esportes.ts`: a aposta sem esporte continua caindo na regra certa, e
+ * o selo escreve "Football". `padroes.ts` já nomeia esse par no comentário
+ * dele.
  *
  * ## Os 99 nomes de casa não vêm para cá
  *
@@ -57,9 +61,11 @@
  *
  * ## A trava
  *
- * `esportes` é indexado pela união `EsporteDoSelo`, e cada regra do catálogo
- * carrega a sua chave. Regra sem rótulo não compila, e rótulo com a chave
- * errada também não — é a mesma trava de `grafico.janelas`, no Painel.
+ * `esportes` é indexado pela união `ChaveDeEsporte`, que é declarada junto das
+ * regras, em `src/lib/esportes.ts`. Regra sem rótulo não compila, e rótulo com
+ * a chave errada também não — é a mesma trava de `grafico.janelas`, no Painel.
+ * As cores do selo são travadas pelo mesmo tipo, do outro lado, em
+ * `components/SportBadge.tsx`: três arquivos, uma chave só.
  *
  * ## Oito rótulos que a suíte de tela não alcança
  *
@@ -69,20 +75,6 @@
  * Formula 1 não aparecem em retrato nenhum, e ficaram travados na suíte de
  * unidade, conferidos letra por letra contra o catálogo de antes.
  */
-
-/** A chave de cada regra do catálogo de esportes, em `SportBadge`. */
-export type EsporteDoSelo =
-  | "turfe"
-  | "nfl"
-  | "futebol"
-  | "basquete"
-  | "tenis"
-  | "esports"
-  | "luta"
-  | "volei"
-  | "nhl"
-  | "mlb"
-  | "formula1";
 
 const SELOS = {
   /**
@@ -102,7 +94,7 @@ const SELOS = {
     nhl: "NHL",
     mlb: "MLB",
     formula1: "Formula 1",
-  } as const satisfies Record<EsporteDoSelo, string>,
+  } as const satisfies Record<ChaveDeEsporte, string>,
 
   /**
    * O `title` da casa que ainda não está no registro.
@@ -116,4 +108,24 @@ const SELOS = {
 /** O acessador. É a única linha desta seção que a #128 vai mexer. */
 export function textoDosSelos() {
   return SELOS;
+}
+
+/**
+ * O que a tela escreve para um valor da coluna `ESPORTE`.
+ *
+ * É a junção das duas metades: `chaveDoEsporte` compara o valor da planilha
+ * contra os padrões, e aqui a chave vira texto. Mora deste lado porque o que
+ * sai daqui é **lido** — e porque `src/lib/` não importa de `src/texto/`, só o
+ * contrário.
+ *
+ * Duas telas dependem dela desde a #225: o selo da linha e o filtro de esporte
+ * do feed. Antes cada uma resolvia por conta própria, e a mesma aposta saía
+ * "Football" numa e "Futebol" na outra, a dois dedos de distância.
+ *
+ * Valor sem regra volta **cru**, de propósito: é dado, e não rótulo.
+ */
+export function rotuloDoEsporte(nome: string): string {
+  const cru = (nome || "").trim();
+  const chave = chaveDoEsporte(cru);
+  return chave ? textoDosSelos().esportes[chave] : cru;
 }

@@ -257,7 +257,7 @@ describe("linhasParaBets", () => {
 
     // O esporte é a exceção, e continua com sentinela: "Futebol" é vocabulário
     // da planilha de verdade — a coluna ESPORTE o traz às centenas — e
-    // `SportBadge` o casa por substring para escolher o ponto e o rótulo.
+    // `chaveDoEsporte` o casa por substring para escolher o ponto e o rótulo.
     expect(bet.esporte).toBe("Futebol");
 
     // A linha sobrevive porque tem data: sem data **e** sem partida ela é

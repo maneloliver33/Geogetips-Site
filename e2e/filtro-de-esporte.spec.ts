@@ -20,9 +20,16 @@ import { ROTA } from "./rotas";
 /**
  * O que o mock escreve na coluna `ESPORTE`, e o rótulo de cada um.
  *
- * Medido em `src/lib/data.ts`: onze apostas, Futebol (6), NBA (4) e Tênis (1).
+ * Medido **na tela**, que é o que este arquivo testa: onze apostas, Futebol
+ * (6), NBA (4) e Tênis (1). Em `src/lib/data.ts` são treze, com Futebol (8) —
+ * o atraso do grupo gratuito esconde duas de Futebol, e contar no arquivo dá
+ * dois números que a tela nunca mostra.
+ *
  * Os outros oito rótulos do catálogo não aparecem com esse dado, e ficam
- * travados em `src/components/SportBadge.test.ts`.
+ * travados em `src/texto/selos.test.ts`, junto do dicionário que os escreve.
+ * Este apontador nasceu errado: na #225 ele mandava procurar em
+ * `src/components/SportBadge.test.ts`, arquivo que nunca existiu — não dá para
+ * importar um `.tsx` no `vitest`, e foi essa impossibilidade que virou a #274.
  */
 const DO_MOCK = [
   { cru: "Futebol", rotulo: "Football" },
