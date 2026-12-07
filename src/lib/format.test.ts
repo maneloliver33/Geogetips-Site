@@ -6,6 +6,7 @@ import {
   MOEDA_PADRAO,
   UNIDADE_MAXIMA,
   casasDaOdd,
+  degrauDoEixo,
   formatarDecimal,
   formatarInteiro,
   formatarTaxa,
@@ -742,6 +743,9 @@ describe("a convenção de formatação", () => {
     FORMATO_ROI: "decide",
     FORMATO_TAXA: "decide",
     casasDaOdd: "decide",
+    // Decide em que degrau o eixo escreve, e devolve número — a letra que
+    // acompanha ("k", "M", "B") é texto e mora em `src/texto/painel.ts`.
+    degrauDoEixo: "decide",
     // Não encostam em separador.
     corDoValor: "não formata",
     varDoValor: "não formata",
@@ -848,5 +852,106 @@ describe("a convenção de formatação", () => {
     expect(casasDaOdd(1.85)).toBe(2);
     expect(casasDaOdd(1.875)).toBe(3);
     expect(casasDaOdd(2.781)).toBe(3);
+  });
+});
+
+/**
+ * Os degraus do eixo do gráfico (#272).
+ *
+ * A trava de tela (`e2e/eixo-do-grafico.spec.ts`) continua sendo a prova de
+ * que o eixo escreve na escala em que decide, porque a escala do leitor só
+ * existe no navegador. O que se prende aqui é a régua: sobe de degrau
+ * enquanto o número que **seria impresso** não couber.
+ */
+describe("degrauDoEixo", () => {
+  /** Em dinheiro o exato não tem casa; em unidade tem duas. */
+  const DINHEIRO = 0;
+  const UNIDADE = 2;
+
+  it.each([
+    [0, "exato", 0],
+    [1, "exato", 1],
+    [999, "exato", 999],
+    [1_000, "milhar", 1],
+    [5_018_800, "milhao", 5.0188],
+    [1_000_000_000, "bilhao", 1],
+    [2_500_000_000, "bilhao", 2.5],
+  ])("%d entra no degrau %s", (valor, degrau, dividido) => {
+    const saiu = degrauDoEixo(valor, DINHEIRO);
+    expect(saiu.degrau).toBe(degrau);
+    expect(saiu.valor).toBeCloseTo(dividido as number, 9);
+  });
+
+  it("sobe de degrau quando o arredondamento não caberia no de baixo", () => {
+    // O defeito que a revisão do #272 encontrou, e que é o próprio defeito da
+    // issue com outro número: 999.950 dividido por mil são 999,95, que
+    // impressos com uma casa viram "1000.0" — e o eixo escrevia "R$1000.0k".
+    //
+    // A régua olha o número arredondado, então ele sobe para o milhão e sai
+    // "1.0M". É a lição da #235 levada até o fim: o número que vai impresso é
+    // o arredondado, e era essa metade que faltava.
+    expect(degrauDoEixo(999_950, DINHEIRO).degrau).toBe("milhao");
+    expect(degrauDoEixo(999_999, DINHEIRO).degrau).toBe("milhao");
+    expect(degrauDoEixo(999_950_000, DINHEIRO).degrau).toBe("bilhao");
+    expect(degrauDoEixo(999_999_999, DINHEIRO).degrau).toBe("bilhao");
+
+    // E um passo abaixo da borda não sobe: 999,949 imprime "999.9", que cabe.
+    expect(degrauDoEixo(999_949, DINHEIRO).degrau).toBe("milhar");
+    expect(degrauDoEixo(999_949_000, DINHEIRO).degrau).toBe("milhao");
+  });
+
+  it("o degrau exato também sobe, e com as casas da tela", () => {
+    // A mesma trinca um degrau abaixo, e ela é anterior à #272: sem casa
+    // nenhuma, 999,6 imprime "1000" e o eixo escrevia "R$1000" — sem letra,
+    // mas com quatro dígitos. Em unidade são duas casas, então a borda é
+    // outra: 999,996 imprime "1000.00".
+    expect(degrauDoEixo(999.6, DINHEIRO).degrau).toBe("milhar");
+    expect(degrauDoEixo(999.4, DINHEIRO).degrau).toBe("exato");
+    expect(degrauDoEixo(999.996, UNIDADE).degrau).toBe("milhar");
+    expect(degrauDoEixo(999.994, UNIDADE).degrau).toBe("exato");
+  });
+
+  it("as casas vêm junto, para quem imprime não usar outra régua", () => {
+    // Escolher as casas de fora seria arredondar com uma régua diferente da
+    // que decidiu o degrau — que é exatamente como o defeito acima nasce.
+    expect(degrauDoEixo(316, DINHEIRO).casas).toBe(0);
+    expect(degrauDoEixo(5.02, UNIDADE).casas).toBe(2);
+    expect(degrauDoEixo(1_300, DINHEIRO).casas).toBe(1);
+    expect(degrauDoEixo(5_018_800, UNIDADE).casas).toBe(1);
+  });
+
+  it("o número devolvido é o que vai impresso, e não o de entrada", () => {
+    const { degrau, valor, casas } = degrauDoEixo(5_018_800, DINHEIRO);
+    expect(degrau).toBe("milhao");
+    expect(formatarDecimal(valor, casas)).toBe("5.0");
+    // O defeito que a #272 abriu, do outro lado: seis dígitos antes da letra.
+    expect(formatarDecimal(5_018_800 / 1_000, 1)).toBe("5018.8");
+  });
+
+  it("nenhum degrau escreve número que não cabe nele", () => {
+    // A propriedade inteira, varrida: de 1 a dez bilhões, o que vai impresso
+    // está sempre abaixo de mil. É a asserção que o e2e faz na tela, aqui
+    // sobre toda a faixa em vez de sobre os dois valores que o mock alcança.
+    for (const casasDoExato of [DINHEIRO, UNIDADE]) {
+      for (let v = 1; v < 1e10; v = Math.ceil(v * 1.07)) {
+        for (const valor of [v, -v, v - 0.05, v + 0.04]) {
+          const { valor: saiu, casas } = degrauDoEixo(valor, casasDoExato);
+          const impresso = Math.abs(Number(formatarDecimal(saiu, casas)));
+          expect(impresso, `${valor} saiu como ${impresso}`).toBeLessThan(1000);
+        }
+      }
+    }
+  });
+
+  it("o sinal atravessa, e a comparação olha o módulo", () => {
+    // Curva inteira abaixo de zero: o topo do eixo é negativo e abrevia igual.
+    expect(degrauDoEixo(-1_200_000, DINHEIRO)).toEqual({
+      degrau: "milhao",
+      valor: -1.2,
+      casas: 1,
+    });
+    expect(degrauDoEixo(-2_500, DINHEIRO).degrau).toBe("milhar");
+    expect(degrauDoEixo(-999, DINHEIRO).degrau).toBe("exato");
+    expect(degrauDoEixo(-999_950, DINHEIRO).degrau).toBe("milhao");
   });
 });

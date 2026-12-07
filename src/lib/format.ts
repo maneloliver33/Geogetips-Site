@@ -753,3 +753,77 @@ export function percentuaisRedondos(valores: readonly number[]): number[] {
   }
   return inteiros;
 }
+
+/**
+ * Os degraus em que o topo do eixo do gráfico abrevia (#272).
+ *
+ * `"exato"` escreve o número como ele é; os outros três dividem e ganham uma
+ * letra, que mora em `src/texto/painel.ts` — aqui é a **comparação**, lá é o
+ * que a pessoa lê. É a mesma fronteira de `padroes.ts`, e a mesma divisão que
+ * a #274 fez com o catálogo de esportes.
+ */
+export type DegrauAbreviado = "milhar" | "milhao" | "bilhao";
+export type DegrauDoEixo = DegrauAbreviado | "exato";
+
+/** Quantas casas o rótulo abreviado escreve. Uma é o que faz "5.0M" caber. */
+const CASAS_ABREVIADAS = 1;
+
+/** A escada, do chão para cima. Cada degrau divide pelo próprio divisor. */
+const ESCADA: ReadonlyArray<{ degrau: DegrauDoEixo; divisor: number }> = [
+  { degrau: "exato", divisor: 1 },
+  { degrau: "milhar", divisor: 1_000 },
+  { degrau: "milhao", divisor: 1_000_000 },
+  { degrau: "bilhao", divisor: 1_000_000_000 },
+];
+
+/**
+ * Em que degrau o topo do eixo escreve, o número já dividido e as casas dele.
+ *
+ * ## A régua: sobe enquanto o que SERIA IMPRESSO não couber
+ *
+ * Não há limiar escrito à mão. A função divide, arredonda com as casas
+ * daquele degrau e pergunta se o resultado cabe — menos de mil — e sobe
+ * enquanto não couber. Os limiares de mil, um milhão e um bilhão saem disso
+ * sozinhos, e não precisam ser mantidos em sincronia com nada.
+ *
+ * **Por que o arredondamento entra na conta.** Porque ele cruza o degrau.
+ * `999.950 / 1000` são `999,95`, que impressos com uma casa viram **`1000.0`**
+ * — e o eixo escrevia `R$1000.0k`, que é o próprio defeito desta issue com
+ * outro número. Alcançável na tela: com o dado de demonstração, qualquer 1u
+ * de R$ 199.241 a R$ 199.250 caía nele, todos abaixo do teto do campo.
+ *
+ * É a lição da #235 levada até o fim. Lá, o eixo comparava um número e
+ * imprimia outro, e escrevia `0.0k u`; a correção foi comparar o mesmo número
+ * que vai impresso. Só que "o número que vai impresso" é o **arredondado**, e
+ * era essa metade que faltava.
+ *
+ * ## As casas saem junto, e de propósito
+ *
+ * Quem chama recebe `casas` e não escolhe: escolher de fora seria arredondar
+ * com uma régua diferente da que decidiu o degrau, que é exatamente como o
+ * defeito acima nasce. Exato escreve as casas que a tela pedir — duas em
+ * unidade, nenhuma em dinheiro —, abreviado escreve uma.
+ *
+ * ## O sinal atravessa
+ *
+ * A comparação olha o módulo e a divisão preserva o sinal: um eixo cujo topo
+ * é negativo (curva inteira abaixo de zero) abrevia igual, e escreve `-1.2M`.
+ */
+export function degrauDoEixo(
+  valor: number,
+  casasDoExato: number
+): { degrau: DegrauDoEixo; valor: number; casas: number } {
+  const casasDe = (i: number) => (i === 0 ? casasDoExato : CASAS_ABREVIADAS);
+
+  let i = 0;
+  while (i < ESCADA.length - 1) {
+    const impresso = Math.abs(Number((valor / ESCADA[i].divisor).toFixed(casasDe(i))));
+    if (impresso < 1000) break;
+    i += 1;
+  }
+  return {
+    degrau: ESCADA[i].degrau,
+    valor: valor / ESCADA[i].divisor,
+    casas: casasDe(i),
+  };
+}
