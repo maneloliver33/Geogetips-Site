@@ -508,16 +508,16 @@ var Contas = (() => {
     const num = parseFloat(str.replace(",", ".").trim());
     return Number.isNaN(num) ? 1 : num;
   }
+  var PALAVRAS_DE_VOID = ["VOID", "ANULAD", "CANCELAD", "REEMBOLS", "DEVOLVID"];
+  var PALAVRAS_DE_GREEN = ["GREEN", "WIN", "WON", "GANH"];
+  var PALAVRAS_DE_RED = ["RED", "LOSS", "LOST", "PERD"];
+  var contemUma = (r, palavras) => palavras.some((palavra) => r.includes(palavra));
   function parseResultado(raw) {
     const r = raw.toUpperCase();
-    if (r.includes("VOID") || r.includes("ANULAD") || r.includes("CANCELAD") || r.includes("REEMBOLS") || r.includes("DEVOLVID")) {
-      return "VOID";
-    }
-    if (r.includes("HALF")) {
-      return r.includes("WON") || r.includes("WIN") ? "GREEN" : "RED";
-    }
-    if (r.includes("GREEN") || r.includes("WIN") || r.includes("GANHA")) return "GREEN";
-    if (r.includes("RED") || r.includes("LOSS") || r.includes("PERDIDA")) return "RED";
+    if (contemUma(r, PALAVRAS_DE_VOID)) return "VOID";
+    if (r.includes("HALF")) return contemUma(r, PALAVRAS_DE_GREEN) ? "GREEN" : "RED";
+    if (contemUma(r, PALAVRAS_DE_GREEN)) return "GREEN";
+    if (contemUma(r, PALAVRAS_DE_RED)) return "RED";
     return "PENDENTE";
   }
   function linhasParaBets(tab, rows, mapa = MAPA_PADRAO) {

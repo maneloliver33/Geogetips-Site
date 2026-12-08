@@ -331,25 +331,45 @@ export function parseOdd(str: string): number {
   return Number.isNaN(num) ? 1.0 : num;
 }
 
+/**
+ * As palavras de cada categoria, e por que umas são radical e outras não.
+ *
+ * A célula RESULTADO é digitada por gente, e a mesma aposta já apareceu como
+ * "GANHA", "GANHOU", "WON", "LOST" e "PERDEU". Enquanto a lista era de palavras
+ * inteiras, cada conjugação que ninguém previu virava PENDENTE em silêncio:
+ * `GANHOU` não contém `GANHA`, `WON` não contém `WIN` e `LOST` não contém
+ * `LOSS` (#285). Então em português o que entra é o radical: `GANH` e `PERD`
+ * cobrem as formas que existem e as que ainda não foram escritas.
+ *
+ * Em inglês não há radical seguro, e as quatro ficam por extenso: `WIN` e `WON`
+ * só compartilham o W, e `LOSS` e `LOST` compartilham `LOS`, que casaria "Los
+ * Angeles" caído na coluna errada.
+ *
+ * Linha mal lida não é só uma aposta fora da conta. Em `linhasParaBets`,
+ * PENDENTE com a coluna LUCRO preenchida fica com o lucro declarado — e o ROI
+ * soma o lucro de todas as apostas, mas só a stake das resolvidas (#283, #284).
+ * Lucro no numerador sem stake no denominador **infla** o ROI publicado.
+ */
+const PALAVRAS_DE_VOID = ["VOID", "ANULAD", "CANCELAD", "REEMBOLS", "DEVOLVID"];
+const PALAVRAS_DE_GREEN = ["GREEN", "WIN", "WON", "GANH"];
+const PALAVRAS_DE_RED = ["RED", "LOSS", "LOST", "PERD"];
+
+const contemUma = (r: string, palavras: readonly string[]): boolean =>
+  palavras.some((palavra) => r.includes(palavra));
+
+/**
+ * A ordem das três regras é significativa: cada uma está onde está por um
+ * motivo, e trocar a sequência muda a categoria de células que hoje acertam.
+ */
 export function parseResultado(raw: string): BetResult {
   const r = raw.toUpperCase();
   // VOID antes de tudo: "ANULADA" e "REEMBOLSADA" não podem cair em GREEN/RED
-  if (
-    r.includes("VOID") ||
-    r.includes("ANULAD") ||
-    r.includes("CANCELAD") ||
-    r.includes("REEMBOLS") ||
-    r.includes("DEVOLVID")
-  ) {
-    return "VOID";
-  }
+  if (contemUma(r, PALAVRAS_DE_VOID)) return "VOID";
   // "HALF LOST" contém LOST e cairia em RED por acidente. Perda/ganho parcial
   // fica na categoria do sinal, e o lucro real vem da coluna LUCRO da planilha.
-  if (r.includes("HALF")) {
-    return r.includes("WON") || r.includes("WIN") ? "GREEN" : "RED";
-  }
-  if (r.includes("GREEN") || r.includes("WIN") || r.includes("GANHA")) return "GREEN";
-  if (r.includes("RED") || r.includes("LOSS") || r.includes("PERDIDA")) return "RED";
+  if (r.includes("HALF")) return contemUma(r, PALAVRAS_DE_GREEN) ? "GREEN" : "RED";
+  if (contemUma(r, PALAVRAS_DE_GREEN)) return "GREEN";
+  if (contemUma(r, PALAVRAS_DE_RED)) return "RED";
   return "PENDENTE";
 }
 /**

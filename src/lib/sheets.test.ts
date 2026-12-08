@@ -65,6 +65,55 @@ describe("parseResultado", () => {
     expect(parseResultado("Perdida")).toBe("RED");
   });
 
+  /**
+   * As quatro conjugações que escapavam (#285).
+   *
+   * A casação é por substring, e a lista era de palavras inteiras: `GANHOU`
+   * não contém `GANHA`, `WON` não contém `WIN`, `LOST` não contém `LOSS` e
+   * `PERDEU` não contém `PERDIDA`. As quatro caíam em PENDENTE sem erro
+   * nenhum — e uma PENDENTE com a coluna LUCRO preenchida sai de
+   * `linhasParaBets` com o lucro declarado, ou seja, com lucro e sem stake.
+   * Pela definição de ROI da #284 isso não dilui mais o número: **infla**.
+   */
+  it("entende as conjugações de ganhou e perdeu, e não só uma de cada", () => {
+    for (const palavra of ["GANHOU", "WON", "GANHA"]) {
+      expect(parseResultado(palavra), palavra).toBe("GREEN");
+      expect(parseResultado(palavra.toLowerCase()), palavra).toBe("GREEN");
+    }
+    for (const palavra of ["LOST", "PERDEU", "PERDIDA"]) {
+      expect(parseResultado(palavra), palavra).toBe("RED");
+      expect(parseResultado(palavra.toLowerCase()), palavra).toBe("RED");
+    }
+  });
+
+  it("reconhece a conjugação dentro da frase, como a célula costuma vir", () => {
+    // Quem digita à mão raramente escreve só a palavra, e é por isso que a
+    // casação é por substring em vez de igualdade.
+    expect(parseResultado("Ganhou na prorrogação")).toBe("GREEN");
+    expect(parseResultado("Perdeu no último minuto")).toBe("RED");
+  });
+
+  /**
+   * A ordem das três regras, presa por teste.
+   *
+   * Ela é significativa, e com radical na lista ficou mais fácil de quebrar:
+   * `GANH` e `PERD` casam dentro de frase, então "anulada, ganhou o reembolso"
+   * viraria GREEN se VOID não fosse decidido antes de tudo. E `HALF` tem de
+   * continuar antes de GREEN/RED, porque "HALF LOST" contém `LOST`.
+   */
+  it("decide VOID antes de tudo, e HALF antes de GREEN e RED", () => {
+    // As duas células trazem palavra de anulada e palavra de resolvida.
+    // Anulada manda: a stake voltou, não houve ganho nem perda.
+    expect(parseResultado("Anulada, ganhou o reembolso")).toBe("VOID");
+    expect(parseResultado("Cancelado — perdeu a validade")).toBe("VOID");
+
+    // E o parcial continua indo pelo sinal. "Half ganhou" acerta porque o
+    // desvio do HALF consulta a mesma lista de GREEN, e não só WON e WIN.
+    expect(parseResultado("HALF LOST")).toBe("RED");
+    expect(parseResultado("HALF WON")).toBe("GREEN");
+    expect(parseResultado("Half ganhou")).toBe("GREEN");
+  });
+
   it("no que não reconhece, assume pendente", () => {
     // Pendente é o padrão seguro: não entra na taxa de acerto e não inventa
     // lucro nenhum.
