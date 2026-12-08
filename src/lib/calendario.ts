@@ -138,22 +138,92 @@ export function montarMes(
 }
 
 /**
- * O valor de um dia no espaço de uma célula: "+459", "-2.3k", "+12k".
+ * Os degraus do resumido da célula, do chão para cima.
  *
- * Arredonda para inteiro abaixo de mil e para uma casa em milhar, sem ",0"
- * sobrando. O valor exato vai no nome acessível da célula.
+ * É a mesma escada do eixo do gráfico (`degrauDoEixo`, em `format.ts`), e de
+ * propósito **não** é a mesma função: lá o orçamento é "menos de mil" e a
+ * largura vem do SVG; aqui é **cinco caracteres** numa célula de 36 px, e isso
+ * muda quantas casas cada degrau pode gastar. Compartilhar a função faria uma
+ * das duas obedecer à régua da outra.
+ */
+const DEGRAUS_DA_CELULA: ReadonlyArray<{ divisor: number; letra: string }> = [
+  { divisor: 1, letra: "" },
+  { divisor: 1_000, letra: "k" },
+  { divisor: 1_000_000, letra: "M" },
+  { divisor: 1_000_000_000, letra: "B" },
+];
+
+/**
+ * Quantas casas aquele degrau pode gastar sem estourar a célula.
+ *
+ * O degrau do chão não gasta nenhuma: ali o número já é o valor. Nos
+ * abreviados, uma casa só abaixo de dez — acima disso são três dígitos e a
+ * casa não cabe — e só quando ela diz alguma coisa: `2.3k` sim, `1.0k` não,
+ * que é o mesmo `1k` com um caractere a mais.
+ */
+function casasDoDegrau(dividido: number, degrau: number): number {
+  if (degrau === 0) return 0;
+  if (Math.abs(dividido) >= 10) return 0;
+  // A decisão olha o que o formatador **escreve**, e não uma conta paralela.
+  // Decidir por `Math.round(x * 10) % 10` parecia o mesmo e não é: 2,05 mora
+  // em binário logo abaixo de 2,05, então a conta dizia "tem casa" e o
+  // formatador escrevia "2.0" — a casa vazia que esta regra existe para
+  // evitar, gastando um dos cinco caracteres. É a régua única da #272.
+  return /[.,]0$/.test(formatarDecimal(dividido, 1)) ? 0 : 1;
+}
+
+/**
+ * O valor de um dia no espaço de uma célula: "+459", "-2.3k", "+12k", "+2.7M".
+ *
+ * ## A régua é a largura, e ela foi medida (#234)
+ *
+ * Em 375 px a célula tem cerca de 35 px de área útil e 9 px de fonte, e o que
+ * cabe são **cinco caracteres** contando sinal e letra.
+ *
+ * O "cerca de" é honesto: a largura depende de o navegador reservar barra de
+ * rolagem. Medido nos dois, em 375 px — navegador embutido 36 px, Chromium da
+ * suíte 34 —, e antes desta issue eram 28 e 26. O que não varia é o veredito:
+ * com a régua do próprio `font-mono` da tela, `+1.2M` ocupa 34 px e `+272k`
+ * ocupa 33, enquanto `+271.5k` — o texto que esta issue registrou — pedia 43 e
+ * sobrava 18 px para fora. Mais da metade ficava de fora, sem reticências que
+ * avisassem do corte.
+ *
+ * Quem prende isso na tela é `e2e/calendario.spec.ts`, que varre a grade
+ * inteira em vez de datilografar um número.
+ *
+ * Havia um degrau só, o do milhar. Com 1u grande o "k" passava a carregar o
+ * que não cabia nele, e acima de um milhão nem isso: `+2715k`.
+ *
+ * ## Sobe olhando o número já arredondado
+ *
+ * É a lição da #272 um módulo adiante. `999.999 / 1000` são `999,999`, que sem
+ * casa decimal viram **`1000`** — e sairia `+1000k`, seis caracteres e quatro
+ * dígitos antes da letra. A escada compara o impresso, não o cru, então ele
+ * sobe para o milhão e sai `+1M`.
+ *
+ * ## O sinal sai do impresso, não do valor
+ *
+ * O dia de trinta centavos arredonda a magnitude para zero; se o sinal viesse
+ * do cru, a célula diria `+0` — lucro onde não houve.
+ *
+ * O valor exato continua no nome acessível da célula, que não abrevia nada.
  */
 export function compacto(valor: number): string {
   const abs = Math.abs(valor);
-  const inteiro = Math.round(abs);
-  // O sinal sai do que vai ser impresso, não do valor cru. Saindo do cru, o dia
-  // de trinta centavos arredondava a magnitude para zero e deixava o "+" só na
-  // célula: "+0", que diz lucro onde não houve.
-  const sinal = inteiro === 0 ? "" : valor > 0 ? "+" : "-";
-  if (inteiro < 1000) return `${sinal}${inteiro}`;
-  // Décimos de milhar, e a casa decimal só quando ela diz alguma coisa:
-  // 2300 vira "2.3k" e 12000 vira "12k", não "12.0k".
-  const decimos = Math.round(abs / 100);
-  const mil = formatarDecimal(decimos / 10, decimos % 10 === 0 ? 0 : 1);
-  return `${sinal}${mil}k`;
+
+  let degrau = 0;
+  let dividido = abs;
+  let casas = 0;
+  for (;;) {
+    dividido = abs / DEGRAUS_DA_CELULA[degrau].divisor;
+    casas = casasDoDegrau(dividido, degrau);
+    const impresso = Number(dividido.toFixed(casas));
+    if (impresso < 1000 || degrau === DEGRAUS_DA_CELULA.length - 1) break;
+    degrau += 1;
+  }
+
+  const texto = formatarDecimal(dividido, casas);
+  const zerou = Number(texto) === 0;
+  const sinal = zerou ? "" : valor > 0 ? "+" : "-";
+  return `${sinal}${texto}${zerou ? "" : DEGRAUS_DA_CELULA[degrau].letra}`;
 }

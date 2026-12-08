@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { dataDoRotulo } from "./ajudantes";
+import { comUnidadeDe, dataDoRotulo, verEmDinheiro } from "./ajudantes";
 import { dentro, ROTA } from "./rotas";
 
 /**
@@ -156,4 +156,60 @@ test("com intervalo no Painel, os dias de fora ficam sem cor", async ({ page }) 
   await expect(calendario(page)).toContainText(
     "outside the chosen period appear without colour"
   );
+});
+
+/**
+ * O resumido do dia cabe na célula, com a unidade grande (#234).
+ *
+ * ## Por que a prova é de tela
+ *
+ * Porque o que estoura é **largura**, e largura não existe fora do navegador.
+ * `calendario.test.ts` prende o orçamento em caracteres — cinco —, que é o que
+ * `compacto` controla; quanto cada caractere mede na fonte, no tamanho e na
+ * célula daquele viewport, só a tela sabe. As duas provas são necessárias: o
+ * teste de unidade pega degrau novo que escreva demais, e este pega mudança de
+ * fonte, de padding ou de grade que encolha a célula.
+ *
+ * ## Por que 375 px e 1u = R$ 100.000
+ *
+ * É a medição que abriu a issue. Nessa combinação o calendário escrevia
+ * `+271.5k` numa célula de 28 px de área útil — 23 px para fora, mais da
+ * metade do texto, e sem reticências que avisassem do corte.
+ *
+ * ## Por que a asserção varre, e não datilografa
+ *
+ * Porque o defeito não é um texto: é a relação entre o que a célula escreve e
+ * o espaço que ela tem. Afirmar `+272k` prenderia o mock, e um mock novo
+ * deixaria a prova vermelha por um motivo que não é o dela.
+ *
+ * O `.sr-only` fica de fora de propósito: ele é largura 1 por definição, e só
+ * existe para quem não vê a tela.
+ */
+test("no celular, com a unidade grande, nenhuma célula corta o resumido", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(ROTA.painel);
+  await comUnidadeDe(page, "100,000");
+  await verEmDinheiro(page);
+
+  const grade = calendario(page);
+  await expect(grade.getByRole("link").first()).toBeVisible({ timeout: 15_000 });
+
+  const cortados = await grade.evaluate((regiao) =>
+    [...regiao.querySelectorAll("*")]
+      .filter(
+        (e) =>
+          !e.classList.contains("sr-only") &&
+          e.scrollWidth - e.clientWidth > 1 &&
+          getComputedStyle(e).overflowX === "hidden"
+      )
+      .map((e) => ({
+        texto: (e.textContent ?? "").trim().slice(0, 20),
+        util: e.clientWidth,
+        sobra: e.scrollWidth - e.clientWidth,
+      }))
+  );
+
+  expect(cortados, JSON.stringify(cortados)).toEqual([]);
 });
