@@ -157,6 +157,18 @@ var Contas = (() => {
     return Date.UTC(ano, mes - 1, dia);
   }
 
+  // src/lib/texto.ts
+  function normalizarTexto(valor) {
+    return Array.from(valor.toLowerCase().normalize("NFD")).filter((c) => {
+      var _a;
+      const cp = (_a = c.codePointAt(0)) != null ? _a : 0;
+      return cp < 768 || cp > 879;
+    }).join("").trim();
+  }
+  function chaveDeCasa(nome) {
+    return normalizarTexto(nome).replace(/\s+/g, "");
+  }
+
   // src/lib/stats.ts
   function identidadeDosAdms(bets) {
     const nomeDoId = /* @__PURE__ */ new Map();
@@ -182,6 +194,31 @@ var Contas = (() => {
       nome: (chave) => {
         var _a, _b;
         return (_b = (_a = nomeDoId.get(chave)) == null ? void 0 : _a.nome) != null ? _b : chave;
+      }
+    };
+  }
+  function grafiasDasCasas(bets) {
+    const porChave = /* @__PURE__ */ new Map();
+    bets.forEach((b) => {
+      var _a, _b;
+      const chave = chaveDeCasa(b.casa);
+      if (!chave) return;
+      const grafias = (_a = porChave.get(chave)) != null ? _a : /* @__PURE__ */ new Map();
+      grafias.set(b.casa, ((_b = grafias.get(b.casa)) != null ? _b : 0) + 1);
+      porChave.set(chave, grafias);
+    });
+    const escolhida = /* @__PURE__ */ new Map();
+    porChave.forEach((grafias, chave) => {
+      const [melhor] = Array.from(grafias.entries()).sort(
+        (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR")
+      )[0];
+      escolhida.set(chave, melhor);
+    });
+    return {
+      /** Casa vazia volta vazia, e casa de uma grafia só volta como veio. */
+      nome: (casa) => {
+        var _a;
+        return (_a = escolhida.get(chaveDeCasa(casa))) != null ? _a : casa;
       }
     };
   }
@@ -242,6 +279,7 @@ var Contas = (() => {
     const maiorGreen = lucros.length > 0 ? Math.max(...lucros, 0) : 0;
     const maiorRed = lucros.length > 0 ? Math.min(...lucros, 0) : 0;
     const adms = identidadeDosAdms(bets);
+    const grafia = grafiasDasCasas(bets);
     const tipsterMap = /* @__PURE__ */ new Map();
     bets.forEach((b) => {
       const chave = adms.chave(b);
@@ -259,7 +297,7 @@ var Contas = (() => {
         porCasa: /* @__PURE__ */ new Map(),
         porEsporte: /* @__PURE__ */ new Map()
       };
-      somar(t.porCasa, b.casa, b);
+      somar(t.porCasa, grafia.nome(b.casa), b);
       somar(t.porEsporte, b.esporte || OUTROS_ESPORTES, b);
       t.total += 1;
       t.lucro += b.lucro;
@@ -325,11 +363,12 @@ var Contas = (() => {
     const bookieMap = /* @__PURE__ */ new Map();
     bets.forEach((b) => {
       if (!b.casa) return;
-      const c = bookieMap.get(b.casa) || { apostas: 0, lucro: 0, apostado: 0 };
+      const nome = grafia.nome(b.casa);
+      const c = bookieMap.get(nome) || { apostas: 0, lucro: 0, apostado: 0 };
       c.apostas += 1;
       c.lucro += b.lucro;
       if (ehResolvida(b)) c.apostado += b.valor;
-      bookieMap.set(b.casa, c);
+      bookieMap.set(nome, c);
     });
     const maxBookie = Math.max(...Array.from(bookieMap.values()).map((c) => c.apostas), 1);
     const bookies = Array.from(bookieMap.entries()).map(([casa, c]) => ({
@@ -631,15 +670,6 @@ var Contas = (() => {
     const tamanho = formatarDecimal(Math.abs(unidades), 2);
     if (ehZero(unidades) || unidades > 0) return `${tamanho}u`;
     return `-${tamanho}u`;
-  }
-
-  // src/lib/texto.ts
-  function normalizarTexto(valor) {
-    return Array.from(valor.toLowerCase().normalize("NFD")).filter((c) => {
-      var _a;
-      const cp = (_a = c.codePointAt(0)) != null ? _a : 0;
-      return cp < 768 || cp > 879;
-    }).join("").trim();
   }
   return __toCommonJS(contas_exports);
 })();
