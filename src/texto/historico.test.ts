@@ -75,7 +75,7 @@ describe("texto do histórico", () => {
     // a coluna da tabela, abaixo, é outro grupo e tem outra caixa.
     expect(T.consolidado.rotulo).toBe("Overall Result");
     expect(T.roi.rotulo).toBe("Period ROI");
-    expect(T.roi.legenda).toBe("On the sum of everything staked");
+    expect(T.roi.legenda).toBe("On the stake of settled bets");
     expect(T.apostas.rotulo).toBe("Bets");
     expect(T.taxa.rotulo).toBe("Win Rate");
     expect(T.barras.titulo).toBe("Result by month");

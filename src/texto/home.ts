@@ -49,7 +49,7 @@
  * ## O ramo que ninguém vê
  *
  * A prévia do Painel tem duas saídas: com números da planilha, e sem. O "sem"
- * escreve "—", "full history", "of settled bets" e "profit over total staked",
+ * escreve "—", "full history", "of settled bets" e "profit over settled stake",
  * e só aparece quando a leitura da planilha falha —
  * `carregarResumo` devolve `null` e a home deixa de afirmar número nenhum.
  *
@@ -171,7 +171,7 @@ const HOME = {
     roi: {
       titulo: "ROI",
       oddMedia: (odd: string) => `average odd ${odd}`,
-      semDado: "profit over total staked",
+      semDado: "profit over settled stake",
     },
 
     /** Sem planilha não há número: o traço, como no Painel e no Histórico. */

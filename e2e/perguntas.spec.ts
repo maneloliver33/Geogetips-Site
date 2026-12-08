@@ -32,7 +32,7 @@ test("a página abre com o método e as perguntas, legível sem JavaScript", asy
   await expect(
     page.getByRole("heading", { level: 1, name: "Frequently Asked Questions" })
   ).toBeVisible();
-  await expect(page.locator("#roi")).toContainText("void and pending bets");
+  await expect(page.locator("#roi")).toContainText("stake of settled bets");
 
   // <details> abre sem script nenhum.
   const pergunta = page.getByText("Where do the numbers come from?");
@@ -59,7 +59,7 @@ test("os dados estruturados são um FAQPage válido, com todas as perguntas", as
 
 test("o ROI do Painel leva à explicação dele", async ({ page }) => {
   await page.goto(ROTA.painel);
-  await page.getByRole("link", { name: "Profit over total staked" }).click();
+  await page.getByRole("link", { name: "Profit over settled stake" }).click();
   await expect(page).toHaveURL(dentro("perguntas", "#roi$"));
   await expect(page.locator("#roi")).toBeInViewport();
 });

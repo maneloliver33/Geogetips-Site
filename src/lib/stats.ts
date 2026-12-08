@@ -82,17 +82,32 @@ export function taxaDeAcerto(greens: number, reds: number): number {
 }
 
 /**
+ * Aposta resolvida: green ou red. É o recorte que o ROI enxerga.
+ *
+ * Anulada devolveu a stake sem disputar resultado, e pendente ainda não
+ * exerceu a odd — nenhuma das duas arriscou algo que já tenha acabado. É a
+ * definição do OddLoggerBot, cujo `Resumo.somar` sai fora antes de somar a
+ * stake nos dois casos, e desde a #283 é a única do site.
+ */
+function ehResolvida(b: BetItem): boolean {
+  return b.resultado === "GREEN" || b.resultado === "RED";
+}
+
+/**
  * ROI = lucro ÷ investido, em %.
  *
  * É a métrica que o mercado usa para comparar grupos, e não é intercambiável
  * com taxa de acerto: 32% de acerto em odds 5 rende mais que 63% em odds 1,5.
  *
- * O denominador é o investido de TODAS as apostas, incluindo anuladas e
- * pendentes — é assim que a planilha do grupo calcula, e os números do site
- * precisam bater com ela linha a linha.
+ * O denominador é o investido das apostas **resolvidas**, a mesma conta do
+ * `/relatorio` do bot — o `Apostado:` que ele imprime é esse número, e não o
+ * volume todo. O numerador continua sendo o lucro de todas: anulada vale zero
+ * por construção em `linhas.ts`, e pendente não tem lucro para declarar, então
+ * as duas somas dão o mesmo valor. É isso que mantém a tela fechando: em cada
+ * card e em cada linha de tabela, lucro ÷ investido é o ROI mostrado ao lado.
  */
 export function calcularRoi(bets: BetItem[]): number {
-  const investido = bets.reduce((acc, b) => acc + b.valor, 0);
+  const investido = bets.reduce((acc, b) => acc + (ehResolvida(b) ? b.valor : 0), 0);
   if (investido === 0) return 0;
   const lucro = bets.reduce((acc, b) => acc + b.lucro, 0);
   return parseFloat(((lucro / investido) * 100).toFixed(2));
@@ -124,7 +139,7 @@ function somar(mapa: Map<string, Acumulado>, chave: string, b: BetItem): void {
   };
   a.apostas += 1;
   a.lucro += b.lucro;
-  a.apostado += b.valor;
+  if (ehResolvida(b)) a.apostado += b.valor;
   if (b.resultado === "GREEN") a.greens += 1;
   if (b.resultado === "RED") a.reds += 1;
   mapa.set(chave, a);
@@ -133,10 +148,9 @@ function somar(mapa: Map<string, Acumulado>, chave: string, b: BetItem): void {
 /**
  * Fecha os recortes de um adm, do mais usado para o menos.
  *
- * Mesmas definições do resto do site, e é o que importa: taxa de acerto sobre
- * as finalizadas, ROI sobre tudo que foi apostado — inclusive pendentes e
- * anuladas. Recorte que calculasse diferente do total faria as duas contas não
- * fecharem na mesma tela.
+ * Mesmas definições do resto do site, e é o que importa: taxa de acerto e ROI
+ * sobre as resolvidas, cada uma com o seu denominador. Recorte que calculasse
+ * diferente do total faria as duas contas não fecharem na mesma tela.
  */
 function recortes(mapa: Map<string, Acumulado>): RecorteDoAdm[] {
   return Array.from(mapa.entries())
@@ -160,8 +174,11 @@ export function computeStatsFromBets(bets: BetItem[]) {
   const voids = bets.filter((b) => b.resultado === "VOID").length;
 
   const totalLucro = bets.reduce((acc, b) => acc + b.lucro, 0);
-  // Investido = todas as apostas, na mesma definição da planilha
-  const totalApostado = bets.reduce((acc, b) => acc + b.valor, 0);
+  // Investido = só as resolvidas, na definição do ROI (#283). É este número
+  // que sai no `apostado` da API e na coluna Staked do diálogo de casas,
+  // encostada no ROI da mesma casa: se um contasse anulada e o outro não, a
+  // linha não fecharia para quem dividisse um pelo outro na tela.
+  const totalApostado = bets.reduce((acc, b) => acc + (ehResolvida(b) ? b.valor : 0), 0);
 
   const lucros = bets
     .filter((b) => b.resultado === "GREEN" || b.resultado === "RED")
@@ -232,7 +249,7 @@ export function computeStatsFromBets(bets: BetItem[]) {
       t.somaOdds += b.odd;
       t.finalizadas += 1;
     }
-    t.apostado += b.valor;
+    if (ehResolvida(b)) t.apostado += b.valor;
     tipsterMap.set(chave, t);
   });
 
@@ -274,7 +291,7 @@ export function computeStatsFromBets(bets: BetItem[]) {
     s.lucro += b.lucro;
     if (b.resultado === "GREEN") s.greens += 1;
     if (b.resultado === "RED") s.reds += 1;
-    s.apostado += b.valor;
+    if (ehResolvida(b)) s.apostado += b.valor;
     sportMap.set(cleanSport, s);
   });
 
@@ -307,7 +324,7 @@ export function computeStatsFromBets(bets: BetItem[]) {
     const c = bookieMap.get(b.casa) || { apostas: 0, lucro: 0, apostado: 0 };
     c.apostas += 1;
     c.lucro += b.lucro;
-    c.apostado += b.valor;
+    if (ehResolvida(b)) c.apostado += b.valor;
     bookieMap.set(b.casa, c);
   });
 

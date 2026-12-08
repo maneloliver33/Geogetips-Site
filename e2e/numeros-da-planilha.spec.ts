@@ -57,10 +57,12 @@ test("sem red no recorte, a maior red diz Nenhuma", async ({ page }) => {
 test("ROI com duas casas e taxa com uma, também nos cartões animados", async ({
   page,
 }) => {
-  // 24/08: uma green, uma red e uma anulada. Taxa de 50% e ROI de 1,8%, que
-  // saíam "50%" e "+1.8%" ao lado das tabelas com "50.0%" e "+1.80%".
+  // 24/08: uma green de 75 (+79,50), uma red de 75 e uma anulada de 100. Taxa
+  // de 50% e ROI de 4,50 ÷ 150 = 3,00% — a stake da anulada não entra no
+  // investido (#283), e com ela entrando dava 1,80%. O que o teste guarda é o
+  // formato: saíam "50%" e "+3%" ao lado das tabelas com "50.0%" e "+3.00%".
   await page.goto(`${ROTA.painel}?de=2026-08-24&ate=2026-08-24`);
-  await expect(valorDoCartao(page, "Period indicators", "ROI")).toHaveText("+1.80%", {
+  await expect(valorDoCartao(page, "Period indicators", "ROI")).toHaveText("+3.00%", {
     timeout: 15_000,
   });
   await expect(valorDoCartao(page, "Period indicators", "Win Rate")).toHaveText("50.0%");

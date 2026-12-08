@@ -232,8 +232,8 @@ const PAINEL = {
 
     roi: {
       titulo: "ROI",
-      /** Leva a `/faq#roi`: o ROI daqui conta anuladas e pendentes. */
-      rodape: "Profit over total staked",
+      /** Leva a `/faq#roi`: anulada e pendente ficam fora do investido. */
+      rodape: "Profit over settled stake",
     },
 
     apostas: {

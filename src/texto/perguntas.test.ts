@@ -151,7 +151,7 @@ describe("o que as respostas do método prometem sobre as contas", () => {
   // O texto repete a conta de stats.ts. Se a conta mudar e o texto não, a
   // página passa a explicar um número que o site não calcula mais.
   it("descreve o ROI e a taxa de acerto do jeito que o site calcula", () => {
-    expect(C.roi.resposta.join(" ")).toContain("includes void and pending bets");
+    expect(C.roi.resposta.join(" ")).toContain("stake of settled bets");
     expect(C["taxa-de-acerto"].resposta.join(" ")).toContain(
       "Voids and pending bets are left out"
     );

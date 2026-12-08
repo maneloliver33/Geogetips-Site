@@ -9,10 +9,12 @@ import type { BetItem, BetResult } from "./types";
  * um confere linha a linha. Estes testes existem para que a conferência não
  * dependa de alguém lembrar de fazê-la.
  *
- * A regra que mais dói se quebrar é a diferença entre os dois denominadores:
- * **anuladas e pendentes entram no investido do ROI e ficam fora da taxa de
- * acerto**. Trocar um pelo outro não derruba o site nem quebra o build — só
- * publica número errado.
+ * A regra que mais dói se quebrar é o recorte do investido: **anulada e
+ * pendente ficam fora do denominador do ROI, como já ficavam fora do da taxa
+ * de acerto** (#283). Stake de anulada voltou para o bolso e stake de pendente
+ * ainda não foi exercida — nenhuma das duas arriscou algo que já tenha
+ * acabado, e é a conta do `/relatorio` do grupo. Mexer no recorte não derruba
+ * o site nem quebra o build: só publica número errado.
  */
 
 let sequencia = 0;
@@ -61,26 +63,41 @@ describe("taxaDeAcerto", () => {
 });
 
 describe("calcularRoi", () => {
-  it("põe anuladas e pendentes no investido", () => {
-    // Lucro 0 sobre 400 investidos. Se o denominador fossem só as finalizadas,
-    // daria 0% sobre 200 — mesmo resultado por acaso, então o caso seguinte é
-    // que separa os dois.
+  it("tira anulada e pendente do investido", () => {
+    // Lucro 0 sobre as duas que resolveram, 200. Dá 0% tanto aqui quanto na
+    // regra velha, que somava as quatro — é o caso seguinte que separa as duas.
     expect(calcularRoi(carteiraCompleta())).toBe(0);
   });
 
-  it("não infla o ROI ignorando o que ainda não resolveu", () => {
+  it("não afunda o ROI com stake que ainda não correu", () => {
     const bets = [
       aposta({ resultado: "GREEN", valor: 100, lucro: 50 }),
       aposta({ resultado: "PENDENTE", valor: 100, lucro: 0 }),
     ];
-    // 50 de lucro sobre 200 investidos = 25%. Tirar a pendente do denominador
-    // daria 50% — o dobro, e seria o número que o grupo não reconhece.
-    expect(calcularRoi(bets)).toBe(25);
+    // 50 de lucro sobre os 100 que resolveram = 50%. Pôr a pendente no
+    // denominador daria 25% — metade, e é o número que o `/relatorio` do grupo
+    // não reconhece.
+    expect(calcularRoi(bets)).toBe(50);
+  });
+
+  it("não conta a stake devolvida da anulada", () => {
+    const bets = [
+      aposta({ resultado: "GREEN", valor: 100, lucro: 50 }),
+      aposta({ resultado: "VOID", valor: 900, lucro: 0 }),
+    ];
+    // A anulada é grande de propósito: no denominador, derrubaria o ROI de 50%
+    // para 5% sem que uma só aposta tivesse corrido diferente.
+    expect(calcularRoi(bets)).toBe(50);
   });
 
   it("devolve 0 sem investimento, em vez de NaN", () => {
     expect(calcularRoi([])).toBe(0);
     expect(calcularRoi([aposta({ resultado: "VOID", valor: 0, lucro: 0 })])).toBe(0);
+    // Carteira parada: há stake na mesa, mas nada resolveu, e dividir por ela
+    // seria inventar denominador.
+    expect(calcularRoi([aposta({ resultado: "PENDENTE", valor: 500, lucro: 0 })])).toBe(
+      0
+    );
   });
 
   it("aceita prejuízo", () => {
@@ -109,12 +126,29 @@ describe("computeStatsFromBets", () => {
     expect(s.pendings).toBe(1);
   });
 
-  it("mantém os dois denominadores separados no mesmo conjunto", () => {
+  it("põe os dois denominadores no mesmo recorte", () => {
     const s = computeStatsFromBets(carteiraCompleta());
     // Taxa: 1 green de 2 finalizadas. Anulada e pendente fora.
     expect(taxaDeAcerto(s.greens, s.reds)).toBe(50);
-    // Investido: as quatro.
-    expect(s.totalApostado).toBe(400);
+    // Investido: só as duas que resolveram, e não as quatro.
+    expect(s.totalApostado).toBe(200);
+  });
+
+  it("fecha na tela: lucro ÷ investido é o ROI que sai ao lado", () => {
+    // Os dois aparecem no mesmo card, e no diálogo de casas na mesma linha. Se
+    // os denominadores divergissem, quem dividisse um pelo outro acharia erro
+    // onde não há — foi por isso que o `totalApostado` mudou junto com o ROI.
+    const s = computeStatsFromBets([
+      aposta({ resultado: "GREEN", valor: 100, lucro: 80 }),
+      aposta({ resultado: "RED", valor: 100, lucro: -100 }),
+      aposta({ resultado: "VOID", valor: 100, lucro: 0 }),
+      aposta({ resultado: "PENDENTE", valor: 100, lucro: 0 }),
+    ]);
+    expect(s.totalApostado).toBe(200);
+    expect(s.roi).toBe(-10);
+    expect(parseFloat(((s.totalLucro / s.totalApostado) * 100).toFixed(2))).toBe(s.roi);
+    const casa = s.bookies[0];
+    expect(parseFloat(((casa.lucro / casa.apostado) * 100).toFixed(2))).toBe(casa.roi);
   });
 
   it("soma o lucro com sinal", () => {
@@ -275,10 +309,10 @@ describe("recortes do adm", () => {
     expect(somaCasas).toBe(manel.totalApostas);
     expect(somaEsportes).toBe(manel.totalApostas);
 
-    // ROI do recorte na mesma definição do site: anulada e pendente no
-    // investido.
+    // ROI do recorte na mesma definição do site: só o investido que resolveu,
+    // e a casa A tem uma pendente de 100 que fica fora.
     const casaA = manel.porCasa.find((c) => c.nome === "A");
-    expect(casaA?.roi).toBe(40);
+    expect(casaA?.roi).toBe(80);
   });
 
   it("não deixa aposta sem casa nem sem esporte cair fora da conta", () => {
