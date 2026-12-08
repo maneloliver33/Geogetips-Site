@@ -118,7 +118,7 @@ describe("texto da home", () => {
     expect(T.previa.semValor).toBe("—");
     expect(T.previa.lucro.semDado).toBe("full history");
     expect(T.previa.acerto.semDado).toBe("of settled bets");
-    expect(T.previa.roi.semDado).toBe("profit over total staked");
+    expect(T.previa.roi.semDado).toBe("profit over settled stake");
   });
 
   it("o endereço desenhado na barra falsa é o mesmo caminho do botão", () => {

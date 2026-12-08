@@ -94,7 +94,8 @@ export interface BookieBreakdown {
   /** Volume relativo à casa mais usada, 0-100 — só para a largura da barra. */
   percentual: number;
   lucro: number;
+  /** Investido das resolvidas: anulada e pendente ficam fora (#283). */
   apostado: number;
-  /** Na mesma definição do resto do site: lucro ÷ tudo que foi apostado. */
+  /** Na mesma definição do resto do site: lucro ÷ investido das resolvidas. */
   roi: number;
 }

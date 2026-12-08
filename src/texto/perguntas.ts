@@ -97,8 +97,8 @@ function conteudo(valores: ValoresDaUnidade) {
     roi: {
       pergunta: "How is ROI calculated?",
       resposta: [
-        "ROI is the profit divided by the total staked. It tells you how much every amount staked returned, and it is the measure for comparing periods, tipsters and groups.",
-        "The total staked includes void and pending bets, the same way the spreadsheet calculates it. So while there are pending bets, ROI sits a little closer to zero than it will once they settle.",
+        "ROI is the profit divided by the stake of settled bets. It tells you how much every amount staked returned, and it is the measure for comparing periods, tipsters and groups.",
+        "Void and pending bets are left out of that stake. A void gave the stake back without ever running, and a pending one has not run yet, so neither risked anything that is already over. It is the same figure the group's own report uses, which is why the two agree.",
       ],
     },
     "taxa-de-acerto": {

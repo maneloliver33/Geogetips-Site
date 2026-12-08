@@ -757,9 +757,9 @@ export default function PainelPage() {
             >
               <NumeroAnimado value={roi} format={FORMATO_ROI} suffix="%" />
             </div>
-            {/* O ROI daqui conta anuladas e pendentes no investido, como a
-                planilha. Quem compara com outro grupo precisa saber disso, e a
-                explicação mora na página de perguntas. */}
+            {/* O investido daqui é só o das resolvidas, como no relatório do
+                grupo (#283). Quem compara com outro grupo precisa saber disso,
+                e a explicação mora na página de perguntas. */}
             <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
               <Link
                 href={`${caminho("perguntas")}#roi`}

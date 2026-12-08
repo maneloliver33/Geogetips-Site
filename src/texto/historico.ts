@@ -65,7 +65,7 @@ const HISTORICO = {
 
   roi: {
     rotulo: "Period ROI",
-    legenda: "On the sum of everything staked",
+    legenda: "On the stake of settled bets",
   },
 
   apostas: {

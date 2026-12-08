@@ -183,13 +183,14 @@ de demonstração o ROI real do período é 7,00% enquanto a média ingênua dos
 ROIs mensais daria 13,47%.
 
 ### Métricas
-- **ROI** = lucro ÷ total apostado, **incluindo pendentes e anuladas** no
-  investido. É assim que a planilha do grupo calcula, e o site precisa bater
-  com ela linha a linha. Não é intercambiável com taxa de acerto: 32% de
-  acerto em odds 5 rende mais que 63% em odds 1,5.
+- **ROI** = lucro ÷ investido das apostas **resolvidas**: anulada e pendente
+  ficam fora do denominador. É a conta do `/relatorio` do OddLoggerBot, e desde
+  a #283 é a única do site — os dois publicam o mesmo mês com o mesmo número.
+  Não é intercambiável com taxa de acerto: 32% de acerto em odds 5 rende mais
+  que 63% em odds 1,5.
 - **Taxa de acerto** = greens ÷ (greens + reds). Pendente e void ficam de fora.
 - **VOID** (anulada) é um quarto resultado, com stake devolvida e lucro zero.
-  Fica fora do denominador da taxa, mas entra no investido do ROI. O parser reconhece "void",
+  Fica fora dos dois denominadores, o da taxa e o do ROI. O parser reconhece "void",
   "anulada", "cancelado", "reembolsada" e "devolvido".
 
 ### 3. Rodar em Modo de Desenvolvimento

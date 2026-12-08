@@ -247,8 +247,9 @@ tela mora em `e2e/`.
 ## Antes de codar, três lembretes que já custaram caro
 
 1. **Os números têm de bater com a planilha, linha a linha.** O link dela
-   aparece em todas as telas de dados de propósito — qualquer um confere. ROI
-   inclui pendentes e anuladas no investido; taxa de acerto não.
+   aparece em todas as telas de dados de propósito — qualquer um confere. ROI e
+   taxa de acerto se calculam sobre as resolvidas: pendente e anulada ficam
+   fora dos dois denominadores.
 2. **Tailwind 3 não aplica opacidade a variável CSS.** `bg-[var(--green)]/10`
    não gera regra nenhuma e a classe some sem erro. Use os tokens `-soft` ou
    `color-mix` com dica de tipo. Detalhes no README.

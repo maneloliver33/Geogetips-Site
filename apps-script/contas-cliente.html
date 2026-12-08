@@ -192,8 +192,11 @@ var Contas = (() => {
     if (finalizadas === 0) return 0;
     return parseFloat((greens / finalizadas * 100).toFixed(1));
   }
+  function ehResolvida(b) {
+    return b.resultado === "GREEN" || b.resultado === "RED";
+  }
   function calcularRoi(bets) {
-    const investido = bets.reduce((acc, b) => acc + b.valor, 0);
+    const investido = bets.reduce((acc, b) => acc + (ehResolvida(b) ? b.valor : 0), 0);
     if (investido === 0) return 0;
     const lucro = bets.reduce((acc, b) => acc + b.lucro, 0);
     return parseFloat((lucro / investido * 100).toFixed(2));
@@ -213,7 +216,7 @@ var Contas = (() => {
     };
     a.apostas += 1;
     a.lucro += b.lucro;
-    a.apostado += b.valor;
+    if (ehResolvida(b)) a.apostado += b.valor;
     if (b.resultado === "GREEN") a.greens += 1;
     if (b.resultado === "RED") a.reds += 1;
     mapa.set(chave, a);
@@ -236,7 +239,7 @@ var Contas = (() => {
     const pendings = bets.filter((b) => b.resultado === "PENDENTE").length;
     const voids = bets.filter((b) => b.resultado === "VOID").length;
     const totalLucro = bets.reduce((acc, b) => acc + b.lucro, 0);
-    const totalApostado = bets.reduce((acc, b) => acc + b.valor, 0);
+    const totalApostado = bets.reduce((acc, b) => acc + (ehResolvida(b) ? b.valor : 0), 0);
     const lucros = bets.filter((b) => b.resultado === "GREEN" || b.resultado === "RED").map((b) => b.lucro);
     const maiorGreen = lucros.length > 0 ? Math.max(...lucros, 0) : 0;
     const maiorRed = lucros.length > 0 ? Math.min(...lucros, 0) : 0;
@@ -271,7 +274,7 @@ var Contas = (() => {
         t.somaOdds += b.odd;
         t.finalizadas += 1;
       }
-      t.apostado += b.valor;
+      if (ehResolvida(b)) t.apostado += b.valor;
       tipsterMap.set(chave, t);
     });
     const tipsters = Array.from(tipsterMap.entries()).map(([chave, d]) => ({
@@ -304,7 +307,7 @@ var Contas = (() => {
       s.lucro += b.lucro;
       if (b.resultado === "GREEN") s.greens += 1;
       if (b.resultado === "RED") s.reds += 1;
-      s.apostado += b.valor;
+      if (ehResolvida(b)) s.apostado += b.valor;
       sportMap.set(cleanSport, s);
     });
     const sports = Array.from(sportMap.entries()).map(([esporte, d]) => {
@@ -327,7 +330,7 @@ var Contas = (() => {
       const c = bookieMap.get(b.casa) || { apostas: 0, lucro: 0, apostado: 0 };
       c.apostas += 1;
       c.lucro += b.lucro;
-      c.apostado += b.valor;
+      if (ehResolvida(b)) c.apostado += b.valor;
       bookieMap.set(b.casa, c);
     });
     const maxBookie = Math.max(...Array.from(bookieMap.values()).map((c) => c.apostas), 1);
