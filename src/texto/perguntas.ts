@@ -5,6 +5,7 @@ import type {
   TextoDaPergunta,
   ValoresDaUnidade,
 } from "@/lib/perguntas";
+import { AVISO } from "./conformidade";
 
 /**
  * O texto da tela de perguntas frequentes.
@@ -178,14 +179,14 @@ function conteudo(valores: ValoresDaUnidade) {
     garantia: {
       pergunta: "Do past results guarantee future profit?",
       resposta: [
-        "No. The history shows what happened, negative months included, but it does not promise what will happen. Betting involves a risk of financial loss.",
-        "Only bet what you can afford to lose, and never to recover a loss.",
+        `No. The history shows what happened, negative months included, but it does not promise what will happen. ${AVISO.risco}`,
+        AVISO.naoPersiga,
       ],
     },
     "casa-de-apostas": {
       pergunta: "Is GeogeTips a bookmaker?",
       resposta: [
-        "No. GeogeTips records and analyses the tips sent in the channel. We are not a bookmaker, we do not broker bets and we do not guarantee returns.",
+        `No. GeogeTips records and analyses the tips sent in the channel. ${AVISO.naoSomos}`,
       ],
     },
     ajuda: {

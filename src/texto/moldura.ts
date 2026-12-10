@@ -1,3 +1,4 @@
+import { AVISO } from "./conformidade";
 import type { Trecho } from "./forma";
 
 /**
@@ -88,6 +89,11 @@ const MOLDURA = {
    * brasileira, e os dois canais de apoio continuam brasileiros. Trocar idade
    * mínima e canal de apoio é a #130, que depende de decisão de jurisdição.
    *
+   * As frases que o FAQ e a calculadora **também** dizem saem de
+   * `conformidade.ts` desde a #297, porque estavam redigitadas nos três e
+   * tinham divergido. Aqui ficou o que só o rodapé diz: a idade, que se encosta
+   * no selo `18+` para ter sujeito, e o desempenho passado.
+   *
    * Os nomes dos destinos não estão aqui: são os de `rotas`, logo acima, que o
    * menu também usa.
    *
@@ -112,14 +118,16 @@ const MOLDURA = {
      */
     responsavel: (): Trecho[] => [
       { forte: "Prohibited for anyone under 18." },
-      " Betting involves a risk of financial loss. Only bet what you can afford to " +
-        "lose, and never to recover losses.",
+      ` ${AVISO.risco} ${AVISO.naoPersiga}`,
     ],
 
     /** O que o site **não** é. A frase que define o enquadramento legal. */
     naoSomos:
-      "GeogeTips is a tool for recording and analysing results. We are not a " +
-      "bookmaker, we do not broker bets and we do not guarantee returns. " +
+      "GeogeTips is a tool for recording and analysing results. " +
+      `${AVISO.naoSomos} ` +
+      // Fica aqui, e não em `conformidade.ts`: o rodapé é a única tela que
+      // diz esta frase, e o arquivo de lá é o fim da cópia, não um depósito
+      // de conformidade (#297).
       "Past performance does not indicate future results.",
 
     /**
