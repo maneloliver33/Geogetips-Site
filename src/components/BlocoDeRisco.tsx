@@ -135,9 +135,13 @@ export function BlocoDeRisco({
   /** O grupo na tela, pelo mesmo motivo: do Sigma, o dia abre o feed do Sigma. */
   grupo: IdGrupo;
   /**
-   * Como o subtítulo chama o recorte: "Setembro26", ou
-   * "Setembro26 (01 Sep 2026 to 15 Sep 2026)" quando há intervalo. Quem monta
-   * é `painel.risco.recorte`, com o `intervaloEmPalavras` de `@/texto/forma`.
+   * Como o subtítulo chama o recorte: "September 2026", ou
+   * "September 2026 (01 Sep 2026 to 15 Sep 2026)" quando há intervalo. Quem
+   * monta é `painel.risco.recorte`, com o `intervaloEmPalavras` de
+   * `@/texto/forma`.
+   *
+   * Esta é rótulo, ao contrário da `aba` logo acima, que é identificador: as
+   * duas chegam juntas, de origens diferentes, e só esta se traduz (#292).
    */
   recorte: string;
   carregando: boolean;

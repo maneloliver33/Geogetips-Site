@@ -36,14 +36,14 @@ const destaques = (partes: readonly Trecho[]) =>
 // As duas preposições são as que `periodoDaAba` monta em `forma.ts`: em inglês
 // ela muda entre o mês e o agregado. O nome do mês é a aba da planilha, e não
 // se traduz.
-const MES: Periodo = { prefixo: "in", nome: "Agosto26" };
+const MES: Periodo = { prefixo: "in", nome: "August 2026" };
 const TODAS: Periodo = { prefixo: "over", nome: "all months" };
 
 describe("texto das apostas", () => {
   it("o subtítulo sai nas quatro formas medidas, agora em inglês", () => {
-    expect(corrido(T.escopo(MES, ""))).toBe("Chronological feed in Agosto26.");
+    expect(corrido(T.escopo(MES, ""))).toBe("Chronological feed in August 2026.");
     expect(corrido(T.escopo(MES, "24 Aug 2026 to 26 Aug 2026"))).toBe(
-      "Chronological feed in Agosto26 (24 Aug 2026 to 26 Aug 2026)."
+      "Chronological feed in August 2026 (24 Aug 2026 to 26 Aug 2026)."
     );
     expect(corrido(T.escopo(TODAS, ""))).toBe("Chronological feed over all months.");
     expect(corrido(T.escopo(TODAS, "on 25 Aug 2026"))).toBe(
@@ -56,7 +56,7 @@ describe("texto das apostas", () => {
     // aqui o parêntese sai sem destaque nenhum. Um destaque só não precisa de
     // papel — quem desenha é a tela.
     const comIntervalo = T.escopo(MES, "24 Aug 2026 to 26 Aug 2026");
-    expect(destaques(comIntervalo)).toEqual([{ forte: "Agosto26" }]);
+    expect(destaques(comIntervalo)).toEqual([{ forte: "August 2026" }]);
     expect(destaques(comIntervalo).every((d) => d.papel === undefined)).toBe(true);
     expect(destaques(T.escopo(TODAS, ""))).toEqual([{ forte: "all months" }]);
   });
@@ -146,7 +146,7 @@ describe("texto das apostas", () => {
   });
 
   it("as duas ausências são frases diferentes", () => {
-    expect(T.vazio.naAba(MES)).toBe("No bets recorded in Agosto26.");
+    expect(T.vazio.naAba(MES)).toBe("No bets recorded in August 2026.");
     expect(T.vazio.naAba(TODAS)).toBe("No bets recorded over all months.");
     expect(T.vazio.nosFiltros).toBe("No bets match the filters.");
   });
@@ -169,8 +169,8 @@ describe("texto das apostas", () => {
   });
 
   it("a tabela tem a legenda falada e os oito cabeçalhos na ordem das colunas", () => {
-    expect(T.tabela.legenda({ prefixo: "in", nome: "Novembro26" })).toBe(
-      "Bets recorded in Novembro26"
+    expect(T.tabela.legenda({ prefixo: "in", nome: "November 2026" })).toBe(
+      "Bets recorded in November 2026"
     );
     expect([
       T.tabela.data,

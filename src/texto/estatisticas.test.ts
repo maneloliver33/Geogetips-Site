@@ -20,17 +20,19 @@ describe("texto das estatísticas", () => {
       ".",
     ]);
 
-    // "Setembro26" é nome de aba da planilha, e não se traduz: `ordemDaAba` o
-    // lê de volta. Ver o docblock de `MESES`, em forma.ts. O prefixo da aba de
-    // mês é "in", e não "over" — ver `periodoDaAba`, no mesmo arquivo.
-    expect(T.escopo({ prefixo: "in", nome: "Setembro26" })[1]).toEqual({
-      forte: "Setembro26",
+    // "September 2026" é o rótulo que a tela escreve, e não o nome da aba:
+    // desde a #292 `periodoDaAba` converte "Setembro26" antes de devolver. O
+    // identificador da planilha segue em português e não passa por esta frase
+    // — vai pelo `value` do seletor e pelo `?aba=` do endereço. O prefixo da
+    // aba de mês é "in", e não "over" — ver `periodoDaAba`, em forma.ts.
+    expect(T.escopo({ prefixo: "in", nome: "September 2026" })[1]).toEqual({
+      forte: "September 2026",
     });
   });
 
   it("as frases montadas saem como o JSX escrevia", () => {
     expect(T.distribuicao.titulo("Overall")).toBe("Result Distribution (Overall)");
-    expect(T.odds.titulo("Agosto26")).toBe("Average Odds (Agosto26)");
+    expect(T.odds.titulo("August 2026")).toBe("Average Odds (August 2026)");
     expect(T.distribuicao.linha("423", 38)).toBe("423 (38%)");
     expect(T.esportes.descricao(PERIODO)).toBe("Profitability by sport over all months");
     expect(T.esportes.roi("+9.69%")).toBe("ROI +9.69%");

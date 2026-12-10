@@ -20,11 +20,15 @@ const corrido = (partes: readonly Trecho[]) =>
 
 // O `prefixo`, o `nome` do agregado e o rótulo curto vêm de `forma.ts`
 // (`periodoDaAba` e `rotuloDaAba`); aqui são dado de entrada, como na tela.
-// O nome do mês continua sendo o da aba da planilha — "Novembro26" —, que não
-// se traduz.
+//
+// O mês vem escrito — "November 2026" —, que é o que aquelas duas devolvem
+// desde a #292. Era "Novembro26", o nome da aba: estas frases nunca chamam
+// `periodoDaAba`, só recebem o resultado dela, e por isso a fixture seguia
+// verde afirmando um defeito. Quem prende o identificador é `forma.test.ts`,
+// que chama as duas de verdade.
 const MES: Recorte = {
-  aba: { prefixo: "in", nome: "Novembro26" },
-  rotulo: "Novembro26",
+  aba: { prefixo: "in", nome: "November 2026" },
+  rotulo: "November 2026",
   todasAsAbas: false,
   comIntervalo: false,
   intervalo: "",
@@ -57,10 +61,10 @@ type Recorte = {
 describe("texto do painel", () => {
   it("a frase do cabeçalho sai como a tela escrevia, com e sem intervalo", () => {
     expect(corrido(T.escopo(MES))).toBe(
-      "Consolidated metrics, the real bankroll curve and activity in Novembro26."
+      "Consolidated metrics, the real bankroll curve and activity in November 2026."
     );
     expect(corrido(T.escopo(COM_INTERVALO))).toBe(
-      "Consolidated metrics, the real bankroll curve and activity in Novembro26 " +
+      "Consolidated metrics, the real bankroll curve and activity in November 2026 " +
         "(24 Aug 2026 to 26 Aug 2026)."
     );
     expect(corrido(T.escopo(TODAS))).toBe(
@@ -73,13 +77,13 @@ describe("texto do painel", () => {
     // comum, o intervalo com <strong>. Sem o papel, um dos dois muda de peso e
     // de cor. Ver o topo de forma.ts.
     expect(T.escopo(COM_INTERVALO).filter((p) => typeof p !== "string")).toEqual([
-      { forte: "Novembro26" },
+      { forte: "November 2026" },
       { forte: "24 Aug 2026 to 26 Aug 2026", papel: "recorte" },
     ]);
 
     // Sem intervalo existe um destaque só, e nenhum parêntese solto.
     expect(T.escopo(MES).filter((p) => typeof p !== "string")).toEqual([
-      { forte: "Novembro26" },
+      { forte: "November 2026" },
     ]);
   });
 
@@ -118,7 +122,7 @@ describe("texto do painel", () => {
       "Result 24 Aug 2026 to 26 Aug 2026"
     );
     expect(T.indicadores.lucro.rodape(TODAS)).toBe("Result for all months");
-    expect(T.indicadores.lucro.rodape(MES)).toBe("Total result in Novembro26");
+    expect(T.indicadores.lucro.rodape(MES)).toBe("Total result in November 2026");
 
     // O intervalo ganha das outras duas, inclusive na aba agregada.
     expect(
@@ -162,14 +166,14 @@ describe("texto do painel", () => {
   it("a curva inteira numa frase, para quem não a vê", () => {
     expect(
       T.grafico.aria({
-        aba: { prefixo: "in", nome: "Novembro26" },
+        aba: { prefixo: "in", nome: "November 2026" },
         primeiroDia: "24 Aug 2026",
         ultimoDia: "26 Aug 2026",
         resultado: "+R$ 239.50",
         queda: "R$ 100.00",
       })
     ).toBe(
-      "Bankroll curve in Novembro26, from 24 Aug 2026 to 26 Aug 2026. " +
+      "Bankroll curve in November 2026, from 24 Aug 2026 to 26 Aug 2026. " +
         "Period result: +R$ 239.50. Max drawdown: R$ 100.00."
     );
   });
@@ -209,15 +213,17 @@ describe("texto do painel", () => {
       "Breakdown 24 Aug 2026 to 26 Aug 2026"
     );
 
-    expect(T.casas.descricao(MES)).toBe("Most used in Novembro26");
+    expect(T.casas.descricao(MES)).toBe("Most used in November 2026");
     expect(T.casas.descricao(COM_INTERVALO)).toBe("Most used 24 Aug 2026 to 26 Aug 2026");
 
-    expect(T.ultimas.descricao(MES)).toBe("The most recent tips in Novembro26");
+    expect(T.ultimas.descricao(MES)).toBe("The most recent tips in November 2026");
     expect(T.ultimas.descricao(COM_INTERVALO)).toBe(
       "Bets recorded 24 Aug 2026 to 26 Aug 2026"
     );
 
-    expect(T.ranking.descricao(MES)).toBe("Who generated the most return in Novembro26");
+    expect(T.ranking.descricao(MES)).toBe(
+      "Who generated the most return in November 2026"
+    );
     expect(T.ranking.descricao(COM_INTERVALO)).toBe(
       "Who generated the most return 24 Aug 2026 to 26 Aug 2026"
     );
@@ -234,14 +240,14 @@ describe("texto do painel", () => {
     expect(T.ultimas.vazio(MES)).toBe("No bets in this period.");
     expect(T.ultimas.vazio(COM_INTERVALO)).toBe("No bets 24 Aug 2026 to 26 Aug 2026.");
 
-    expect(T.risco.recorte(MES)).toBe("Novembro26");
+    expect(T.risco.recorte(MES)).toBe("November 2026");
     expect(T.risco.recorte(COM_INTERVALO)).toBe(
-      "Novembro26 (24 Aug 2026 to 26 Aug 2026)"
+      "November 2026 (24 Aug 2026 to 26 Aug 2026)"
     );
   });
 
   it("os títulos entre parênteses usam o rótulo curto da aba", () => {
-    expect(T.grafico.titulo(MES)).toBe("Bankroll Curve (Novembro26)");
+    expect(T.grafico.titulo(MES)).toBe("Bankroll Curve (November 2026)");
     expect(T.grafico.titulo(TODAS)).toBe("Bankroll Curve (Overall)");
     expect(T.ranking.titulo(TODAS)).toBe("Tipster Ranking (Overall)");
   });
@@ -416,12 +422,12 @@ describe("texto do painel", () => {
   it("o bloco Risk abre com o recorte da tela na frase", () => {
     const R = T.risco;
     expect(R.titulo).toBe("Risk");
-    expect(R.descricao("Novembro26")).toBe(
-      "How the bankroll behaved over Novembro26: the size of the good and bad " +
+    expect(R.descricao("November 2026")).toBe(
+      "How the bankroll behaved over November 2026: the size of the good and bad " +
         "runs; not just where the group ended up."
     );
-    expect(R.descricao("Novembro26 (on 25 Aug 2026)")).toBe(
-      "How the bankroll behaved over Novembro26 (on 25 Aug 2026): the size of the " +
+    expect(R.descricao("November 2026 (on 25 Aug 2026)")).toBe(
+      "How the bankroll behaved over November 2026 (on 25 Aug 2026): the size of the " +
         "good and bad runs; not just where the group ended up."
     );
     // A preposição é a mesma nos três ramos, inclusive no agregado: "during

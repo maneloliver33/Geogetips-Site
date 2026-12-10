@@ -13,7 +13,11 @@ import { ROTA } from "./rotas";
 test("o seletor mostra só o mês, sem o prefixo de aba", async ({ page }) => {
   await page.goto(ROTA.painel);
   const seletor = page.locator("#seletor-painel");
-  await expect(seletor.locator("option").nth(1)).toHaveText(/^\S+\d{2}$/, {
+  // Mês e ano, e nada mais. Era `/^\S+\d{2}$/` — um só token terminado em dois
+  // dígitos —, que descrevia a forma do nome da aba da planilha ("Dezembro26").
+  // Desde a #292 a opção diz "December 2026", e quem confere os doze nomes é
+  // `mes-na-tela.spec.ts`; aqui o assunto é não sobrar prefixo em volta.
+  await expect(seletor.locator("option").nth(1)).toHaveText(/^[A-Z][a-z]+ \d{4}$/, {
     timeout: 15_000,
   });
   const rotulos = await seletor

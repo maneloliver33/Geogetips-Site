@@ -179,12 +179,16 @@ export function abaValida(nome: string): boolean {
  * `src/texto/forma.ts` (#151). O agregado não é um mês: sem a distinção, a
  * tela dizia "atividades de TODOS".
  *
- * ## O nome do mês atravessa cru, e isso é requisito
+ * ## O nome do mês atravessa cru, e isso é requisito — até a camada de texto
  *
  * "Agosto26" é o nome da aba **na planilha**, montado pelos doze capitalizados
- * deste arquivo, e `ordemDaAba` o lê de volta. Não se traduz: quem traduzir o
- * dicionário não encosta nele, porque ele nunca passa por lá — entra no `nome`
- * e sai no `nome`. É a mesma fronteira que o docblock de `MESES` registra.
+ * deste arquivo, e `ordemDaAba` o lê de volta. Aqui ele não se traduz: entra no
+ * `nome` e sai no `nome`, e é ele que o site usa para pedir a aba. É a mesma
+ * fronteira que o docblock de `MESES` registra.
+ *
+ * O que ele não é é rótulo. Quem escreve o mês para uma pessoa ler é
+ * `mesDaAbaPorExtenso`, em `src/texto/forma.ts`, e desde a #292 as três telas
+ * que mostravam "Agosto26" mostram "August 2026" — sem que este campo mude.
  *
  * A palavra "aba" fica de fora da frase de propósito: é vocabulário da
  * planilha, e quem visita escolhe um mês.
