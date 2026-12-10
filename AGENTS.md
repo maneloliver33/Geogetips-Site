@@ -143,9 +143,21 @@ o do diretório (#182). Não encosta na `.next` nem na 3000, e devolve
 ao mudar a pasta de saída). Para conferir só o build:
 
 ```bash
-NEXT_DIST_DIR=.next-verifica npm run build
-git checkout -- tsconfig.json next-env.d.ts && rm -rf .next-verifica
+npm run build:verifica
 ```
+
+Um comando, e não quatro. O script (`scripts/build-verifica.mjs`) apaga
+`.next/types` antes, devolve os dois arquivos reescritos **mesmo se o build
+falhar**, e apaga a pasta de saída no fim. Para olhar dentro dela — procurar uma
+string no pacote servido, conferir o que entrou em `static/` —
+`npm run build:verifica -- --manter`.
+
+Apagar `.next/types` antes não é zelo: o `include` do `tsconfig.json` traz os
+tipos gerados ali, e mudar a pasta de saída muda onde o build **escreve** sem
+tirar do `include` a pasta onde ele **não** escreveu. Com stubs de uma árvore de
+rotas anterior deixados pelo `next dev`, o build acusava erro em arquivo que não
+é do trabalho — e quem mexeu em rota ia procurar o defeito no próprio diff
+(#220). A `.next` inteira fica: ela é o cache do servidor.
 
 O build vai para outra pasta de propósito: `npm run build` escreve na mesma
 `.next` do `npm run dev` e derruba o servidor de desenvolvimento que estiver no

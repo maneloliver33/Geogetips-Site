@@ -13,8 +13,7 @@ Closes #
 
 - [ ] `npx tsc --noEmit`
 - [ ] `npm run checar:cores`
-- [ ] `NEXT_DIST_DIR=.next-verifica npm run build` (descartando depois
-      `tsconfig.json` e `next-env.d.ts`)
+- [ ] `npm run build:verifica`
 - [ ] Telas afetadas conferidas em 1440px e em 375px
 - [ ] Se mexeu em cálculo: os números continuam batendo com a planilha
 
