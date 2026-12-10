@@ -113,8 +113,11 @@ test("Ver todas das Últimas Apostas leva o intervalo do Painel", async ({ page 
   await link.click();
   await expect(page).toHaveURL(dentro("apostas", "\\?.*de=2026-08-24&ate=2026-08-26"));
   await expect(page.getByRole("heading", { name: "Bet Feed" })).toBeVisible();
+  // O assunto aqui é o intervalo atravessar; o mês entra solto de propósito. O
+  // `\S+` de antes casava "Agosto26" e deixou de casar quando a #292 pôs espaço
+  // e quatro dígitos no rótulo.
   await expect(page.getByRole("main")).toContainText(
-    /Chronological feed in \S+ \(24 Aug 2026 to 26 Aug 2026\)\./
+    /Chronological feed in [A-Z][a-z]+ \d{4} \(24 Aug 2026 to 26 Aug 2026\)\./
   );
 });
 

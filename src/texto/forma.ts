@@ -1,3 +1,4 @@
+import { mesDaAba } from "@/lib/calendario";
 import type { Aba } from "@/lib/constants";
 import { type Intervalo, paraISO } from "@/lib/date";
 import { formatarInteiro } from "@/lib/format";
@@ -106,7 +107,8 @@ export type Trecho =
  * O período que a tela está olhando, do jeito que `periodoDaAba` o monta.
  *
  * Duas partes, e não uma frase pronta, porque o agregado não é um mês: o
- * consolidado vira "over all months" e um mês vira "in Novembro26". Quem monta
+ * consolidado vira "over all months" e um mês vira "in November 2026". Quem
+ * monta
  * a frase é cada seção do dicionário.
  *
  * Em inglês a preposição **muda entre os dois casos**, e é aí que o campo
@@ -158,8 +160,12 @@ type MesDoAno = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
  * fica vermelho**. É a mesma fronteira que `selos.ts` descreve para "Futebol" e
  * que `lib/padroes.ts` registra do outro lado.
  *
- * As duas aparecem na mesma tela: o Painel escreve "Agosto26" no seletor de
- * aba e "August 2026" no calendário, uma do lado da outra.
+ * As duas aparecem na mesma tela, e desde a #292 em papéis separados: o
+ * `value` do `<option>` do seletor é "Agosto26", montado pelos doze de lá,
+ * e tudo o que se **lê** — a opção, o título do gráfico, o calendário — diz
+ * "August 2026", montado pelos doze daqui. Antes da #292 o seletor imprimia o
+ * identificador, e as duas listas apareciam lado a lado na tela como se fossem
+ * a mesma coisa.
  *
  * ## Por que o índice leva um `as`, e por que ele não é dívida nova
  *
@@ -363,6 +369,49 @@ export function mesEAno({ ano, mes }: MesEAno): string {
 }
 
 /**
+ * O mês de uma aba da planilha, como a tela o escreve: "Dezembro26" →
+ * "December 2026".
+ *
+ * ## O identificador continua em português, e tem de continuar
+ *
+ * "Dezembro26" é o nome da aba **na planilha**, montado pelos doze
+ * capitalizados de `lib/constants.ts`, e `ordemDaAba` o lê de volta. Esse nome
+ * não se traduz: traduzido, o site pediria "December26" a uma planilha que só
+ * tem "Dezembro26", a ordenação zeraria e nada ficaria vermelho.
+ *
+ * ## O que a #292 separou
+ *
+ * Até ela, `periodoDaAba` e `rotuloDaAba` devolviam o nome como veio, e o
+ * `<option>` do seletor o imprimia. Num site publicado só em inglês, quem
+ * visitava lia "Dezembro26" em dezessete posições do Painel.
+ *
+ * O teste que prendia aquele comportamento se justificava dizendo que traduzir
+ * faria o site pedir uma aba inexistente — e confundia duas coisas. O que vai
+ * à planilha é o `value` do `<option>`, o `?aba=` do endereço e o estado da
+ * tela, e nenhum deles passa por aqui. O que passa por aqui é só palavra, e
+ * palavra é justamente o que este arquivo existe para escrever.
+ *
+ * ## Por que sobre `mesDaAba`, e não com uma lista nova
+ *
+ * `mesDaAba`, em `lib/calendario.ts`, já lê a aba e devolve `{ ano, mes }`: é a
+ * mesma leitura que o calendário faz, e assim não há segunda régua para a
+ * mesma conversão. Daí para a palavra é `mesEAno`, logo acima. O repositório
+ * segue com duas listas de meses — a da planilha em `lib/constants.ts` e a da
+ * tela aqui — e esta função é a ponte entre elas, não uma terceira.
+ *
+ * ## O que não é mês da planilha passa intacto
+ *
+ * Mesma política de `dataPorExtenso`: `mesDaAba` devolve `null` para o que não
+ * siga mês+ano, e aí a entrada volta como veio. Aba renomeada, aba nova, ou um
+ * resumo que alguem criou na planilha aparecem com o nome que têm, em vez de
+ * virarem "undefined 2026" na tela.
+ */
+export function mesDaAbaPorExtenso(nome: string): string {
+  const mes = mesDaAba(nome);
+  return mes ? mesEAno(mes) : nome;
+}
+
+/**
  * O intervalo de datas em palavras: "on 24 Aug 2026", "24 Aug 2026 to
  * 26 Aug 2026", "from 24 Aug 2026", "until 26 Aug 2026".
  *
@@ -412,7 +461,8 @@ export function intervaloEmPalavras(intervalo: Intervalo | null): string {
 }
 
 /**
- * O período em palavras, a partir da aba: "over all months" ou "in Agosto26",
+ * O período em palavras, a partir da aba: "over all months" ou
+ * "in August 2026",
  * já partido nas duas partes que o `Periodo` tem.
  *
  * As duas palavras — a preposição e o `"all months"` — eram de `trechoDaAba`,
@@ -425,12 +475,17 @@ export function intervaloEmPalavras(intervalo: Intervalo | null): string {
  * Adms. É a regra escrita no topo deste arquivo, e `Periodo` já tinha subido
  * para cá pelo mesmo motivo.
  *
- * ## O nome do mês não passa por tradução
+ * ## O nome da aba entra, e a palavra da tela sai
  *
- * No caso `mes`, o nome entra e sai igual: é "Agosto26", o nome da aba da
- * planilha, e `ordemDaAba` o lê de volta. Só o caso `todas` tem palavra escrita
- * aqui. É a mesma fronteira dos doze meses capitalizados de `lib/constants.ts`,
- * que o docblock de `MESES` descreve do outro lado.
+ * No caso `mes` entra o nome da aba — "Agosto26" — e sai o mês escrito em
+ * inglês, por `mesDaAbaPorExtenso`. Até a #292 o nome saia como veio, e era o
+ * identificador da planilha que o visitante lia.
+ *
+ * O identificador em si continua sem tradução nenhuma: ele não chega aqui pela
+ * frase, chega pelo `value` do seletor e pelo `?aba=` do endereço, e é por eles
+ * que a planilha é pedida. A fronteira dos doze capitalizados de
+ * `lib/constants.ts` segue de pé — o docblock de `MESES` a descreve do outro
+ * lado.
  *
  * ## O `prefixo` continua existindo, e isso é decisão de outra issue
  *
@@ -440,7 +495,8 @@ export function intervaloEmPalavras(intervalo: Intervalo | null): string {
  * a preposição a vir antes do nome.
  *
  * Em inglês ela continua vindo antes, e o campo passou a comprar algo: a
- * preposição **muda** entre os dois casos — "over all months" e "in Agosto26" —
+ * preposição **muda** entre os dois casos — "over all months" e
+ * "in August 2026" —
  * e emendada no nome os dois teriam de aceitar a mesma palavra. O que ele não
  * compra é a ordem, e é essa a contradição: idioma que ponha o período antes da
  * preposição continua sem caber.
@@ -451,11 +507,12 @@ export function intervaloEmPalavras(intervalo: Intervalo | null): string {
 export function periodoDaAba(aba: Aba): Periodo {
   return aba.tipo === "todas"
     ? { prefixo: "over", nome: "all months" }
-    : { prefixo: "in", nome: aba.nome };
+    : { prefixo: "in", nome: mesDaAbaPorExtenso(aba.nome) };
 }
 
 /**
- * O rótulo curto da aba, para título entre parênteses: "Overall" ou "Agosto26".
+ * O rótulo curto da aba, para título entre parênteses: "Overall" ou
+ * "August 2026".
  *
  * Era `rotuloDaAba`, em `lib/constants.ts`, e veio para cá na #151 — a última
  * palavra de tela que aquele arquivo guardava.
@@ -486,5 +543,5 @@ export function periodoDaAba(aba: Aba): Periodo {
  * baixou, não pela página.
  */
 export function rotuloDaAba(aba: Aba): string {
-  return aba.tipo === "todas" ? "Overall" : aba.nome;
+  return aba.tipo === "todas" ? "Overall" : mesDaAbaPorExtenso(aba.nome);
 }

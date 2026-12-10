@@ -199,7 +199,8 @@ sem quebra, que não tem nome em frase, e `de-CH` usa apóstrofo. O exemplo
 mostrado carrega a informação inteira sem vocabulário por locale.
 
 **A preposição é dado, não prosa.** `periodoDaAba` devolve `{ prefixo, nome }`
-justamente porque a preposição muda entre o mês ("in Novembro26") e o agregado
+justamente porque a preposição muda entre o mês ("in November 2026") e o
+agregado
 ("over all months"). Três frases do Painel traziam o "in" datilografado e
 escreviam "in all months" na vista mais usada do site, ao lado de um cabeçalho
 que escrevia "over all months". As três agora leem o `prefixo`, e a aba

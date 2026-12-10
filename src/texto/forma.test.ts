@@ -7,6 +7,7 @@ import {
   dataEHoraDaLeitura,
   dataPorExtenso,
   intervaloEmPalavras,
+  mesDaAbaPorExtenso,
   mesEAno,
   periodoDaAba,
   rotuloDaAba,
@@ -263,6 +264,74 @@ describe("intervaloEmPalavras", () => {
   });
 });
 
+/**
+ * Os doze capitalizados de `lib/constants.ts`, que nomeiam as abas da planilha.
+ *
+ * Estão aqui à mão de propósito: `constants.ts` não os exporta, e exportá-los
+ * só para o teste poria vocabulário de planilha ao alcance de quem escreve
+ * tela. A lista é curta e não muda — a planilha tem doze meses desde sempre.
+ */
+const MESES_DA_PLANILHA = [
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro",
+] as const;
+
+describe("mesDaAbaPorExtenso", () => {
+  it("escreve os doze meses da planilha em inglês, com o ano", () => {
+    const ESPERADO: ReadonlyArray<readonly [string, string]> = [
+      ["Janeiro26", "January 2026"],
+      ["Fevereiro26", "February 2026"],
+      ["Março26", "March 2026"],
+      ["Abril26", "April 2026"],
+      ["Maio26", "May 2026"],
+      ["Junho26", "June 2026"],
+      ["Julho26", "July 2026"],
+      ["Agosto26", "August 2026"],
+      ["Setembro26", "September 2026"],
+      ["Outubro26", "October 2026"],
+      ["Novembro26", "November 2026"],
+      ["Dezembro26", "December 2026"],
+    ];
+    for (const [aba, escrito] of ESPERADO) {
+      expect(mesDaAbaPorExtenso(aba)).toBe(escrito);
+    }
+  });
+
+  it("nenhum dos doze deixa o nome da aba na tela", () => {
+    // A lista acima prende o que eu escrevi; esta varredura prende o que eu
+    // esqueceria de escrever. Sem ela, um mês a menos na lista passa calado.
+    for (const mes of MESES_DA_PLANILHA) {
+      const escrito = mesDaAbaPorExtenso(`${mes}26`);
+      expect(escrito).not.toContain(mes);
+      expect(escrito).toMatch(/^[A-Z][a-z]+ \d{4}$/);
+    }
+  });
+
+  it("o ano vem da aba, e não do relógio", () => {
+    expect(mesDaAbaPorExtenso("Dezembro27")).toBe("December 2027");
+    expect(mesDaAbaPorExtenso("Janeiro30")).toBe("January 2030");
+  });
+
+  it("o que não é mês da planilha sai igual ao que entrou", () => {
+    // Mesma política de `dataPorExtenso`: o que a função não sabe ler volta
+    // como veio, em vez de virar lixo. Aba nova ou renomeada na planilha
+    // aparece com o nome dela, e não como "undefined 2026".
+    for (const nome of ["Resumo", "Agosto", "26", "", "Smarch26"]) {
+      expect(mesDaAbaPorExtenso(nome)).toBe(nome);
+    }
+  });
+});
+
 describe("periodoDaAba", () => {
   it("escreve os dois casos, e a preposição muda entre eles", () => {
     // Em português as duas eram "de". Em inglês o agregado pede "over" e o mês
@@ -274,16 +343,21 @@ describe("periodoDaAba", () => {
     });
     expect(periodoDaAba({ tipo: "mes", nome: "Agosto26" })).toEqual({
       prefixo: "in",
-      nome: "Agosto26",
+      nome: "August 2026",
     });
   });
 
-  it("o nome do mês sai igual ao que entrou", () => {
-    // É o nome da aba da planilha, montado pelos doze capitalizados de
-    // `lib/constants.ts`. Esta função não o traduz nem o reescreve: traduzir
-    // faria o site pedir uma aba que não existe.
-    for (const nome of ["Janeiro26", "Agosto26", "Dezembro27"]) {
-      expect(periodoDaAba({ tipo: "mes", nome })).toEqual({ prefixo: "in", nome });
+  it("o identificador da planilha não chega à frase", () => {
+    // Até a #292 esta função devolvia o nome da aba como veio, e o teste que
+    // prendia isso se justificava dizendo que traduzir faria o site pedir uma
+    // aba inexistente. Confundia duas coisas: o identificador ("Agosto26") é
+    // o que vai à planilha, e segue intacto no `value` do seletor e no
+    // endereço; o que sai daqui é o que uma pessoa lê, e quem lê em inglês
+    // não lê "Agosto26".
+    for (const mes of MESES_DA_PLANILHA) {
+      const p = periodoDaAba({ tipo: "mes", nome: `${mes}26` });
+      expect(p.prefixo).toBe("in");
+      expect(p.nome).not.toContain(mes);
     }
   });
 
@@ -302,13 +376,13 @@ describe("periodoDaAba", () => {
 describe("rotuloDaAba", () => {
   it("chama a visão agregada de Overall, e o mês pelo nome dele", () => {
     expect(rotuloDaAba({ tipo: "todas" })).toBe("Overall");
-    expect(rotuloDaAba({ tipo: "mes", nome: "Setembro26" })).toBe("Setembro26");
+    expect(rotuloDaAba({ tipo: "mes", nome: "Setembro26" })).toBe("September 2026");
   });
 
-  it("o nome do mês sai igual ao que entrou", () => {
-    // Mesma fronteira de `periodoDaAba`: é nome de aba da planilha.
-    for (const nome of ["Janeiro26", "Agosto26", "Dezembro27"]) {
-      expect(rotuloDaAba({ tipo: "mes", nome })).toBe(nome);
+  it("o identificador da planilha não chega ao título", () => {
+    // Mesma fronteira de `periodoDaAba`, e mesma correção da #292.
+    for (const mes of MESES_DA_PLANILHA) {
+      expect(rotuloDaAba({ tipo: "mes", nome: `${mes}26` })).not.toContain(mes);
     }
   });
 });

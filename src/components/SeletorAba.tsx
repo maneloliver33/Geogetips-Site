@@ -3,6 +3,7 @@
 import { RefreshCw } from "lucide-react";
 import { ABA_TODOS, ordemDaAba } from "@/lib/constants";
 import { textoDosControles } from "@/texto/controles";
+import { mesDaAbaPorExtenso } from "@/texto/forma";
 
 interface SeletorAbaProps {
   tabs: string[];
@@ -39,8 +40,10 @@ export function SeletorAba({
         {[...tabs]
           .sort((a, b) => ordemDaAba(b) - ordemDaAba(a))
           .map((tab) => (
+            // O `value` é o nome da aba, que é o que a planilha entende; o
+            // texto é o mês em inglês, que é o que a pessoa lê (#292).
             <option key={tab} value={tab}>
-              {tab}
+              {mesDaAbaPorExtenso(tab)}
             </option>
           ))}
       </select>

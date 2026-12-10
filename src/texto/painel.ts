@@ -91,7 +91,11 @@ type Recorte = {
   aba: Periodo;
   /**
    * O rótulo curto da aba. É o `rotuloDaAba`, de `forma.ts`: "Overall" ou
-   * "Agosto26" — o nome da aba da planilha, que não se traduz.
+   * "August 2026" — o mês escrito para quem lê.
+   *
+   * O nome da aba da planilha ("Agosto26") é que não se traduz, e ele não chega
+   * aqui: vai pelo `value` do seletor e pelo `?aba=` do endereço. Era ele que
+   * este campo carregava até a #292.
    */
   rotulo: string;
   /** Verdadeiro na aba que agrega todos os meses. */
