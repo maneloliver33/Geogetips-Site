@@ -247,19 +247,29 @@ Três notas que economizam tempo:
 
 ### 4. Build de Produção
 O build escreve na mesma pasta `.next` que o `npm run dev` usa, e derruba o
-servidor de desenvolvimento que estiver no ar. Para só conferir se o build passa
-sem parar o dev, mande-o para outra pasta e apague-a depois:
+servidor de desenvolvimento que estiver no ar. Para só conferir se o build
+passa, sem parar o dev:
 
 ```bash
-NEXT_DIST_DIR=.next-verifica npm run build
+npm run build:verifica
 ```
 
-O Next reescreve `tsconfig.json` e `next-env.d.ts` para apontar para a pasta
-nova. Descarte essas duas mudanças em seguida:
+Ele manda a saída para `.next-verifica` e faz as três limpezas que a conferência
+precisa — as três porque cada uma já custou tempo a alguém:
 
-```bash
-git checkout -- tsconfig.json next-env.d.ts && rm -rf .next-verifica
-```
+1. **Apaga `.next/types` antes.** O `include` do `tsconfig.json` traz os tipos
+   gerados ali, e mudar a pasta de saída muda onde o build **escreve** sem tirar
+   do `include` a pasta onde ele **não** escreveu. Com stubs de uma árvore de
+   rotas anterior, o build acusa `Cannot find module` ou
+   `Type '"/"' is not assignable` em arquivo que não é do seu trabalho (#220).
+   A `.next` inteira fica: ela é o cache do servidor, e o `next dev` reescreve
+   `types` na primeira compilação.
+2. **Devolve `tsconfig.json` e `next-env.d.ts`**, que o Next reescreve para
+   apontar para a pasta nova — byte a byte, do conteúdo lido antes, e não por
+   `git checkout --`, que descartaria alteração sua em andamento nesses dois
+   arquivos. Devolve **mesmo se o build falhar**, que é quando mais importa.
+3. **Apaga a pasta de saída** no fim. Para inspecionar o pacote servido,
+   `npm run build:verifica -- --manter`.
 
 ```bash
 npm run build

@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
+    "build:verifica": "node scripts/build-verifica.mjs",
     "start": "next start --port 3000",
     "lint": "biome check src scripts",
     "lint:corrigir": "biome check --write src scripts",
