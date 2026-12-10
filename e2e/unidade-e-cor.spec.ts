@@ -145,7 +145,7 @@ async function zerosNaTela(page: Page) {
 /**
  * Antes de acreditar na varredura, conferir que ela tinha com o que comparar.
  *
- * É o guarda que falta do outro lado do `expect(zeros.length)`: aquele prova
+ * É o guarda que falta do outro lado do volume: `quandoOsZerosChegarem` prova
  * que a tela rendeu dinheiro zerado, este prova que a cor do token foi lida.
  * Sem os dois, lista vazia de mentiras não distingue "nenhuma mente" de "não
  * consegui medir cor nenhuma".
@@ -159,6 +159,90 @@ function conferirQueLeuAPaleta(paleta: { ganho: string; perda: string; padrao: s
 }
 
 /**
+ * Espera a tela ter zero para medir, e devolve a leitura que teve.
+ *
+ * ## Por que a âncora não bastava (#275)
+ *
+ * A âncora de cada tela prova que a PÁGINA montou, não que o DADO chegou. No
+ * Painel as duas coisas estão atrás de portões diferentes: o cabeçalho "Top
+ * Sports" (`src/app/[locale]/dashboard/page.tsx:1248`) rende sempre, e as
+ * linhas de valor abaixo dele só saem do esqueleto quando o `loading` cai
+ * (`:1269`). Esperar pelo cabeçalho liberava a varredura numa tela cujos
+ * valores ainda eram `SkeletonLinhas`.
+ *
+ * O resultado era `zeros` vazio, e o teste reprovando no guarda de volume em
+ * vez da cor. Reprovava dizendo "não há zero nesta tela para conferir" numa
+ * tela que tinha cinco — contados no retrato da própria falha.
+ *
+ * ## A assimetria é a prova de que é o dado, e não a animação
+ *
+ * A #275 mediu que só `/en/dashboard` caía: `/en/stats` passou em todas as
+ * rodadas, com o mesmo corpo de teste. A diferença não pode ser a animação,
+ * que as duas telas têm igual — é o portão. Em Estatísticas o corpo inteiro,
+ * cabeçalho incluído, está dentro do ramo do esqueleto
+ * (`src/app/[locale]/stats/page.tsx:190-193`), então a âncora não CONSEGUE
+ * aparecer antes do dado. No Painel consegue, e aparecia.
+ *
+ * E não é o `@number-flow/react`, embora a animação exista. Os algarismos
+ * animados moram no shadow DOM do NumberFlow, que `document.querySelectorAll`
+ * não atravessa — `e2e/ajudantes.ts` já registra isso. O que esta varredura
+ * casa é o irmão `.sr-only` que `NumeroAnimado` rende com o texto já formatado
+ * (`src/components/NumeroAnimado.tsx:33-37`), e esse nó nasce pronto, no mesmo
+ * commit do React. A varredura não lê nó animado nenhum, nem antes nem depois
+ * de a animação acabar.
+ *
+ * ## O que o `poll` troca, e o que não troca
+ *
+ * Os dois guardas continuam, e continuam valendo em par: o de volume, agora
+ * dentro do poll e com a frase de cada ponto de chamada, e o da paleta em
+ * `conferirQueLeuAPaleta`. Juntos é que eles separam "nenhuma cor mente" de
+ * "não consegui medir nada". O que muda é só QUANDO a amostra sai.
+ *
+ * O custo é a tela que de verdade não tem zero nenhum: ela gasta a espera
+ * inteira antes de reprovar, em vez de reprovar na hora. De fora não dá para
+ * distinguir "ainda não chegou" de "não vai chegar". Medido, com a varredura
+ * forçada a devolver lista vazia: reprova no guarda, com `Received: 0`, e não
+ * como estouro de tempo do teste.
+ *
+ * ## Por que devolver a leitura, em vez de amostrar de novo
+ *
+ * `expect.poll` devolve o matcher, não o valor, então o caminho óbvio seria
+ * pollar e ler outra vez depois. Mas aí são duas amostras: a que passou no
+ * guarda e a que as asserções olham. Entre uma e outra a tela pode ter mudado,
+ * e o teste voltaria a reprovar por corrida — a mesma de antes, numa fenda
+ * mais estreita. Guardar a leitura de dentro do `poll` fecha a fenda: o que o
+ * guarda aprovou é exatamente o que se mede.
+ *
+ * ## O que ele não promete
+ *
+ * Um zero basta para o poll sair; ele não espera a tela terminar de chegar, e
+ * de fora não há como saber que terminou. É deliberado: o guarda existe contra
+ * a varredura VAZIA, que é a falha que foi medida. Cobertura parcial não cria
+ * falso-verde aqui — todo zero que a varredura alcançar é conferido —, mas um
+ * zero colorido que chegue depois da amostra pode escapar de uma rodada. É o
+ * limite desta trava, e não um descuido.
+ */
+async function quandoOsZerosChegarem<T extends { zeros: unknown[] }>(
+  varredura: () => Promise<T>,
+  oQueFaltou: string
+): Promise<T> {
+  let ultima: T | undefined;
+  await expect
+    .poll(
+      async () => {
+        ultima = await varredura();
+        return ultima.zeros.length;
+      },
+      { message: oQueFaltou, timeout: 15_000 }
+    )
+    .toBeGreaterThan(0);
+  // O `poll` só sai quando a asserção passa, e ela só passa depois de a
+  // varredura ter rodado. Então aqui há leitura; o guarda é para o tipo.
+  if (!ultima) throw new Error("o poll passou sem leitura, o que não acontece");
+  return ultima;
+}
+
+/**
  * Qualquer texto que escreva zero com sinal: "+R$0.00" ou "-R$0.00".
  *
  * Duas correções que a irmã acima já tinha e esta não:
@@ -169,12 +253,18 @@ function conferirQueLeuAPaleta(paleta: { ganho: string; perda: string; padrao: s
  * ROI dentro, não é folha, e escapava desta varredura nas duas pontas — nem
  * como folha, nem pelo `textContent`, que ali é "+R$0.00ROI 0.0%".
  *
- * O controle de volume não vem daqui: vem do `expect(zeros.length)` do irmão,
- * na linha de cima de cada ponto de chamada. Ele já prova que a tela rendeu
+ * O controle de volume não vem daqui: vem do `quandoOsZerosChegarem` do irmão,
+ * que roda antes em cada ponto de chamada. Ele já prova que a tela rendeu
  * dinheiro zerado — e é por isso que a lista vazia aqui significa "nenhum
  * desses zeros leva sinal", e não "não achei nada". Contar valores sinalizados
  * aqui não serviria: no cenário destes testes a unidade está no piso e
  * praticamente tudo encolhe para zero, que é justamente o ponto.
+ *
+ * E é de lá que vem a espera, que esta varredura não tem como ter. Aqui a
+ * lista vazia é o resultado ESPERADO, então não há o que pollar: pollar por
+ * vazio aprovaria na primeira amostra, com a tela ainda no esqueleto, que é
+ * exatamente a corrida da #275. O que fecha a corrida é a ordem — esta roda
+ * depois de o irmão ter esperado o dado chegar, na mesma tela já preenchida.
  */
 async function zerosComSinal(page: Page) {
   return page.evaluate(() => {
@@ -212,11 +302,13 @@ for (const { rota, ancora } of TELAS) {
     await page.goto(rota);
     await expect(page.getByText(ancora).first()).toBeVisible({ timeout: 15_000 });
 
-    const { zeros, paleta } = await zerosNaTela(page);
+    // O guarda de volume mora no `poll`: sem ele o teste passaria numa tela sem
+    // nenhum zero para conferir, e ninguém notaria que ele parou de testar.
+    const { zeros, paleta } = await quandoOsZerosChegarem(
+      () => zerosNaTela(page),
+      "nenhum R$0.00 na varredura"
+    );
     conferirQueLeuAPaleta(paleta);
-    // Sem este guarda o teste passaria numa tela sem nenhum zero para conferir,
-    // e ninguém notaria que ele parou de testar.
-    expect(zeros.length).toBeGreaterThan(0);
     expect(zeros.filter((z) => z.mente)).toEqual([]);
     expect(await zerosComSinal(page)).toEqual([]);
   });
@@ -232,9 +324,11 @@ test('no Histórico, o mês que encolheu até "R$0.00" não sai colorido', async
   // cartão consolidado e as barras já estão na página.
   await expect(page.getByRole("table")).toBeVisible({ timeout: 15_000 });
 
-  const { zeros, paleta } = await zerosNaTela(page);
+  const { zeros, paleta } = await quandoOsZerosChegarem(
+    () => zerosNaTela(page),
+    "nenhum R$0.00 na varredura do Histórico"
+  );
   conferirQueLeuAPaleta(paleta);
-  expect(zeros.length).toBeGreaterThan(0);
   expect(zeros.filter((z) => z.mente)).toEqual([]);
   expect(await zerosComSinal(page)).toEqual([]);
 });
@@ -506,9 +600,11 @@ async function prontaEMiuda(page: Page, ancora: string) {
 
 /** Confere a varredura de zeros em unidade da tela como ela está agora. */
 async function conferirZerosEmUnidade(page: Page) {
-  const { zeros, paleta } = await zerosEmUnidadeNaTela(page);
+  const { zeros, paleta } = await quandoOsZerosChegarem(
+    () => zerosEmUnidadeNaTela(page),
+    "nenhum 0.00u na varredura"
+  );
   conferirQueLeuAPaleta(paleta);
-  expect(zeros.length, "nenhum 0.00u na varredura").toBeGreaterThan(0);
   expect(zeros.filter((z) => z.mente)).toEqual([]);
   expect(await zerosComSinalEmUnidade(page)).toEqual([]);
 }
