@@ -48,7 +48,7 @@ export default function HistoricoPage() {
     consolidado,
     loading,
     mostrarEsqueleto,
-    erro,
+    falha,
     isMock,
     recarregar,
     grupo,
@@ -107,7 +107,7 @@ export default function HistoricoPage() {
             <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight">
               {textoDasRotas().historico.titulo}
             </h1>
-            {!erro && !isMock && !loading && (
+            {!falha && !isMock && !loading && (
               <span className="px-2.5 py-0.5 bg-[var(--green-soft)] text-[var(--green)] text-xs font-bold rounded-full">
                 {T.selo}
               </span>
@@ -133,13 +133,13 @@ export default function HistoricoPage() {
 
       {isMock && <AvisoMock />}
       <AvisoAtraso grupo={grupo} />
-      {erro && <AvisoErro mensagem={erro} onTentarNovamente={recarregar} />}
+      {falha && <AvisoErro causa={falha} onTentarNovamente={recarregar} />}
 
       <SeletorUnidade />
 
       {mostrarEsqueleto ? (
         <SkeletonCorpoHistorico />
-      ) : erro ? null : meses.length === 0 ? (
+      ) : falha ? null : meses.length === 0 ? (
         <div className="bg-[var(--bg-card)] border border-tinta/[0.07] rounded-2xl p-16 text-center text-[var(--text-3)]">
           <p className="text-sm font-medium">{T.vazio}</p>
         </div>

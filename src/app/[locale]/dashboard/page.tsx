@@ -110,7 +110,7 @@ export default function PainelPage() {
     grupos,
     loading,
     mostrarEsqueleto,
-    erro,
+    falha,
     isMock,
     lidoEm,
     recarregar,
@@ -608,7 +608,7 @@ export default function PainelPage() {
             {/* Só afirma "ao vivo" quando a leitura realmente veio da planilha */}
             {/* Afirmar "ao vivo" sem dizer de quando é o dado era a única
                 informação não auditável de uma página que vive de auditoria. */}
-            {!erro && !isMock && !loading && (
+            {!falha && !isMock && !loading && (
               <span
                 className="px-2.5 py-0.5 bg-[var(--green-soft)] text-[var(--green)] text-xs font-bold rounded-full"
                 title={lidoEm ? T.selo.titulo(dataEHoraDaLeitura(lidoEm)) : undefined}
@@ -671,7 +671,7 @@ export default function PainelPage() {
 
       {isMock && <AvisoMock />}
       <AvisoAtraso grupo={grupo} />
-      {erro && <AvisoErro mensagem={erro} onTentarNovamente={recarregar} />}
+      {falha && <AvisoErro causa={falha} onTentarNovamente={recarregar} />}
 
       <SeletorUnidade />
 

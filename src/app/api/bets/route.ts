@@ -9,6 +9,7 @@ import {
 import { ABA_TODOS, abaDoMesAtual, abaValida, abasRecentes } from "@/lib/constants";
 import { apostasDemonstracaoSigma, MOCK_BETS } from "@/lib/data";
 import { aplicarAtraso, GRUPO_PADRAO } from "@/lib/grupos";
+import { corpoDeFalha } from "@/lib/falhaDeLeitura";
 
 /**
  * Declarado por consistência, mas SEM efeito prático nesta rota: ela lê
@@ -39,7 +40,9 @@ export async function GET(request: NextRequest) {
         success: false,
         isMock: false,
         activeTab: tab,
-        error: `Grupo indisponível: "${idPedido}".`,
+        // Sem causa: o hook lê `grupoIndisponivel` e volta ao gratuito em
+        // silêncio, sem nunca pintar caixa vermelha. Frase aqui seria texto
+        // que ninguém lê.
         grupoIndisponivel: true,
       },
       { status: 404 }
@@ -54,8 +57,16 @@ export async function GET(request: NextRequest) {
   // "Xyz", e cada nome inventado abria uma entrada de cache e uma chamada ao
   // Google.
   if (!abaValida(tab)) {
+    // O valor recusado vai para o log, e não para a resposta: ele vem do
+    // endereço, e refleti-lo era devolver texto arbitrário à caixa vermelha.
+    console.error("API /api/bets: aba pedida não é nome de mês:", tab);
     return NextResponse.json(
-      { success: false, isMock: false, activeTab: tab, error: `Aba inválida: "${tab}".` },
+      {
+        success: false,
+        isMock: false,
+        activeTab: tab,
+        causa: { causa: "mes-desconhecido" },
+      },
       { status: 400 }
     );
   }
@@ -94,7 +105,9 @@ export async function GET(request: NextRequest) {
             success: false,
             isMock: false,
             activeTab: tab,
-            error: `A aba "${tab}" não existe na planilha.`,
+            // A aba viaja no payload porque a tela escreve o mês por extenso e
+            // em inglês: `Janeiro25` vira "January 2025" no dicionário.
+            causa: { causa: "mes-ausente", aba: tab },
           },
           { status: 404 }
         );
@@ -122,18 +135,13 @@ export async function GET(request: NextRequest) {
       data: onlyStats ? [] : bets,
     });
   } catch (error) {
-    const mensagem =
-      error instanceof Error ? error.message : "Erro desconhecido ao ler a planilha.";
-    console.error("API /api/bets falhou:", mensagem);
-
     // Falha vira falha. Dado inventado nunca é servido como se fosse real.
+    //
+    // `corpoDeFalha` é quem loga — a causa e o erro inteiro, com a pilha — e
+    // quem garante que nenhuma prosa atravessa: o corpo sai com a causa e mais
+    // nada.
     return NextResponse.json(
-      {
-        success: false,
-        isMock: false,
-        activeTab: tab,
-        error: mensagem,
-      },
+      { success: false, isMock: false, activeTab: tab, ...corpoDeFalha(error) },
       { status: 503 }
     );
   }

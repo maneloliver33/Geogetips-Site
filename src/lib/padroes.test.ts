@@ -56,6 +56,10 @@ const CAMINHO_DE_DADOS = [
   // Entrou na #274, com o catálogo de esportes. Ver o docblock acima: está
   // aqui pela guarda do import, não pela do literal.
   "src/lib/esportes.ts",
+  // Entrou na #176, e também pela guarda do import: é o vocabulário de causa
+  // da falha de leitura, e o dicionário importa o TIPO dele. A seta tem de
+  // continuar `texto` → `lib`, e é esta linha que a segura.
+  "src/lib/falhaDeLeitura.ts",
 ];
 
 /** Sem comentário: `endereco.ts` cita "Futebol,NFL" num docblock de exemplo. */
@@ -122,6 +126,71 @@ describe("sentinelas", () => {
         if (codigo.includes(valor)) culpados.push(`${caminho}: "${valor}"`);
       }
     }
+    expect(culpados).toEqual([]);
+  });
+});
+
+/**
+ * Os cinco lugares por onde a frase de erro voltaria a virar tela (#176).
+ *
+ * ## Por que estrutural, e não lexical
+ *
+ * O jeito óbvio seria uma lista das catorze frases proibidas, grepada nos seis
+ * arquivos. Duas coisas matam isso.
+ *
+ * Uma: "Erro desconhecido ao ler a planilha." não tem um acento sequer, e
+ * passaria por qualquer varredura de acentuação — que é como se pegaria a
+ * família inteira de uma vez.
+ *
+ * Duas, e é a decisiva: a frase do cabeçalho **continua** sendo composta em
+ * `sheets.ts`, porque virou detalhe de log. Uma lista de frases proibidas
+ * cruzada com `sheets.ts` ficaria vermelha no código do próprio conserto.
+ *
+ * Então se proíbe o **canal**, não a palavra. A frase não volta porque não há
+ * onde pôr.
+ */
+const PORTAS_DA_FRASE = [
+  {
+    caminho: "src/lib/sheets.ts",
+    // Todo `throw` daqui é `FalhaDeLeitura`, que leva causa num campo e texto
+    // no `message` — e `message` nunca é serializado para a resposta. Um
+    // `new Error("frase")` reabriria a cadeia inteira de uma vez.
+    proibido: ["new Error("],
+  },
+  {
+    caminho: "src/app/api/bets/route.ts",
+    // `error:` em corpo de resposta é o campo que carregava a frase. E a rota
+    // não pode ler o dicionário: ela responde cacheada por 60s, então um corpo
+    // traduzido serviria um idioma a quem pediu outro.
+    proibido: ["error:", 'from "@/texto'],
+  },
+  { caminho: "src/app/api/resumo/route.ts", proibido: ["error:", 'from "@/texto'] },
+  {
+    caminho: "src/hooks/useBets.ts",
+    // Ler `json.error` é o terceiro salto, o que punha a frase na tela.
+    proibido: ["json.error", "json?.error"],
+  },
+  { caminho: "src/hooks/useResumoMensal.ts", proibido: ["json.error", "json?.error"] },
+];
+
+describe("a frase de erro não tem por onde voltar", () => {
+  it("nenhum dos cinco arquivos reabre o canal da frase", () => {
+    const culpados: string[] = [];
+    let arquivosLidos = 0;
+
+    for (const { caminho, proibido } of PORTAS_DA_FRASE) {
+      const codigo = codigoSemComentario(caminho);
+      expect(codigo.length, `${caminho} veio vazio`).toBeGreaterThan(100);
+      arquivosLidos += 1;
+
+      for (const trecho of proibido) {
+        if (codigo.includes(trecho)) culpados.push(`${caminho}: ${trecho}`);
+      }
+    }
+
+    // A lição do guarda irmão, acima: lista vazia passaria o laço inteiro sem
+    // conferir nada.
+    expect(arquivosLidos).toBe(PORTAS_DA_FRASE.length);
     expect(culpados).toEqual([]);
   });
 });

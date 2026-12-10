@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CAUSAS_DE_FALHA } from "@/lib/falhaDeLeitura";
 import { textoDosAvisos } from "./avisos";
 import type { Trecho } from "./forma";
 
@@ -56,5 +57,69 @@ describe("texto dos avisos de dados", () => {
       .filter((p) => typeof p !== "string")
       .map((p) => (typeof p === "string" ? p : p.forte));
     expect(fortes).toEqual(["Demo data."]);
+  });
+});
+
+/**
+ * As sete frases de falha (#176).
+ *
+ * Trocaram catorze literais em português espalhados por `src/lib` e pelas duas
+ * rotas. O que estes testes prendem não é a redação — essa muda —, e sim as
+ * propriedades que, se quebrarem, devolvem o defeito: frase faltando, frase
+ * repetindo o título, e a igualdade que é decisão, não descuido.
+ */
+describe("a frase de falha, por causa", () => {
+  const T = textoDosAvisos();
+
+  it("tem frase para cada uma das sete causas, e nenhuma vazia", () => {
+    for (const causa of CAUSAS_DE_FALHA) {
+      const frase = T.erro.mensagem(
+        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa }
+      );
+      expect(frase.length, `a causa "${causa}" saiu sem frase`).toBeGreaterThan(10);
+      expect(frase.trim()).toBe(frase);
+    }
+  });
+
+  it("nenhuma frase repete o título que fica logo acima dela", () => {
+    // `AvisoDados.tsx` desenha `erro.titulo` imediatamente acima da mensagem.
+    // Repetir seria dizer duas vezes a mesma coisa no lugar de dizer o que
+    // fazer — o defeito que a caixa vermelha já tinha quando a frase genérica
+    // dizia "Não foi possível ler a planilha agora" debaixo de um título que
+    // dizia a mesma coisa.
+    for (const causa of CAUSAS_DE_FALHA) {
+      const frase = T.erro.mensagem(
+        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa }
+      );
+      expect(frase, `a causa "${causa}" repete o título`).not.toBe(T.erro.titulo);
+    }
+  });
+
+  it("configuração e instabilidade dividem a frase, por decisão", () => {
+    // Está aqui para que ninguém "conserte a duplicata" inventando uma frase
+    // que acuse a configuração: não há nada que quem visita possa apurar sobre
+    // o JSON da credencial do servidor, e o nome da variável de ambiente não
+    // pode sair de lá.
+    expect(T.erro.mensagem({ causa: "configuracao" })).toBe(
+      T.erro.mensagem({ causa: "instavel" })
+    );
+  });
+
+  it("escreve o mês por extenso e em inglês, nunca o nome cru da aba", () => {
+    // `Janeiro25` é identificador da planilha. Quem visita lê "January 2025".
+    const frase = T.erro.mensagem({ causa: "mes-ausente", aba: "Janeiro25" });
+    expect(frase).toContain("January 2025");
+    expect(frase).not.toContain("Janeiro");
+  });
+
+  it("não tem português em nenhuma das sete", () => {
+    // A #176 existe porque catorze frases em português chegavam à tela de um
+    // site em inglês. Esta é a varredura que impede a volta pela porta nova.
+    for (const causa of CAUSAS_DE_FALHA) {
+      const frase = T.erro.mensagem(
+        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa }
+      );
+      expect(frase, `a causa "${causa}" tem acento`).not.toMatch(/[À-ÿ]/);
+    }
   });
 });

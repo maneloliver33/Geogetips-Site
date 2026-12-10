@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+
+import { causaDaResposta, type CausaDeFalha } from "@/lib/falhaDeLeitura";
 import type { BetItem } from "@/lib/types";
 import type { BetStats } from "@/lib/stats";
 import { abaDoMesAtual, abasRecentes } from "@/lib/constants";
 import { GRUPO_PADRAO, GRUPOS, type Grupo, type IdGrupo } from "@/lib/grupos";
 import { useReleituraAutomatica } from "@/hooks/useReleituraAutomatica";
-import { textoDosAvisos } from "@/texto/avisos";
 
 interface UseBetsOptions {
   /** Não baixa o array de apostas — para telas que só mostram agregados. */
@@ -46,8 +47,8 @@ export interface UseBetsResult {
    *   redesenhar quase o mesmo número é perda pura para quem está lendo.
    */
   mostrarEsqueleto: boolean;
-  /** Mensagem de erro da API, ou null. */
-  erro: string | null;
+  /** Por que a leitura falhou, ou null. A frase é do dicionário. */
+  falha: CausaDeFalha | null;
   /** true quando a API está servindo dados de demonstração. */
   isMock: boolean;
   /** ISO de quando o servidor montou a resposta, ou null. */
@@ -85,7 +86,10 @@ export function useBets({ onlyStats = false }: UseBetsOptions = {}): UseBetsResu
     abaCarregadaRef.current = aba;
     setAbaCarregada(aba);
   }, []);
-  const [erro, setErro] = useState<string | null>(null);
+  // Estrutura, e não frase (#176): quem escreve a frase é o dicionário, a
+  // partir desta causa. Enquanto era `string`, português entrava por fora —
+  // pelo campo `error` da resposta, que `sheets.ts` preenchia.
+  const [falha, setFalha] = useState<CausaDeFalha | null>(null);
   const [isMock, setIsMock] = useState(false);
   const [lidoEm, setLidoEm] = useState<string | null>(null);
 
@@ -135,7 +139,7 @@ export function useBets({ onlyStats = false }: UseBetsOptions = {}): UseBetsResu
     async function carregar() {
       if (!silenciosa) {
         setLoading(true);
-        setErro(null);
+        setFalha(null);
       }
 
       try {
@@ -149,11 +153,16 @@ export function useBets({ onlyStats = false }: UseBetsOptions = {}): UseBetsResu
           // pode segurar números velhos por minutos num painel de resultados.
           cache: "no-store",
         });
-        const json = await res.json();
+        // Corpo que não é JSON — HTML de proxy, página de erro de borda —
+        // **não** é falha de rede: o servidor respondeu. Deixar o `throw` do
+        // parser subir fazia a tela dizer "confira sua conexão" para quem tem
+        // conexão, e esconder que a resposta chegou ilegível. Medido na tela,
+        // em `e2e/falha-de-leitura.spec.ts`.
+        const json = await res.json().catch(() => null);
 
         if (controller.signal.aborted) return;
 
-        if (!res.ok || !json.success) {
+        if (!res.ok || !json?.success) {
           // Link do Sigma aberto antes de o grupo existir: volta ao gratuito
           // em vez de uma tela de erro por um grupo que ainda não tem dado.
           if (json?.grupoIndisponivel && grupo !== GRUPO_PADRAO) {
@@ -164,7 +173,11 @@ export function useBets({ onlyStats = false }: UseBetsOptions = {}): UseBetsResu
           // Uma releitura de fundo que falha não derruba o que já está na tela:
           // os números de um minuto atrás continuam certos até a próxima.
           if (silenciosa) return;
-          setErro(json?.error || `A planilha não respondeu (HTTP ${res.status}).`);
+          // O status HTTP é recado de investigação, não texto de tela: vai
+          // para o log, pelo mesmo critério que deixou a linha do `digest`
+          // fora de `src/texto/erro.ts`.
+          console.error("Leitura falhou, HTTP", res.status);
+          setFalha(causaDaResposta(json));
           setBets([]);
           setStats(null);
           setLidoEm(null);
@@ -192,7 +205,7 @@ export function useBets({ onlyStats = false }: UseBetsOptions = {}): UseBetsResu
       } catch (err) {
         if ((err as Error)?.name === "AbortError") return;
         if (silenciosa) return;
-        setErro(textoDosAvisos().erro.semServidor);
+        setFalha({ causa: "semServidor" });
         setBets([]);
         setStats(null);
         setLidoEm(null);
@@ -217,7 +230,7 @@ export function useBets({ onlyStats = false }: UseBetsOptions = {}): UseBetsResu
     grupos,
     loading,
     mostrarEsqueleto: loading && abaCarregada !== chave,
-    erro,
+    falha,
     isMock,
     lidoEm,
     recarregar,

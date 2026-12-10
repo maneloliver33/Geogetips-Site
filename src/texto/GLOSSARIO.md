@@ -216,18 +216,30 @@ Os outros trinta e um achados são documentação: docblock ou comentário que
 citava uma string que a virada trocou. Pela regra deste arquivo, isso é defeito
 — quem grepa a palavra da tela tem de chegar ao código que a escreve.
 
-### A família de frases de falha de leitura fica para a #176
+### A família de frases de falha de leitura foi somada na #176
 
-Com o site em inglês, o aviso de erro de leitura sai bilíngue: título em inglês
+Com o site em inglês, o aviso de erro de leitura saía bilíngue: título em inglês
 ("Could not read the spreadsheet") sobre um corpo em português, porque
-`lib/sheets.ts`, as duas rotas de API e os dois hooks escrevem as frases de
+`lib/sheets.ts`, as duas rotas de API e os dois hooks escreviam as frases de
 falha à mão, fora do dicionário. O docblock de `avisos.ts` dizia que esse texto
-vinha do Google e por isso não se traduzia; não vem — é nosso.
+vinha do Google e por isso não se traduzia; não vinha — era nosso.
 
-Não entra aqui porque a #176 já existe para isto, já nomeia as mesmas linhas e
-já previu este cenário ("o site fala inglês até a planilha falhar, e aí volta ao
-português"). São onze frases numa família, e metade delas é inalcançável pela
-tela hoje: somá-las de uma vez é o trabalho dela, não desta.
+Ficou para a #176, e lá a contagem desta seção mudou duas vezes. **Não eram
+onze**: eram catorze. Faltavam a frase do cabeçalho em `sheets.ts`, que o
+próprio comentário dela dizia chegar à tela, e quatro das rotas — grupo
+indisponível, aba inválida, aba ausente e o corpo do `catch` do resumo.
+
+E **não era metade inalcançável**: era quase tudo. O que as tornava invisíveis
+não era o caminho do código, e sim que nenhuma conferência pintava a tela da
+falha — o build da suíte roda com `NEXT_PUBLIC_USE_MOCK=1`, que nunca falha. O
+que destravou foi perceber que a falha não precisa vir da planilha:
+`e2e/falha-de-leitura.spec.ts` a fabrica com `page.route`, e as sete frases que
+ficaram são medidas na tela pintada.
+
+As catorze viraram sete códigos de causa (`src/lib/falhaDeLeitura.ts`). A
+resposta da API carrega causa, nunca frase — e isso **tinha** de ser assim, não
+por elegância: as duas rotas respondem com `revalidate = 60`, então uma frase
+traduzida no corpo serviria um idioma a quem pediu outro.
 
 ### Um vazamento que a extração tinha deixado passar
 

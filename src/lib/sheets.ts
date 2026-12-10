@@ -9,6 +9,7 @@ import {
   type MotivoDeFalha,
 } from "./planilhaPublica";
 import { GRUPO_PADRAO, GRUPOS, type Grupo, type IdGrupo } from "./grupos";
+import { causaDaLeitura, FalhaDeLeitura } from "./falhaDeLeitura";
 import {
   COLUNAS_DE_STAKE,
   COLUNAS_ESPERADAS,
@@ -59,20 +60,57 @@ export function gruposDisponiveis(): Grupo[] {
   return GRUPOS.filter((g) => USANDO_MOCK || planilhaDoGrupo(g.id) !== null);
 }
 
+/**
+ * A planilha do grupo, ou falha.
+ *
+ * O `throw` fica, e não é zelo: é ele que estreita `string | null` para
+ * `string`, e sem ele a alternativa seria ler a planilha do gratuito sob o nome
+ * do pago — o defeito que o comentário da rota de apostas diz que nunca pode
+ * acontecer.
+ *
+ * Hoje ele é inalcançável de fora, porque as duas rotas resolvem o grupo por
+ * `gruposDisponiveis()` e respondem 404 antes de chegar aqui. Mas há uma
+ * divergência de propósito embaixo: `gruposDisponiveis()` devolve o sigma sob
+ * `USANDO_MOCK` mesmo sem a planilha dele configurada, e esta função lança. O
+ * que esconde a divergência é só a ORDEM das checagens na rota.
+ *
+ * A frase que havia aqui virou **detalhe de log** (#176): quem visita não
+ * configura grupo, e `indisponivel` é o que ele precisa ler.
+ */
 function planilhaObrigatoria(grupo: IdGrupo): string {
   const planilha = planilhaDoGrupo(grupo);
-  if (!planilha)
-    throw new Error(`O grupo "${grupo}" ainda não tem planilha configurada.`);
+  if (!planilha) {
+    throw new FalhaDeLeitura(
+      { causa: "indisponivel" },
+      `grupo "${grupo}" sem planilha configurada`
+    );
+  }
   return planilha;
 }
 
-/** Existe credencial configurada? Se não, caímos na leitura pública. */
-function temCredencial(): boolean {
-  if (process.env.GOOGLE_SERVICE_ACCOUNT_JSON) return true;
-  return [
+/** De onde a credencial vem, quando vem. */
+type Credencial = { inline: string } | { arquivo: string };
+
+/**
+ * A credencial configurada, ou nada — e aí caímos na leitura pública.
+ *
+ * Devolve o VALOR, e não um booleano, de propósito (#176). Antes eram duas
+ * funções conferindo as mesmas três fontes na mesma ordem: esta dizia "tem" e
+ * `buildAuth` ia conferir outra vez para descobrir qual. A segunda checagem era
+ * inalcançável pela pré-condição da primeira, e a frase que ela lançava —
+ * "Credenciais do Google ausentes. Defina GOOGLE_SERVICE_ACCOUNT_JSON…" —
+ * era um caminho morto com o nome de uma variável de ambiente dentro, a um
+ * salto da tela.
+ */
+function credencialConfigurada(): Credencial | null {
+  const inline = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+  if (inline) return { inline };
+
+  const arquivo = [
     path.resolve(process.cwd(), "credenciais.json"),
     path.resolve(process.cwd(), "../extrator/credenciais.json"),
-  ].some((p) => fs.existsSync(p));
+  ].find((p) => fs.existsSync(p));
+  return arquivo ? { arquivo } : null;
 }
 
 /** Modo demonstração explícito — nunca é ativado por falha. */
@@ -95,37 +133,37 @@ async function carregarGoogle() {
  * Credenciais: variável de ambiente em produção (serverless não tem disco),
  * arquivo local como conveniência de desenvolvimento.
  */
-async function buildAuth() {
+/**
+ * A autenticação, a partir da credencial que `credencialConfigurada` já achou.
+ *
+ * Recebe o valor em vez de reconferir o disco: é o que apagou o caminho morto.
+ * E o `throw` do JSON malformado fica — credencial quebrada engolida em
+ * silêncio cairia na leitura pública sem ninguém saber que a conta de serviço
+ * parou de valer. O que mudou é o canal: a causa vai num campo e o nome da
+ * variável fica no `message`, que é a linha do log e nunca é serializada.
+ */
+async function buildAuth(cred: Credencial) {
   const google = await carregarGoogle();
-  const inline = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-  if (inline) {
+
+  if ("inline" in cred) {
     let credentials: Record<string, unknown>;
     try {
-      credentials = JSON.parse(inline);
+      credentials = JSON.parse(cred.inline);
     } catch {
-      throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON existe mas não é um JSON válido.");
+      throw new FalhaDeLeitura(
+        { causa: "configuracao" },
+        "GOOGLE_SERVICE_ACCOUNT_JSON existe mas não é um JSON válido"
+      );
     }
     return new google.auth.GoogleAuth({ credentials, scopes: SCOPES });
   }
 
-  const localPaths = [
-    path.resolve(process.cwd(), "credenciais.json"),
-    path.resolve(process.cwd(), "../extrator/credenciais.json"),
-  ];
-  const keyFile = localPaths.find((p) => fs.existsSync(p));
-  if (keyFile) {
-    return new google.auth.GoogleAuth({ keyFile, scopes: SCOPES });
-  }
-
-  throw new Error(
-    "Credenciais do Google ausentes. Defina GOOGLE_SERVICE_ACCOUNT_JSON " +
-      "(conteúdo do JSON da service account) ou coloque credenciais.json na raiz do projeto."
-  );
+  return new google.auth.GoogleAuth({ keyFile: cred.arquivo, scopes: SCOPES });
 }
 
-async function getSheetsClient() {
+async function getSheetsClient(cred: Credencial) {
   const google = await carregarGoogle();
-  return google.sheets({ version: "v4", auth: await buildAuth() });
+  return google.sheets({ version: "v4", auth: await buildAuth(cred) });
 }
 
 // Cache em memória. Em serverless cada instância tem o seu; a rota de API
@@ -242,13 +280,9 @@ export async function descobrirAbas(
  */
 const TENTATIVAS_DE_SONDAGEM = 2;
 
-/** A frase que chega à tela, por causa. Nunca acusa o que não foi apurado. */
-function mensagemDeFalha(motivo?: MotivoDeFalha): string {
-  if (motivo === "nao-publica") {
-    return "A planilha não está compartilhada por link.";
-  }
-  return "Não foi possível ler a planilha agora.";
-}
+// A frase por causa saiu daqui na #176: quem a monta é `src/texto/avisos.ts`,
+// a partir da `CausaDeFalha` que `causaDaLeitura` devolve. Este arquivo passou
+// a falar em código, e a frase só nasce na camada que a pessoa lê.
 
 /**
  * Aba cujo cabeçalho não dá para entender.
@@ -303,7 +337,11 @@ export async function sondarAba(
     `Sondagem da aba "${aba}" falhou depois de ${TENTATIVAS_DE_SONDAGEM} tentativas ` +
       `(${ultima?.motivo}): ${ultima?.detalhe ?? "sem detalhe"}`
   );
-  throw new Error(mensagemDeFalha(ultima?.motivo));
+  throw new FalhaDeLeitura(
+    causaDaLeitura(ultima?.motivo ?? "falhou", aba),
+    `sondagem da aba "${aba}" falhou (${ultima?.motivo ?? "sem motivo"}): ` +
+      (ultima?.detalhe ?? "sem detalhe")
+  );
 }
 
 /** Sondagem de verdade: a aba existe e tem linha do mês que deveria conter. */
@@ -330,20 +368,25 @@ export async function getAvailableTabs(grupo: IdGrupo = GRUPO_PADRAO): Promise<s
     return emCache.tabs;
   }
 
-  if (!temCredencial()) {
+  const cred = credencialConfigurada();
+
+  if (!cred) {
     // Chegar aqui com lista vazia só é possível depois de toda sondagem ter
     // respondido: as que falham lançam de dentro de `existeAbaPublica`. Então
     // a planilha respondeu, é legível, e simplesmente não tem aba de mês.
     const publicas = await getAvailableTabsPublico(planilha);
     if (publicas.length === 0) {
-      throw new Error("A planilha respondeu, mas não tem nenhuma aba de mês.");
+      throw new FalhaDeLeitura(
+        { causa: "indisponivel" },
+        "a planilha respondeu, mas não tem nenhuma aba de mês"
+      );
     }
     publicas.sort((a, b) => ordemDaAba(b) - ordemDaAba(a));
     cacheTabs.set(planilha, { tabs: publicas, timestamp: now });
     return publicas;
   }
 
-  const sheets = await getSheetsClient();
+  const sheets = await getSheetsClient(cred);
   const meta = await sheets.spreadsheets.get({ spreadsheetId: planilha });
 
   const rawTabs = (meta.data.sheets || [])
@@ -381,8 +424,10 @@ export async function getBetsFromTab(
 
   let mapa: MapaDeColunas;
 
-  if (temCredencial()) {
-    const sheets = await getSheetsClient();
+  const cred = credencialConfigurada();
+
+  if (cred) {
+    const sheets = await getSheetsClient(cred);
     // A aba inteira, e não mais um B4:L fixo: quem diz onde cada campo está é
     // o cabeçalho. Com o intervalo fixo, uma coluna inserida na planilha fazia
     // o site ler odd no lugar de valor, sem erro nenhum.
@@ -393,7 +438,9 @@ export async function getBetsFromTab(
     const todas = (response.data.values || []) as string[][];
 
     const achado = localizarCabecalho(todas);
-    if (!achado) throw new Error(mensagemDeCabecalho(tab));
+    if (!achado) {
+      throw new FalhaDeLeitura({ causa: "cabecalho" }, mensagemDeCabecalho(tab));
+    }
     mapa = achado.mapa;
     rows = todas.slice(achado.primeiraLinha);
   } else {
@@ -408,18 +455,26 @@ export async function getBetsFromTab(
       // As outras duas são sobre a leitura, e dizer "não encontrada" nelas foi
       // o que mandou procurar a aba quando o problema era o certificado.
       if (publica.motivo === "outro-mes") {
-        throw new Error(`Aba "${tab}" não encontrada na planilha pública.`);
+        throw new FalhaDeLeitura(
+          { causa: "mes-ausente", aba: tab },
+          `aba "${tab}" não encontrada na planilha pública`
+        );
       }
       console.error(
         `Leitura da aba "${tab}" falhou (${publica.motivo}): ${publica.detalhe ?? "sem detalhe"}`
       );
-      throw new Error(mensagemDeFalha(publica.motivo));
+      throw new FalhaDeLeitura(
+        causaDaLeitura(publica.motivo, tab),
+        `leitura da aba "${tab}" falhou (${publica.motivo}): ${publica.detalhe ?? "sem detalhe"}`
+      );
     }
     // Sem recorte: as linhas vão inteiras, e o mapa do cabeçalho diz onde
     // cada campo está. Recortar B..L aqui era a outra metade da suposição
     // posicional, e desalinharia o mapa.
     const doCabecalho = mapaDeCabecalho(publica.cabecalho);
-    if (!doCabecalho) throw new Error(mensagemDeCabecalho(tab));
+    if (!doCabecalho) {
+      throw new FalhaDeLeitura({ causa: "cabecalho" }, mensagemDeCabecalho(tab));
+    }
     mapa = doCabecalho;
     rows = publica.linhas;
   }

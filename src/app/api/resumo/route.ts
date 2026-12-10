@@ -6,6 +6,7 @@ import {
   USANDO_MOCK,
 } from "@/lib/sheets";
 import { computeStatsFromBets } from "@/lib/stats";
+import { corpoDeFalha } from "@/lib/falhaDeLeitura";
 import { apostasDemonstracaoSigma, MOCK_RESUMO_MESES } from "@/lib/data";
 import { abaDoMesAtual, ordemDaAba, reaisParaUnidades } from "@/lib/constants";
 import { aplicarAtraso, GRUPO_PADRAO } from "@/lib/grupos";
@@ -116,7 +117,8 @@ export async function GET(request: NextRequest) {
       {
         success: false,
         isMock: false,
-        error: `Grupo indisponível: "${idPedido}".`,
+        // Sem causa, pelo mesmo motivo da rota de apostas: o hook volta ao
+        // gratuito em silêncio.
         grupoIndisponivel: true,
       },
       { status: 404 }
@@ -184,11 +186,8 @@ export async function GET(request: NextRequest) {
       consolidado: consolidar(porMes),
     });
   } catch (error) {
-    const mensagem =
-      error instanceof Error ? error.message : "Erro desconhecido ao ler a planilha.";
-    console.error("API /api/resumo falhou:", mensagem);
     return NextResponse.json(
-      { success: false, isMock: false, error: mensagem },
+      { success: false, isMock: false, ...corpoDeFalha(error) },
       { status: 503 }
     );
   }

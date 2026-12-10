@@ -1,4 +1,5 @@
 import { AlertTriangle, FlaskConical } from "lucide-react";
+import type { CausaDeFalha } from "@/lib/falhaDeLeitura";
 import { textoDosAvisos } from "@/texto/avisos";
 
 const T = textoDosAvisos();
@@ -6,12 +7,17 @@ const T = textoDosAvisos();
 /**
  * Falha de leitura da planilha. Substitui o comportamento antigo, em que
  * erro virava MOCK_BETS servido silenciosamente como dado real.
+ *
+ * Recebe a **causa**, e não a frase (#176). Enquanto recebia `mensagem: string`,
+ * qualquer texto entrava por fora — e o que entrava era português vindo de
+ * `src/lib/sheets.ts`, pelo campo `error` da resposta. Agora a frase é lida do
+ * dicionário aqui dentro, e não há prop por onde outra entrar.
  */
 export function AvisoErro({
-  mensagem,
+  causa,
   onTentarNovamente,
 }: {
-  mensagem: string;
+  causa: CausaDeFalha;
   onTentarNovamente?: () => void;
 }) {
   return (
@@ -25,7 +31,9 @@ export function AvisoErro({
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold text-[var(--red)]">{T.erro.titulo}</p>
-        <p className="text-[13px] text-[var(--text-2)] mt-0.5 break-words">{mensagem}</p>
+        <p className="text-[13px] text-[var(--text-2)] mt-0.5 break-words">
+          {T.erro.mensagem(causa)}
+        </p>
       </div>
       {onTentarNovamente && (
         <button
