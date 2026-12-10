@@ -146,10 +146,15 @@ const OBRIGATORIOS = [
  * Os nomes canônicos das colunas obrigatórias, em caixa alta.
  *
  * Derivado de `NOMES` e `OBRIGATORIOS`, e **não datilografado**: é daqui que
- * sai a frase que ensina a forma da planilha a quem vê o erro de leitura, e
- * essa frase não pode envelhecer sozinha. Já envelheceu uma vez — dizia
- * TIPSTER e "VALOR ou UNIDADES" meses depois de a #199 eleger ADM e STAKE_U,
- * e chegava assim à tela.
+ * sai a linha que ensina a forma da planilha a quem for ler o log do erro de
+ * leitura, e essa linha não pode envelhecer sozinha. Já envelheceu uma vez —
+ * dizia TIPSTER e "VALOR ou UNIDADES" meses depois de a #199 eleger ADM e
+ * STAKE_U, e naquela época chegava assim **à tela**.
+ *
+ * Hoje não chega mais (#176): quem visita lê "Its columns are not in a shape
+ * the site can read.", do dicionário, e a lista de colunas fica no
+ * `console.error` do servidor — que é para quem ela sempre serviu. A derivação
+ * continua valendo pelo mesmo motivo, só que para o outro leitor.
  */
 export const COLUNAS_ESPERADAS: readonly string[] = OBRIGATORIOS.map((campo) =>
   NOMES[campo][0].toUpperCase()
@@ -158,8 +163,8 @@ export const COLUNAS_ESPERADAS: readonly string[] = OBRIGATORIOS.map((campo) =>
 /**
  * As duas colunas de aposta, das quais basta uma.
  *
- * Na ordem em que a frase as oferece: primeiro a canônica de hoje, depois a
- * que a migração ainda aceita.
+ * Na ordem em que a linha de log as oferece: primeiro a canônica de hoje,
+ * depois a que a migração ainda aceita.
  */
 export const COLUNAS_DE_STAKE: readonly string[] = [
   NOMES.unidades[0].toUpperCase(),

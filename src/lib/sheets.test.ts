@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { FalhaDeLeitura } from "./falhaDeLeitura";
 import {
   descobrirAbas,
   linhasParaBets,
@@ -255,9 +257,12 @@ describe("sondarAba", () => {
       motivo: "falhou",
       detalhe: "unable to verify the first certificate",
     });
-    await expect(sondarAba("Setembro26", ler)).rejects.toThrow(
-      "Não foi possível ler a planilha agora."
-    );
+    // `instavel`, e não `indisponivel`: certificado não diz nada sobre a
+    // planilha estar compartilhada. Acusar compartilhamento aqui foi o defeito
+    // de 01/10/2026 — mandar reconferir permissão que está correta.
+    const erro = await sondarAba("Setembro26", ler).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(FalhaDeLeitura);
+    expect((erro as FalhaDeLeitura).causa).toEqual({ causa: "instavel" });
     expect(ler).toHaveBeenCalledTimes(2);
   });
 
@@ -277,25 +282,32 @@ describe("sondarAba", () => {
     // não muda na segunda tentativa: repetir dobraria o lote inteiro.
     vi.spyOn(console, "error").mockImplementation(() => {});
     const ler = leitor({ ok: false, motivo: "nao-publica" });
-    await expect(sondarAba("Setembro26", ler)).rejects.toThrow(
-      "A planilha não está compartilhada por link."
-    );
+    const erro = await sondarAba("Setembro26", ler).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(FalhaDeLeitura);
+    expect((erro as FalhaDeLeitura).causa).toEqual({ causa: "indisponivel" });
     expect(ler).toHaveBeenCalledTimes(1);
   });
 
-  it("não deixa nome de variável de ambiente chegar na mensagem", async () => {
-    // O visitante lia "configure GOOGLE_SERVICE_ACCOUNT_JSON" dentro de uma
-    // caixa vermelha. Não há conta de serviço configurada neste projeto.
+  it("não deixa prosa nenhuma na causa que atravessa a API", async () => {
+    // Este teste trocou de camada na #176, e a troca é o ponto.
     //
-    // A afirmação é sobre a **mensagem**, e não sobre o erro, porque a forma
-    // anterior não guardava nada: `toThrow` com matcher assimétrico aplica o
-    // matcher ao objeto Error, e `stringContaining` responde falso para
-    // qualquer coisa que não seja string — falso que o `.not` transforma em
-    // passe. Conferido mutando: com a mensagem "configure
-    // GOOGLE_SERVICE_ACCOUNT_JSON" inteira, a asserção antiga passava.
+    // Antes ele afirmava que a MENSAGEM não continha o nome da variável de
+    // ambiente, porque a mensagem era o que a pessoa lia. Agora a mensagem é a
+    // linha do `console.error`, e o nome da variável **deve** estar nela: é lá
+    // que serve. O que não pode vazar é a CAUSA, que é o que atravessa a API.
+    //
+    // A lição da forma anterior fica, e é por isso que há controle positivo:
+    // `toThrow` com matcher assimétrico aplica o matcher ao objeto Error, e
+    // `stringContaining` responde falso para qualquer coisa que não seja
+    // string — falso que o `.not` transformava em passe. Conferido mutando:
+    // com a mensagem inteira, a asserção antiga passava.
+    //
+    // Quem fecha o item "nem num caminho hoje inalcançável" é
+    // `falhaDeLeitura.test.ts`, que fabrica o `throw` da credencial em vez de
+    // precisar da configuração.
     const ESPERADA = {
-      falhou: "Não foi possível ler a planilha agora.",
-      "nao-publica": "A planilha não está compartilhada por link.",
+      falhou: { causa: "instavel" },
+      "nao-publica": { causa: "indisponivel" },
     } as const;
 
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -303,12 +315,16 @@ describe("sondarAba", () => {
       const ler = leitor({ ok: false, motivo });
       const erro = await sondarAba("Setembro26", ler).catch((e: unknown) => e);
 
-      // Controle positivo: a mensagem é exatamente a que o visitante deve ler.
-      // Sem ele, a negação não distingue "não vazou" de "não há mensagem".
-      expect(erro).toBeInstanceOf(Error);
-      expect((erro as Error).message).toBe(ESPERADA[motivo]);
+      // Controle positivo: a causa é exatamente a esperada. Sem ele, a negação
+      // não distingue "não vazou" de "não há causa".
+      expect(erro).toBeInstanceOf(FalhaDeLeitura);
+      const causa = (erro as FalhaDeLeitura).causa;
+      expect(causa).toEqual(ESPERADA[motivo]);
 
-      expect((erro as Error).message).not.toContain("GOOGLE_SERVICE_ACCOUNT_JSON");
+      // E o que atravessa não tem prosa: nem acento, nem nome de variável.
+      const serializada = JSON.stringify(causa);
+      expect(serializada).not.toContain("GOOGLE_");
+      expect(serializada).not.toMatch(/[À-ÿ]/);
     }
   });
 });

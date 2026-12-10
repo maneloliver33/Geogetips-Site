@@ -114,7 +114,7 @@ export default function ApostasPage() {
     grupos,
     loading,
     mostrarEsqueleto,
-    erro,
+    falha,
     isMock,
     recarregar,
   } = useBets();
@@ -550,7 +550,7 @@ export default function ApostasPage() {
           <button
             type="button"
             onClick={baixarCsv}
-            disabled={mostrarEsqueleto || Boolean(erro) || filteredBets.length === 0}
+            disabled={mostrarEsqueleto || Boolean(falha) || filteredBets.length === 0}
             title={T.csv.titulo(filteredBets.length)}
             className="flex items-center gap-1.5 px-3 py-1.5 min-h-[30px] bg-[var(--bg-card)] border border-tinta/[0.12] rounded-full shadow-sm text-xs font-semibold text-[var(--text-2)] hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-40 disabled:pointer-events-none transition-colors"
           >
@@ -603,10 +603,10 @@ export default function ApostasPage() {
         </div>
       </div>
 
-      {(isMock || erro) && (
+      {(isMock || falha) && (
         <div className="space-y-4 mb-6">
           {isMock && <AvisoMock />}
-          {erro && <AvisoErro mensagem={erro} onTentarNovamente={recarregar} />}
+          {falha && <AvisoErro causa={falha} onTentarNovamente={recarregar} />}
         </div>
       )}
 
@@ -831,7 +831,7 @@ export default function ApostasPage() {
                   filtros, e não numa linha própria: é o controle que decide o
                   que o filtro mostra, e fica ao alcance de quem acabou de
                   filtrar. Só nos cartões, que é onde há dias. */}
-              {viewMode === "cards" && !mostrarEsqueleto && !erro && dias.length > 0 && (
+              {viewMode === "cards" && !mostrarEsqueleto && !falha && dias.length > 0 && (
                 <button
                   type="button"
                   onClick={() => abrirTodos(expandirEhAProxima)}
@@ -852,7 +852,7 @@ export default function ApostasPage() {
         {/* Feed */}
         {mostrarEsqueleto ? (
           <SkeletonLinhas quantidade={6} altura="h-20" />
-        ) : erro ? null : filteredBets.length === 0 ? (
+        ) : falha ? null : filteredBets.length === 0 ? (
           <div className="bg-[var(--bg-card)] border border-tinta/[0.07] rounded-2xl p-16 text-center">
             <p className="text-sm font-medium text-[var(--text-3)]">
               {bets.length === 0 ? T.vazio.naAba(trecho) : T.vazio.nosFiltros}

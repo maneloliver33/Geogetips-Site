@@ -1,4 +1,5 @@
-import type { Trecho } from "./forma";
+import type { CausaDeFalha } from "@/lib/falhaDeLeitura";
+import { mesDaAbaPorExtenso, type Trecho } from "./forma";
 
 /**
  * O que o site diz sobre o **estado dos dados**.
@@ -14,27 +15,50 @@ import type { Trecho } from "./forma";
  * não tem nada a ver com os avisos em caixa, a não ser dizer a mesma coisa
  * num terceiro tempo.
  *
- * ## O erro não é alcançado pela suíte de tela
+ * ## O erro passou a ser medido na tela (#176)
  *
- * `AvisoErro` só aparece quando a leitura da planilha falha, e o build da
- * suíte roda com `NEXT_PUBLIC_USE_MOCK=1`, que nunca falha. As duas frases
- * dele foram conferidas letra por letra contra o componente de antes.
+ * Era verdade que a suíte não o alcançava: `AvisoErro` só aparece quando a
+ * leitura falha, e o build da suíte roda com `NEXT_PUBLIC_USE_MOCK=1`, que
+ * nunca falha. Agora `e2e/falha-de-leitura.spec.ts` força a falha com
+ * `page.route`, e as sete frases são medidas na tela, uma por causa.
  *
- * O `AvisoMock`, esse é medido: é justamente o que o modo demonstração acende.
+ * O `AvisoMock` também é medido: é o que o modo demonstração acende.
  *
- * ## A mensagem do erro tem duas origens, e só uma vem para cá
+ * ## A mensagem do erro: a premissa ficou, a conclusão morreu (#176)
  *
- * `AvisoErro` recebe a mensagem por prop, e ela pode ser de dois tipos.
+ * Aqui estava escrito que, quando a resposta chega e diz o que deu errado, o
+ * texto é "da planilha — dado, do mesmo tipo que o nome cru da casa no selo, e
+ * traduzi-lo seria traduzir a resposta do Google". **Isso descrevia o código
+ * errado.** O que trafegava no campo `error` da resposta não era texto do
+ * Google: eram catorze literais nossos, escritos em `src/lib/sheets.ts` e nas
+ * duas rotas, em português, viajando até a caixa vermelha de um site em inglês.
  *
- * Quando a resposta chega e diz o que deu errado, o texto é **da planilha** —
- * dado, do mesmo tipo que o nome cru da casa no selo, e traduzi-lo seria
- * traduzir a resposta do Google. Esse fica fora.
+ * O perigo nunca foi traduzir o Google. Era **mostrá-lo**.
  *
- * Quando a busca nem chega a responder, quem escreve a frase é o nosso
- * código, nos dois hooks — e a #127 nomeia essa duplicata na abertura: "a
- * frase 'Não foi possível falar com o servidor…' nos 2 hooks". Essa é
- * interface, é uma entrada só, e é `semServidor`.
+ * Hoje a resposta carrega **código de causa**, nunca frase. As sete frases são
+ * todas nossas e moram aqui. E a mensagem do erro que não escrevemos — Google,
+ * rede, `TypeError` nosso — chega como `instavel` e para no `console.error` do
+ * servidor, inteira, com a pilha.
+ *
+ * ## O que esta seção precisa registrar para não voltar a mentir
+ *
+ * - `erro.mensagem` é indexada por `CausaDeFalha`, que vem de
+ *   `src/lib/falhaDeLeitura.ts`. O import é só de tipo, apagado na compilação:
+ *   a seta continua `texto` → `lib`, e a cerca de `padroes.test.ts` a segura.
+ * - `configuracao` e `instavel` **dividem a mesma frase, por decisão**. Não há
+ *   nada que quem visita possa apurar sobre o JSON da credencial do servidor, e
+ *   o nome da variável de ambiente não pode sair de lá. Um teste prende a
+ *   igualdade, para que ninguém "conserte a duplicata" inventando uma frase que
+ *   acuse a configuração.
+ * - `semServidor` é o único código que `src/lib` nunca emite: quem o produz são
+ *   os dois hooks, no `catch` da rede.
+ * - Nenhuma das sete pode repetir `erro.titulo`: `AvisoDados.tsx` desenha o
+ *   título imediatamente acima da mensagem, e repetir seria dizer duas vezes a
+ *   mesma coisa no lugar de dizer o que fazer.
  */
+
+/** Içada para fora do literal: a frase é citada em dois lugares dele. */
+const SEM_SERVIDOR = "Could not reach the server. Check your connection.";
 
 const AVISOS = {
   /**
@@ -55,13 +79,42 @@ const AVISOS = {
     tentar: "Retry",
 
     /**
-     * Quando a busca não chega a ter resposta. Escrita pelos dois hooks, que
-     * a entregam como a `mensagem` do aviso.
+     * Quando a busca não chega a ter resposta.
      *
-     * Uma entrada para os dois: eram duas cópias iguais, e vê-las divergirem
-     * seria defeito.
+     * Uma entrada para os dois hooks: eram duas cópias iguais, e vê-las
+     * divergirem seria defeito.
      */
-    semServidor: "Could not reach the server. Check your connection.",
+    semServidor: SEM_SERVIDOR,
+
+    /**
+     * A frase de baixo, por causa. O título acima dela já diz **o que**
+     * falhou; estas dizem **o que fazer**, ou que não há o que fazer.
+     *
+     * `switch` exaustivo sobre a união, e é a trava que importa: causa nova em
+     * `src/lib/falhaDeLeitura.ts` deixa esta função sem retorno em todos os
+     * caminhos, e o `tsc` reprova **aqui** — que é onde a decisão de como
+     * contá-la pertence.
+     */
+    mensagem: (causa: CausaDeFalha): string => {
+      switch (causa.causa) {
+        // As duas dividem a frase de propósito — ver a seção do docblock.
+        case "instavel":
+        case "configuracao":
+          return "It did not answer this time. Trying again usually works.";
+        case "indisponivel":
+          return "It is not shared for reading, so there is nothing to show yet.";
+        case "cabecalho":
+          return "Its columns are not in a shape the site can read.";
+        // O mês sai por extenso e em inglês: o nome cru da aba é identificador
+        // da planilha, e nunca vai à tela.
+        case "mes-ausente":
+          return `There is no sheet for ${mesDaAbaPorExtenso(causa.aba)} in it yet.`;
+        case "mes-desconhecido":
+          return "That is not a month the spreadsheet keeps.";
+        case "semServidor":
+          return SEM_SERVIDOR;
+      }
+    },
   },
 
   /**

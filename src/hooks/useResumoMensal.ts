@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+
+import { causaDaResposta, type CausaDeFalha } from "@/lib/falhaDeLeitura";
 import type { ResumoMes } from "@/app/api/resumo/route";
 import { useReleituraAutomatica } from "@/hooks/useReleituraAutomatica";
 import { GRUPO_PADRAO, GRUPOS, type Grupo, type IdGrupo } from "@/lib/grupos";
-import { textoDosAvisos } from "@/texto/avisos";
 
 export interface UseResumoMensal {
   meses: ResumoMes[];
@@ -13,7 +14,7 @@ export interface UseResumoMensal {
   loading: boolean;
   /** true quando a tela deve mostrar esqueleto. Ver a nota em `useBets`. */
   mostrarEsqueleto: boolean;
-  erro: string | null;
+  falha: CausaDeFalha | null;
   isMock: boolean;
   recarregar: () => void;
   /** O grupo na tela e os que o servidor oferece. Ver `useBets`. */
@@ -27,7 +28,10 @@ export function useResumoMensal(): UseResumoMensal {
   const [consolidado, setConsolidado] = useState<ResumoMes | null>(null);
   const [loading, setLoading] = useState(true);
   const [primeiraCarga, setPrimeiraCarga] = useState(true);
-  const [erro, setErro] = useState<string | null>(null);
+  // Estrutura, e não frase (#176): quem escreve a frase é o dicionário, a
+  // partir desta causa. Enquanto era `string`, português entrava por fora —
+  // pelo campo `error` da resposta, que `sheets.ts` preenchia.
+  const [falha, setFalha] = useState<CausaDeFalha | null>(null);
   const [isMock, setIsMock] = useState(false);
   const [nonce, setNonce] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -64,7 +68,7 @@ export function useResumoMensal(): UseResumoMensal {
     async function carregar() {
       if (!silenciosa) {
         setLoading(true);
-        setErro(null);
+        setFalha(null);
       }
       try {
         const endereco =
@@ -75,10 +79,15 @@ export function useResumoMensal(): UseResumoMensal {
           // pode segurar números velhos por minutos num painel de resultados.
           cache: "no-store",
         });
-        const json = await res.json();
+        // Corpo que não é JSON — HTML de proxy, página de erro de borda —
+        // **não** é falha de rede: o servidor respondeu. Deixar o `throw` do
+        // parser subir fazia a tela dizer "confira sua conexão" para quem tem
+        // conexão, e esconder que a resposta chegou ilegível. Medido na tela,
+        // em `e2e/falha-de-leitura.spec.ts`.
+        const json = await res.json().catch(() => null);
         if (controller.signal.aborted) return;
 
-        if (!res.ok || !json.success) {
+        if (!res.ok || !json?.success) {
           // Link do Sigma antes de o grupo existir: volta ao gratuito.
           if (json?.grupoIndisponivel && grupo !== GRUPO_PADRAO) {
             trocouDeGrupo = true;
@@ -86,7 +95,11 @@ export function useResumoMensal(): UseResumoMensal {
             return;
           }
           if (silenciosa) return;
-          setErro(json?.error || `A planilha não respondeu (HTTP ${res.status}).`);
+          // O status HTTP é recado de investigação, não texto de tela: vai
+          // para o log, pelo mesmo critério que deixou a linha do `digest`
+          // fora de `src/texto/erro.ts`.
+          console.error("Leitura falhou, HTTP", res.status);
+          setFalha(causaDaResposta(json));
           setMeses([]);
           setConsolidado(null);
           return;
@@ -99,7 +112,7 @@ export function useResumoMensal(): UseResumoMensal {
       } catch (err) {
         if ((err as Error)?.name === "AbortError") return;
         if (silenciosa) return;
-        setErro(textoDosAvisos().erro.semServidor);
+        setFalha({ causa: "semServidor" });
         setMeses([]);
         setConsolidado(null);
       } finally {
@@ -119,7 +132,7 @@ export function useResumoMensal(): UseResumoMensal {
     consolidado,
     loading,
     mostrarEsqueleto: loading && primeiraCarga,
-    erro,
+    falha,
     isMock,
     recarregar,
     grupo,

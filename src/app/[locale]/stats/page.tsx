@@ -47,7 +47,7 @@ export default function EstatisticasPage() {
     grupos,
     loading,
     mostrarEsqueleto,
-    erro,
+    falha,
     isMock,
     recarregar,
   } = useBets({ onlyStats: true });
@@ -147,7 +147,7 @@ export default function EstatisticasPage() {
             <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight">
               {textoDasRotas().estatisticas.titulo}
             </h1>
-            {!erro && !isMock && !loading && (
+            {!falha && !isMock && !loading && (
               <span className="px-2.5 py-0.5 bg-[var(--green-soft)] text-[var(--green)] text-xs font-bold rounded-full">
                 {T.selo}
               </span>
@@ -183,13 +183,13 @@ export default function EstatisticasPage() {
 
       {isMock && <AvisoMock />}
       <AvisoAtraso grupo={grupo} />
-      {erro && <AvisoErro mensagem={erro} onTentarNovamente={recarregar} />}
+      {falha && <AvisoErro causa={falha} onTentarNovamente={recarregar} />}
 
       <SeletorUnidade />
 
       {mostrarEsqueleto ? (
         <SkeletonCorpoEstatisticas />
-      ) : erro ? null : (
+      ) : falha ? null : (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-entrada">
             {/* Donut de distribuição */}

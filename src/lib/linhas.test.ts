@@ -702,9 +702,15 @@ describe("as colunas que a mensagem de erro nomeia", () => {
     expect(COLUNAS_DE_STAKE).toEqual(["STAKE_U", "VALOR"]);
   });
 
-  it("a frase do site é composta da lista, e não datilografada", () => {
+  it("a linha de log do site é composta da lista, e não datilografada", () => {
     // Datilografar a lista de volta é exatamente o que a deixou envelhecer:
     // ela nomeou TIPSTER por meses sem nada acusar.
+    //
+    // Deixou de ser "a frase do site" na #176: `mensagemDeCabecalho` virou
+    // detalhe de log, e quem escreve a frase da tela é `src/texto/avisos.ts`,
+    // a partir da causa `cabecalho`. O nome da função ficou de propósito —
+    // esta asserção o procura por `indexOf`, de seis arquivos de distância, e
+    // renomeá-la quebraria o teste aqui sem nenhum aviso em `sheets.ts`.
     const codigo = readFileSync("src/lib/sheets.ts", "utf8");
     const i = codigo.indexOf("function mensagemDeCabecalho");
     expect(i, "a função sumiu de sheets.ts").toBeGreaterThan(-1);
