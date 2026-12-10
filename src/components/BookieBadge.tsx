@@ -1,5 +1,5 @@
 import type React from "react";
-import { normalizarTexto } from "@/lib/texto";
+import { chaveDeCasa } from "@/lib/texto";
 import { CAMPO_VAZIO } from "@/texto/forma";
 import { textoDosSelos } from "@/texto/selos";
 
@@ -898,9 +898,9 @@ const CASAS: Casa[] = [
  */
 const INDICE = new Map<string, Casa>();
 for (const casa of CASAS) {
-  INDICE.set(normalizarTexto(casa.nome).replace(/\s+/g, ""), casa);
+  INDICE.set(chaveDeCasa(casa.nome), casa);
   for (const a of casa.alias ?? []) {
-    INDICE.set(normalizarTexto(a).replace(/\s+/g, ""), casa);
+    INDICE.set(chaveDeCasa(a), casa);
   }
 }
 
@@ -916,8 +916,7 @@ function monograma(nome: string): string {
 }
 
 function encontrarCasa(bookie: string): Casa | undefined {
-  const chave = normalizarTexto(bookie).replace(/\s+/g, "");
-  return INDICE.get(chave);
+  return INDICE.get(chaveDeCasa(bookie));
 }
 
 const BASE =

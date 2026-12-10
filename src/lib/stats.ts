@@ -12,6 +12,7 @@ import type {
 import { reaisParaUnidades } from "./constants";
 import { parseDateTimestamp } from "./date";
 import { OUTROS_ESPORTES } from "./padroes";
+import { chaveDeCasa } from "./texto";
 
 /**
  * Quem é quem no ranking de adms, quando a planilha traz `ADM_ID` (#187).
@@ -68,6 +69,45 @@ function identidadeDosAdms(bets: readonly BetItem[]) {
   return {
     chave: (b: BetItem): string => b.admId || idDoNome.get(b.tipster) || b.tipster,
     nome: (chave: string): string => nomeDoId.get(chave)?.nome ?? chave,
+  };
+}
+
+/**
+ * Para cada casa, a grafia que vai à tela.
+ *
+ * `CASA` é texto livre que o parser do OddLoggerBot adivinha, então a mesma
+ * casa chega grafada de várias formas — `Br365` e `BR365` na mesma aba.
+ * Agrupar pela `chaveDeCasa` resolve a soma, mas a chave (`br365`) não serve
+ * de rótulo, e as chaves de `porCasa` vão à tela. Então a chave agrupa e a
+ * grafia mais usada nomeia.
+ *
+ * Empate se desfaz pela ordem alfabética, não pela ordem das linhas: assim o
+ * rótulo não muda só porque a planilha ganhou uma linha no meio.
+ */
+function grafiasDasCasas(bets: readonly BetItem[]) {
+  /** chave -> grafia -> quantas apostas usaram essa grafia. */
+  const porChave = new Map<string, Map<string, number>>();
+  bets.forEach((b) => {
+    const chave = chaveDeCasa(b.casa);
+    // Casa vazia não tem grafia a escolher: o balde dela é a string vazia, e
+    // quem o nomeia é a tela.
+    if (!chave) return;
+    const grafias = porChave.get(chave) ?? new Map<string, number>();
+    grafias.set(b.casa, (grafias.get(b.casa) ?? 0) + 1);
+    porChave.set(chave, grafias);
+  });
+
+  const escolhida = new Map<string, string>();
+  porChave.forEach((grafias, chave) => {
+    const [melhor] = Array.from(grafias.entries()).sort(
+      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR")
+    )[0];
+    escolhida.set(chave, melhor);
+  });
+
+  return {
+    /** Casa vazia volta vazia, e casa de uma grafia só volta como veio. */
+    nome: (casa: string): string => escolhida.get(chaveDeCasa(casa)) ?? casa,
   };
 }
 
@@ -189,6 +229,7 @@ export function computeStatsFromBets(bets: BetItem[]) {
   // Tipsters — agrupados por identidade, que é o ADM_ID quando a planilha o
   // traz e o nome quando não.
   const adms = identidadeDosAdms(bets);
+  const grafia = grafiasDasCasas(bets);
   const tipsterMap = new Map<
     string,
     {
@@ -223,10 +264,12 @@ export function computeStatsFromBets(bets: BetItem[]) {
       porCasa: new Map(),
       porEsporte: new Map(),
     };
-    // Chave crua, inclusive vazia: desde a #226 a célula de casa em branco
-    // chega vazia, e o balde dela **continua** aqui. É invariante com teste —
-    // a decomposição por casa de um adm soma o total dele —, e quem escreve a
-    // palavra do balde vazio é a tela, pelo `CAMPO_VAZIO` de `texto/forma.ts`.
+    // A grafia escolhida, inclusive vazia: desde a #226 a célula de casa em
+    // branco chega vazia, e o balde dela **continua** aqui. É invariante com
+    // teste — a decomposição por casa de um adm soma o total dele —, e quem
+    // escreve a palavra do balde vazio é a tela, pelo `CAMPO_VAZIO` de
+    // `texto/forma.ts`. Antes da #289 a chave era o texto cru, e `Br365` e
+    // `BR365` viravam dois baldes da mesma casa.
     //
     // O ranking GLOBAL de casas é o contrário, logo abaixo: lá `if (!b.casa)`
     // deixa a aposta de fora, porque "Top Bookmakers" é lista de casas e
@@ -234,7 +277,7 @@ export function computeStatsFromBets(bets: BetItem[]) {
     // disparava, porque `linhas.ts` preenchia o campo com "Sem Casa" — era ela
     // que punha a sentinela no ranking, dizendo "Sem Casa — bookmaker not yet
     // registered".
-    somar(t.porCasa, b.casa, b);
+    somar(t.porCasa, grafia.nome(b.casa), b);
     somar(t.porEsporte, b.esporte || OUTROS_ESPORTES, b);
     t.total += 1;
     t.lucro += b.lucro;
@@ -321,11 +364,14 @@ export function computeStatsFromBets(bets: BetItem[]) {
   >();
   bets.forEach((b) => {
     if (!b.casa) return;
-    const c = bookieMap.get(b.casa) || { apostas: 0, lucro: 0, apostado: 0 };
+    // Pela grafia escolhida, não pelo texto cru: senão a mesma casa escrita de
+    // duas formas vira duas linhas do ranking, com as apostas repartidas (#289).
+    const nome = grafia.nome(b.casa);
+    const c = bookieMap.get(nome) || { apostas: 0, lucro: 0, apostado: 0 };
     c.apostas += 1;
     c.lucro += b.lucro;
     if (ehResolvida(b)) c.apostado += b.valor;
-    bookieMap.set(b.casa, c);
+    bookieMap.set(nome, c);
   });
 
   const maxBookie = Math.max(...Array.from(bookieMap.values()).map((c) => c.apostas), 1);

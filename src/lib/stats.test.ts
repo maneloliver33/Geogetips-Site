@@ -214,6 +214,54 @@ describe("computeStatsFromBets", () => {
     expect(bet365?.roi).toBe(40);
   });
 
+  it("conta a mesma casa uma vez só, grafada como for (#289)", () => {
+    const s = computeStatsFromBets([
+      aposta({ casa: "Br365", resultado: "GREEN", valor: 100, lucro: 100 }),
+      aposta({ casa: "Br365", resultado: "RED", valor: 100, lucro: -50 }),
+      aposta({ casa: "BR365", resultado: "GREEN", valor: 100, lucro: 10 }),
+      aposta({ casa: "br 365", resultado: "VOID", valor: 100, lucro: 0 }),
+    ]);
+    // Uma linha no ranking, não três.
+    expect(s.bookies).toHaveLength(1);
+    const casa = s.bookies[0];
+    expect(casa.apostas).toBe(4);
+    expect(casa.lucro).toBe(60);
+    // A anulada entra na contagem e fica fora do investido, como manda a #283.
+    expect(casa.apostado).toBe(300);
+    // O rótulo é a grafia mais usada, não a chave normalizada nem a última lida.
+    expect(casa.casa).toBe("Br365");
+  });
+
+  it("desempata o rótulo pela ordem alfabética, não pela ordem das linhas", () => {
+    // Uma de cada grafia: sem regra de desempate o rótulo mudaria quando a
+    // planilha ganhasse uma linha no meio.
+    const primeiro = computeStatsFromBets([
+      aposta({ casa: "BR365", resultado: "GREEN", lucro: 10 }),
+      aposta({ casa: "Br365", resultado: "GREEN", lucro: 10 }),
+    ]);
+    const invertido = computeStatsFromBets([
+      aposta({ casa: "Br365", resultado: "GREEN", lucro: 10 }),
+      aposta({ casa: "BR365", resultado: "GREEN", lucro: 10 }),
+    ]);
+    expect(primeiro.bookies[0].casa).toBe(invertido.bookies[0].casa);
+  });
+
+  it("não funde casas diferentes ao agrupar", () => {
+    const s = computeStatsFromBets([
+      aposta({ casa: "Betano", resultado: "GREEN", lucro: 10 }),
+      aposta({ casa: "Bet365", resultado: "GREEN", lucro: 10 }),
+    ]);
+    expect(s.bookies).toHaveLength(2);
+  });
+
+  it("deixa a aposta sem casa fora do ranking, como antes da #289", () => {
+    const s = computeStatsFromBets([
+      aposta({ casa: "Betano", resultado: "GREEN", lucro: 10 }),
+      aposta({ casa: "", resultado: "GREEN", lucro: 10 }),
+    ]);
+    expect(s.bookies.map((b) => b.casa)).toEqual(["Betano"]);
+  });
+
   it("aguenta lista vazia sem estourar", () => {
     const s = computeStatsFromBets([]);
     expect(s.totalBets).toBe(0);
@@ -264,6 +312,56 @@ describe("recortes do adm", () => {
     const futebol = manel.porEsporte.find((e) => e.nome === "Futebol");
     expect(futebol?.apostas).toBe(2);
     expect(futebol?.lucro).toBe(150);
+  });
+
+  it("une as grafias da mesma casa no recorte do adm (#289)", () => {
+    const s = computeStatsFromBets([
+      aposta({
+        tipster: "Manel",
+        casa: "Br365",
+        resultado: "GREEN",
+        valor: 100,
+        lucro: 100,
+      }),
+      aposta({
+        tipster: "Manel",
+        casa: "BR365",
+        resultado: "RED",
+        valor: 100,
+        lucro: -40,
+      }),
+      aposta({
+        tipster: "Manel",
+        casa: "Betano",
+        resultado: "GREEN",
+        valor: 100,
+        lucro: 10,
+      }),
+    ]);
+    const manel = s.tipsters[0];
+    expect(manel.porCasa.map((c) => c.nome)).toEqual(["Br365", "Betano"]);
+    expect(manel.porCasa[0].apostas).toBe(2);
+    expect(manel.porCasa[0].lucro).toBe(60);
+    // O recorte continua fechando com o total do adm.
+    expect(manel.porCasa.reduce((n, c) => n + c.apostas, 0)).toBe(manel.totalApostas);
+  });
+
+  it("mantém de pé o balde de quem não tem casa (#226)", () => {
+    const s = computeStatsFromBets([
+      aposta({
+        tipster: "Manel",
+        casa: "Betano",
+        resultado: "GREEN",
+        valor: 100,
+        lucro: 10,
+      }),
+      aposta({ tipster: "Manel", casa: "", resultado: "RED", valor: 100, lucro: -10 }),
+    ]);
+    const manel = s.tipsters[0];
+    // O balde vazio continua sendo a string vazia: quem escreve a palavra é a
+    // tela, pelo `CAMPO_VAZIO`.
+    expect(manel.porCasa.map((c) => c.nome)).toContain("");
+    expect(manel.porCasa.reduce((n, c) => n + c.apostas, 0)).toBe(manel.totalApostas);
   });
 
   it("fecha com o total do adm: a soma dos recortes é o todo", () => {
