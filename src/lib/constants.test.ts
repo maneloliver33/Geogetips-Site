@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   ABA_TODOS,
   enderecoDoSite,
-  abaCurta,
   abaDoMesAtual,
   abaValida,
   abasRecentes,
@@ -110,10 +109,6 @@ describe("rótulos de aba", () => {
     }
     // E o agregado não carrega nome: não há nome de planilha para carregar.
     expect(Object.keys(classificarAba(ABA_TODOS))).toEqual(["tipo"]);
-  });
-
-  it("encurta o nome do mês", () => {
-    expect(abaCurta("Setembro26")).toBe("set/26");
   });
 });
 

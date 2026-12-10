@@ -23,9 +23,10 @@ import { AvisoAtraso, SeletorGrupo } from "@/components/SeletorGrupo";
 import { ehGrupo, grupoParaEndereco } from "@/lib/grupos";
 import { useUnidade } from "@/hooks/useUnidade";
 import Link from "next/link";
-import { abaCurta, abaDoMesAtual } from "@/lib/constants";
+import { abaDoMesAtual } from "@/lib/constants";
 import { caminho } from "@/lib/caminhos";
 import { comAba } from "@/lib/endereco";
+import { mesDaAbaCurto } from "@/texto/forma";
 import { textoDoHistorico } from "@/texto/historico";
 import { textoDasRotas } from "@/texto/rotas";
 import {
@@ -185,7 +186,7 @@ export default function HistoricoPage() {
                   {emAndamento && (
                     <span className="text-[var(--amber)]">
                       {" "}
-                      {T.consolidado.emAndamento(abaCurta(emAndamento.aba))}
+                      {T.consolidado.emAndamento(mesDaAbaCurto(emAndamento.aba))}
                     </span>
                   )}
                 </div>
@@ -281,7 +282,10 @@ export default function HistoricoPage() {
                   meses: cronologico.length,
                   lista: cronologico
                     .map((m) =>
-                      T.barras.aria.item({ mes: abaCurta(m.aba), unidades: m.unidades })
+                      T.barras.aria.item({
+                        mes: mesDaAbaCurto(m.aba),
+                        unidades: m.unidades,
+                      })
                     )
                     .join(T.barras.aria.separador),
                 })}
@@ -341,7 +345,7 @@ export default function HistoricoPage() {
 
                       <div className="text-center">
                         <div className="text-[10.5px] font-mono font-bold text-[var(--text-2)] whitespace-nowrap">
-                          {abaCurta(m.aba)}
+                          {mesDaAbaCurto(m.aba)}
                         </div>
                         <div
                           className={`text-[10px] font-mono font-bold whitespace-nowrap ${corDoValor(
@@ -413,9 +417,9 @@ export default function HistoricoPage() {
                         <Link
                           href={comAba(caminho("painel"), m.aba, grupo)}
                           className="inline-flex items-center gap-1.5 py-[5px] -my-[5px] hover:text-[var(--accent)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded"
-                          title={T.tabela.irParaPainel(abaCurta(m.aba))}
+                          title={T.tabela.irParaPainel(mesDaAbaCurto(m.aba))}
                         >
-                          {abaCurta(m.aba)}
+                          {mesDaAbaCurto(m.aba)}
                         </Link>
                         {m.aba === mesAtual && (
                           <span className="ml-2 px-1.5 py-0.5 rounded-full bg-[var(--amber-soft)] text-[var(--amber)] text-[10px] font-semibold align-middle">

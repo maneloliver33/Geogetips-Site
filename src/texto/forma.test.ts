@@ -7,6 +7,7 @@ import {
   dataEHoraDaLeitura,
   dataPorExtenso,
   intervaloEmPalavras,
+  mesDaAbaCurto,
   mesDaAbaPorExtenso,
   mesEAno,
   periodoDaAba,
@@ -328,6 +329,64 @@ describe("mesDaAbaPorExtenso", () => {
     // aparece com o nome dela, e não como "undefined 2026".
     for (const nome of ["Resumo", "Agosto", "26", "", "Smarch26"]) {
       expect(mesDaAbaPorExtenso(nome)).toBe(nome);
+    }
+  });
+});
+
+describe("mesDaAbaCurto", () => {
+  it("abrevia os doze meses da planilha em inglês, com dois dígitos de ano", () => {
+    const ESPERADO: ReadonlyArray<readonly [string, string]> = [
+      ["Janeiro26", "Jan/26"],
+      ["Fevereiro26", "Feb/26"],
+      ["Março26", "Mar/26"],
+      ["Abril26", "Apr/26"],
+      ["Maio26", "May/26"],
+      ["Junho26", "Jun/26"],
+      ["Julho26", "Jul/26"],
+      ["Agosto26", "Aug/26"],
+      ["Setembro26", "Sep/26"],
+      ["Outubro26", "Oct/26"],
+      ["Novembro26", "Nov/26"],
+      ["Dezembro26", "Dec/26"],
+    ];
+    for (const [aba, escrito] of ESPERADO) {
+      expect(mesDaAbaCurto(aba)).toBe(escrito);
+    }
+  });
+
+  it("nenhuma das doze abreviações portuguesas sobra na tela", () => {
+    // A lista acima prende o que eu escrevi; esta varredura prende o que eu
+    // esqueceria. `abaCurta` fazia `.slice(0, 3).toLowerCase()` sobre o nome
+    // da aba — é exatamente esse recorte que não pode voltar.
+    for (const mes of MESES_DA_PLANILHA) {
+      const escrito = mesDaAbaCurto(`${mes}26`);
+      expect(escrito).not.toContain(mes.slice(0, 3).toLowerCase());
+      expect(escrito).toMatch(/^[A-Z][a-z]{2}\/\d{2}$/);
+    }
+  });
+
+  it("as sete que divergem do inglês não saem em nenhuma caixa", () => {
+    // Cinco das doze (`jan`, `mar`, `jun`, `jul`, `nov`) coincidem com a
+    // inglesa quando se ignora a capitalização, e por isso só a forma acima
+    // as cobra. Estas sete não existem em inglês de jeito nenhum.
+    const SO_EM_PORTUGUES = ["fev", "abr", "mai", "ago", "set", "out", "dez"];
+    const tudo = MESES_DA_PLANILHA.map((mes) => mesDaAbaCurto(`${mes}26`))
+      .join(" ")
+      .toLowerCase();
+    expect(SO_EM_PORTUGUES.filter((a) => tudo.includes(a))).toEqual([]);
+  });
+
+  it("muda o ano junto com a aba", () => {
+    expect(mesDaAbaCurto("Dezembro27")).toBe("Dec/27");
+    expect(mesDaAbaCurto("Janeiro30")).toBe("Jan/30");
+  });
+
+  it("o que não é mês da planilha passa intacto", () => {
+    // Mesma política da irmã por extenso, e a mesma da `abaCurta` que ela
+    // substitui: `descobrirAbas` devolve o título de toda aba da planilha.
+    // "Smarch26" tem a forma de mês e não é um.
+    for (const aba of ["Resumo", "Agosto", "26", "", "Smarch26", "TODOS"]) {
+      expect(mesDaAbaCurto(aba)).toBe(aba);
     }
   });
 });
