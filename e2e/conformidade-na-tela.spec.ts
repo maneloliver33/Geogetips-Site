@@ -1,0 +1,104 @@
+import { expect, test } from "@playwright/test";
+import { type Chave, ROTA } from "./rotas";
+
+/**
+ * O bloco de conformidade está na tela, e dá para lê-lo.
+ *
+ * ## Por que de tela, tendo `checar:conformidade`
+ *
+ * `scripts/checar-conformidade.mjs` cobra os mesmos oito assuntos, nas duas
+ * superfícies — o site e o painel-ponte. Ele fica, e é bom. Mas o docblock
+ * dele diz, com todas as letras, o que ele não consegue:
+ *
+ * > presença não é visibilidade. Um `display: none` no CSS, ou um texto de
+ * > 1px, passariam — a conferência lê o arquivo, não a tela pintada.
+ *
+ * Para o painel-ponte isso é irremediável: ele é HTML do `HtmlService`, não
+ * sobe nesta máquina nem no CI, e não há endereço para abrir. **Para o site
+ * não é** — ele sobe aqui, em oito rotas, e o rodapé vem do layout raiz. A
+ * tela pintada está de graça, esperando ser conferida.
+ *
+ * ## As frases são datilografadas, de propósito
+ *
+ * Nada aqui importa de `src/texto/`. É a mesma razão de `e2e/rotas.ts` não ler
+ * o mapa de caminhos do site: teste que lê a mesma fonte que o código passa a
+ * conferir o site contra ele mesmo, e trocar os dois lados de uma vez ficaria
+ * verde — que é exatamente o que um teste de tela existe para impedir.
+ *
+ * São as mesmas oito frases do `checar-conformidade.mjs`, e isso é o par: lá
+ * elas são cobradas no arquivo e no painel, aqui na tela.
+ *
+ * ## Duas delas vão mudar, e isso é o ponto
+ *
+ * "Jogadores Anônimos" e "CVV 188" são brasileiras e esperam a decisão de
+ * jurisdição da #130. Prendê-las agora não atrapalha a troca: no dia dela,
+ * este arquivo fica vermelho e obriga quem mexer a passar pelas duas
+ * superfícies, que é o que a #130 precisa que aconteça.
+ */
+
+/** Os oito assuntos, na ordem em que o `checar-conformidade.mjs` os lista. */
+const EXIGIDO = [
+  { assunto: "o selo de idade", frase: "18+" },
+  { assunto: "a proibição para menores", frase: "Prohibited for anyone under 18." },
+  { assunto: "o aviso de risco", frase: "Betting involves a risk of financial loss." },
+  {
+    assunto: "o conselho de não perseguir prejuízo",
+    frase: "Only bet what you can afford to lose, and never to recover losses.",
+  },
+  {
+    assunto: "o que o GeogeTips não é",
+    frase: "We are not a bookmaker, we do not broker bets and we do not guarantee returns.",
+  },
+  {
+    assunto: "o aviso sobre desempenho passado",
+    frase: "Past performance does not indicate future results.",
+  },
+  { assunto: "o canal de apoio", frase: "Jogadores Anônimos" },
+  { assunto: "o telefone do CVV", frase: "CVV 188" },
+] as const;
+
+/**
+ * O piso do tamanho da fonte, em pixel.
+ *
+ * O bloco é `text-[11.5px]` e o selo é `text-[11px]`, então dez deixa uma
+ * folga de desenho e ainda assim fecha o buraco do "texto de 1px" que a
+ * conferência de arquivo nomeia e não alcança.
+ *
+ * Não é norma — não há mínimo de fonte na WCAG. É sanidade: quem quiser descer
+ * abaixo disso muda esta linha, e aí é decisão, não acidente.
+ */
+const PISO_DA_FONTE = 10;
+
+/** Todas as rotas do site. O rodapé vem do layout raiz, então são todas. */
+const TODAS = Object.keys(ROTA) as Chave[];
+
+for (const chave of TODAS) {
+  test(`o rodapé de ${chave} diz a conformidade inteira`, async ({ page }) => {
+    await page.goto(ROTA[chave]);
+    const rodape = page.locator("footer");
+    await expect(rodape).toBeVisible();
+
+    for (const { assunto, frase } of EXIGIDO) {
+      // `toBeVisible` reprova `display: none`, `visibility: hidden`, opacidade
+      // zero e caixa vazia — o que a leitura de arquivo deixa passar.
+      await expect(
+        rodape.getByText(frase, { exact: false }).first(),
+        `em ${ROTA[chave]} falta ${assunto}`
+      ).toBeVisible();
+    }
+  });
+}
+
+test("o bloco de conformidade é grande o bastante para ser lido", async ({ page }) => {
+  await page.goto(ROTA.home);
+  const rodape = page.locator("footer");
+
+  for (const { assunto, frase } of EXIGIDO) {
+    const tamanho = await rodape
+      .getByText(frase, { exact: false })
+      .first()
+      .evaluate((e) => Number.parseFloat(getComputedStyle(e).fontSize));
+
+    expect(tamanho, `${assunto} saiu com ${tamanho}px`).toBeGreaterThanOrEqual(PISO_DA_FONTE);
+  }
+});
