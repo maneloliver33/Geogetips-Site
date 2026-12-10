@@ -102,7 +102,7 @@ var Contas = (() => {
   function reaisParaUnidades(valor) {
     return parseFloat((valor / VALOR_UNIDADE).toFixed(2));
   }
-  var SITE_URL_PADRAO = "https://geogetips.vercel.app";
+  var SITE_URL_PADRAO = "https://geogetips.com";
   function enderecoDoSite(bruto) {
     const valor = (bruto != null ? bruto : "").trim();
     if (!valor) return SITE_URL_PADRAO;

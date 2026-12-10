@@ -134,12 +134,25 @@ describe("reaisParaUnidades", () => {
  * mensagem que não dizia qual variável estava errada.
  */
 describe("o endereço do site", () => {
-  const PADRAO = "https://geogetips.vercel.app";
+  const PADRAO = "https://geogetips.com";
 
   it("sem variável definida, cai no padrão", () => {
     expect(enderecoDoSite(undefined)).toBe(PADRAO);
     expect(enderecoDoSite("")).toBe(PADRAO);
     expect(enderecoDoSite("   ")).toBe(PADRAO);
+  });
+
+  it("o padrão é o domínio do site, e não um host da Vercel", () => {
+    // Valia `https://geogetips.vercel.app`, que **não é** o projeto deste
+    // repositório — ele é `geogetips-site.vercel.app` — e responde 404. Sem a
+    // variável, o build escrevia canônico, og:image, robots e sitemap
+    // apontando para um endereço que não existe, e passava calado: nada no
+    // build busca o que ele declara (#281).
+    //
+    // A regra, e não só o valor: host da Vercel é por projeto e muda com o
+    // projeto. O domínio é nosso, e é o canônico que o site publica.
+    expect(enderecoDoSite(undefined)).not.toMatch(/vercel\.app/);
+    expect(enderecoDoSite(undefined)).toBe("https://geogetips.com");
   });
 
   it("tira a barra final, que viraria barra dupla no sitemap", () => {

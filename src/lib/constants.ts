@@ -115,11 +115,35 @@ export function reaisParaUnidades(valor: number): number {
 /**
  * O endereço usado quando `NEXT_PUBLIC_SITE_URL` não é definida.
  *
- * Continua o da Vercel, e continua dando 404: trocá-lo pelo domínio decidido é
- * a #12, e só faz sentido quando o domínio existir — até lá, apontar para
- * `geogetips.com` seria declarar um canônico que não resolve.
+ * É o domínio do site. Era `https://geogetips.vercel.app`, que **não é** o
+ * projeto deste repositório — ele é `geogetips-site.vercel.app` — e responde
+ * 404. O docblock antigo dizia que trocar só faria sentido quando o domínio
+ * existisse, porque até lá seria declarar um canônico que não resolve. Ele
+ * existe, e quem não resolvia era o padrão (#12, #281).
+ *
+ * ## Por que o padrão importa, com a variável definida em produção
+ *
+ * Em produção não importa: a variável vence. O padrão vale em três lugares, e
+ * nos três o build passava **em silêncio** escrevendo metadados que apontam
+ * para um 404 — o canônico de cada página, o `og:image`, o `Host:` do robots
+ * e as sete URLs do sitemap:
+ *
+ * - deploy de preview que não herde a variável;
+ * - clone do repositório, seguindo o `.env.example`;
+ * - build de produção local sem `.env.local`.
+ *
+ * Nada no build busca o que ele declara, e por isso nenhum dos três ficava
+ * vermelho.
+ *
+ * ## Por que o padrão não é um host da Vercel
+ *
+ * Porque host da Vercel é **por projeto**: muda se o projeto for renomeado ou
+ * recriado, e o nome curto que sobra (`geogetips`) pode pertencer a outra
+ * conta — foi o que aconteceu aqui. O domínio é nosso, resolve, e é o mesmo
+ * que o site publica como canônico. `constants.test.ts` prende a regra, e não
+ * só o valor.
  */
-const SITE_URL_PADRAO = "https://geogetips.vercel.app";
+const SITE_URL_PADRAO = "https://geogetips.com";
 
 /**
  * Lê, confere e normaliza o endereço público do site.

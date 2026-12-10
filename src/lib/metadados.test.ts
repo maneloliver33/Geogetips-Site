@@ -8,13 +8,13 @@ import { idiomasAlternativos, metadadosDaRota } from "./metadados";
  * no HTML do build: absoluto pelo `metadataBase`, e com a chave de versão que
  * o Next tira do conteúdo do arquivo.
  *
- * É um exemplo **real**, lido no `.next-verifica` em 06/12, e serve para a
+ * É um exemplo **real**, lido no `.next-verifica` em 10/12, e serve para a
  * forma ficar à vista: absoluto, e com chave de versão. A chave muda quando o
  * arquivo da imagem muda, e nada aqui a confere contra o build — aqui ela só
  * entra e volta. Quem confere o endereço de verdade é
  * `e2e/celular-e-compartilhamento.spec.ts`, nos bytes servidos.
  */
-const IMAGEM = "https://geogetips.vercel.app/opengraph-image?e8bbe2ec3f21fcee";
+const IMAGEM = "https://geogetips.com/opengraph-image?e8bbe2ec3f21fcee";
 
 /**
  * Um pai resolvido, de mentira.
