@@ -135,8 +135,9 @@ function umEspaco(texto) {
 function semComentario(texto) {
   return (
     texto
-      // Bloco: `/* ... */` e `<!-- ... -->`, que é como os dois arquivos
-      // explicam as decisões.
+      // Bloco: `/* ... */` e `<!-- ... -->`, que é como os três arquivos
+      // lidos aqui — o `pagina.html` do painel e os dois do site — explicam
+      // as decisões.
       .replace(/\/\*[\s\S]*?\*\//g, " ")
       .replace(/<!--[\s\S]*?-->/g, " ")
       // Linha: `//` só quando abre a linha, para não comer o "//" de um
@@ -175,16 +176,38 @@ const fora = topo + umEspaco(pagina.slice(fim + FECHA.length));
 /**
  * O texto do site, com a emenda das strings desfeita.
  *
+ * **Dois arquivos, e não um, desde a #297.** As três frases que o rodapé
+ * divide com o FAQ e a calculadora passaram a morar em `conformidade.ts`,
+ * porque estavam redigitadas nos três e tinham divergido. As que só o rodapé
+ * diz continuam em `moldura.ts`. A superfície do site é o par.
+ *
+ * ## O que esta conferência deixou de poder provar, e quem prova agora
+ *
+ * Antes, achar a literal em `moldura.ts` era quase achar a frase no rodapé:
+ * o arquivo **era** o rodapé. Agora a literal pode estar em `conformidade.ts`
+ * com o rodapé tendo parado de lê-la, e o `grep` não vê referência.
+ *
+ * Quem prende isso é `src/texto/moldura.test.ts`, que compara o rodapé
+ * **composto** com os oito assuntos inteiros, caractere por caractere — e
+ * isso é mais forte do que presença de literal, porque lê o que vai à tela.
+ * O que só esta conferência pode fazer continua intacto: o PAR com o
+ * painel-ponte, que não sobe nesta máquina nem no CI e não tem teste nenhum.
+ *
+ * ## A emenda
+ *
  * `moldura.ts` parte frase longa em duas com `+`, e a frase sobre a casa de
- * apostas é partida no meio de "we are not a bookmaker". Juntar o que o
+ * apostas era partida no meio de "we are not a bookmaker". Juntar o que o
  * JavaScript junta é o que faz a comparação ser com a frase, e não com o
  * jeito de escrevê-la.
  */
+const ARQUIVOS_DO_SITE = ["conformidade.ts", "moldura.ts"];
+
 const moldura = umEspaco(
-  semComentario(readFileSync(join(raiz, "src", "texto", "moldura.ts"), "utf8")).replace(
-    /"\s*\+\s*"/g,
-    ""
+  ARQUIVOS_DO_SITE.map((nome) =>
+    semComentario(readFileSync(join(raiz, "src", "texto", nome), "utf8"))
   )
+    .join(" ")
+    .replace(/"\s*\+\s*"/g, "")
 );
 
 const problemas = [];
@@ -205,7 +228,7 @@ for (const item of EXIGIDO) {
 
   if (!moldura.includes(umEspaco(item.site))) {
     problemas.push(
-      `src/texto/moldura.ts: falta ${item.assunto} — "${item.site}"\n` +
+      `src/texto/{${ARQUIVOS_DO_SITE.join(",")}}: falta ${item.assunto} — "${item.site}"\n` +
         "      se a redação do site mudou de propósito, mude o par em " +
         "scripts/checar-conformidade.mjs\n" +
         "      e o do painel junto: as duas superfícies dizem a mesma coisa em " +

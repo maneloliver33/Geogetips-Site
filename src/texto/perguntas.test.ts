@@ -253,9 +253,11 @@ describe("a conformidade do que o FAQ afirma", () => {
     expect(tudo).not.toMatch(/no paid (group|channel)/);
   });
 
-  // As três frases de risco do rodapé, do FAQ e da calculadora não têm nada que
-  // as mantenha em sincronia (#130). O que este teste prende é a presença: a
-  // tradução não pode perder o aviso no caminho.
+  // As frases que o rodapé, o FAQ e a calculadora dividem saem de
+  // `conformidade.ts` desde a #297 — antes dela estavam redigitadas nos três, e
+  // tinham divergido. O que este teste prende é a PRESENÇA, que é outra coisa:
+  // a tradução não pode perder o aviso no caminho, nem que a frase venha de um
+  // lugar só. Quem prende a igualdade entre as três é `conformidade.test.ts`.
   //
   // A #218 traduziu as frases ao pé da letra e deixou "Jogadores Anônimos",
   // "CVV" e o 188 como estão — são nomes próprios e um telefone brasileiros, e

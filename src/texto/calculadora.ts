@@ -1,5 +1,6 @@
 import type { FracaoDeKelly } from "@/lib/calculadora";
 import { EXEMPLO_DE_MILHAR, escreverUnidade } from "@/lib/format";
+import { AVISO } from "./conformidade";
 import type { Trecho } from "./forma";
 
 /**
@@ -68,7 +69,13 @@ const CENTESIMO = 0.01;
  */
 
 const CALCULADORA = {
-  /** Os dois parágrafos da página, em volta do componente. */
+  /**
+   * Os dois parágrafos da página, em volta do componente.
+   *
+   * O conselho que fecha o `aviso` vem de `conformidade.ts`: é o mesmo do
+   * rodapé e do FAQ, e aqui chegava **cortado** antes da #297 — "afford to
+   * lose" sem "and never to recover losses", que é metade do conselho.
+   */
   pagina: {
     intro:
       "Find out whether an odd pays more than the true probability justifies, and " +
@@ -77,7 +84,7 @@ const CALCULADORA = {
     aviso:
       "The calculator does maths, not predictions. Positive expected value means the " +
       "odd pays more than the probability the reference bookmaker estimates, not " +
-      "that the bet will land green. Only bet what you can afford to lose.",
+      `that the bet will land green. ${AVISO.naoPersiga}`,
   },
 
   /**
