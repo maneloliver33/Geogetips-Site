@@ -101,13 +101,6 @@ export function ordemDaAba(nome: string): number {
   return (2000 + parseInt(m[2], 10)) * 100 + idx + 1;
 }
 
-/** "Agosto26" -> "ago/26" */
-export function abaCurta(nome: string): string {
-  const m = nome.trim().match(/^([A-Za-zÀ-ÿ]+)(\d{2})$/);
-  if (!m) return nome;
-  return `${m[1].slice(0, 3).toLowerCase()}/${m[2]}`;
-}
-
 export function reaisParaUnidades(valor: number): number {
   return parseFloat((valor / VALOR_UNIDADE).toFixed(2));
 }

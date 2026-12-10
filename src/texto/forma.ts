@@ -412,6 +412,57 @@ export function mesDaAbaPorExtenso(nome: string): string {
 }
 
 /**
+ * O mês da aba abreviado, para caber em célula estreita: "Dezembro26" → "Dec/26".
+ *
+ * É a irmã curta de `mesDaAbaPorExtenso`, e as duas se leem juntas: uma escreve
+ * o cabeçalho de um mês ("December 2026"), a outra o rótulo que entra numa
+ * célula de tabela e debaixo de uma barra de gráfico.
+ *
+ * ## Por que ela mudou de camada, e não só de idioma (#293)
+ *
+ * Isto era `abaCurta`, em `lib/constants.ts`, e cortava as três primeiras
+ * letras do nome da aba: "Dezembro26" virava "dez/26". Duas coisas erradas, e
+ * não uma.
+ *
+ * A palavra estava em português, num site publicado só em inglês — **sete das
+ * doze** abreviações divergem (`fev`, `abr`, `mai`, `ago`, `set`, `out`,
+ * `dez`), e cinco coincidem por acaso.
+ *
+ * E a função devolvia palavra de tela morando em `lib/`. Consertar só o idioma
+ * criaria uma **terceira** lista de meses dentro da biblioteca, ao lado de
+ * `MESES` e `MESES_CURTOS` que já moram aqui. Por isso ela mudou de lugar: símbolo
+ * em volta de número que o código calculou é da biblioteca; palavra que a pessoa
+ * lê é da camada de texto.
+ *
+ * ## A forma, decidida com medida
+ *
+ * `Dec/26`: capitalizada, barra, ano de dois dígitos. Mantém o desenho que já
+ * estava escolhido e muda só o idioma, que é o assunto.
+ *
+ * Largura não entrou na decisão, porque não separa as candidatas: medido em
+ * 10/12/2026 na tela de 375, o rótulo da barra usa JetBrains Mono, e ali
+ * "Dec/26", "dec/26" e "Dec 26" ocupam os **mesmos 37,79 px** — seis
+ * caracteres em fonte monoespaçada —, exatamente o que "dez/26" ocupava. Na
+ * célula da tabela a pior das três pede 48,7 px numa coluna de 76.
+ *
+ * O que separou foi a leitura. `Dec 26`, com espaço, se lê como **26 de
+ * dezembro** em inglês, e esta tela é cheia de número e de data. E a minúscula
+ * `dec/26` obrigaria esta função a reescrever a caixa que `MESES_CURTOS` já
+ * decidiu, que é ter a mesma decisão em dois lugares.
+ *
+ * ## O que não é mês passa intacto
+ *
+ * Mesma política de `mesDaAbaPorExtenso` e da `abaCurta` que ela substitui:
+ * `descobrirAbas` devolve o título de **toda** aba da planilha, então uma aba
+ * de resumo pode chegar aqui, e ela volta como veio.
+ */
+export function mesDaAbaCurto(nome: string): string {
+  const mes = mesDaAba(nome);
+  if (!mes) return nome;
+  return `${MESES_CURTOS[mes.mes as MesDoAno]}/${String(mes.ano).slice(-2)}`;
+}
+
+/**
  * O intervalo de datas em palavras: "on 24 Aug 2026", "24 Aug 2026 to
  * 26 Aug 2026", "from 24 Aug 2026", "until 26 Aug 2026".
  *

@@ -2,7 +2,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { ROTA } from "./rotas";
 
 /**
- * O mês vai à tela em inglês, e a aba da planilha continua em português (#292).
+ * O mês vai à tela em inglês, e a aba da planilha continua em português
+ * (#292, #293).
  *
  * O nome da aba — "Dezembro26" — é identificador: é por ele que o site pede a
  * aba, e `ordemDaAba` o lê de volta. Até a #292 ele era também o rótulo, e num
@@ -33,14 +34,21 @@ import { ROTA } from "./rotas";
  * identificador tem a forma de mês capitalizado mais dois dígitos, e o rótulo
  * tem a forma de mês inglês mais quatro.
  *
+ * ## A abreviação do Histórico entrou depois, pela #293
+ *
+ * Os dois últimos testes deste arquivo são dela, e seguem outra regra: lá a
+ * **caixa** é que separa os idiomas. `abaCurta` escrevia "mar/26" e "jun/26"
+ * em minúscula, e cinco das doze abreviações portuguesas são iguais às
+ * inglesas quando se ignora a capitalização — uma varredura sem caixa
+ * acusaria o "Mar/26" **correto** como se fosse português.
+ *
+ * E lá a varredura precisa ler atributo: duas das cinco posições da
+ * abreviação naquela página são `aria-label` de barra e `title` de link, que
+ * `innerText` não vê.
+ *
  * ## O que esta trava não cobre
  *
- * A abreviação do Histórico. `abaCurta`, em `lib/constants.ts`, devolve
- * "ago/26" e "dez/26", que são português e vão à tela em cinco posições
- * daquela página — inclusive num `aria-label`. Sete das doze abreviações
- * divergem do inglês; cinco coincidem por acaso. Fica na #293, que é outra
- * decisão: lá o rótulo precisa caber em célula estreita, e a função vive na
- * camada errada.
+ * O mercado de cada aposta, que é a #229 e espera o parser do bot.
  */
 
 /** Os doze capitalizados de `lib/constants.ts`, que nomeiam as abas. */
@@ -157,4 +165,86 @@ test("escolher um mês leva o identificador à planilha e a palavra à tela", as
   // E o que a pessoa lê, no título do bloco de risco, é a palavra inglesa.
   await expect(page.getByText(rotulo as string).first()).toBeVisible();
   expect(await mesesDaPlanilhaNaTela(page)).toEqual([]);
+});
+
+/**
+ * As doze abreviações da planilha, como `abaCurta` as escrevia (#293).
+ *
+ * Minúsculas, porque era assim que elas saíam: a função fazia
+ * `.slice(0, 3).toLowerCase()` sobre o nome da aba.
+ */
+const ABREVIACOES_DA_PLANILHA = [
+  "jan",
+  "fev",
+  "mar",
+  "abr",
+  "mai",
+  "jun",
+  "jul",
+  "ago",
+  "set",
+  "out",
+  "nov",
+  "dez",
+] as const;
+
+/**
+ * As sete que divergem do inglês em qualquer caixa.
+ *
+ * Não existe mês inglês chamado "Fev" nem "Dez", então estas não podem
+ * aparecer nem capitalizadas. As outras cinco — `jan`, `mar`, `jun`, `jul`,
+ * `nov` — coincidem por acaso com a inglesa, e só a caixa as separa: quem
+ * cobra essas é o teste de forma logo acima, que exige a capitalizada.
+ */
+const SO_EM_PORTUGUES = ABREVIACOES_DA_PLANILHA.filter(
+  (a) => !["jan", "mar", "jun", "jul", "nov"].includes(a)
+);
+
+/** A forma da abreviação, em qualquer idioma: três letras, barra, dois dígitos. */
+const ABREVIACAO = /\b[A-Za-z]{3}\/\d{2}\b/g;
+
+/** O que se espera ler: mês inglês capitalizado, barra, dois dígitos. */
+const CURTO_EM_INGLES = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\/\d{2}$/;
+
+/**
+ * O que a página diz, visível e invisível.
+ *
+ * Duas das cinco posições da abreviação no Histórico não são texto: o
+ * `aria-label` de cada barra do gráfico e o `title` do link que abre o Painel
+ * daquele mês. `innerText` não as vê, e um conserto que esquecesse as duas
+ * passaria numa varredura só de texto.
+ */
+async function textoEAtributos(page: Page): Promise<string> {
+  const visivel = await page.locator("body").innerText();
+  const atributos = await page
+    .locator("[aria-label], [title]")
+    .evaluateAll((todos) =>
+      todos.flatMap((e) => [e.getAttribute("aria-label") ?? "", e.getAttribute("title") ?? ""])
+    );
+  return [visivel, ...atributos].join(" ");
+}
+
+test("toda abreviação do Histórico está em inglês, texto e atributo", async ({ page }) => {
+  await page.goto(ROTA.historico);
+  await expect(page.getByRole("table")).toBeVisible();
+
+  const tudo = await textoEAtributos(page);
+  const achadas = [...tudo.matchAll(ABREVIACAO)].map((m) => m[0]);
+
+  // Sem esta, uma página que não carregou passaria sem afirmar nada.
+  expect(achadas.length, "o Histórico tem de mostrar abreviação de mês").toBeGreaterThan(0);
+
+  for (const a of new Set(achadas)) {
+    expect(a, `"${a}" tem de estar em inglês`).toMatch(CURTO_EM_INGLES);
+  }
+});
+
+test("nenhuma abreviação só portuguesa aparece no Histórico", async ({ page }) => {
+  await page.goto(ROTA.historico);
+  await expect(page.getByRole("table")).toBeVisible();
+
+  // Sem caixa, porque estas sete não existem em inglês de jeito nenhum — nem
+  // "dez/26" nem "Dez/26" podem sair daqui.
+  const tudo = (await textoEAtributos(page)).toLowerCase();
+  expect(SO_EM_PORTUGUES.filter((a) => tudo.includes(`${a}/`))).toEqual([]);
 });
