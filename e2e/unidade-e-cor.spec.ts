@@ -515,13 +515,14 @@ async function comTudoMiudo(page: Page) {
  * `text-[var(--...)]` (BlocoDeRisco.tsx:35-39). As células do calendário, que
  * pintam fundo, têm trava própria logo acima.
  *
- * ## O que ela pula, e por quê
+ * ## Ela não pula mais nada
  *
- * O lucro que tem um selo de resultado como IRMÃO: no cartão de aposta e na
- * lista de últimas, a cor sai de `isGreen`/`isRed` — do **resultado**, não do
- * valor. É outra regra e é a #262; varrer os dois juntos faria este teste
- * afirmar duas coisas e falhar sem dizer qual. São treze elementos, cinco no
- * Painel e oito em Apostas, e o dia em que a #262 fechar esta exceção sai.
+ * Até a #262, o lucro com um selo de resultado como irmão ficava de fora: no
+ * cartão de aposta e na lista de últimas a cor saía de `isGreen`/`isRed` — do
+ * **resultado**, não do valor — e varrer os dois juntos faria este teste
+ * afirmar duas regras e falhar sem dizer qual. Eram treze elementos, cinco no
+ * Painel e oito em Apostas. A #262 fechou, e a exceção saiu com ela: esses
+ * treze são hoje a parte desta varredura que prende o conserto no lugar.
  */
 async function zerosEmUnidadeNaTela(page: Page) {
   return page.evaluate(() => {
@@ -547,14 +548,8 @@ async function zerosEmUnidadeNaTela(page: Page) {
       padrao: resolver("--token-que-nao-existe"),
     };
 
-    /** O selo que diz como a aposta fechou, ao lado do número. Ver #262. */
-    const irmaoDeResultado = (e: Element) =>
-      [...(e.parentElement?.children ?? [])].some(
-        (irmao) => irmao !== e && /^(GREEN|RED|VOID|PENDENTE)$/.test(textoProprio(irmao))
-      );
-
     const zeros = [...document.querySelectorAll("*")]
-      .filter((e) => /^0\.00u$/.test(textoProprio(e)) && !irmaoDeResultado(e))
+      .filter((e) => /^0\.00u$/.test(textoProprio(e)))
       .map((e) => {
         const cor = getComputedStyle(e).color;
         return {

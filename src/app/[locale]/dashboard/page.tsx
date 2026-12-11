@@ -1491,11 +1491,13 @@ export default function PainelPage() {
                       </span>
                       <span
                         className={`font-mono font-bold text-xs ${
-                          isGreen
-                            ? "text-[var(--green)]"
-                            : isRed
-                              ? "text-[var(--red)]"
-                              : "text-[var(--text-3)]"
+                          // A cor sai do valor IMPRESSO, e não do resultado: em unidade,
+                          // lucro cru abaixo de meio real escreve "0.00u", e `isGreen`
+                          // pintava esse zero de verde (#262). O neutro do "—" segue
+                          // `--text-3` porque ali não há número para ter cor.
+                          bet.resultado === "PENDENTE" || isVoid
+                            ? "text-[var(--text-3)]"
+                            : corDoValor(naEscalaDaTela(bet.lucro))
                         }`}
                       >
                         {bet.resultado === "PENDENTE" || isVoid
