@@ -43,6 +43,12 @@
  * carimbo bate, porque disco e memória são o mesmo build velho. É a segunda
  * guarda que pega esse caso, comparando a hora do build com a da sua última
  * edição — e é por isso que são duas, e não uma.
+ *
+ * E variável de ambiente: `preparar-e2e.mjs` embute as `NEXT_PUBLIC_*` no
+ * pacote em tempo de compilação, então um `.env.local` novo também envelhece o
+ * build — e a varredura de fontes não o vê. Hoje só existe `.env.example`, que
+ * ninguém lê; no dia em que houver `.env.local`, ele entra em
+ * `configuracoesDaRaiz`.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -54,6 +60,47 @@ export const CARIMBO = "carimbo-do-build.txt";
 
 /** Como é um identificador de build do Next: curto, sem espaço e sem marcação. */
 const FORMA_DE_CARIMBO = /^[\w-]{1,64}$/;
+
+/** Como é um arquivo de configuração que entra no pacote. */
+const FORMA_DE_CONFIG = /\.config\.(ts|mjs|js)$|^package\.json$/;
+
+/**
+ * As configurações da raiz que mudam o pacote, varridas em vez de listadas.
+ *
+ * Era a #326. Aqui havia três nomes datilografados — `next.config.ts`, `.mjs`
+ * e `.js` —, e **só um existe**. `tailwind.config.ts`, `postcss.config.mjs` e
+ * `package.json` ficavam de fora, e o do Tailwind é o caro: a lista `content`
+ * dele decide **quais classes são geradas**. Quem acrescentava um globo lá e
+ * rodava a suíte com servidor reaproveitado media o CSS de **antes** da própria
+ * edição, e via verde — que é exatamente o buraco que este arquivo existe para
+ * fechar, aberto na porta ao lado.
+ *
+ * ## O que fica fora, e por quê
+ *
+ * - **`.mts`** (`playwright.config.mts`, `vitest.config.mts`): não entram no
+ *   pacote. Acusar build velho porque alguém mexeu na suíte é alarme falso — o
+ *   mesmo argumento que já exclui `*.test.ts` logo abaixo.
+ * - **`tsconfig.json` e `next-env.d.ts`**, e este é o motivo forte:
+ *   `preparar-e2e.mjs` os devolve **depois** do build, então são sempre mais
+ *   novos que o `BUILD_ID` e a guarda 2 acusaria build velho em toda rodada.
+ * - **`public/**`**: `next start` serve do disco, sem build.
+ *
+ * O `if` que lança é o controle positivo, e é a parte que não pode sair: se o
+ * padrão parar de casar — Tailwind 4 sem arquivo de config, por exemplo — a
+ * varredura devolveria lista vazia e a guarda 2 passaria **sempre**, calada.
+ * Hoje casa quatro.
+ */
+export function configuracoesDaRaiz() {
+  const achadas = readdirSync(".").filter((nome) => FORMA_DE_CONFIG.test(nome));
+  if (achadas.length < 3) {
+    throw new Error(
+      `[carimbo] a varredura da raiz achou ${achadas.length} arquivo(s) de ` +
+        "configuração, e esperava ao menos três. O padrão parou de casar, e sem " +
+        "ele a guarda do build velho passaria sempre."
+    );
+  }
+  return achadas;
+}
 
 /**
  * Arquivos cuja edição exige build novo.
@@ -69,14 +116,7 @@ function fontesDoPacote() {
     if (/\.test\.tsx?$/.test(nome)) continue;
     caminhos.push(join("src", nome));
   }
-  for (const solto of ["next.config.ts", "next.config.mjs", "next.config.js"]) {
-    try {
-      statSync(solto);
-      caminhos.push(solto);
-    } catch {
-      // o projeto tem um só; os outros nomes não existem
-    }
-  }
+  caminhos.push(...configuracoesDaRaiz());
   return caminhos;
 }
 
