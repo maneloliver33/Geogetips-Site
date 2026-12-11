@@ -1,10 +1,42 @@
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { caminho, CHAVES_DE_ROTA, IDIOMA_PADRAO } from "@/lib/caminhos";
 
 import { textoDasRotas } from "./rotas";
+
+/**
+ * Teto próprio, porque este arquivo não é teste de função pura.
+ *
+ * Ele chama `execSync` e percorre `src/app` abrindo arquivo — é I/O, e o teto
+ * padrão de 5 s do vitest foi pensado para o outro tipo de teste.
+ *
+ * ## O que está medido
+ *
+ * Duração do teste mais pesado, cinco rodadas, máquina tranquila: **2089,
+ * 2524, 2918, 2653 e 2803 ms** — entre 42% e 58% do teto. Com a máquina
+ * ocupada por um build e uma suíte de tela ao mesmo tempo, as duas rodadas que
+ * falharam marcaram **6895 ms** e **7297 ms**.
+ *
+ * Metade do teto em condição boa é margem nenhuma num corredor de CI
+ * compartilhado, que é mais lento e mais disputado que esta máquina.
+ *
+ * ## O que este número NÃO afirma
+ *
+ * Não afirma que o teste precisa de trinta segundos: ele precisa de três. O
+ * teto alto existe para a falha, quando vier, **significar alguma coisa** — "a
+ * guarda achou um sítio errado", e não "a máquina estava ocupada". Um
+ * `TestTimeoutError` apontando a linha do `it` é a mensagem menos útil que
+ * esta suíte pode dar: manda procurar defeito onde não há.
+ *
+ * E não afirma causa que eu não reproduzi. A #379 nasceu dizendo "cache frio";
+ * apaguei `node_modules/.vite` e o teste passou em 4,88 s. A hipótese estava
+ * errada, e o que sobrou é a margem medida acima — que basta.
+ *
+ * Mesma decisão, e mesmo motivo, de `src/app/api/bets/route.test.ts` (#361).
+ */
+vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * Cada sítio de metadado passa a chave da pasta em que ele está.
