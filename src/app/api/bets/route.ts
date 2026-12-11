@@ -10,6 +10,7 @@ import { ABA_TODOS, abaDoMesAtual, abaValida, abasRecentes } from "@/lib/constan
 import { apostasDemonstracaoSigma, MOCK_BETS } from "@/lib/data";
 import { aplicarAtraso, GRUPO_PADRAO } from "@/lib/grupos";
 import { corpoDeFalha } from "@/lib/falhaDeLeitura";
+import type { RespostaDeBets } from "@/lib/respostaDeBets";
 
 /**
  * Declarado por consistência, mas SEM efeito prático nesta rota: ela lê
@@ -86,7 +87,7 @@ export async function GET(request: NextRequest) {
       stats: computeStatsFromBets(bets),
       lidoEm: new Date().toISOString(),
       data: onlyStats ? [] : bets,
-    });
+    } satisfies RespostaDeBets);
   }
 
   try {
@@ -133,7 +134,7 @@ export async function GET(request: NextRequest) {
       // a tela arredonda para "agora" abaixo de um minuto e meio.
       lidoEm: new Date().toISOString(),
       data: onlyStats ? [] : bets,
-    });
+    } satisfies RespostaDeBets);
   } catch (error) {
     // Falha vira falha. Dado inventado nunca é servido como se fosse real.
     //
