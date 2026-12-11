@@ -91,6 +91,11 @@ const TELAS = [
   ROTA.estatisticas,
   ROTA.perguntas,
   ROTA.calculadora,
+  // As duas jurídicas (#312) são de servidor e estáticas como as outras, e o
+  // comentário acima diz **todas** — deixá-las fora faria ele descrever
+  // outra lista.
+  ROTA.termos,
+  ROTA.privacidade,
 ];
 
 for (const caminho of TELAS) {

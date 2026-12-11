@@ -3,7 +3,7 @@ import { LinkInterno } from "@/components/LinkInterno";
 import { MarcaG } from "@/components/MarcaG";
 import { IconeTelegram, IconeX } from "@/components/Telegram";
 import { caminho } from "@/lib/caminhos";
-import { TELEGRAM_URL, PLANILHA_URL, X_URL } from "@/lib/constants";
+import { BEGAMBLEAWARE_URL, TELEGRAM_URL, PLANILHA_URL, X_URL } from "@/lib/constants";
 import { textoDaMoldura } from "@/texto/moldura";
 
 const T = textoDaMoldura();
@@ -15,6 +15,12 @@ const LINKS = [
   { label: T.rotas.adms, href: caminho("adms") },
   { label: T.rotas.estatisticas, href: caminho("estatisticas") },
   { label: T.rotas.perguntas, href: caminho("perguntas") },
+  // Os dois documentos (#312). Na mesma fila que o resto, e não numa segunda
+  // lista: um segundo `<nav>` no rodapé pediria outro rótulo de região e daria
+  // ao leitor de tela dois pontos de referência onde há um. O rodapé é a única
+  // superfície que os lista — fora do menu de cima e fora dos atalhos do 404.
+  { label: T.rotas.termos, href: caminho("termos") },
+  { label: T.rotas.privacidade, href: caminho("privacidade") },
 ];
 
 export function Footer() {
@@ -123,7 +129,7 @@ export function Footer() {
                   <a
                     // biome-ignore lint/suspicious/noArrayIndexKey: a frase é fixa
                     key={i}
-                    href="https://www.begambleaware.org"
+                    href={BEGAMBLEAWARE_URL}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[var(--accent)] font-semibold hover:underline"

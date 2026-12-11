@@ -96,18 +96,18 @@ test("a imagem de compartilhamento sai", async ({ request }) => {
 });
 
 /**
- * E a imagem chega ao HTML das oito rotas (#221).
+ * E a imagem chega ao HTML de toda rota de `ROTA` (#221).
  *
  * O teste acima prova que a imagem **existe**; este prova que cada página
  * **manda** o endereço dela. Eram perguntas diferentes, e a segunda estava
- * sem resposta: seis das oito rotas saíam sem `og:image` e sem
+ * sem resposta: seis das oito de então saíam sem `og:image` e sem
  * `twitter:image`, declarando `twitter:card = summary_large_image`.
  *
  * Nos bytes servidos, e não na tela: `og:image` é lido pelo robô de prévia do
  * Telegram e do WhatsApp, que não roda JavaScript nenhum. Contar as tags com
  * regex é de propósito — é o que o robô faz.
  */
-test("as oito rotas mandam o endereço da imagem que prometem", async ({ request }) => {
+test("todas as rotas mandam o endereço da imagem que prometem", async ({ request }) => {
   const conta = (html: string, re: RegExp) => (html.match(re) ?? []).length;
   const medido: Record<string, { og: number; twitter: number; card: string }> = {};
   const enderecos = new Set<string>();
@@ -126,14 +126,14 @@ test("as oito rotas mandam o endereço da imagem que prometem", async ({ request
     }
   }
 
-  // A lista dos errados, e não oito asserções: quando fica vermelho, a
+  // A lista dos errados, e não uma asserção por rota: quando fica vermelho, a
   // mensagem nomeia a rota e diz quantas tags saíram.
   const errados = Object.entries(medido).filter(
     ([, m]) => m.og !== 1 || m.twitter !== 1 || m.card !== "summary_large_image"
   );
   expect(errados).toEqual([]);
 
-  // E as oito apontam para a MESMA imagem, com a mesma chave de versão. Duas
+  // E todas apontam para a MESMA imagem, com a mesma chave de versão. Duas
   // URLs para a mesma imagem seriam duas entradas no cache do robô de prévia,
   // e uma delas nunca mais seria buscada.
   expect([...enderecos]).toHaveLength(1);

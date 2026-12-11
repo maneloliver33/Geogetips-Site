@@ -131,7 +131,7 @@ export default defineConfig({
     // mesmo. É declaração, não comportamento: o site não lê `Accept-Language`
     // nem `navigator.language` — o formato de número sai de
     // `LOCALE_DOS_NUMEROS`, e ler o cabeçalho num layout de raiz tornaria as
-    // oito páginas dinâmicas. Está aqui para o navegador não dizer uma coisa
+    // todas as páginas dinâmicas. Está aqui para o navegador não dizer uma coisa
     // enquanto a página diz outra.
     locale: "en-US",
   },
