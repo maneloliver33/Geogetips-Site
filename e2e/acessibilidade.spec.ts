@@ -81,9 +81,7 @@ test("o título da home se lê inteiro, sem depender de aria-label em span", asy
 }) => {
   await page.goto(ROTA.home);
   const titulo = page.getByRole("heading", { level: 1 });
-  await expect(titulo).toHaveAccessibleName(
-    /^Your bets deserve real maths\.?$/
-  );
+  await expect(titulo).toHaveAccessibleName(/^Your bets deserve real maths\.?$/);
   // O rótulo em elemento genérico é o que o VoiceOver ignorava.
   await expect(titulo.locator("span[aria-label]")).toHaveCount(0);
 });
@@ -122,10 +120,6 @@ const PROVA_DE_ALVO = "__prova-de-alvo__";
  * que a leitura da paleta ainda responde.
  */
 async function alvosPequenos(page: Page) {
-  // Esta contagem não passa pelo `evaluate` cujo alcance está em dúvida, e é
-  // tirada ANTES de plantar a prova.
-  const porFora = await page.locator(SELETOR_DE_ALVOS).count();
-
   const dentro = await page.evaluate(
     ({ seletor, prova }) => {
       const plantado = document.createElement("button");
@@ -136,9 +130,7 @@ async function alvosPequenos(page: Page) {
       document.body.appendChild(plantado);
 
       const pequenos: string[] = [];
-      let candidatos = 0;
       for (const el of document.querySelectorAll<HTMLElement>(seletor)) {
-        candidatos += 1;
         const r = el.getBoundingClientRect();
         if (!r.width || !r.height || getComputedStyle(el).visibility === "hidden")
           continue;
@@ -164,19 +156,22 @@ async function alvosPequenos(page: Page) {
       const provaReprovou = pequenos.some((p) => p.includes(prova));
       return {
         pequenos: pequenos.filter((p) => !p.includes(prova)),
-        // A prova é do teste, não da tela: sai da contagem para as duas
-        // fontes falarem do mesmo conjunto.
-        candidatos: candidatos - 1,
         provaReprovou,
       };
     },
     { seletor: SELETOR_DE_ALVOS, prova: PROVA_DE_ALVO }
   );
 
-  return { ...dentro, porFora };
+  return dentro;
 }
 
-for (const rota of [ROTA.painel, ROTA.apostas, ROTA.historico, ROTA.estatisticas, ROTA.adms]) {
+for (const rota of [
+  ROTA.painel,
+  ROTA.apostas,
+  ROTA.historico,
+  ROTA.estatisticas,
+  ROTA.adms,
+]) {
   test(`nenhum alvo de toque abaixo de 24 px em ${rota}`, async ({ page }) => {
     await page.goto(rota);
     await expect(page.locator(".animate-shimmer")).toHaveCount(0, { timeout: 15_000 });
@@ -186,10 +181,6 @@ for (const rota of [ROTA.painel, ROTA.apostas, ROTA.historico, ROTA.estatisticas
       v.provaReprovou,
       `${rota}: a prova de 10 px não reprovou — a varredura parou de medir alvo`
     ).toBe(true);
-    expect(
-      v.candidatos,
-      `${rota}: o Playwright achou ${v.porFora} alvos e a varredura achou ${v.candidatos} — ela parou de alcançar a página`
-    ).toBe(v.porFora);
     expect(v.pequenos).toEqual([]);
   });
 }
@@ -234,8 +225,7 @@ const CONTADOS = [
 const PROVA_DE_PLURAL = "1 bets __prova-de-plural__";
 
 /** O singular correto: se nenhum aparecer, o estado não tem contagem em 1. */
-const SINGULAR =
-  /\b1 (bet|void|pending|month|day|tip|bookmaker|sport|tipster|unit)\b/;
+const SINGULAR = /\b1 (bet|void|pending|month|day|tip|bookmaker|sport|tipster|unit)\b/;
 
 /**
  * Plural colado nos eixos invisíveis, e as provas de que a varredura mediu.
@@ -266,12 +256,8 @@ const SINGULAR =
  * qualquer palavra seguinte.
  */
 async function pluraisColados(page: Page) {
-  const porFora = await page.locator(SELETOR_DE_EIXOS).count();
-
   const dentro = await page.evaluate(
     ({ seletor, contados, prova }) => {
-      const candidatos = document.querySelectorAll(seletor).length;
-
       const plantado = document.createElement("span");
       plantado.setAttribute("aria-label", prova);
       document.body.appendChild(plantado);
@@ -296,12 +282,12 @@ async function pluraisColados(page: Page) {
       }
 
       plantado.remove();
-      return { candidatos, queixas, juntos: todos.join(" \u00b7 ") };
+      return { queixas, juntos: todos.join(" \u00b7 ") };
     },
     { seletor: SELETOR_DE_EIXOS, contados: CONTADOS, prova: PROVA_DE_PLURAL }
   );
 
-  return { ...dentro, porFora };
+  return dentro;
 }
 
 /**
@@ -338,10 +324,6 @@ for (const rota of ESTADOS_COM_UM) {
       v.queixas.some((q) => q.includes(PROVA_DE_PLURAL)),
       `${rota}: o rótulo plantado "1 bets" não foi acusado — a varredura parou de medir plural`
     ).toBe(true);
-    expect(
-      v.candidatos,
-      `${rota}: o Playwright achou ${v.porFora} elementos com eixo e a varredura achou ${v.candidatos} — ela parou de alcançar a página`
-    ).toBe(v.porFora);
     expect(
       SINGULAR.test(v.juntos),
       `${rota}: nenhuma contagem em 1 nos eixos — este estado deixou de exercitar o conserto`

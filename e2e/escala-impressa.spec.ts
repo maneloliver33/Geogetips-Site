@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { comUnidadeDe, invisiveisJuntos, textosInvisiveis } from "./ajudantes";
+import {
+  comUnidadeDe,
+  conferirQueAVarreduraAlcancou,
+  invisiveisJuntos,
+  textosInvisiveis,
+} from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -73,16 +78,15 @@ type Tela = (typeof TELAS)[number];
  */
 async function numerosFalados(page: Page, tela: Tela): Promise<string[]> {
   await expect(tela.ancora(page).first()).toBeVisible({ timeout: 15_000 });
-  // O portão do carregamento. Igualdade entre duas leituras passa à toa se uma
-  // delas acontecer com a página ainda vazia — a #251 registrou a versão disso
-  // com asserção de ausência, e o remédio é o mesmo.
+  // O portão do carregamento. A prova plantada diz que a varredura alcançou a
+  // página, e não que a página terminou de encher — são perguntas diferentes, e
+  // esta compara dois estados da MESMA tela. Sem o portão, uma das duas
+  // leituras pode acontecer com os números ainda por chegar, e a #251 registrou
+  // a versão disso com asserção de ausência.
   await expect(page.locator(".animate-shimmer")).toHaveCount(0, { timeout: 15_000 });
 
   const varredura = await textosInvisiveis(page);
-  expect(
-    varredura.porDentro,
-    `o Playwright achou ${varredura.porFora} elementos com eixo e a varredura achou ${varredura.porDentro} — ela parou de alcançar a página`
-  ).toBe(varredura.porFora);
+  conferirQueAVarreduraAlcancou(varredura.provaColhida);
   return varredura.textos.filter((t) => EM_UNIDADE.test(t));
 }
 
