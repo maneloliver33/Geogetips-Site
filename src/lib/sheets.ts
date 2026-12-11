@@ -204,7 +204,62 @@ function credencialConfigurada(): Credencial | null {
 }
 
 /** Modo demonstração explícito — nunca é ativado por falha. */
-export const USANDO_MOCK = process.env.NEXT_PUBLIC_USE_MOCK === "1";
+/** As grafias que desligam o modo demonstração sem ambiguidade nenhuma. */
+const DESLIGADO = ["", "0", "false", "no", "off", "nao", "não"];
+
+/**
+ * Lê o modo demonstração, e **reclama** quando o valor não liga nem desliga (#331).
+ *
+ * Última das três falhas da #331, e a mais calada das três.
+ * `NEXT_PUBLIC_USE_MOCK=true` significa **desligado**, porque a comparação é
+ * `=== "1"`. O ambiente serve dado real acreditando estar em demonstração — e sem
+ * o aviso na tela que o modo demonstração promete, porque o modo nem ligou.
+ *
+ * ## Por que isto não passa a aceitar `true`
+ *
+ * Porque aceitar mudaria o que a produção faz, e eu não consigo medir o que ela
+ * tem. Medido do lado de fora: `https://geogetips.com/api/bets` devolve
+ * `isMock: false`. Isso diz que o modo está desligado; **não** diz se a variável
+ * está ausente ou posta com um valor que não é `"1"`. Se estiver posta como
+ * `true`, aceitá-la acenderia a faixa de demonstração no site que está no ar.
+ *
+ * Mudança visível no site ao vivo cujo efeito eu não consigo prever não entra
+ * às cegas. Então o que entra é o conserto do **silêncio**, que é o defeito que
+ * a issue registra, com comportamento idêntico: quem liga continua ligando com
+ * `"1"`, e só com `"1"`.
+ *
+ * Aceitar `true`, `yes` e `on` é um passo seguinte de uma linha, e depende de
+ * ler o painel da Vercel — que é do Carlos.
+ *
+ * ## As três respostas
+ *
+ * - `"1"`: liga, calado.
+ * - vazio, `0`, `false`, `no`, `off`, `nao`, `não`: desliga, calado. Quem
+ *   escreve um destes quer desligar, e não há nada a avisar.
+ * - qualquer outra coisa: desliga e **reclama**, nomeando a variável, mostrando
+ *   o valor e dizendo que a forma de ligar é `1`.
+ *
+ * Desligar é a direção segura para valor que não se entende: dado de
+ * demonstração num site público é pior que dado real num ambiente que queria
+ * demonstração.
+ */
+export function modoDemonstracao(bruto: string | undefined, variavel: string): boolean {
+  const valor = (bruto ?? "").trim().toLowerCase();
+  if (valor === "1") return true;
+  if (DESLIGADO.includes(valor)) return false;
+
+  console.warn(
+    `[demonstração] ${variavel} veio "${valor}", que não liga nem desliga — ` +
+      "o modo demonstração ficou DESLIGADO e o site serve dado real. " +
+      "Para ligá-lo, o valor é 1."
+  );
+  return false;
+}
+
+export const USANDO_MOCK = modoDemonstracao(
+  process.env.NEXT_PUBLIC_USE_MOCK,
+  "NEXT_PUBLIC_USE_MOCK"
+);
 
 const SCOPES = ["https://www.googleapis.com/auth/spreadsheets.readonly"];
 
