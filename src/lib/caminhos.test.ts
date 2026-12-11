@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   caminho,
@@ -138,5 +140,116 @@ describe("o que o segundo idioma vai cobrar", () => {
       IDIOMAS.length,
       `há mais de um idioma publicado: estes lugares precisam escolher por pedido, e não pelo padrão.\n- ${PENDENTES.join("\n- ")}`
     ).toBe(1);
+  });
+});
+
+/**
+ * ## A rota declarada existe no disco (#315)
+ *
+ * ### O buraco que isto fecha
+ *
+ * `ChaveDeRota` sai de `keyof typeof SLUG`, então o compilador cobra que **quem
+ * usa** uma chave a tenha declarado. O que ninguém cobrava era o contrário: que
+ * a chave declarada tivesse **página**.
+ *
+ * Uma chave no `SLUG` sem pasta em `src/app/[locale]/` compila, passa
+ * `npx tsc --noEmit`, passa a suíte inteira, **entra no `sitemap.xml`** se
+ * alguém a acrescentar a `PAGINAS` — e só se manifesta como 404 servido num
+ * endereço que o próprio sitemap anuncia ao buscador.
+ *
+ * A suíte de tela parecia cobrir, e não cobria. `celular-e-compartilhamento`
+ * percorre `Object.values(ROTA)` e exige 200 — mas `ROTA` é o mapa
+ * **datilografado** de `e2e/rotas.ts`, que não importa de `src/` de propósito.
+ * Quem mexer no `SLUG` e esquecer aquele arquivo fica verde dos dois lados. E
+ * `conformidade-na-tela` também não pega, por um motivo preciso: **o 404 desenha
+ * o rodapé**, porque ele vem do layout da raiz.
+ *
+ * ### Por que no disco, e não por rota pedida
+ *
+ * Porque esta trava tem de ficar vermelha **antes** do build, antes do CI de
+ * tela e antes de o sitemap anunciar o endereço. Ler o diretório custa
+ * milissegundos e não pede servidor.
+ */
+
+/** A raiz do segmento de idioma. Datilografada: é a única coisa que não dá para derivar. */
+const RAIZ_DAS_ROTAS = join("src", "app", "[locale]");
+
+/**
+ * As rotas que existem de verdade: pasta sob `[locale]` **com `page.tsx` dentro**.
+ *
+ * A pasta sozinha não basta. Uma pasta com só `layout.tsx` — estado meio a
+ * meio de quem começou uma rota e parou — não serve página nenhuma, e contar
+ * com ela faria a trava dizer que está tudo certo no exato caso que ela existe
+ * para pegar.
+ */
+function rotasNoDisco(): string[] {
+  const achadas: string[] = [];
+  for (const item of readdirSync(RAIZ_DAS_ROTAS, { withFileTypes: true })) {
+    if (!item.isDirectory()) continue;
+    if (!readdirSync(join(RAIZ_DAS_ROTAS, item.name)).includes("page.tsx")) continue;
+    achadas.push(`/${item.name}`);
+  }
+  return achadas;
+}
+
+/** O slug de uma chave, sem o prefixo de idioma: `painel` dá `/dashboard`, `home` dá `""`. */
+function slugDe(chave: (typeof CHAVES_DE_ROTA)[number]): string {
+  return caminho(chave).slice(`/${IDIOMA_PADRAO}`.length);
+}
+
+describe("a rota declarada existe no disco", () => {
+  it("toda chave do SLUG tem página", () => {
+    const noDisco = rotasNoDisco();
+
+    // O controle positivo. Sem ele, um diretório ilegível ou renomeado daria
+    // lista vazia, o laço abaixo reprovaria tudo — ou, pior, numa versão com
+    // `toContain` invertido, passaria calado.
+    expect(noDisco.length, "a varredura não achou pasta de rota nenhuma").toBeGreaterThan(
+      5
+    );
+
+    const orfas: string[] = [];
+    for (const chave of CHAVES_DE_ROTA) {
+      const slug = slugDe(chave);
+      const existe =
+        slug === ""
+          ? readdirSync(RAIZ_DAS_ROTAS).includes("page.tsx")
+          : noDisco.includes(slug);
+      if (!existe) orfas.push(`${chave} → ${slug === "" ? "(home)" : slug}`);
+    }
+
+    expect(
+      orfas,
+      `rota declarada em SLUG sem página em ${RAIZ_DAS_ROTAS}. Ela compila, entra no sitemap e responde 404:\n- ${orfas.join("\n- ")}`
+    ).toEqual([]);
+  });
+
+  it("toda página no disco está declarada", () => {
+    // O lado inverso: a rota órfã. Ela responde, e ninguém lhe dá canônico,
+    // `hreflang` nem lugar no sitemap — existe para o visitante e não existe
+    // para o buscador.
+    const declarados = CHAVES_DE_ROTA.map(slugDe);
+    const semChave = rotasNoDisco().filter((slug) => !declarados.includes(slug));
+
+    expect(
+      semChave,
+      `página em ${RAIZ_DAS_ROTAS} sem chave no SLUG. Ela responde, e fica fora do canônico e do sitemap:\n- ${semChave.join("\n- ")}`
+    ).toEqual([]);
+  });
+
+  it("nenhum slug tem mais de um segmento, que é o que esta trava sabe ler", () => {
+    // `rotasNoDisco` lê **um** nível. No dia em que existir `/a/b`, as duas
+    // guardas acima passariam a mentir em silêncio: a pasta `b` não apareceria
+    // na lista e a chave seria acusada de órfã, ou pior, o contrário.
+    //
+    // Então a limitação se declara aqui, e fica vermelha quando for ultrapassada.
+    // Quem criar rota aninhada torna `rotasNoDisco` recursiva e apaga este teste.
+    for (const chave of CHAVES_DE_ROTA) {
+      const slug = slugDe(chave);
+      expect(
+        slug.split("/").length,
+        `${chave} → ${slug} tem mais de um segmento`
+      ).toBeLessThan(3);
+    }
   });
 });
