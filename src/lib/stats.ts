@@ -122,15 +122,59 @@ export function taxaDeAcerto(greens: number, reds: number): number {
 }
 
 /**
- * Aposta resolvida: green ou red. É o recorte que o ROI enxerga.
+ * Aposta resolvida: é o recorte que o ROI enxerga no denominador.
  *
- * Anulada devolveu a stake sem disputar resultado, e pendente ainda não
- * exerceu a odd — nenhuma das duas arriscou algo que já tenha acabado. É a
- * definição do OddLoggerBot, cujo `Resumo.somar` sai fora antes de somar a
- * stake nos dois casos, e desde a #283 é a única do site.
+ * Green ou red, pelo motivo da #283: anulada devolveu a stake sem disputar
+ * resultado, e pendente ainda não exerceu a odd — nenhuma das duas arriscou
+ * algo que já tenha acabado. É a definição do OddLoggerBot, cujo
+ * `Resumo.somar` sai fora antes de somar a stake nos dois casos.
+ *
+ * ## E a terceira, que a #321 acrescentou
+ *
+ * Pendente **com lucro** também conta. Não é exceção à regra de cima: é a
+ * mesma regra lida até o fim. Lucro declarado na planilha só existe se a
+ * aposta foi disputada — ninguém escreve lucro de algo que ainda vai
+ * acontecer. Então ela arriscou, e a stake dela pertence ao denominador.
+ *
+ * Essa linha nasce quando a planilha encerra com palavra que `parseResultado`
+ * não reconhece ("CASH OUT", "ENCERRADA") e preenche LUCRO: em
+ * `linhasParaBets` o ramo `else if (lucroRaw)` vem **antes** de GREEN e RED,
+ * então o lucro declarado vence o resultado e a linha sai PENDENTE com lucro.
+ *
+ * Sem isto, o lucro dela entrava no numerador e a stake não entrava embaixo, e
+ * o ROI publicado **inflava** — medido na #321: três apostas que davam −25%
+ * saíam como +15%, com o sinal trocado.
+ *
+ * ## O que esta função não consegue ver
+ *
+ * Lucro declarado **exatamente zero**. Depois de `linhasParaBets`, célula
+ * vazia e célula com `0` chegam aqui iguais: `lucro: 0`. Então um cashout que
+ * empatou na vírgula continua fora do denominador. É limitação conhecida e
+ * inofensível — lucro zero não entra no numerador também, então o ROI
+ * continua certo; a stake só dilui menos do que deveria. Distinguir os dois
+ * casos pediria campo novo em `BetItem`, que o painel-ponte serializa por
+ * aposta.
+ *
+ * ## Os três lugares que continuam com `GREEN || RED` cru, de propósito
+ *
+ * `grep -rn '=== "GREEN" || b.resultado === "RED"' src/` acha quatro
+ * casamentos: a primeira linha **desta** função, e três que seguem estreitos
+ * de propósito. Nenhum dos três é denominador de ROI, e nenhum foi esquecido:
+ *
+ * - `somaOdds` e `finalizadas`, na volta do tipster: cashout não exerceu a odd
+ *   pelo valor de face, então tirá-la da odd média é **mais** correto;
+ * - `maiorGreen` e `maiorRed`, logo abaixo e em `risco.ts` — são cartões de
+ *   extremo. Incluir a linha faria a tela dizer "maior green" sobre uma aposta
+ *   que ela mesma mostra como pendente, e divergir de si na mesma página é
+ *   pior que subestimar um extremo.
+ *
+ * `taxaDeAcerto` não entra nessa conta por um motivo diferente: ela recebe
+ * **contagens** de green e red, não apostas, e esta linha não é nem um nem
+ * outro. A taxa de acerto não muda, e nem teria por onde mudar.
  */
 function ehResolvida(b: BetItem): boolean {
-  return b.resultado === "GREEN" || b.resultado === "RED";
+  if (b.resultado === "GREEN" || b.resultado === "RED") return true;
+  return b.resultado === "PENDENTE" && b.lucro !== 0;
 }
 
 /**
@@ -141,10 +185,16 @@ function ehResolvida(b: BetItem): boolean {
  *
  * O denominador é o investido das apostas **resolvidas**, a mesma conta do
  * `/relatorio` do bot — o `Apostado:` que ele imprime é esse número, e não o
- * volume todo. O numerador continua sendo o lucro de todas: anulada vale zero
- * por construção em `linhas.ts`, e pendente não tem lucro para declarar, então
- * as duas somas dão o mesmo valor. É isso que mantém a tela fechando: em cada
- * card e em cada linha de tabela, lucro ÷ investido é o ROI mostrado ao lado.
+ * volume todo. O numerador é o lucro de **todas**.
+ *
+ * As duas somas só fecham porque `ehResolvida` garante que toda aposta com
+ * lucro esteja no denominador — inclusive a pendente com lucro declarado, que
+ * é o caso da #321. A frase que estava aqui antes dizia que "pendente não tem
+ * lucro para declarar"; era falsa, e dava a quem mexesse nesta conta a
+ * garantia de que o caso não existia.
+ *
+ * É isso que mantém a tela fechando: em cada card e em cada linha de tabela,
+ * lucro ÷ investido é o ROI mostrado ao lado.
  */
 export function calcularRoi(bets: BetItem[]): number {
   const investido = bets.reduce((acc, b) => acc + (ehResolvida(b) ? b.valor : 0), 0);

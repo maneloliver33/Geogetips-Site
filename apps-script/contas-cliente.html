@@ -230,7 +230,8 @@ var Contas = (() => {
     return parseFloat((greens / finalizadas * 100).toFixed(1));
   }
   function ehResolvida(b) {
-    return b.resultado === "GREEN" || b.resultado === "RED";
+    if (b.resultado === "GREEN" || b.resultado === "RED") return true;
+    return b.resultado === "PENDENTE" && b.lucro !== 0;
   }
   function calcularRoi(bets) {
     const investido = bets.reduce((acc, b) => acc + (ehResolvida(b) ? b.valor : 0), 0);
