@@ -156,6 +156,24 @@ export default defineConfig({
     },
     reuseExistingServer: !process.env.CI,
     timeout: 5 * 60 * 1000,
+    // As duas são o **padrão** do Playwright, e estão escritas de propósito.
+    //
+    // A #346 nasceu da leitura de que `stderr: "pipe"` era um cano que ninguém
+    // lê. Não é: `"pipe"` despeja o stderr do comando no stderr do processo, ou
+    // seja, o grito do servidor aparece no terminal de quem roda e no log do
+    // CI. Medido com um servidor de mentira que escreve uma linha conhecida, em
+    // três configs idênticos menos nesta opção: com `"pipe"` a linha aparece,
+    // com `"ignore"` não, e **sem a linha** aparece — que é a prova de que
+    // `"pipe"` é o padrão.
+    //
+    // Ficam ditas porque o silêncio aqui é ambíguo nos dois sentidos: sem elas,
+    // o próximo leitor não sabe se a saída do servidor é engolida ou mostrada,
+    // e foi exatamente essa dúvida que gerou a issue.
+    //
+    // O que **falta** é outra coisa, e segue aberto na #346: nada **reprova**
+    // por causa do grito. Um erro de servidor passa a suíte verde com a pilha
+    // visível na tela. Quem for fechar isso mexe em como o servidor sobe ou
+    // registra os erros de dentro dele — não nestas duas linhas.
     stdout: "ignore",
     stderr: "pipe",
   },
