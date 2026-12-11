@@ -79,15 +79,17 @@ const MOLDURA = {
   /**
    * O rodapé, que é quase todo aviso legal.
    *
-   * Oito entradas. É o texto mais regulado do site: site público de apostas no
-   * Brasil precisa dizer a idade mínima, o risco e para onde ligar — e por isso
-   * é também o que menos liberdade dá a quem traduzir. A frase sobre o que o
+   * Oito entradas. É o texto mais regulado do site: site público de apostas
+   * precisa dizer a idade mínima, o risco e para onde ligar — e por isso é
+   * também o que menos liberdade dá a quem traduzir. A frase sobre o que o
    * GeogeTips **não** é ("we are not a bookmaker, we do not broker bets") é a
    * que separa este site dos que a lei regula de outro jeito.
    *
-   * A tradução é **ao pé da letra**: o aviso continua escrito para a lei
-   * brasileira, e os dois canais de apoio continuam brasileiros. Trocar idade
-   * mínima e canal de apoio é a #130, que depende de decisão de jurisdição.
+   * A jurisdição é o **Reino Unido**, decidida na #130 em 07/12/2026 e
+   * executada pela #307. A idade mínima continua 18 — é a mesma dos dois lados
+   * — e os dois canais de apoio são britânicos. Por que o par trocou, e por que
+   * ele se troca em vez de se traduzir, está no docblock de `ajuda`, abaixo;
+   * repetir aqui é o que faria os dois divergirem de novo.
    *
    * As frases que o FAQ e a calculadora **também** dizem saem de
    * `conformidade.ts` desde a #297, porque estavam redigitadas nos três e
