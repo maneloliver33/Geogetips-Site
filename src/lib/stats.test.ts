@@ -90,6 +90,32 @@ describe("calcularRoi", () => {
     expect(calcularRoi(bets)).toBe(50);
   });
 
+  it("conta a stake de quem tem lucro declarado e resultado não reconhecido", () => {
+    // A #321. A planilha encerrou a linha com palavra que `parseResultado` não
+    // conhece — "CASH OUT", "ENCERRADA", "REDUZIDA" — e escreveu o lucro. A
+    // linha sai PENDENTE **com lucro**, porque em `linhasParaBets` o ramo
+    // `else if (lucroRaw)` vem antes de GREEN e RED.
+    const bets = [
+      aposta({ resultado: "GREEN", valor: 100, lucro: 50 }),
+      aposta({ resultado: "RED", valor: 100, lucro: -100 }),
+      aposta({ resultado: "PENDENTE", valor: 100, lucro: 80 }),
+    ];
+    // Lucro 30 sobre investido 300. Antes da #321 a stake de 100 ficava fora do
+    // denominador e saía 15% — **sinal trocado**, porque o lucro entrava no
+    // numerador sem a stake entrar embaixo.
+    expect(calcularRoi(bets)).toBe(10);
+  });
+
+  it("deixa fora a pendente de verdade, que não tem lucro declarado", () => {
+    // O contraste da anterior, e o que mantém a regra da #284 de pé: stake que
+    // ainda não correu continua fora do denominador.
+    const bets = [
+      aposta({ resultado: "GREEN", valor: 100, lucro: 50 }),
+      aposta({ resultado: "PENDENTE", valor: 900, lucro: 0 }),
+    ];
+    expect(calcularRoi(bets)).toBe(50);
+  });
+
   it("devolve 0 sem investimento, em vez de NaN", () => {
     expect(calcularRoi([])).toBe(0);
     expect(calcularRoi([aposta({ resultado: "VOID", valor: 0, lucro: 0 })])).toBe(0);
