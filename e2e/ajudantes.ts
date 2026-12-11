@@ -414,12 +414,40 @@ export async function comUnidadeDe(page: Page, quantia: string) {
 export const SELETOR_DE_EIXOS = "[aria-label], [title], .sr-only, img[alt]";
 
 /**
+ * O rótulo que a varredura planta em si mesma para provar que alcançou a página.
+ *
+ * Não casa nenhuma das buscas dos chamadores — nem sinal de dinheiro (#251) nem
+ * número em unidade (#259) —, e de todo jeito ele é filtrado antes de sair
+ * daqui. O chamador nunca o vê.
+ */
+const PROVA_DA_VARREDURA = "prova de que a varredura alcancou a pagina";
+
+/**
  * Todo texto que o olho não lê, da tela como ela está agora.
  *
- * Devolve as duas contagens de propósito: a do Playwright, por fora, e a do
- * `evaluate`, por dentro. Discordarem significa que o coletor parou de
- * alcançar a página, e é a única prova de que lista vazia quer dizer alguma
- * coisa — a mesma razão que `pluraisColados` registra.
+ * Devolve a prova de que a varredura alcançou a página, e é a única razão pela
+ * qual lista vazia quer dizer alguma coisa aqui. Sem ela, toda asserção de
+ * AUSÊNCIA passaria sobre nada — e `texto-invisivel.spec.ts` faz duas.
+ *
+ * A prova é **plantada dentro do `evaluate`**, varrida e removida na mesma
+ * chamada, do jeito que `pluraisColados` e `alvosPequenos` já fazem em
+ * `acessibilidade.spec.ts`. Isso importa:
+ *
+ * Até a #356, a prova era comparar a contagem do Playwright, tirada por fora,
+ * com a contagem do `evaluate`, tirada por dentro. Duas viagens ao navegador,
+ * em instantes diferentes, e a asserção exigia que batessem **exatamente** — de
+ * modo que um elemento montado ou desmontado entre as duas reprovava a suíte
+ * inteira. Aconteceu: `68` contra `67`, e `67` contra `66` na nova tentativa,
+ * com o mesmo código de aplicação que passara nove minutos antes.
+ *
+ * Pior que travar merge, a mensagem **mentia sobre a causa**: dizia "ela parou
+ * de alcançar a página", e quem a lia ia procurar defeito no coletor.
+ *
+ * A prova plantada não tem instante para escorregar — plantar, varrer e limpar
+ * são síncronos dentro da mesma chamada — e diz mais do que a contagem dizia.
+ * Contagem igual só provava que o coletor viu o mesmo **número** de elementos;
+ * prova colhida prova que ele leu o **atributo** que importa, que é o que o
+ * defeito da #251 atacava.
  *
  * `[aria-hidden="true"]` fica de fora: o NumberFlow põe cada algarismo num
  * elemento próprio, e varrer o `textContent` deles fabricaria texto que
@@ -427,30 +455,51 @@ export const SELETOR_DE_EIXOS = "[aria-label], [title], .sr-only, img[alt]";
  */
 export async function textosInvisiveis(
   page: Page
-): Promise<{ textos: string[]; porFora: number; porDentro: number }> {
-  const porFora = await page.locator(SELETOR_DE_EIXOS).count();
+): Promise<{ textos: string[]; provaColhida: boolean }> {
+  return await page.evaluate(
+    ({ seletor, prova }) => {
+      const plantado = document.createElement("span");
+      plantado.setAttribute("aria-label", prova);
+      document.body.appendChild(plantado);
 
-  const dentro = await page.evaluate((seletor) => {
-    const achados = Array.from(document.querySelectorAll(seletor));
-    const textos: string[] = [];
+      const textos: string[] = [];
 
-    for (const el of achados) {
-      if (el.closest('[aria-hidden="true"]')) continue;
-      const candidatos = [
-        el.getAttribute("aria-label"),
-        el.getAttribute("title"),
-        el.getAttribute("alt"),
-        el.classList.contains("sr-only") ? el.textContent : null,
-      ];
-      for (const t of candidatos) {
-        if (t !== null && t.trim() !== "") textos.push(t.trim());
+      for (const el of Array.from(document.querySelectorAll(seletor))) {
+        if (el.closest('[aria-hidden="true"]')) continue;
+        const candidatos = [
+          el.getAttribute("aria-label"),
+          el.getAttribute("title"),
+          el.getAttribute("alt"),
+          el.classList.contains("sr-only") ? el.textContent : null,
+        ];
+        for (const t of candidatos) {
+          if (t !== null && t.trim() !== "") textos.push(t.trim());
+        }
       }
-    }
 
-    return { textos, porDentro: achados.length };
-  }, SELETOR_DE_EIXOS);
+      plantado.remove();
 
-  return { ...dentro, porFora };
+      return {
+        textos: textos.filter((t) => t !== prova),
+        provaColhida: textos.includes(prova),
+      };
+    },
+    { seletor: SELETOR_DE_EIXOS, prova: PROVA_DA_VARREDURA }
+  );
+}
+
+/**
+ * A prova de que a varredura de eixos mediu, para quem chamar de fora.
+ *
+ * Mora aqui porque três arquivos de teste a querem, e três cópias da mesma
+ * conferência deixariam uma delas envelhecer sozinha — foi assim que a
+ * comparação de contagens da #356 chegou a quatro lugares.
+ */
+export function conferirQueAVarreduraAlcancou(provaColhida: boolean, onde = ""): void {
+  expect(
+    provaColhida,
+    `${onde}a varredura não colheu o rótulo que plantou em si mesma — ela parou de alcançar a página`
+  ).toBe(true);
 }
 
 /**
@@ -463,9 +512,6 @@ export async function textosInvisiveis(
  */
 export async function invisiveisJuntos(page: Page): Promise<string> {
   const v = await textosInvisiveis(page);
-  expect(
-    v.porDentro,
-    `o Playwright achou ${v.porFora} elementos com eixo e a varredura achou ${v.porDentro} — ela parou de alcançar a página`
-  ).toBe(v.porFora);
+  conferirQueAVarreduraAlcancou(v.provaColhida);
   return v.textos.join(" · ");
 }
