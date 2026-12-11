@@ -1,8 +1,10 @@
 import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { caminho, CHAVES_DE_ROTA, IDIOMA_PADRAO } from "@/lib/caminhos";
+
+import { textoDasRotas } from "./rotas";
 
 /**
  * Cada sítio de metadado passa a chave da pasta em que ele está.
@@ -114,6 +116,188 @@ describe("o sítio de metadado passa a chave da própria pasta", () => {
         .filter((f) => pasta !== "" && f.includes(`${pasta}/`))
         .some((f) => readFileSync(f, "utf8").includes("metadadosDeRota("));
       expect(usa, `${chave} já usa o invólucro: tire-a da lista de isenção`).toBe(false);
+    }
+  });
+});
+
+/**
+ * Os sítios que montam o metadado à mão, e o motivo de cada um.
+ *
+ * Era a #348. Quatro arquivos de `src/app` montam metadado **sem** passar pelo
+ * invólucro, e a trava acima não os alcança — ela confere a chave de quem
+ * chama `metadadosDeRota`.
+ *
+ * A issue oferecia duas saídas, e a medição escolheu. Pôr a home no invólucro
+ * **não** é refatoração: `metadadosDaPagina` (`src/lib/metadados.ts`) monta
+ * `openGraph.title` e `twitter.title` como `titulo · GeogeTips`, e a home monta
+ * os dois **sem** o sufixo, de propósito — o título da home já é o do site, e o
+ * `title.template` da raiz é o que acrescenta o sufixo às outras nove. Passar a
+ * home pelo invólucro mudaria o `<title>` e o cartão da página que mais gente
+ * vai ver na estreia, e para pior: "GeogeTips … · GeogeTips".
+ *
+ * Então a fiação à mão fica, e o que esta trava cobra é o que a issue pede na
+ * segunda saída: que esses sítios leiam o dicionário **pela chave**, nunca por
+ * literal datilografado.
+ *
+ * ## A regra que se sustenta, no lugar da lista que apodrece
+ *
+ * O catálogo abaixo não é a conferência: é a **isenção**. A conferência é que
+ * todo arquivo de `src/app` que monta metadado ou chama o invólucro ou está
+ * declarado aqui. Sítio novo à mão entra vermelho, sem ninguém precisar se
+ * lembrar de vir atualizar lista nenhuma.
+ *
+ * Medido: doze arquivos montam metadado em `src/app` — oito pelo invólucro,
+ * três à mão, e o `not-found.tsx`, que monta metadado e **não é rota**.
+ */
+const FIACAO_A_MAO: Readonly<
+  Record<string, { chave: (typeof CHAVES_DE_ROTA)[number] | null; motivo: string }>
+> = {
+  "src/app/layout.tsx": {
+    chave: "home",
+    motivo:
+      "é daqui que sai o <title> da home, por title.default, e o title.template que põe o sufixo nas outras nove — casca, não rota",
+  },
+  "src/app/[locale]/layout.tsx": {
+    chave: "home",
+    motivo:
+      "monta og:title e twitter:title sem o sufixo de marca, porque o título da home já é o do site",
+  },
+  "src/app/[locale]/calculator/page.tsx": {
+    chave: "calculadora",
+    motivo:
+      "pede robots.index = false, e numa página fora do índice oferecer hreflang ao buscador é dizer duas coisas opostas",
+  },
+  "src/app/not-found.tsx": {
+    chave: null,
+    motivo:
+      "não é rota: o texto sai de textoDaPaginaNaoEncontrada(), e não há chave nem canônico para conferir",
+  },
+};
+
+/** Os arquivos de `src/app` que montam metadado, por qualquer das duas portas. */
+function montamMetadado(): string[] {
+  const PORTA = /export\s+(?:const\s+metadata|(?:async\s+)?function\s+generateMetadata)/;
+  return arquivosDoApp().filter((f) => PORTA.test(readFileSync(f, "utf8")));
+}
+
+/**
+ * O texto do arquivo sem comentário.
+ *
+ * Preciso disto para a conferência de literal datilografado: um docblock que
+ * **cite** o título entre aspas para explicar algo não é o defeito, e sem tirar
+ * comentário a trava acusaria justamente quem documentou bem.
+ */
+function semComentario(texto: string): string {
+  return texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+}
+
+/**
+ * Toda string entre aspas duplas do arquivo, fora de comentário.
+ *
+ * Arquivo que não existe devolve lista vazia em vez de estourar: quem acusa
+ * isenção fantasma é o último teste, com a mensagem que diz o que fazer. Sem
+ * isto, uma entrada para arquivo apagado reprovava aqui também, com um ENOENT
+ * que não explica nada — fabricado, era a terceira vermelha do mesmo defeito.
+ */
+function literaisDe(arquivo: string): string[] {
+  if (!existsSync(arquivo)) return [];
+  const achados = semComentario(readFileSync(arquivo, "utf8")).match(/"[^"\n]*"/g);
+  return (achados ?? []).map((s) => s.slice(1, -1));
+}
+
+describe("os sítios que montam o metadado à mão leem o dicionário pela chave", () => {
+  it("a varredura achou os sítios, e não uma lista vazia", () => {
+    // Controle positivo com valor que **não** sai do catálogo: mudar a forma do
+    // `export` deixaria todos os laços abaixo sem nada para conferir, e eles
+    // passariam calados. Doze medidos; piso folgado em dez.
+    expect(
+      montamMetadado().length,
+      "a varredura não achou arquivo que monte metadado em src/app"
+    ).toBeGreaterThan(9);
+  });
+
+  it("quem monta metadado ou usa o invólucro ou está declarado aqui", () => {
+    // Esta é a regra que torna o catálogo acima inofensivo quando envelhece:
+    // ele isenta, e isentar o que não existe mais é pego pelo último teste.
+    // Sítio novo à mão entra vermelho sem ninguém se lembrar de nada.
+    const soltos = montamMetadado().filter(
+      (f) => !readFileSync(f, "utf8").includes("metadadosDeRota(") && !(f in FIACAO_A_MAO)
+    );
+
+    expect(
+      soltos,
+      `monta metadado sem passar por metadadosDeRota e sem motivo declarado: ou chame o invólucro, ou declare a isenção em FIACAO_A_MAO.\n- ${soltos.join("\n- ")}`
+    ).toEqual([]);
+  });
+
+  it("cada sítio à mão lê a chave da própria rota, e nenhuma outra", () => {
+    const erradas: string[] = [];
+    const texto = textoDasRotas();
+
+    for (const [arquivo, { chave }] of Object.entries(FIACAO_A_MAO)) {
+      if (chave === null || !existsSync(arquivo)) continue;
+      const corpo = semComentario(readFileSync(arquivo, "utf8"));
+
+      if (!new RegExp(`textoDasRotas\\(\\)\\.${chave}\\b`).test(corpo)) {
+        erradas.push(`${arquivo} não lê textoDasRotas().${chave}`);
+      }
+      for (const outra of Object.keys(texto)) {
+        if (outra === chave) continue;
+        if (new RegExp(`textoDasRotas\\(\\)\\.${outra}\\b`).test(corpo)) {
+          erradas.push(
+            `${arquivo} lê textoDasRotas().${outra}, e a rota dele é ${chave}`
+          );
+        }
+      }
+    }
+
+    expect(
+      erradas,
+      `o título da rota sai da chave dela: ler a chave do vizinho publica uma página com o nome da outra, e nada mais reprova.\n- ${erradas.join("\n- ")}`
+    ).toEqual([]);
+  });
+
+  it("nenhum sítio à mão datilografa título ou descrição que o dicionário já tem", () => {
+    // O caso que ninguém pega de outro jeito: copiar o valor em vez de ler a
+    // chave. Compila, sai certo hoje, e congela — mudar o dicionário deixa de
+    // mudar a página, em silêncio.
+    const doDicionario = new Set(
+      Object.values(textoDasRotas()).flatMap((r) => [r.titulo, r.descricao])
+    );
+    const copiados: string[] = [];
+
+    for (const arquivo of Object.keys(FIACAO_A_MAO)) {
+      for (const literal of literaisDe(arquivo)) {
+        if (doDicionario.has(literal)) {
+          copiados.push(`${arquivo}: "${literal}"`);
+        }
+      }
+    }
+
+    expect(
+      copiados,
+      `leia pela chave em vez de copiar o valor: cópia congela o texto, e mudar src/texto/rotas.ts deixa de mudar a página.\n- ${copiados.join("\n- ")}`
+    ).toEqual([]);
+  });
+
+  it("o catálogo não isenta arquivo que saiu, nem sítio que já usa o invólucro", () => {
+    for (const [arquivo, { chave, motivo }] of Object.entries(FIACAO_A_MAO)) {
+      // `existsSync`, e não a varredura: quebrar a varredura já reprova o
+      // controle positivo, e duas vermelhas pelo mesmo defeito esconderiam qual
+      // delas é o diagnóstico. Conferido fabricando — a porta quebrada derrubava
+      // este teste também, e agora derruba só o controle.
+      expect(existsSync(arquivo), `${arquivo} não existe mais: tire-o do catálogo`).toBe(
+        true
+      );
+      expect(motivo.length, `${arquivo} sem motivo escrito`).toBeGreaterThan(30);
+      if (chave !== null) {
+        expect(CHAVES_DE_ROTA, `${chave} não é chave de rota`).toContain(chave);
+      }
+      if (!existsSync(arquivo)) continue;
+      expect(
+        readFileSync(arquivo, "utf8").includes("metadadosDeRota("),
+        `${arquivo} já usa o invólucro: tire-o do catálogo`
+      ).toBe(false);
     }
   });
 });
