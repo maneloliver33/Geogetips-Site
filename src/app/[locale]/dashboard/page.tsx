@@ -40,6 +40,7 @@ import {
 } from "@/lib/endereco";
 import {
   corDoValor,
+  casasDaMoeda,
   ehZero,
   FORMATO_ROI,
   FORMATO_TAXA,
@@ -1065,7 +1066,8 @@ export default function PainelPage() {
                   {T.grafico.eixo.rotulo(
                     naEscalaDaTela(chartData.yMax),
                     emUnidade,
-                    prefixo
+                    prefixo,
+                    casasDaMoeda(moeda)
                   )}
                 </text>
 

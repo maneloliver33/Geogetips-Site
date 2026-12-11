@@ -1,6 +1,7 @@
 import {
   type DegrauAbreviado,
   degrauDoEixo,
+  ehZero,
   formatarDecimal,
   type TempoDecorrido,
 } from "@/lib/format";
@@ -367,11 +368,34 @@ const PAINEL = {
        * ## As casas
        *
        * Abreviado escreve uma casa — é o que faz "5.0M" caber onde
-       * "R$5018.8k" não cabia. Exato escreve duas em unidade e nenhuma em
-       * dinheiro, que é o que a tela já fazia antes da #272.
+       * "R$5018.8k" não cabia. Exato escreve duas em unidade.
+       *
+       * Em dinheiro escreve **nenhuma**, que é o que faz "R$316" não sair
+       * "R$316.00" — **menos abaixo de 1**, onde zero casas apagavam o número
+       * inteiro: com 1u no piso do campo, um topo real de R$ 0,05 saía "R$0",
+       * a mesma coisa que a linha de base escreve. O eixo ficava com dois
+       * rótulos idênticos e a curva sem como dizer que subiu (#280).
+       *
+       * Abaixo de 1 as casas são as **da moeda**, como os cartões já fazem, e
+       * não um dois datilografado: em iene não há centavo, e "¥0.05" afirmaria
+       * uma fração que a moeda não representa. Por isso `casasDoDinheiro`
+       * entra como argumento — e **obrigatório**, pelo motivo da #242: com
+       * valor padrão, um chamador novo escreveria centavo em iene sem escrever
+       * uma linha errada.
+       *
+       * Zero segue com zero casas. Ali o topo e a base dizem a mesma coisa
+       * porque **são** a mesma coisa, e "R$0.00" ao lado de "R$0" seria duas
+       * grafias do mesmo número.
        */
-      rotulo: (valorNaTela: number, emUnidade: boolean, prefixo: string): string => {
-        const { degrau, valor, casas } = degrauDoEixo(valorNaTela, emUnidade ? 2 : 0);
+      rotulo: (
+        valorNaTela: number,
+        emUnidade: boolean,
+        prefixo: string,
+        casasDoDinheiro: number
+      ): string => {
+        const miudo = !ehZero(valorNaTela, casasDoDinheiro) && Math.abs(valorNaTela) < 1;
+        const casasDoExato = emUnidade ? 2 : miudo ? casasDoDinheiro : 0;
+        const { degrau, valor, casas } = degrauDoEixo(valorNaTela, casasDoExato);
         return SELOS_DO_EIXO[degrau](formatarDecimal(valor, casas), emUnidade, prefixo);
       },
     },
