@@ -40,8 +40,9 @@ import { formatarDecimal, formatarReais } from "./format";
  * O `rotulo` saiu daqui na #151 — era texto de tela escrito na biblioteca. O
  * `href` fica: é destino, não palavra.
  *
- * **O par `ajuda` não se traduz sozinho.** O rótulo é "Jogadores Anônimos" e o
- * destino é `jogadoresanonimos.com.br`, que é brasileiro. Trocar o rótulo para
+ * **O par `ajuda` não se traduz sozinho.** O rótulo é "BeGambleAware" e o
+ * destino é `begambleaware.org`, do Reino Unido (a #307 trocou o par brasileiro
+ * que estava aqui, pela decisão da #130). Trocar o rótulo para
  * "Gamblers Anonymous" sem trocar o destino manda quem precisa de ajuda para
  * um site noutro idioma — e nada no código reclamaria. Os dois mudam juntos, e
  * `src/texto/perguntas.test.ts` confere o par.
@@ -200,7 +201,7 @@ export const PERGUNTAS: Pergunta[] = [
   { id: "banca" },
   { id: "garantia" },
   { id: "casa-de-apostas" },
-  { id: "ajuda", acao: { id: "ajuda", href: "https://jogadoresanonimos.com.br" } },
+  { id: "ajuda", acao: { id: "ajuda", href: "https://www.begambleaware.org" } },
 ];
 
 /**

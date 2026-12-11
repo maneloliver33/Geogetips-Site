@@ -138,14 +138,20 @@ const MOLDURA = {
      * aqui travaria a ordem — noutro idioma o telefone pode vir antes do nome
      * —, que é o motivo de `Trecho` existir.
      *
-     * "Jogadores Anônimos" e "CVV 188" não se traduzem: são o nome e o número
-     * de duas entidades brasileiras, não frases. Trocá-los por equivalente
-     * estrangeiro é a #130.
+     * O par é nome de entidade mais número de telefone, não frase — e por isso
+     * não se traduz: ele se **troca**, quando a jurisdição muda. Trocou na #307,
+     * com a decisão da #130 pelo Reino Unido: saíram "Jogadores Anônimos" e
+     * "CVV 188", que atendem no Brasil e não de fora (o 188 é a linha brasileira
+     * de prevenção ao suicídio, e não disca do exterior).
+     *
+     * O par novo mantém a forma: um canal de jogo com link, uma linha de crise
+     * sem link. GamCare ficou fora de propósito — nomeá-lo aqui alongaria a
+     * frase do rodapé, que aparece em oito rotas.
      */
     ajuda: (): Trecho[] => [
       "If gambling has stopped being fun, seek help: ",
-      { forte: "Jogadores Anônimos" },
-      " · CVV 188.",
+      { forte: "BeGambleAware" },
+      " · Samaritans 116 123.",
     ],
 
     /** A última linha da página. */

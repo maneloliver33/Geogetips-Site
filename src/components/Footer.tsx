@@ -90,7 +90,10 @@ export function Footer() {
           </nav>
         </div>
 
-        {/* Jogo responsável — exigência prática para site público de apostas no Brasil */}
+        {/* Jogo responsável. Era "exigência prática para site público de apostas
+            no Brasil": a #130 decidiu o Reino Unido e a #307 trocou os canais,
+            e esta era a única linha do repositório que amarrava a conformidade
+            a uma jurisdição. O texto todo vem de `src/texto/moldura.ts`. */}
         <div className="border-t border-tinta/[0.07] pt-6 flex flex-col sm:flex-row gap-4 sm:items-start">
           <span className="inline-flex items-center justify-center w-9 h-9 rounded-full border-2 border-[var(--red)] text-[var(--red)] text-[11px] font-black shrink-0">
             {T.rodape.selo18}
@@ -120,7 +123,7 @@ export function Footer() {
                   <a
                     // biome-ignore lint/suspicious/noArrayIndexKey: a frase é fixa
                     key={i}
-                    href="https://jogadoresanonimos.com.br"
+                    href="https://www.begambleaware.org"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-[var(--accent)] font-semibold hover:underline"
