@@ -5,14 +5,21 @@ const config: Config = {
   // mídia: a pessoa pode escolher o contrário do aparelho.
   darkMode: ["selector", '[data-tema="escuro"]'],
   content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-    // lib e hooks também montam classes. Fora daqui, o avatar dos adms (em
-    // lib/stats.ts) nunca teve o gradiente gerado, e o maior degrau de
+    // lib, hooks e texto também montam classes. Fora daqui, o avatar dos adms
+    // (em lib/stats.ts) nunca teve o gradiente gerado, e o maior degrau de
     // tamanhoDoValor (em lib/format.ts) perdia o sm:text-xl.
+    //
+    // `texto` entrou na #333, e entrou **antes** de precisar: hoje a única
+    // menção a classe lá é dentro de um docblock (`forma.ts`), e o CSS emitido
+    // sai idêntico — medido, byte a byte. Está aqui porque é o próximo lugar
+    // natural a montar classe, e porque a falha, quando vem, é muda: classe
+    // não gerada vai à tela sem estilo, **sem erro de build e sem aviso**.
+    // Esperar a primeira vítima custa mais que o globo.
     "./src/lib/**/*.{js,ts,jsx,tsx}",
     "./src/hooks/**/*.{js,ts,jsx,tsx}",
+    "./src/texto/**/*.{js,ts}",
   ],
   theme: {
     extend: {
@@ -30,7 +37,13 @@ const config: Config = {
       },
       fontFamily: {
         serif: ["var(--font-serif)", "DM Serif Display", "Georgia", "serif"],
-        sans: ["var(--font-sans)", "Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        sans: [
+          "var(--font-sans)",
+          "Inter",
+          "-apple-system",
+          "BlinkMacSystemFont",
+          "sans-serif",
+        ],
         mono: ["var(--font-mono)", "JetBrains Mono", "SF Mono", "monospace"],
       },
       borderRadius: {
