@@ -155,18 +155,22 @@ export function taxaDeAcerto(greens: number, reds: number): number {
  * casos pediria campo novo em `BetItem`, que o painel-ponte serializa por
  * aposta.
  *
- * ## Os quatro lugares que continuam com `GREEN || RED` cru, de propósito
+ * ## Os três lugares que continuam com `GREEN || RED` cru, de propósito
  *
- * Não foram esquecidos, e nenhum deles é denominador de ROI:
+ * `grep -rn '=== "GREEN" || b.resultado === "RED"' src/` acha quatro
+ * casamentos: a primeira linha **desta** função, e três que seguem estreitos
+ * de propósito. Nenhum dos três é denominador de ROI, e nenhum foi esquecido:
  *
- * - `taxaDeAcerto` recebe **contagens** de green e red, não apostas — esta
- *   linha não é nem um nem outro, então a taxa de acerto não muda;
  * - `somaOdds` e `finalizadas`, na volta do tipster: cashout não exerceu a odd
  *   pelo valor de face, então tirá-la da odd média é **mais** correto;
- * - `maiorGreen` e `maiorRed`, aqui e em `risco.ts` — são cartões de extremo.
- *   Incluir a linha faria a tela dizer "maior green" sobre uma aposta que ela
- *   mesma mostra como pendente, e divergir de si na mesma página é pior que
- *   subestimar um extremo.
+ * - `maiorGreen` e `maiorRed`, logo abaixo e em `risco.ts` — são cartões de
+ *   extremo. Incluir a linha faria a tela dizer "maior green" sobre uma aposta
+ *   que ela mesma mostra como pendente, e divergir de si na mesma página é
+ *   pior que subestimar um extremo.
+ *
+ * `taxaDeAcerto` não entra nessa conta por um motivo diferente: ela recebe
+ * **contagens** de green e red, não apostas, e esta linha não é nem um nem
+ * outro. A taxa de acerto não muda, e nem teria por onde mudar.
  */
 function ehResolvida(b: BetItem): boolean {
   if (b.resultado === "GREEN" || b.resultado === "RED") return true;
