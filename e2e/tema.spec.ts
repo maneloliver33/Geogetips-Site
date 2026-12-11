@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { problemasDoMedidor, textosSemContraste } from "./ajudantes";
 import { ROTA, dentro } from "./rotas";
@@ -8,7 +9,7 @@ import { ROTA, dentro } from "./rotas";
  * A troca em si é simples; o que quebra é o resto. Um tema escuro com um
  * `bg-white` esquecido, um texto que só passava de 4,5:1 sobre o branco, ou a
  * página abrindo branca e escurecendo um instante depois. A auditoria de
- * contraste no fim percorre as sete telas nos dois temas, e é ela que segura o
+ * contraste no fim percorre as telas de `TELAS` nos dois temas, e é ela que segura o
  * "adaptar onde for necessário" daqui para a frente.
  */
 
@@ -117,6 +118,24 @@ test("com 'reduzir movimento', a home hidrata sem erro e não perde o tema", asy
   await contexto.close();
 });
 
+/**
+ * As telas que esta auditoria percorre.
+ *
+ * `"/"` não é rota de `ROTA`: é a raiz, que o middleware manda para `/en` por
+ * `destinoDoIdioma`. Está aqui de propósito — audita o **destino** do
+ * redirecionamento, que é onde quem digita o domínio chega. `COBRE_POR_DESVIO`,
+ * abaixo, registra essa equivalência para a trava de completude não acusar
+ * `ROTA.home` como descoberta.
+ *
+ * `"/nao-existe"` também não é rota: é a página de erro, que tem texto próprio e
+ * nenhuma outra spec audita.
+ *
+ * Os termos e a privacidade entraram na #341, e eram a pior ausência da lista:
+ * são as páginas com **mais texto corrido** do site — 12 e 13 seções, 25
+ * parágrafos cada — e `PaginaJuridica.tsx` usa `--text-muted` em vários
+ * lugares. Texto jurídico é justamente onde a tentação do cinza fraco é maior:
+ * aviso de risco, nota de rodapé, "last updated".
+ */
 const TELAS = [
   "/",
   ROTA.painel,
@@ -124,14 +143,82 @@ const TELAS = [
   ROTA.historico,
   ROTA.adms,
   ROTA.estatisticas,
+  ROTA.termos,
+  ROTA.privacidade,
   "/nao-existe",
 ];
 
+/** Entrada da lista que audita outra rota, por redirecionamento. */
+const COBRE_POR_DESVIO: Readonly<Record<string, string>> = { "/": ROTA.home };
+
+/**
+ * As rotas que **outra** spec audita, e o arquivo que o faz.
+ *
+ * Isto não é isenção: é endereço. As duas têm auditoria de contraste própria,
+ * e repeti-la aqui só somaria minuto ao CI. A trava de completude **confere a
+ * alegação no disco** — se a spec apontada perder a auditoria, ou deixar de
+ * visitar a rota, a trava reprova e a rota volta para esta lista.
+ *
+ * Era esse o buraco da #341: a lista nunca acompanhou `ROTA`, que cresceu para
+ * dez, e nada comparava as duas. O corpo da issue diz que **quatro** rotas
+ * ficavam fora; medido, são duas — `/faq` e `/calculator` já têm a sua, em
+ * `perguntas.spec.ts` e `calculadora.spec.ts`.
+ */
+const AUDITADAS_EM_OUTRO_LUGAR: Readonly<Partial<Record<keyof typeof ROTA, string>>> = {
+  perguntas: "e2e/perguntas.spec.ts",
+  calculadora: "e2e/calculadora.spec.ts",
+};
+
+test("toda rota de ROTA é auditada aqui, ou diz onde é auditada", () => {
+  const todas = Object.values(ROTA);
+
+  // Controle positivo com valor que não sai de `TELAS`: catálogo vazio deixaria
+  // as duas asserções abaixo passando sobre nada.
+  expect(todas.length, "o catálogo de rotas veio vazio").toBeGreaterThan(8);
+
+  const aqui = TELAS.map((t) => COBRE_POR_DESVIO[t] ?? t);
+  const foraDaqui = Object.keys(AUDITADAS_EM_OUTRO_LUGAR).map(
+    (c) => ROTA[c as keyof typeof ROTA]
+  );
+  const descobertas = todas.filter((r) => !aqui.includes(r) && !foraDaqui.includes(r));
+  expect(
+    descobertas,
+    `rota sem contraste conferido em tema nenhum:\n- ${descobertas.join("\n- ")}\n\nOu entra em TELAS, ou aponta a spec que a audita em AUDITADAS_EM_OUTRO_LUGAR.`
+  ).toEqual([]);
+
+  // E a alegação de cobertura alheia é conferida, não acreditada.
+  //
+  // A busca é pelo **símbolo**, `ROTA.perguntas`, e não pelo literal `/en/faq`:
+  // nenhuma spec datilografa endereço, e procurar o literal reprovaria sempre.
+  // Esta trava achou esse erro nela mesma na primeira rodada.
+  for (const [chave, arquivo] of Object.entries(AUDITADAS_EM_OUTRO_LUGAR)) {
+    const codigo = readFileSync(arquivo, "utf8");
+    expect(
+      codigo,
+      `${arquivo} deixou de auditar contraste, e ROTA.${chave} conta com ele`
+    ).toContain("contraste mínimo");
+    expect(
+      codigo,
+      `${arquivo} deixou de visitar ROTA.${chave}, e a cobertura alegada não existe mais`
+    ).toContain(`ROTA.${chave}`);
+  }
+
+  // Nenhuma rota pode estar nos dois lugares: aí a auditoria rodaria duas vezes
+  // e ninguém notaria o minuto a mais.
+  const dobradas = aqui.filter((r) => foraDaqui.includes(r));
+  expect(
+    dobradas,
+    `rota auditada aqui E apontada para outra spec:\n- ${dobradas.join("\n- ")}`
+  ).toEqual([]);
+});
+
 for (const nome of ["escuro", "claro"] as const) {
-  test(`nenhum texto abaixo do contraste mínimo no tema ${nome}, nas sete telas`, async ({
+  test(`nenhum texto abaixo do contraste mínimo no tema ${nome}, nas ${TELAS.length} telas`, async ({
     browser,
   }) => {
-    test.setTimeout(120_000);
+    // Duas telas a mais que o teto de 120 s cobria, e as duas de mais texto
+    // do site (#341). Medido depois de entrarem: ver o PR.
+    test.setTimeout(180_000);
     // Sem movimento, nada está no meio de uma animação de opacidade na hora
     // de medir.
     const contexto = await browser.newContext({ reducedMotion: "reduce" });
@@ -146,7 +233,7 @@ for (const nome of ["escuro", "claro"] as const) {
       const daTela = await textosSemContraste(page);
       // As queixas sobre o MEDIDOR entram na mesma lista das queixas sobre a
       // TELA, de propósito: assim uma vacuidade no Painel não aborta o laço e
-      // suprime o relatório das outras seis telas. É o que o checar-cores.mjs
+      // suprime o relatório das outras telas. É o que o checar-cores.mjs
       // faz — junta tudo e sai uma vez.
       falhas.push(...problemasDoMedidor(daTela, tela));
       falhas.push(...daTela.falhas.map((f) => `${tela} ${f}`));
