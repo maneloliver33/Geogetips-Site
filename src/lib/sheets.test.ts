@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ID_DA_PLANILHA } from "./constants";
 import { FalhaDeLeitura } from "./falhaDeLeitura";
+import type { MapaDeColunas } from "./linhas";
 import {
+  avisarSeOLucroNaoVemDaPlanilha,
   descobrirAbas,
   linhasParaBets,
   ordenarApostas,
@@ -378,6 +380,74 @@ describe("o aviso da planilha divergente", () => {
     vi.stubEnv("GOOGLE_SPREADSHEET_ID", "");
     vi.resetModules();
     await import("./sheets");
+
+    expect(aviso).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * O aviso de que o lucro não veio da planilha.
+ *
+ * Era a #323. `OBRIGATORIOS` tem oito entradas e LUCRO não é uma delas, por
+ * bom motivo — acrescentar coluna no código não pode apagar meses de histórico
+ * da tela. O que faltava é saber quando essa tolerância foi exercida: com
+ * `mapa.lucro` em `-1` o ramo da odd assume, e meia-green, cashout e lucro
+ * corrigido à mão saem publicados maiores do que foram.
+ *
+ * Testado e não observado, pela mesma razão do aviso da planilha divergente:
+ * o vitest 5.1 não imprime `console` de teste no modo não-interativo.
+ */
+describe("o aviso de coluna de lucro ausente", () => {
+  /** Um mapa como `mapaDeCabecalho` devolve, com o lucro onde o teste quiser. */
+  function mapaCom(lucro: number): MapaDeColunas {
+    return {
+      data: 0,
+      esporte: 1,
+      tipster: 2,
+      partida: 3,
+      tip: 4,
+      casa: 5,
+      odd: 6,
+      resultado: 7,
+      valor: -1,
+      unidades: 8,
+      lucro,
+      id: -1,
+      link: -1,
+      admId: -1,
+    };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("avisa, nomeando a aba e a consequência, quando a coluna não existe", () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    avisarSeOLucroNaoVemDaPlanilha("Dezembro26", mapaCom(-1));
+
+    expect(aviso).toHaveBeenCalledTimes(1);
+    const dito = aviso.mock.calls[0].join(" ");
+    // A aba, porque sem ela quem lê o log não sabe onde olhar.
+    expect(dito).toContain("Dezembro26");
+    // E a consequência, não só o nome da coluna: o número publicado fica maior
+    // do que foi.
+    expect(dito).toContain("odd");
+    expect(dito).toMatch(/maiores do que foram|recalculado/);
+  });
+
+  it("fica calado quando a coluna está lá", () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    avisarSeOLucroNaoVemDaPlanilha("Dezembro26", mapaCom(9));
+
+    expect(aviso).not.toHaveBeenCalled();
+  });
+
+  it("fica calado na coluna zero, que é índice válido e não ausência", () => {
+    // A armadilha da conferência: `if (mapa.lucro)` trataria a coluna A como
+    // ausente. A guarda é `>= 0`, e este teste é o que a prende.
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    avisarSeOLucroNaoVemDaPlanilha("Dezembro26", mapaCom(0));
 
     expect(aviso).not.toHaveBeenCalled();
   });

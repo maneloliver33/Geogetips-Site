@@ -504,9 +504,64 @@ export async function getBetsFromTab(
     rows = publica.linhas;
   }
 
+  avisarSeOLucroNaoVemDaPlanilha(tab, mapa);
   const bets = linhasParaBets(tab, rows, mapa);
   cacheBetsPerTab.set(chave, { data: bets, timestamp: now });
   return bets;
+}
+
+/**
+ * Avisa quando a aba não tem coluna de LUCRO — a única cuja ausência faz o site
+ * **inventar** número.
+ *
+ * `OBRIGATORIOS`, em `linhas.ts`, tem oito entradas, e o docblock de lá
+ * sacramenta a regra: *"ausente não é falha, é campo vazio"*. A regra existe
+ * por bom motivo — do contrário acrescentar coluna no código apagaria meses de
+ * histórico da tela até a planilha ser atualizada. O que faltava é **saber**
+ * quando ela foi exercida.
+ *
+ * Com `mapa.lucro` em `-1`, `cel()` devolve `""`, `lucroRaw` fica vazio, e o
+ * ramo `else if (resultado === "GREEN") lucro = valor * (odd - 1)` assume. Toda
+ * meia-green, todo cashout e todo lucro corrigido à mão passa a sair publicado
+ * **maior do que foi** — e com ele o lucro do mês, o ROI e a curva de banca.
+ * A aba continua válida, porque LUCRO não é obrigatória, então nada acusa.
+ *
+ * ## Por que só o lucro, e não as quatro opcionais
+ *
+ * Porque medi a planilha de produção, pelo CSV público, em 11/12/2026:
+ *
+ * | aba | LUCRO_U | MSG_ID | ADM_ID | LINK |
+ * | --- | --- | --- | --- | --- |
+ * | Dezembro26, Novembro26 | sim | sim | sim | **não** |
+ * | Setembro26 a Abril26 | sim | sim | **não** | **não** |
+ *
+ * `LINK` não existe em aba nenhuma e `ADM_ID` só nas duas mais novas. Avisar
+ * de toda coluna opcional ausente dispararia em **toda leitura desde o
+ * primeiro dia**, e aviso que sempre dispara é aviso que ninguém lê.
+ *
+ * E a linha não é arbitrária: é "a ausência muda número publicado?". Sem
+ * `admId` o ranking agrupa por nome em vez de por identidade — pior, não
+ * errado. Sem `id` os ids derivam de `${aba}-${índice}`, que é o caso da
+ * Abril26 hoje. Sem `link` não há link. Nenhuma das três **inventa** valor.
+ *
+ * ## Por que avisa e não recusa
+ *
+ * Decisão do Carlos, e ela se sustenta: recusar põe a tela de erro no lugar de
+ * um histórico que, nas oito abas de hoje, está correto. `warn` e não `error`
+ * porque nada falhou — a leitura deu certo, e o que mudou é a confiança no
+ * número.
+ *
+ * Mora aqui, e não em `linhas.ts` onde o mapa é montado, por dois motivos: só
+ * aqui se sabe **qual aba**, e `linhas.ts` entra no bundle do painel-ponte — um
+ * `console.warn` lá viajaria para o navegador de quem abre o painel.
+ */
+export function avisarSeOLucroNaoVemDaPlanilha(aba: string, mapa: MapaDeColunas): void {
+  if (mapa.lucro >= 0) return;
+  console.warn(
+    `[planilha] a aba "${aba}" não tem coluna de LUCRO. O lucro de cada aposta ` +
+      "vai ser recalculado pela odd cheia, então meia-green, cashout e lucro " +
+      "corrigido à mão saem publicados maiores do que foram."
+  );
 }
 
 async function getAllBetsFromAllTabs(grupo: IdGrupo): Promise<BetItem[]> {
