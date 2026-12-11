@@ -541,9 +541,30 @@ export function intervaloEmPalavras(intervalo: Intervalo | null): string {
  * ## O `prefixo` continua existindo, e isso é decisão de outra issue
  *
  * Pelo princípio escrito no docblock de `Trecho`, logo acima, ele não deveria:
- * partir a frase em "antes" e "depois" trava a ordem das palavras, e os quinze
- * lugares que escrevem `${p.prefixo} ${p.nome}` nos quatro dicionários obrigam
- * a preposição a vir antes do nome.
+ * partir a frase em "antes" e "depois" trava a ordem das palavras, e os lugares
+ * que escrevem `${p.prefixo} ${p.nome}` nos quatro dicionários obrigam a
+ * preposição a vir antes do nome.
+ *
+ * Sem número de propósito (#294). Este docblock dizia **quinze**, duas vezes, e
+ * nenhuma contagem reproduzia o número.
+ *
+ * O que é medível: **doze** pelo padrão literal `${p.prefixo} ${p.nome}`, em
+ * `adms.ts` (1), `apostas.ts` (2), `estatisticas.ts` (5) e `painel.ts` (4).
+ *
+ * O que **não** é: o total. Só `painel.ts` tem três usos fora do padrão, e eles
+ * não são a mesma coisa entre si — um parte prefixo e nome em dois `Trecho`, um
+ * datilografa o próprio `"in"` em vez de ler o `prefixo`, e um escreve o nome
+ * **sem preposição nenhuma**. Se o terceiro conta como "lugar que escreve a
+ * frase" depende de o que se chama de frase, e as duas leituras são
+ * defensáveis.
+ *
+ * Então trocar quinze por outro número só mudaria o valor do mesmo defeito:
+ * não há teste que prenda a contagem, ela envelhece a cada dicionário que ganha
+ * ou perde uma frase, e o total depende de uma definição que ninguém fixou. Foi
+ * exatamente assim que ele passou a mentir.
+ *
+ * A frase sem número é verdade sem contagem. É a contagem que não se sustenta —
+ * não o argumento, que continua de pé.
  *
  * Em inglês ela continua vindo antes, e o campo passou a comprar algo: a
  * preposição **muda** entre os dois casos — "over all months" e
@@ -552,7 +573,7 @@ export function intervaloEmPalavras(intervalo: Intervalo | null): string {
  * compra é a ordem, e é essa a contradição: idioma que ponha o período antes da
  * preposição continua sem caber.
  *
- * Matá-lo é mudança de forma nos quinze, e a #151 pede um PR por decisão. A
+ * Matá-lo é mudança de forma em todos eles, e a #151 pede um PR por decisão. A
  * contradição está registrada na #172.
  */
 export function periodoDaAba(aba: Aba): Periodo {
