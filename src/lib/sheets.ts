@@ -45,7 +45,67 @@ export {
 // que o site funcione sem nenhuma configuração. O padrão vem de
 // `ID_DA_PLANILHA` e não datilografado aqui, para o link publicado e a leitura
 // serem a mesma planilha por construção (#320).
-const SPREADSHEET_ID = process.env.GOOGLE_SPREADSHEET_ID || ID_DA_PLANILHA;
+/**
+ * Lê, confere e normaliza um ID de planilha vindo do painel da Vercel (#331).
+ *
+ * De seis variáveis de ambiente que `src/lib` lê, uma era peneirada. Esta é a
+ * terceira a ganhar peneira, e o defeito dela tem uma marca própria: **ele faz
+ * a tela acusar a coisa errada**.
+ *
+ * O ID ia cru para `urlCsvDaAba`. Um espaço ou `\n` colado no fim — o que uma
+ * caixa de texto de painel produz com facilidade — e o gviz responde HTML; a
+ * leitura cai em `motivo: "nao-publica"`, e a tela diz que **a planilha não está
+ * compartilhada**. Quem for conferir vai mexer na permissão da planilha, que
+ * está certa. O diagnóstico errado custa mais caro que a falha.
+ *
+ * ## Recusar e voltar ao padrão, e não estourar
+ *
+ * `enderecoDoSite` estoura, e lá está certo: endereço errado vira canónico
+ * errado indexado. Aqui o padrão é a planilha que o site **publica**
+ * (`ID_DA_PLANILHA`), então recusar o valor torto deixa o site mostrando dado
+ * verdadeiro, da planilha que o visitante pode conferir. Estourar derrubaria o
+ * deploy por causa de um `\n`.
+ *
+ * E voltar ao padrão não é conserto silencioso: o aviso logo abaixo já existe
+ * para o caso de os dois lados discordarem, e este aqui nomeia a variável e
+ * mostra o valor que veio.
+ *
+ * ## A forma, e o erro de digitação que ela nomeia
+ *
+ * ID de planilha do Google é só letra, dígito, `-` e `_`. Então
+ * `encodeURIComponent` sobre um ID válido não muda nada — ele está em
+ * `urlCsvDaAba` como cerca, não como conserto.
+ *
+ * O caso que vale nomear é colar o **endereço inteiro** da planilha no lugar do
+ * ID, que é o que a pessoa tem na barra do navegador quando vai copiar. Aí o
+ * aviso diz isso, em vez de dizer "forma inválida".
+ */
+export function idDePlanilha(bruto: string | undefined, variavel: string): string | null {
+  const valor = (bruto ?? "").trim();
+  if (!valor) return null;
+
+  if (/^[A-Za-z0-9_-]{20,}$/.test(valor)) return valor;
+
+  const dentroDeUmEndereco = valor.match(/\/d\/([A-Za-z0-9_-]{20,})/);
+  if (dentroDeUmEndereco) {
+    console.warn(
+      `[planilha] ${variavel} recebeu o endereço inteiro, e não o ID — ` +
+        `use só "${dentroDeUmEndereco[1]}". Ignorando o valor.`
+    );
+    return null;
+  }
+
+  console.warn(
+    `[planilha] ${variavel} não tem forma de ID de planilha — veio "${valor}". ` +
+      "Ignorando o valor: sem isto o gviz responde HTML e a tela acusa que a " +
+      "planilha não está compartilhada, que não é o problema."
+  );
+  return null;
+}
+
+const SPREADSHEET_ID =
+  idDePlanilha(process.env.GOOGLE_SPREADSHEET_ID, "GOOGLE_SPREADSHEET_ID") ??
+  ID_DA_PLANILHA;
 
 /*
  * O único estado em que os dois lados discordam, e o aviso que faltava.
@@ -73,7 +133,12 @@ if (SPREADSHEET_ID !== ID_DA_PLANILHA) {
  * desligado, e o site segue exatamente como antes.
  */
 function planilhaDoGrupo(grupo: IdGrupo): string | null {
-  if (grupo === "sigma") return process.env.GOOGLE_SPREADSHEET_ID_SIGMA || null;
+  if (grupo === "sigma") {
+    return idDePlanilha(
+      process.env.GOOGLE_SPREADSHEET_ID_SIGMA,
+      "GOOGLE_SPREADSHEET_ID_SIGMA"
+    );
+  }
   return SPREADSHEET_ID;
 }
 

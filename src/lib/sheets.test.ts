@@ -6,6 +6,7 @@ import type { MapaDeColunas } from "./linhas";
 import {
   avisarSeOLucroNaoVemDaPlanilha,
   descobrirAbas,
+  idDePlanilha,
   linhasParaBets,
   ordenarApostas,
   parseCurrency,
@@ -450,5 +451,95 @@ describe("o aviso de coluna de lucro ausente", () => {
     avisarSeOLucroNaoVemDaPlanilha("Dezembro26", mapaCom(0));
 
     expect(aviso).not.toHaveBeenCalled();
+  });
+});
+
+describe("idDePlanilha", () => {
+  // Mesmo padrão de `grupos.test.ts`: o vitest 5 não imprime `console` em modo
+  // não interativo, então "reclama no log" só é prova por espião.
+  function comEspiao<T>(corpo: () => T): { valor: T; avisos: string[] } {
+    const avisos: string[] = [];
+    const espiao = vi.spyOn(console, "warn").mockImplementation((...partes) => {
+      avisos.push(partes.join(" "));
+    });
+    try {
+      return { valor: corpo(), avisos };
+    } finally {
+      espiao.mockRestore();
+    }
+  }
+
+  it("ID bem formado atravessa inteiro, e em silêncio", () => {
+    const { valor, avisos } = comEspiao(() => idDePlanilha(ID_DA_PLANILHA, "VAR"));
+    expect(valor).toBe(ID_DA_PLANILHA);
+    expect(avisos, "reclamou de ID que estava certo").toEqual([]);
+  });
+
+  it("espaço e quebra de linha em volta saem, calados", () => {
+    // É o defeito da #331: caixa de texto de painel produz isto com facilidade,
+    // e o valor ia cru para a URL do gviz.
+    for (const bruto of [
+      ` ${ID_DA_PLANILHA} `,
+      `${ID_DA_PLANILHA}\n`,
+      `\t${ID_DA_PLANILHA}`,
+    ]) {
+      const { valor, avisos } = comEspiao(() => idDePlanilha(bruto, "VAR"));
+      expect(valor, `"${bruto}" devia virar o ID limpo`).toBe(ID_DA_PLANILHA);
+      expect(avisos, "espaço em volta não é erro de digitação").toEqual([]);
+    }
+  });
+
+  it("vazio e ausente devolvem nulo, calados: a variável é opcional", () => {
+    for (const bruto of ["", "   ", "\n", undefined]) {
+      const { valor, avisos } = comEspiao(() => idDePlanilha(bruto, "VAR"));
+      expect(valor, `"${bruto}" devia virar nulo`).toBeNull();
+      expect(avisos, `"${bruto}" não é erro de digitação`).toEqual([]);
+    }
+  });
+
+  it("o endereço inteiro é recusado, e o aviso diz qual é o ID", () => {
+    // O erro de digitação mais provável: a pessoa copia o que está na barra do
+    // navegador. O aviso que diz "forma inválida" não a ajudaria; este diz onde
+    // o ID está dentro do que ela colou.
+    const endereco = `https://docs.google.com/spreadsheets/d/${ID_DA_PLANILHA}/edit#gid=0`;
+    const { valor, avisos } = comEspiao(() =>
+      idDePlanilha(endereco, "GOOGLE_SPREADSHEET_ID")
+    );
+
+    expect(valor).toBeNull();
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toContain("GOOGLE_SPREADSHEET_ID");
+    expect(avisos[0], "o aviso tem de mostrar o ID extraído").toContain(ID_DA_PLANILHA);
+    // E tem de **extrair**, não ecoar. O aviso genérico mostra o valor inteiro,
+    // que contém o ID — então `toContain(ID)` sozinho passa nos dois ramos.
+    // Fabricado: quebrar o padrão do endereço deixava este teste **verde**, e foi
+    // esta linha que o fez reprovar.
+    expect(
+      avisos[0],
+      "ecoou o endereço inteiro em vez de extrair o ID: aí o aviso só repete o que a pessoa digitou"
+    ).not.toContain("docs.google.com");
+  });
+
+  it("valor sem forma de ID é recusado, e o aviso nomeia a variável", () => {
+    for (const bruto of [
+      "curto",
+      "tem espaço no meio dele aqui",
+      "id/com/barra/aqui/dentro",
+    ]) {
+      const { valor, avisos } = comEspiao(() =>
+        idDePlanilha(bruto, "GOOGLE_SPREADSHEET_ID_SIGMA")
+      );
+      expect(valor, `"${bruto}" devia ser recusado`).toBeNull();
+      expect(avisos.join(" "), `"${bruto}" passou calado`).toContain(
+        "GOOGLE_SPREADSHEET_ID_SIGMA"
+      );
+    }
+  });
+
+  it("o aviso do valor torto diz que não é problema de compartilhamento", () => {
+    // Era o custo real do defeito: a tela acusava a coisa errada, e quem fosse
+    // conferir mexeria na permissão da planilha. O aviso tem de desfazer isso.
+    const { avisos } = comEspiao(() => idDePlanilha("torto demais", "VAR"));
+    expect(avisos[0]).toContain("compartilhada");
   });
 });

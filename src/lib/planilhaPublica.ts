@@ -71,7 +71,12 @@ function parseCsv(texto: string): string[][] {
 }
 
 function urlCsvDaAba(spreadsheetId: string, aba: string): string {
-  return `${BASE}/${spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(aba)}`;
+  // O ID vai codificado como cerca, e não como conserto: `idDePlanilha`
+  // (`src/lib/sheets.ts`) já recusa o que não tem forma de ID, e sobre um ID
+  // válido — letra, dígito, `-` e `_` — isto não muda nada. Está aqui porque
+  // esta função é exportada por módulo próprio e não tem como saber por onde o
+  // valor passou (#331).
+  return `${BASE}/${encodeURIComponent(spreadsheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(aba)}`;
 }
 
 /**
