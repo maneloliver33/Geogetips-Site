@@ -332,10 +332,6 @@ const TTL_MES_PASSADO = 5 * 60 * 1000;
 const TTL_LISTA_DE_ABAS = 5 * 60 * 1000;
 
 /**
- * Abas via leitura pública. Como o gviz não erra em aba inexistente, cada
- * candidata dos últimos 18 meses é validada pelo conteúdo antes de entrar.
- */
-/**
  * Quantos meses seguidos sem aba antes de parar de procurar.
  *
  * Três buracos seguidos significam que a planilha acabou ali — não que exista
@@ -501,6 +497,10 @@ async function existeAbaPublica(planilha: string, aba: string): Promise<boolean>
   return sondarAba(aba, () => lerAbaPublica(planilha, aba, { mes, ano2 }));
 }
 
+/**
+ * Abas via leitura pública. Como o gviz não erra em aba inexistente, cada
+ * candidata dos últimos 18 meses é validada pelo conteúdo antes de entrar.
+ */
 function getAvailableTabsPublico(planilha: string): Promise<string[]> {
   return descobrirAbas((aba) => existeAbaPublica(planilha, aba));
 }
