@@ -120,11 +120,30 @@ async function entregar() {
  * daqui for alcançável, e assim `sheets.ts` (que depende de googleapis) fica
  * de fora sem precisar de exclusão explícita.
  */
+/**
+ * O que o painel chama — e só isso.
+ *
+ * Até a #342 a lista tinha vinte e seis nomes e o painel chamava dezessete. Os
+ * nove sobrando não aumentavam o bundle, porque o código deles entra de
+ * qualquer jeito: `computeStatsFromBets` chama `calcularRoi`, `taxaDeAcerto` e
+ * `mediaDeOdd`, e `linhasParaBets` chama os quatro `parse*` e
+ * `mapaDeCabecalho`. O esbuild mantém o alcançável.
+ *
+ * O que eles aumentavam era a **superfície**: com eles aqui, o painel podia
+ * passar a chamar `Contas.parseOdd` e ninguém saberia, porque a lista não
+ * distinguia "o painel usa" de "alguém listou um dia".
+ *
+ * Agora distingue, e `painel-ponte.test.ts` prende os dois sentidos: nome que o
+ * painel escreve tem de existir no bundle (#322), e export do bundle tem de ser
+ * escrito pelo painel (#342). Crescer nesta lista passa a exigir um consumidor.
+ *
+ * Acrescentar aqui sem usar lá reprova. É de propósito.
+ */
 const ENTRADA = `
-export { computeStatsFromBets, taxaDeAcerto, calcularRoi, mediaDeOdd } from "./src/lib/stats";
+export { computeStatsFromBets } from "./src/lib/stats";
 export { agruparPorDia } from "./src/lib/dias";
-export { linhasParaBets, parseCurrency, parseOdd, parseResultado, parseUnidades, mapaDeCabecalho, localizarCabecalho } from "./src/lib/linhas";
-export { reaisParaUnidades, abaDoMesAtual, ordemDaAba, VALOR_UNIDADE } from "./src/lib/constants";
+export { linhasParaBets, localizarCabecalho } from "./src/lib/linhas";
+export { reaisParaUnidades, abaDoMesAtual, ordemDaAba } from "./src/lib/constants";
 export { parseDateTimestamp, paraISO, timestampDoISO, inicioDeHoje } from "./src/lib/date";
 export { formatarUnidades, formatarUnidadesSimples, formatarPorcentagem, formatarTaxa, ehZero } from "./src/lib/format";
 export { normalizarTexto } from "./src/lib/texto";

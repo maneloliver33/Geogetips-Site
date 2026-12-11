@@ -163,6 +163,11 @@ describe("as três cores existem no estilo do painel", () => {
  * São duas declarações independentes sobre a mesma coisa, e até a #322 só três
  * dos dezessete nomes tinham prova.
  *
+ * A #322 prendeu um sentido: **escrito pelo painel → existe no bundle**. A #342
+ * prendeu o inverso, no último teste daqui: **exportado pelo bundle → escrito
+ * pelo painel**. Com os dois, a lista do `ENTRADA` e as chamadas do painel não
+ * podem mais divergir em silêncio, nem para mais nem para menos.
+ *
  * O cenário: renomear uma função em `src/lib`. O esbuild reprova a linha do
  * `ENTRADA`, quem renomeia conserta **ali**, regenera, e `checar:gerado` fica
  * verde — com a chamada no `cliente.html` ainda no nome antigo. O painel abre e
@@ -208,12 +213,46 @@ describe("os nomes que o painel chama existem no bundle", () => {
     // Contas.formatarUnidades;` no `cliente.html`. Nenhum é lido como valor.
     //
     // Se algum dia o painel usar uma **constante** do bundle, esta asserção
-    // tem de ser afrouxada de propósito, e não por acidente: o bundle já
-    // exporta uma, `VALOR_UNIDADE`, que é número. Quem a usar vai ver esta
-    // falha e tomar a decisão com ela na mão.
+    // tem de ser afrouxada de propósito, e não por acidente. Hoje o bundle não
+    // exporta nenhuma: `VALOR_UNIDADE` era a única, e saiu do `ENTRADA` na #342
+    // por ninguém a chamar. Quem precisar dela vai acrescentar os dois lados na
+    // mesma mudança, porque a trava de baixo exige isso — e aí verá esta falha
+    // e tomará a decisão com ela na mão.
     const quebrados = nomesQueOPainelEscreve()
       .filter((nome) => typeof Contas[nome] !== "function")
       .map((nome) => `Contas.${nome} é ${typeof Contas[nome]}`);
     expect(quebrados).toEqual([]);
+  });
+
+  /**
+   * O sentido inverso: export que ninguém chama reprova.
+   *
+   * A lista do `ENTRADA` é escrita à mão, e até a #342 divergia da necessidade
+   * em **nove de vinte e seis** entradas. Não era código morto — o código dos
+   * nove entra no bundle de qualquer jeito, porque os dezessete usados dependem
+   * dele —, era superfície pública que não servia a ninguém.
+   *
+   * O knip não tem como pegar isto: ele olha o grafo de `src/`, onde essas
+   * funções são genuinamente usadas por outros módulos e pelos testes. "O
+   * painel usa este export?" não é pergunta que ele possa fazer, porque ele não
+   * sabe que `apps-script/cliente.html` é um consumidor.
+   *
+   * Quem acrescentar um nome ao `ENTRADA` antes de usá-lo vê esta falha. É de
+   * propósito: a lista passa a dizer o que o painel usa, e não o que ele
+   * poderia usar.
+   */
+  it("cada export do bundle é escrito pelo painel", () => {
+    const escritos = new Set(nomesQueOPainelEscreve());
+    const orfaos = Object.keys(Contas)
+      .filter((nome) => !escritos.has(nome))
+      .sort();
+    expect(orfaos).toEqual([]);
+  });
+
+  it("o bundle exportou algo, e não um objeto vazio", () => {
+    // Controle positivo do teste de cima. Um `globalName` trocado, ou um
+    // `ENTRADA` que deixasse de exportar, faria `Object.keys` devolver lista
+    // vazia — e "nenhum órfão" sairia verde sobre nada.
+    expect(Object.keys(Contas).length).toBeGreaterThan(10);
   });
 });
