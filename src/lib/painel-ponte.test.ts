@@ -154,3 +154,66 @@ describe("as três cores existem no estilo do painel", () => {
     expect(ESTILO).toMatch(/\.neutro\s*\{\s*color:\s*var\(--text\);?\s*\}/);
   });
 });
+
+/**
+ * Todo nome `Contas.*` que o painel escreve existe no bundle e é chamável.
+ *
+ * O painel chama o bundle **por texto**: `Contas.agruparPorDia(...)`. Do outro
+ * lado, `scripts/gerar-apps-script.mjs` lista à mão em `ENTRADA` o que entra.
+ * São duas declarações independentes sobre a mesma coisa, e até a #322 só três
+ * dos dezessete nomes tinham prova.
+ *
+ * O cenário: renomear uma função em `src/lib`. O esbuild reprova a linha do
+ * `ENTRADA`, quem renomeia conserta **ali**, regenera, e `checar:gerado` fica
+ * verde — com a chamada no `cliente.html` ainda no nome antigo. O painel abre e
+ * morre em `TypeError: Contas.agruparPorDia is not a function`, e é a vitrine
+ * pública e anônima dos números do grupo.
+ *
+ * Procurar o nome dentro do texto do bundle não serviria, e o docblock de
+ * `contasDoPainel` já diz por quê: acharia o `ehZero` citado num comentário. É
+ * por isso que esta trava **executa** o bundle.
+ */
+describe("os nomes que o painel chama existem no bundle", () => {
+  const Contas = contasDoPainel();
+
+  /**
+   * `Contas.gs` é o **nome do arquivo**, citado em comentário nos dois lados —
+   * não uma chamada. Está excluído pelo nome, e de propósito: a alternativa
+   * seria escrever um analisador de comentários de JS e de HTML aqui, que seria
+   * mais código e mais superfície de defeito que a lista de um item.
+   */
+  const NAO_E_CHAMADA = new Set(["gs"]);
+
+  /** Os nomes que o painel escreve, colhidos dos dois arquivos que o compõem. */
+  function nomesQueOPainelEscreve(): string[] {
+    const achados = new Set<string>();
+    for (const arquivo of ["apps-script/cliente.html", "apps-script/Painel.gs"]) {
+      const texto = readFileSync(arquivo, "utf8");
+      for (const achado of texto.matchAll(/Contas\.([A-Za-z_][A-Za-z0-9_]*)/g)) {
+        if (!NAO_E_CHAMADA.has(achado[1])) achados.add(achado[1]);
+      }
+    }
+    return [...achados].sort();
+  }
+
+  it("a varredura achou os nomes, e não um arquivo que mudou de forma", () => {
+    // Controle positivo. Sem ele, um `Contas` renomeado no painel faria a
+    // asserção de baixo passar sobre lista vazia.
+    expect(nomesQueOPainelEscreve().length).toBeGreaterThan(10);
+  });
+
+  it("cada nome é uma função no bundle", () => {
+    // Função, e não só definido: os dezessete de hoje são todos chamados, ou
+    // atribuídos a uma variável e chamados depois — `var unidades =
+    // Contas.formatarUnidades;` no `cliente.html`. Nenhum é lido como valor.
+    //
+    // Se algum dia o painel usar uma **constante** do bundle, esta asserção
+    // tem de ser afrouxada de propósito, e não por acidente: o bundle já
+    // exporta uma, `VALOR_UNIDADE`, que é número. Quem a usar vai ver esta
+    // falha e tomar a decisão com ela na mão.
+    const quebrados = nomesQueOPainelEscreve()
+      .filter((nome) => typeof Contas[nome] !== "function")
+      .map((nome) => `Contas.${nome} é ${typeof Contas[nome]}`);
+    expect(quebrados).toEqual([]);
+  });
+});
