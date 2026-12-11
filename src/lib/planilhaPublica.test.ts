@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { lerAbaPublica, pertenceAoMes } from "./planilhaPublica";
+import { causaDaLeitura } from "./falhaDeLeitura";
+import { formatoDaColunaData, lerAbaPublica, pertenceAoMes } from "./planilhaPublica";
 
 /**
  * A leitura pública não erra em aba inexistente: o gviz devolve a primeira aba
@@ -322,5 +323,128 @@ describe("o endereço do gviz", () => {
     const enderecos = comCaptura();
     await lerAbaPublica("1wIU_abc-DEF123456789xyz", "Abril 26");
     expect(enderecos[0]).toContain("sheet=Abril%2026");
+  });
+});
+
+/**
+ * A ordem da coluna DATA, e o motivo que ela produz (#328).
+ *
+ * Existe porque a regex de `pertenceAoMes` **não afirma o formato**:
+ * `DD/MM/YYYY` e `MM/DD/YYYY` casam a mesma regex, e `03/09/2026` passa nas
+ * duas leituras. Com o locale do documento virado, a aba era recusada e o site
+ * a dava por **inexistente** — acusando a planilha de não ter o mês quando o
+ * problema é o locale.
+ */
+describe("formatoDaColunaData", () => {
+  /** Linhas com a data na coluna 0, que é a forma da planilha de hoje. */
+  function comDatas(...datas: string[]): string[][] {
+    return datas.map((d) => [d, "Basquete", "Adm", "A x B"]);
+  }
+
+  it("dia maior que 12 na primeira posição decide: dia-primeiro", () => {
+    expect(formatoDaColunaData(comDatas("13/09/2026", "03/09/2026"), 0)).toBe(
+      "dia-primeiro"
+    );
+  });
+
+  it("dia maior que 12 na segunda posição decide: mes-primeiro", () => {
+    expect(formatoDaColunaData(comDatas("09/13/2026", "03/09/2026"), 0)).toBe(
+      "mes-primeiro"
+    );
+  });
+
+  it("sem nenhuma linha decisiva é ambíguo, e ambíguo não é falha", () => {
+    // Começo de mês: todas as linhas de dia até 12. Tratar isto como erro faria
+    // o começo de todo mês acusar defeito.
+    expect(formatoDaColunaData(comDatas("03/09/2026", "11/09/2026"), 0)).toBe("ambiguo");
+  });
+
+  it("prova das duas é misturado, e não uma das duas", () => {
+    // Encaixar isto em mes-primeiro seria afirmar uma ordem que a coluna não
+    // tem. Acontece quando alguém edita linha à mão com outro locale.
+    expect(formatoDaColunaData(comDatas("13/09/2026", "09/13/2026"), 0)).toBe(
+      "misturado"
+    );
+  });
+
+  it("linha que não casa a forma não vota, e não derruba o veredicto", () => {
+    expect(
+      formatoDaColunaData(comDatas("", "sem data", "2026-09-13", "13/09/2026"), 0)
+    ).toBe("dia-primeiro");
+  });
+
+  it("lista vazia é ambíguo: não há do que concluir", () => {
+    expect(formatoDaColunaData([], 0)).toBe("ambiguo");
+  });
+
+  it("lê a coluna que lhe dizem, e não a primeira", () => {
+    // A planilha antiga tinha a DATA na coluna B. Fixar a 0 aqui repetiria o
+    // último leitor posicional que a #192 tirou do projeto.
+    const linhas = [["", "09/13/2026", "Basquete"]];
+    expect(formatoDaColunaData(linhas, 1)).toBe("mes-primeiro");
+    expect(formatoDaColunaData(linhas, 0)).toBe("ambiguo");
+  });
+});
+
+describe("a leitura pública acusa a data trocada pelo nome dela", () => {
+  const COLUNAS =
+    '"DATA","ESPORTE","ADM","PARTIDA","TIP","CASA","STAKE_U","ODD","RESULTADO","LUCRO_U"';
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function comCsv(corpo: string): string[] {
+    const avisos: string[] = [];
+    vi.spyOn(console, "warn").mockImplementation((...partes) => {
+      avisos.push(partes.join(" "));
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, status: 200, text: async () => corpo }) as Response)
+    );
+    return avisos;
+  }
+
+  it("MM/DD/YYYY vira data-trocada, e NÃO outro-mes", async () => {
+    // É o defeito inteiro numa asserção: outro-mes é a única das falhas que
+    // **afirma** algo sobre a aba, e afirmava errado — a aba existe e foi lida.
+    const avisos = comCsv(
+      `${COLUNAS}\n"09/13/2026","Basquete","Adm","A x B","t","c","1","2","Green","1"`
+    );
+    const r = await lerAbaPublica("1wIU_abc-DEF123456789xyz", "Setembro26", {
+      mes: 9,
+      ano2: 26,
+    });
+
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.motivo, "acusou a aba de não existir").not.toBe("outro-mes");
+      expect(r.motivo).toBe("data-trocada");
+    }
+    expect(avisos.join(" "), "o log tem de nomear a causa de verdade").toContain(
+      "locale"
+    );
+  });
+
+  it("DD/MM/YYYY do mês pedido passa, calado", async () => {
+    const avisos = comCsv(
+      `${COLUNAS}\n"13/09/2026","Basquete","Adm","A x B","t","c","1","2","Green","1"`
+    );
+    const r = await lerAbaPublica("1wIU_abc-DEF123456789xyz", "Setembro26", {
+      mes: 9,
+      ano2: 26,
+    });
+
+    expect(r.ok, "recusou aba que estava certa").toBe(true);
+    expect(avisos).toEqual([]);
+  });
+
+  it("a tela recebe a frase de cabeçalho, e não a de mês ausente", () => {
+    // A decisão está escrita em `causaDaLeitura`: "Its columns are not in a
+    // shape the site can read" é exata para coluna DATA em MM/DD/YYYY. O que
+    // ela NÃO pode virar é mes-ausente, que diria que a planilha não tem o mês.
+    expect(causaDaLeitura("data-trocada", "Setembro26")).toEqual({ causa: "cabecalho" });
+    expect(causaDaLeitura("data-trocada", "Setembro26").causa).not.toBe("mes-ausente");
   });
 });

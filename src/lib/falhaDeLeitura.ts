@@ -224,12 +224,30 @@ export function causaDaResposta(corpo: unknown): CausaDeFalha {
 /**
  * O motivo do leitor público, traduzido na causa de quem vai ler.
  *
- * `switch` **total** sobre os três motivos, e é de propósito: motivo novo em
+ * `switch` **total** sobre os quatro motivos, e é de propósito: motivo novo em
  * `planilhaPublica.ts` deixa esta função sem retorno em todos os caminhos, e o
- * `tsc` reprova aqui — que é onde a decisão de como contá-lo à tela pertence.
+ * `tsc` reprova aqui — que é onde a decisão de como contá-lo à tela pertence. A
+ * #328 veio por este caminho, e funcionou: o motivo novo não teve como entrar
+ * sem alguém decidir a frase.
  *
  * `outro-mes` é a única resposta definitiva sobre a aba, e por isso a única que
- * vira `mes-ausente`; as outras duas não dizem nada sobre a aba existir.
+ * vira `mes-ausente`; as outras não dizem nada sobre a aba existir.
+ *
+ * ## `data-trocada` divide a frase de `cabecalho`, por decisão
+ *
+ * "Its columns are not in a shape the site can read" é **exata** para coluna
+ * DATA em `MM/DD/YYYY`: a coluna existe e não está na forma que o site lê. É a
+ * mesma economia que `instavel` e `configuracao` já fazem, e pelo mesmo motivo —
+ * não há nada que quem visita possa apurar sobre o locale do documento, e o
+ * nome dele não sai de lá.
+ *
+ * O diagnóstico específico vai para o **log**, onde o Carlos o lê: quem o
+ * escreve é `lerAbaPublica`, nomeando o locale. A tela diz o que a pessoa pode
+ * fazer; o log diz o que está errado.
+ *
+ * O que isto **não** pode virar é `mes-ausente`. Era o defeito da #328: a aba
+ * existia, foi lida, e o site a dava por inexistente — acusando a planilha de
+ * não ter o mês quando o problema é o locale.
  */
 export function causaDaLeitura(motivo: MotivoDeFalha, aba: string): CausaDeFalha {
   switch (motivo) {
@@ -239,5 +257,7 @@ export function causaDaLeitura(motivo: MotivoDeFalha, aba: string): CausaDeFalha
       return { causa: "mes-ausente", aba };
     case "falhou":
       return { causa: "instavel" };
+    case "data-trocada":
+      return { causa: "cabecalho" };
   }
 }
