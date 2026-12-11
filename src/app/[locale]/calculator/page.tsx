@@ -14,7 +14,10 @@ import { textoDasRotas } from "@/texto/rotas";
  * fora do sitemap e pede para não ser indexada. Divulgar é tirar o `robots`
  * daqui, pôr a rota no `sitemap.ts` e um link no menu ou no rodapé.
  *
- * É a única rota que não passa por `metadadosDaRota` (#128): aquela função
+ * É **uma das duas** rotas que não passam por `metadadosDeRota` (#128, #327):
+ * a outra é a home, que refaz a fiação à mão no layout. A isenção das duas está
+ * declarada, com motivo, em `src/texto/metadadosDeRota.test.ts`, e o teste fica
+ * vermelho no dia em que uma delas passar a usar o invólucro. Aquela função
  * monta `hreflang`, `openGraph` e `twitter`, e numa página que pede para não
  * ser indexada oferecer alternativas de idioma ao buscador é dizer duas
  * coisas opostas. O canônico, esse sim, sai de `caminhos.ts` como o das

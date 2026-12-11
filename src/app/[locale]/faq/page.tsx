@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowUpRight, Plus } from "lucide-react";
 import { LinkPlanilha } from "@/components/LinkPlanilha";
 import { SecaoTelegram } from "@/components/Telegram";
-import { metadadosDaRota, type ParamsDeIdioma } from "@/lib/metadados";
+import type { ParamsDeIdioma } from "@/lib/metadados";
+import { metadadosDeRota } from "@/texto/metadadosDeRota";
 import { textoDasRotas } from "@/texto/rotas";
 import { textoDasPerguntas } from "@/texto/perguntas";
 
@@ -28,7 +29,7 @@ const CONTEUDO = T.conteudo(valoresDaUnidade());
 // O `pai` é por onde as imagens do cartão chegam — ver o docblock de
 // `metadadosDaPagina` em `src/lib/metadados.ts` (#221).
 export function generateMetadata({ params }: ParamsDeIdioma, pai: ResolvingMetadata) {
-  return metadadosDaRota("perguntas", textoDasRotas().perguntas, params, pai);
+  return metadadosDeRota("perguntas", params, pai);
 }
 
 /** Link de uma resposta: para fora do site abre em outra aba, dentro dele navega. */

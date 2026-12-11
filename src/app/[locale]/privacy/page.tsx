@@ -1,11 +1,12 @@
 import type { ResolvingMetadata } from "next";
 import { PaginaJuridica } from "@/components/PaginaJuridica";
-import { metadadosDaRota, type ParamsDeIdioma } from "@/lib/metadados";
+import type { ParamsDeIdioma } from "@/lib/metadados";
+import { metadadosDeRota } from "@/texto/metadadosDeRota";
 import { textoJuridico } from "@/texto/juridico";
 import { textoDasRotas } from "@/texto/rotas";
 
 export function generateMetadata({ params }: ParamsDeIdioma, pai: ResolvingMetadata) {
-  return metadadosDaRota("privacidade", textoDasRotas().privacidade, params, pai);
+  return metadadosDeRota("privacidade", params, pai);
 }
 
 /**
