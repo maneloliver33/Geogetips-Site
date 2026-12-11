@@ -137,14 +137,6 @@ export function apostasParaCsv(
 }
 
 /**
- * Nome do arquivo pelo recorte: `geogetips-setembro26-green-2026-09-01-a-2026-09-15.csv`.
- *
- * Só o que ajuda a achar o arquivo depois na pasta de downloads: grupo, aba,
- * resultado e datas. Casa, esporte e adm iriam deixar o nome gigante. O grupo
- * só aparece quando não é o gratuito, para os dois arquivos nunca se
- * confundirem: `geogetips-sigma-setembro26.csv`.
- */
-/**
  * A fatia do nome que diz qual aba, quando é o agregado de todos os meses.
  *
  * É **slug**, e não rótulo de tela. Até a #151 esta fatia saía de
@@ -163,6 +155,14 @@ export function apostasParaCsv(
  */
 const FATIA_DE_TODAS = "geral";
 
+/**
+ * Nome do arquivo pelo recorte: `geogetips-setembro26-green-2026-09-01-a-2026-09-15.csv`.
+ *
+ * Só o que ajuda a achar o arquivo depois na pasta de downloads: grupo, aba,
+ * resultado e datas. Casa, esporte e adm iriam deixar o nome gigante. O grupo
+ * só aparece quando não é o gratuito, para os dois arquivos nunca se
+ * confundirem: `geogetips-sigma-setembro26.csv`.
+ */
 export function nomeDoArquivo(
   aba: string,
   resultado: string,
