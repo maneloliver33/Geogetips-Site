@@ -16,7 +16,7 @@ import { getBetsFromTab, USANDO_MOCK } from "@/lib/sheets";
 import { computeStatsFromBets, type BetStats } from "@/lib/stats";
 import { MOCK_BETS } from "@/lib/data";
 import { type PeriodoDoHistorico, periodoDoHistorico } from "@/lib/periodo";
-import { ABA_TODOS, reaisParaUnidades } from "@/lib/constants";
+import { ABA_TODOS } from "@/lib/constants";
 import {
   corDoValor,
   ehZero,
@@ -218,11 +218,22 @@ export default async function HomePage() {
               </div>
               {/* Sem planilha não há alta nem queda: o traço saía em verde, com
                   a seta para cima, como se o grupo estivesse no lucro. */}
+              {/* Decide e imprime o MESMO número. Até a #253 a cor saía de
+                  `stats.totalLucro` — reais crus — e o texto logo abaixo saía em
+                  unidade, e as duas réguas de zero ficam a cem passos uma da
+                  outra: `ehZero` chama zero abaixo de meio centavo, e "0.00u"
+                  cobre tudo abaixo de meio real. Com trinta centavos o cartão
+                  escrevia `0.00u` em verde, com a seta de alta.
+                  
+                  Não há teste prendendo isto, e não dá para haver: o número é o
+                  agregado de todas as abas, e a suíte não tem como pô-lo na
+                  janela de R$ 0,005 a R$ 0,49. O que prende é a forma — com um
+                  número só, discordar deixa de ser possível. */}
               <div
                 className={`font-serif text-3xl tracking-tight ${
                   !temNumeros || !stats
                     ? "text-[var(--text-3)]"
-                    : corDoValor(stats.totalLucro)
+                    : corDoValor(stats.totalUnidades)
                 }`}
               >
                 {/* Em unidade, sempre: esta página é renderizada no servidor,
@@ -231,15 +242,15 @@ export default async function HomePage() {
                     se um dia incomodar ver dinheiro no Painel e unidade na
                     home, este cartão vira componente de cliente. */}
                 {temNumeros && stats
-                  ? formatarUnidades(reaisParaUnidades(stats.totalLucro))
+                  ? formatarUnidades(stats.totalUnidades)
                   : T.previa.semValor}
               </div>
               <div className="text-xs font-medium text-[var(--text-2)] mt-1.5 flex items-center gap-1">
                 {/* Sem dado o cartão mostra "—", e zero não é ganho: os dois
                     levam o traço, como o Painel e o Histórico já fazem. */}
-                {!temNumeros || !stats || ehZero(stats.totalLucro) ? (
+                {!temNumeros || !stats || ehZero(stats.totalUnidades) ? (
                   <Minus className="w-3.5 h-3.5" />
-                ) : stats.totalLucro > 0 ? (
+                ) : stats.totalUnidades > 0 ? (
                   <TrendingUp className="w-3.5 h-3.5" />
                 ) : (
                   <TrendingDown className="w-3.5 h-3.5" />
