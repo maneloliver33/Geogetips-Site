@@ -36,6 +36,17 @@ const MOLDURA = {
      * é o atalho: o que a moldura escreve quando lista destinos.
      */
     perguntas: "FAQ",
+
+    /**
+     * Os dois documentos, que só o rodapé lista (#312).
+     *
+     * Curtos de propósito, e não o título inteiro: no rodapé eles entram na
+     * mesma fila que "Dashboard" e "FAQ", e "Privacy Policy" ali faria a fila
+     * quebrar uma linha só por causa deles num telefone. O título inteiro
+     * continua em `rotas.ts`, que é o que o `<h1>` e o metadado dizem.
+     */
+    termos: "Terms",
+    privacidade: "Privacy",
   },
 
   /** O que o leitor de tela ouve da navegação, e o e2e cobra pelo papel. */
@@ -148,7 +159,7 @@ const MOLDURA = {
      *
      * O par novo mantém a forma: um canal de jogo com link, uma linha de crise
      * sem link. GamCare ficou fora de propósito — nomeá-lo aqui alongaria a
-     * frase do rodapé, que aparece em oito rotas.
+     * frase do rodapé, que aparece em toda rota.
      */
     ajuda: (): Trecho[] => [
       "If gambling has stopped being fun, seek help: ",

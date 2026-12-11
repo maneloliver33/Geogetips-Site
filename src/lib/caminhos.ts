@@ -21,7 +21,7 @@
  *
  * `IDIOMAS` tem um item só, e o que esta mudança compra é não precisar de uma
  * **reforma de rotas** depois: é o motivo de ela acontecer **antes** de
- * publicar — com endereço indexado, mover as sete rotas custaria
+ * publicar — com endereço indexado, mover as rotas custaria
  * redirecionamento e o que o buscador já tiver guardado.
  *
  * O que o segundo idioma ainda vai cobrar, para não prometer demais: a
@@ -93,6 +93,12 @@ export function textoEm(idioma: Idioma): { lang: string; og: string } {
  *
  * A home é `""` e não `"/"`: o caminho dela é o próprio prefixo (`/en`), e uma
  * barra a mais aqui sairia como `/en/` no sitemap e no canônico.
+ *
+ * `termos` e `privacidade` entraram com a #312, e seguem a mesma regra que as
+ * outras: chave em português, slug em inglês. São as duas únicas que o menu de
+ * cima e os atalhos do 404 **não** listam — pelo precedente da calculadora,
+ * estar aqui não obriga entrada neles. Quem as lista é o rodapé, que é onde
+ * link jurídico pertence.
  */
 const SLUG = {
   home: "",
@@ -103,6 +109,8 @@ const SLUG = {
   estatisticas: "/stats",
   perguntas: "/faq",
   calculadora: "/calculator",
+  termos: "/terms",
+  privacidade: "/privacy",
 } as const;
 
 export type ChaveDeRota = keyof typeof SLUG;

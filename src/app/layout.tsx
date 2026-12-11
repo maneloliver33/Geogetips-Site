@@ -64,7 +64,7 @@ const { titulo: TITULO, descricao: DESCRICAO } = textoDasRotas().home;
  * `IDIOMAS` tiver um item** — e é por isso que este arquivo está na lista
  * `PENDENTES` de `src/lib/caminhos.test.ts`, que fica vermelha no dia em que o
  * segundo idioma entrar. Ler a língua do pedido aqui não serve: `headers()`
- * num layout de raiz torna **todas** as páginas dinâmicas, e as oito são
+ * num layout de raiz torna **todas** as páginas dinâmicas, e todas são
  * estáticas hoje.
  */
 export const metadata: Metadata = {

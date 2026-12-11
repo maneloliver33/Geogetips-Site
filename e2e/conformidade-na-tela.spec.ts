@@ -15,7 +15,7 @@ import { type Chave, ROTA } from "./rotas";
  *
  * Para o painel-ponte isso é irremediável: ele é HTML do `HtmlService`, não
  * sobe nesta máquina nem no CI, e não há endereço para abrir. **Para o site
- * não é** — ele sobe aqui, em oito rotas, e o rodapé vem do layout raiz. A
+ * não é** — ele sobe aqui, em toda rota, e o rodapé vem do layout raiz. A
  * tela pintada está de graça, esperando ser conferida.
  *
  * ## As frases são datilografadas, de propósito

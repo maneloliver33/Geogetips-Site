@@ -44,6 +44,8 @@ export const ROTA = {
   estatisticas: "/en/stats",
   perguntas: "/en/faq",
   calculadora: "/en/calculator",
+  termos: "/en/terms",
+  privacidade: "/en/privacy",
 } as const;
 
 export type Chave = keyof typeof ROTA;

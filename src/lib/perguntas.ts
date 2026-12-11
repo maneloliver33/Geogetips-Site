@@ -1,5 +1,10 @@
 import { caminho } from "./caminhos";
-import { PLANILHA_URL, TELEGRAM_URL, VALOR_UNIDADE } from "./constants";
+import {
+  BEGAMBLEAWARE_URL,
+  PLANILHA_URL,
+  TELEGRAM_URL,
+  VALOR_UNIDADE,
+} from "./constants";
 import { formatarDecimal, formatarReais } from "./format";
 
 /**
@@ -201,7 +206,7 @@ export const PERGUNTAS: Pergunta[] = [
   { id: "banca" },
   { id: "garantia" },
   { id: "casa-de-apostas" },
-  { id: "ajuda", acao: { id: "ajuda", href: "https://www.begambleaware.org" } },
+  { id: "ajuda", acao: { id: "ajuda", href: BEGAMBLEAWARE_URL } },
 ];
 
 /**

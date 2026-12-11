@@ -24,7 +24,7 @@ describe("caminho", () => {
     expect(caminho("home")).toBe("/en");
   });
 
-  it("os sete slugs são os aprovados, em inglês", () => {
+  it("os nove slugs são os aprovados, em inglês", () => {
     expect(caminho("painel")).toBe("/en/dashboard");
     expect(caminho("apostas")).toBe("/en/bets");
     expect(caminho("historico")).toBe("/en/history");
@@ -32,11 +32,13 @@ describe("caminho", () => {
     expect(caminho("estatisticas")).toBe("/en/stats");
     expect(caminho("perguntas")).toBe("/en/faq");
     expect(caminho("calculadora")).toBe("/en/calculator");
+    expect(caminho("termos")).toBe("/en/terms");
+    expect(caminho("privacidade")).toBe("/en/privacy");
   });
 
   it("toda chave tem caminho, e nenhum repete", () => {
     const todos = CHAVES_DE_ROTA.map((chave) => caminho(chave));
-    expect(todos).toHaveLength(8);
+    expect(todos).toHaveLength(10);
     expect(new Set(todos).size).toBe(todos.length);
     for (const c of todos) expect(c.startsWith(`/${IDIOMA_PADRAO}`)).toBe(true);
   });
@@ -119,7 +121,7 @@ describe("o que o segundo idioma vai cobrar", () => {
   it("enquanto há um idioma só, estes lugares podem usar o padrão", () => {
     const PENDENTES = [
       "src/components/Navigation.tsx — os sete links do menu e a marca",
-      "src/components/Footer.tsx — os seis links do rodapé",
+      "src/components/Footer.tsx — os oito links do rodapé",
       "src/app/not-found.tsx — os seis atalhos e o botão de voltar",
       "src/app/layout.tsx — o `lang` do <html>, que hoje sai do idioma padrão",
       "src/app/[locale]/error.tsx — o botão de voltar ao início",

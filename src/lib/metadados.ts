@@ -76,18 +76,18 @@ export function idiomasAlternativos(rota: ChaveDeRota): Record<string, string> {
  * | página | antes | depois |
  * | --- | --- | --- |
  * | `/en`, `/en/calculator` | 1 | 1 |
- * | as seis que passam por aqui | **0** | 1 |
+ * | as seis de então que passavam por aqui | **0** | 1 |
  *
- * E as oito declaravam `twitter:card = summary_large_image` — prometiam cartão
+ * E as oito de então declaravam `twitter:card = summary_large_image` — prometiam cartão
  * com imagem grande e não mandavam imagem. Link de `/en/bets` colado no
  * Telegram saía como prévia de texto.
  *
  * Por que a home escapava, com o mesmo openGraph declarado em
  * `[locale]/layout.tsx`: a diferença medida é o número de segmentos que
- * declaram openGraph no caminho — um na home, dois nas seis. Não afirmo o
+ * declaram openGraph no caminho — um na home, dois nas seis de então. Não afirmo o
  * mecanismo do Next; o que está medido é a tabela. **O arranjo de agora não
  * depende dele:** todo segmento que declara openGraph passa adiante as imagens
- * que recebeu, e por isso as oito saem iguais.
+ * que recebeu, e por isso todas saem iguais.
  *
  * As imagens vêm do `parent` de `generateMetadata`, e não de um
  * `"/opengraph-image"` datilografado, por dois motivos. A convenção de arquivo
@@ -159,7 +159,7 @@ export interface ParamsDeIdioma {
  *
  * O `pai` é o segundo argumento que o Next entrega a `generateMetadata`, e é
  * por onde as imagens do cartão chegam (#221). Esperá-lo não torna a rota
- * dinâmica: as oito continuam estáticas no build.
+ * dinâmica: todas continuam estáticas no build.
  */
 export async function metadadosDaRota(
   rota: ChaveDeRota,

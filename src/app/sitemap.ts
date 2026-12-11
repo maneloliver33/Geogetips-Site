@@ -25,6 +25,12 @@ const PAGINAS: {
   { rota: "adms", frequencia: "daily", prioridade: 0.7 },
   { rota: "estatisticas", frequencia: "daily", prioridade: 0.7 },
   { rota: "perguntas", frequencia: "monthly", prioridade: 0.6 },
+  // Os dois documentos entram, com a menor prioridade da lista: são página que
+  // se procura pelo nome, nunca pelo assunto. Ficar **fora** seria pior — o
+  // rodapé as linka em toda rota, e página linkada de toda rota e ausente do
+  // sitemap é exatamente o que um rastreador reporta como inconsistência.
+  { rota: "termos", frequencia: "monthly", prioridade: 0.3 },
+  { rota: "privacidade", frequencia: "monthly", prioridade: 0.3 },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

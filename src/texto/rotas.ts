@@ -25,10 +25,16 @@
  *
  * ## Os títulos são os da tabela do glossário
  *
- * Os oito vieram da #218, e são exatamente os oito da tabela "As telas" de
+ * Oito vieram da #218, e são exatamente os oito da tabela "As telas" de
  * `src/texto/GLOSSARIO.md` — a home inclusive, que tem rota sob `/en` como as
  * outras, com slug vazio. Título de metadado e `<h1>` saem desta entrada, e o
  * slug em inglês mora em `caminhos.ts`, do outro lado da fronteira.
+ *
+ * Os dois últimos entraram com a #312 e **não** estão naquela tabela, de
+ * propósito: "As telas" lista tela de dado, e termos e privacidade são
+ * documento. O título deles é o nome do documento, e é por isso que soa
+ * diferente dos outros oito — "Privacy Policy" não descreve uma tela.
+ * `GLOSSARIO.md` os lista numa tabela própria, logo abaixo daquela.
  *
  * Em `estatisticas` o `<h1>` escrevia `&amp;` e o metadado escrevia `&`. Não era
  * divergência de saída: o JSX resolve a entidade em tempo de compilação, então
@@ -77,15 +83,25 @@ const ROTAS = {
     descricao:
       "Fair odds, hold, surebet and multiples: find out whether an odd pays more than the real probability justifies, and how much to stake on it by the Kelly criterion.",
   },
+  termos: {
+    titulo: "Terms of Use",
+    descricao:
+      "What GeogeTips is and is not: a public record of betting results, not a bookmaker. The age limit, the limits of the numbers, and where to get help.",
+  },
+  privacidade: {
+    titulo: "Privacy Policy",
+    descricao:
+      "No account, no cookies and no trackers. The five settings your browser keeps, what our host records, and your rights under UK data protection law.",
+  },
 } as const;
 
 /**
  * O acessador.
  *
  * Existe para ser **a única linha desta seção que a #128 vai mexer**: quando
- * houver um segundo idioma, é aqui que ele é escolhido, e nenhuma das dez telas
+ * houver um segundo idioma, é aqui que ele é escolhido, e nenhuma das doze telas
  * que consomem isto muda. Uma constante importada direto não daria essa
- * fronteira — daria um idioma por processo, e cinco das sete rotas de página
+ * fronteira — daria um idioma por processo, e cinco das nove rotas de página
  * são componentes de cliente, que não enxergam a requisição.
  */
 export function textoDasRotas() {

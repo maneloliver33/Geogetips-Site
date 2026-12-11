@@ -1,6 +1,6 @@
 # Glossário do texto de tela
 
-O que cada termo do domínio vira em inglês, e por quê. Vale para os dezoito
+O que cada termo do domínio vira em inglês, e por quê. Vale para os vinte e um
 dicionários desta pasta, para `src/lib/perguntas.ts`, para as `keywords` do
 layout raiz e para qualquer texto novo.
 
@@ -120,6 +120,16 @@ linha"). Não é stake, não é entry.
 | `/en/faq` | Frequently Asked Questions |
 | `/en/calculator` | Expected Value Calculator |
 
+## Os documentos
+
+Não são tela de dado, e por isso ficam fora da tabela acima: o título deles é o
+nome de um documento, não o nome de uma tela. Só o rodapé os lista.
+
+| rota | título em inglês |
+| --- | --- |
+| `/en/terms` | Terms of Use |
+| `/en/privacy` | Privacy Policy |
+
 ## O slogan
 
 `Matemática para ganhar` → **`Maths that wins`**
@@ -143,7 +153,7 @@ desaparece sozinha.
 
 ## O que a conferência mudou depois de traduzido
 
-Quatro varreduras conferiram os dezoito dicionários uns contra os outros, e não
+Quatro varreduras conferiram os dicionários uns contra os outros, e não
 cada um contra si — que é justamente o que teste de dicionário não faz. O que
 elas acharam, e o que foi decidido:
 

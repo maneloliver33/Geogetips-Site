@@ -38,6 +38,8 @@ const CHAVE_DO_CAMINHO = {
   "/en/tipsters": "adms",
   "/en/stats": "estatisticas",
   "/en/faq": "perguntas",
+  "/en/terms": "termos",
+  "/en/privacy": "privacidade",
 } as const;
 
 function caminhosDoSitemap(): string[] {
@@ -70,7 +72,7 @@ describe("nomes de rota", () => {
   });
 
   it("os títulos são, caractere a caractere, os da tabela do glossário", () => {
-    // A trava. Os oito títulos são decisão de marca, e sete deles estão
+    // A trava. Os dez títulos são decisão de marca: oito estão
     // escritos na tabela de `src/texto/GLOSSARIO.md`: divergir aqui faz o site
     // chamar a mesma tela de dois jeitos, e nada mais pega isso.
     expect(textoDasRotas()).toEqual({
@@ -114,6 +116,16 @@ describe("nomes de rota", () => {
         descricao:
           "Fair odds, hold, surebet and multiples: find out whether an odd pays more than the real probability justifies, and how much to stake on it by the Kelly criterion.",
       },
+      termos: {
+        titulo: "Terms of Use",
+        descricao:
+          "What GeogeTips is and is not: a public record of betting results, not a bookmaker. The age limit, the limits of the numbers, and where to get help.",
+      },
+      privacidade: {
+        titulo: "Privacy Policy",
+        descricao:
+          "No account, no cookies and no trackers. The five settings your browser keeps, what our host records, and your rights under UK data protection law.",
+      },
     });
   });
 });
@@ -122,7 +134,7 @@ describe("nomes de rota", () => {
  * O que o site publica sobre os próprios endereços (#210).
  *
  * Tudo aqui sai de `SITE_URL`, e um valor com barra final produzia barra
- * dupla nas sete URLs do sitemap e no `Sitemap:` do robots — calado, porque o
+ * dupla em toda URL do sitemap e no `Sitemap:` do robots — calado, porque o
  * build passa e só o rastreador percebe.
  */
 describe("os endereços publicados", () => {
@@ -132,9 +144,11 @@ describe("os endereços publicados", () => {
     }
   });
 
-  it("são sete páginas, e não seis", () => {
-    // A #12 manda conferir "as seis páginas". São sete.
-    expect(sitemap()).toHaveLength(7);
+  it("são nove páginas: as sete de dado mais os dois documentos", () => {
+    // A #12 manda conferir "as seis páginas". Eram sete, e a #312 fez nove.
+    // A calculadora continua fora de propósito, e por isso dez rotas dão nove
+    // entradas — é a diferença que o teste logo acima prende pelo outro lado.
+    expect(sitemap()).toHaveLength(9);
   });
 
   it("o Host do robots sai sem esquema, porque a diretiva não aceita", () => {

@@ -79,6 +79,32 @@ export const TELEGRAM_URL = "https://t.me/vemproGeogeTips";
 export const X_URL = "https://x.com/GeogeTips";
 
 /**
+ * O único endereço de contato do site.
+ *
+ * Caixa do próprio domínio, e não o e-mail pessoal de quem mantém o site: a
+ * política de privacidade promete que alguém responde, e responder de um
+ * endereço pessoal entregaria o endereço pessoal a quem só pediu um dado.
+ *
+ * Decidido e criado em 11/12/2026, com o recebimento conferido antes de o
+ * endereço entrar na tela — endereço publicado que não recebe é pior que
+ * endereço nenhum.
+ */
+export const CONTATO_EMAIL = "contact@geogetips.com";
+
+/**
+ * O canal de dano por jogo do Reino Unido.
+ *
+ * Mora aqui desde que as páginas jurídicas passaram a citá-lo: era
+ * datilografado em `Footer.tsx` e em `src/lib/perguntas.ts`, e a #307 teve de
+ * trocar os dois à mão. Uma terceira cópia seria a repetição do defeito que a
+ * #297 consertou nas frases de conformidade.
+ *
+ * O **rótulo** continua no dicionário, do outro lado da fronteira: aqui está
+ * só o endereço, que é identificador e não se traduz.
+ */
+export const BEGAMBLEAWARE_URL = "https://www.begambleaware.org";
+
+/**
  * Planilha pública de resultados, em modo somente-leitura.
  * É a prova de que o painel não maquia número: dá para conferir linha a linha.
  */
@@ -119,7 +145,7 @@ export function reaisParaUnidades(valor: number): number {
  * Em produção não importa: a variável vence. O padrão vale em três lugares, e
  * nos três o build passava **em silêncio** escrevendo metadados que apontam
  * para um 404 — o canônico de cada página, o `og:image`, o `Host:` do robots
- * e as sete URLs do sitemap:
+ * e as nove URLs do sitemap:
  *
  * - deploy de preview que não herde a variável;
  * - clone do repositório, seguindo o `.env.example`;
