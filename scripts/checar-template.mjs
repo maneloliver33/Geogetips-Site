@@ -32,10 +32,36 @@ const SCRIPTLET = /<\?(=|!=)?([\s\S]*?)\?>/g;
 /** Linha que é só comentário de JavaScript (`//`) ou de bloco (`*`). */
 const SO_COMENTARIO = /^\s*(\/\/|\*|\/\*)/;
 
+/**
+ * Um `include('nome')`, com o nome que ele pede.
+ *
+ * A aspa é capturada e cobrada de volta para `include('x")` não casar — o que
+ * também não compilaria no Apps Script, mas é outra queixa.
+ */
+const INCLUDE = /include\(\s*(["'])([^"']+)\1\s*\)/g;
+
+/**
+ * A raiz de um template, pedida por nome literal num `.gs`.
+ *
+ * `Painel.gs:84` chama `createHtmlOutputFromFile(nome)` com **variável** — é o
+ * próprio ajudante do `include`, e não uma raiz. Exigir o literal entre aspas
+ * deixa esse caso de fora, que é o certo: quem o chama é o `include`, e o nome
+ * que chega lá já foi conferido pela regra 3.
+ */
+const RAIZ = /create(?:TemplateFromFile|HtmlOutputFromFile)\(\s*(["'])([^"']+)\1\s*\)/g;
+
 const arquivos = readdirSync(pasta).filter((n) => n.endsWith(".html"));
+
+/** Os nomes que algum `include()` pede, colhidos no laço abaixo. */
+const incluidos = new Set();
 
 for (const arquivo of arquivos) {
   const texto = readFileSync(join(pasta, arquivo), "utf8");
+
+  // Varrido em texto CRU, sem tirar comentário, e de propósito: o motor de
+  // template não lê comentário — é a razão de existir a regra 2 deste script.
+  // Um `include` comentado executa igual, então conta.
+  for (const [, , nome] of texto.matchAll(INCLUDE)) incluidos.add(nome);
 
   // 1. ponto e vírgula dentro de scriptlet de saída (`<?= ?>` e `<?!= ?>`).
   //    No scriptlet de código puro (`<? ?>`) o `;` é legítimo.
@@ -69,6 +95,52 @@ for (const arquivo of arquivos) {
   });
 }
 
+// 3. os nomes dos `include()` e os arquivos da pasta são o mesmo conjunto.
+//
+// O controle positivo vem antes das duas regras e é **um** só, porque a regra do
+// órfão já é o controle das duas varreduras: se o padrão do `include` parar de
+// casar, os três arquivos incluídos viram órfãos e a queixa sai nomeando-os; se o
+// padrão da raiz parar de casar, `pagina.html` vira órfão do mesmo jeito. O que
+// nenhuma das duas regras alcança é pasta vazia — aí os dois conjuntos ficam
+// vazios, nada é órfão, nada falta, e o script saía 0 dizendo "0 arquivos".
+//
+// O piso é folgado: quatro `.html` hoje, piso de três. Apagar um arquivo
+// reprova pela regra que mede aquilo, e não aqui.
+if (arquivos.length < 3) {
+  problemas.push(
+    `a varredura achou ${arquivos.length} arquivo(s) .html em apps-script/, e ` +
+      "esperava ao menos três. Sem eles as regras abaixo passam sobre nada."
+  );
+} else {
+  const raizes = new Set();
+  for (const nome of readdirSync(pasta).filter((n) => n.endsWith(".gs"))) {
+    const codigo = readFileSync(join(pasta, nome), "utf8");
+    for (const [, , alvo] of codigo.matchAll(RAIZ)) raizes.add(alvo);
+  }
+
+  // Ida: `include('x')` sem `x.html` na pasta.
+  for (const nome of incluidos) {
+    if (!arquivos.includes(`${nome}.html`)) {
+      problemas.push(
+        `include('${nome}') não tem arquivo na pasta — o painel morre em ` +
+          "createHtmlOutputFromFile, e o webapp é anônimo: quem abrir o endereço " +
+          "vê a página de erro do Google"
+      );
+    }
+  }
+
+  // Volta: arquivo que nenhum `include()` nomeia e que não é raiz de template.
+  for (const arquivo of arquivos) {
+    const nome = arquivo.replace(/\.html$/, "");
+    if (!incluidos.has(nome) && !raizes.has(nome)) {
+      problemas.push(
+        `${arquivo}: nenhum include() nomeia este arquivo, e ele não é raiz de ` +
+          "template — não chega a ninguém"
+      );
+    }
+  }
+}
+
 if (problemas.length) {
   console.error("Template do painel-ponte não compilaria no Apps Script:");
   for (const p of problemas) console.error(`  - ${p}`);
@@ -77,5 +149,6 @@ if (problemas.length) {
 
 console.log(
   `Templates do painel-ponte conferidos: ${arquivos.length} arquivos, ` +
+    `${incluidos.size} include() com arquivo na pasta, ` +
     "nenhum scriptlet que o Apps Script recusaria."
 );
