@@ -189,6 +189,65 @@ test("endereço com ponto no nome cai no 404 do site, e não na tela do Next", a
   }
 });
 
+/**
+ * O 404 da sonda e do idioma errado tem de vir com a **casca** do site.
+ *
+ * O teste de cima, da #128, já exige o texto do 404 em `/index.html` e
+ * `/wp-login.php`. Este exige o que o texto não garante: que a `<html>` seja a
+ * do site, com `lang`, e não a casca de erro do Next.
+ *
+ * ## Por que a diferença importa, e por que ela foi medida
+ *
+ * A #347 queria calar o log: `dynamicParams = false` faz o roteador recusar
+ * caminho com ponto com `NoFallbackError`, e cada sonda de `/sw.js` ou
+ * `/manifest.webmanifest` escreve pilha de erro no log da função.
+ *
+ * `dynamicParams = true` cala o log — medido, de quatro erros para zero. E
+ * **quebra a casca**, que é a #128 de volta: `notFound()` em renderização
+ * dinâmica devolve `<html id="__next_error__">`, sem `lang`. Medido lado a
+ * lado, no mesmo build, com `/index.html`, `/wp-login.php`, `/sw.js` e
+ * `/nada.png`: casca boa com `false`, casca quebrada com `true`.
+ *
+ * O texto do 404 continua lá nos dois casos. Por isso o teste de cima passava
+ * verde na versão quebrada, e por isso este existe.
+ *
+ * A decisão foi **não trocar**: ruído no log é incômodo de quem opera, e casca
+ * sem `lang` é o que o rastreador e o robô de prévia de link leem. Esta prova
+ * é o que sobra dela — quem tentar o mesmo caminho de novo vê vermelho antes
+ * de descobrir pelo buscador.
+ */
+test("a sonda e o idioma errado recebem o 404 com a casca do site", async ({
+  request,
+}) => {
+  // `/xx` e `/xx/dashboard` chegam por redirecionamento — `destinoDoIdioma` os
+  // prefixa, e o 404 vem de `/en/xx`. Os com ponto chegam direto, que é onde a
+  // casca quebrava.
+  for (const endereco of [
+    "/xx",
+    "/xx/dashboard",
+    "/sw.js",
+    "/manifest.webmanifest",
+    "/index.html",
+    "/nada.png",
+  ]) {
+    const resposta = await request.get(endereco);
+    expect(resposta.status(), endereco).toBe(404);
+    const html = await resposta.text();
+
+    // A casca é a do site, e não a de erro do Next.
+    expect(html, endereco).not.toContain('id="__next_error__"');
+    expect(html, endereco).toMatch(/<html[^>]*\slang="/);
+    expect(html, endereco).toContain("This page does not exist.");
+    expect(html, endereco).toMatch(/<title>Page not found[^<]*<\/title>/);
+    // E a home não foi renderizada no lugar dele.
+    expect(html, endereco).not.toMatch(/<title>GeogeTips \u2014 Maths/);
+  }
+
+  // O idioma publicado continua sendo página, e não 404 — sem isto, um layout
+  // que mandasse TUDO para o 404 passaria nas quatro linhas de cima.
+  expect((await request.get("/en")).status()).toBe(200);
+});
+
 test("intervalo invertido se explica e se conserta num clique", async ({ page }) => {
   await page.goto(ROTA.apostas);
   // Os campos existem antes dos dados, e os limites do calendário só chegam com
