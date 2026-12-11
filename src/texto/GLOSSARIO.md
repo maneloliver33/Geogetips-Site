@@ -353,14 +353,31 @@ publicar um painel em inglês sem ninguém notar.
 
 ---
 
-## O que esta tradução NÃO resolve
+## O que esta tradução não resolvia, e o que resolveu depois
 
-O bloco de conformidade de `moldura.ts` — 18+, risco de perda, "não somos casa
-de apostas", Jogadores Anônimos e CVV 188 — está traduzido **ao pé da letra**,
-e isso não o torna correto. Ele continua escrito para a lei brasileira, e os
-dois canais de apoio são brasileiros. Trocar idade mínima e canal de apoio é a
-**#130**, que depende de uma decisão de jurisdição que ninguém no projeto pode
-tomar sozinho.
+Esta seção dizia que o bloco de conformidade de `moldura.ts` estava traduzido
+**ao pé da letra** e que isso não o tornava correto: ele continuava escrito para
+a lei brasileira, com dois canais de apoio brasileiros, e trocá-los dependia de
+uma decisão de jurisdição que ninguém podia tomar sozinho.
+
+Estava certo, e durou enquanto a decisão não veio. **Veio em 07/12/2026, na
+#130: Reino Unido.** O que ela decidiu, e o que a #307 executou:
+
+| assunto | antes | hoje |
+| --- | --- | --- |
+| selo de idade | `18+` | `18+` — mantido por decisão |
+| proibição para menores | `Prohibited for anyone under 18.` | mantida |
+| canal de apoio | `Jogadores Anônimos` → `jogadoresanonimos.com.br` | `BeGambleAware` → `begambleaware.org` |
+| linha de apoio em crise | `CVV 188` | `Samaritans 116 123` |
+
+A idade ficou porque o Reino Unido é justamente onde a ausência chamaria
+atenção, e porque custava zero — já estava na tela. Os canais saíram porque o
+188 é a linha brasileira de prevenção ao suicídio e **não disca de fora do
+Brasil**: a frase oferecia, em inglês, ajuda que não atendia quem a lia.
+
+O que esta tradução continua não resolvendo são as **páginas de termos e
+privacidade**, que não existem — `/en/terms` e `/en/privacy` davam 404 em
+11/12/2026. Essas são o que sobrou da #130.
 
 Traduzir sem avisar isto seria pior do que deixar em português: em português
 pelo menos fica evidente para quem lê que o aviso é de outro país.

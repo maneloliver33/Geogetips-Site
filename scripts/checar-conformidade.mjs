@@ -38,7 +38,7 @@
  * Não prende tradução: o painel escreve português e o site escreve inglês, de
  * propósito (#224, #226). Prende o PAR — cada assunto é cobrado nas duas
  * superfícies de uma vez. É o que faz a #130 mover as duas juntas: no dia em
- * que a jurisdição mudar e alguém trocar "Jogadores Anônimos" só no site,
+ * que alguém trocar o canal de apoio só no site,
  * esta conferência fica vermelha nomeando o painel que ficou atrás.
  */
 import { readFileSync } from "node:fs";
@@ -95,14 +95,14 @@ const EXIGIDO = [
   {
     assunto: "o canal de apoio",
     onde: "fora",
-    painel: "Jogadores Anônimos",
-    site: "Jogadores Anônimos",
+    painel: "BeGambleAware",
+    site: "BeGambleAware",
   },
   {
-    assunto: "o telefone do CVV",
+    assunto: "a linha de apoio em crise",
     onde: "fora",
-    painel: "CVV 188",
-    site: "CVV 188",
+    painel: "Samaritans 116 123",
+    site: "Samaritans 116 123",
   },
 ];
 
@@ -121,12 +121,17 @@ function umEspaco(texto) {
 /**
  * Fora os comentários — e esta é a linha que impede um falso verde.
  *
- * Medido, com esta função desligada: trocar `forte: "Jogadores Anônimos"` por
- * `forte: "GamCare"` no `moldura.ts` deixava a conferência VERDE, porque o
- * docblock logo acima explica que "Jogadores Anônimos" e "CVV 188" não se
- * traduzem — e a busca no texto inteiro achava a frase na EXPLICAÇÃO. O
- * `pagina.html` tem o mesmo buraco pelo motivo oposto: o comentário do rodapé
- * cita os dois nomes para dizer que a troca é a #130.
+ * Medido quando o par ainda era brasileiro, com esta função desligada: trocar
+ * `forte: "Jogadores Anônimos"` por `forte: "GamCare"` no `moldura.ts` deixava
+ * a conferência VERDE, porque o docblock logo acima explicava que o nome não se
+ * traduz — e a busca no texto inteiro achava a frase na EXPLICAÇÃO. O
+ * `pagina.html` tinha o mesmo buraco pelo motivo oposto: o comentário do rodapé
+ * citava os dois nomes para dizer que a troca viria.
+ *
+ * A #307 fez justamente essa troca, e a função é a razão de ela não ter podido
+ * passar pela metade: os dois docblocks continuam **citando** o par antigo, como
+ * registro, e sem esta linha a conferência acharia "Jogadores Anônimos" no
+ * comentário e daria verde com o nome fora da tela.
  *
  * Conferência que se satisfaz com o comentário sobre a regra, em vez da
  * regra, é pior que nenhuma: fica verde no dia em que o painel perde o canal

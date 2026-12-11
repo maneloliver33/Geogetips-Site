@@ -192,7 +192,7 @@ function conteudo(valores: ValoresDaUnidade) {
     ajuda: {
       pergunta: "What if gambling stops being fun?",
       resposta: [
-        "Seek help. Jogadores Anônimos runs free support groups, and the CVV answers on the 188 phone line, at any hour. Betting is prohibited for anyone under 18.",
+        "Seek help. BeGambleAware offers free, confidential advice on gambling harm, and Samaritans answers on 116 123, at any hour. Betting is prohibited for anyone under 18.",
       ],
     },
   } as const satisfies Record<IdDoFaq, TextoDaPergunta>;
@@ -249,15 +249,17 @@ const PERGUNTAS = {
    *
    * ## `ajuda` é um par, e os dois lados mudam juntos
    *
-   * "Jogadores Anônimos" é o nome de uma organização **brasileira**, e o
-   * destino é `jogadoresanonimos.com.br`. Traduzir o rótulo para "Gamblers
-   * Anonymous" sem trocar o destino manda quem está pedindo ajuda para um site
-   * noutro idioma — e nada no código reclamaria. Por isso o rótulo **não** foi
-   * traduzido na #218: é o nome próprio da organização que o `href` abre, e
-   * trocar os dois é a #130.
+   * O rótulo é nome próprio de organização e o `href` é o site dela, então
+   * traduzir um sem trocar o outro manda quem está pedindo ajuda para o lugar
+   * errado — e nada no código reclamaria. Foi por isso que a #218 **não**
+   * traduziu o rótulo: ele não se traduz, ele se troca junto com o destino.
+   *
+   * Trocou na #307: era "Jogadores Anônimos" → `jogadoresanonimos.com.br`, que
+   * atende em português, e virou "BeGambleAware" → `begambleaware.org`, pela
+   * decisão da #130 pelo Reino Unido.
    *
    * É o contrário dos 99 nomes de casa, que `selos.ts` deixou fora do
-   * dicionário por serem marca: este **precisa** mudar com o idioma, porque o
+   * dicionário por serem marca: este **precisa** mudar com o público, porque o
    * que ele nomeia é um serviço local. O que não pode é mudar sozinho. O teste
    * ao lado trava o par, para a mudança passar por quem decide os dois.
    */
@@ -266,7 +268,7 @@ const PERGUNTAS = {
     feed: "Go to the Bet Feed",
     adms: "See the tipsters",
     telegram: "Open the channel on Telegram",
-    ajuda: "Jogadores Anônimos",
+    ajuda: "BeGambleAware",
   } as const satisfies Record<IdDaAcao, string>,
 
   conteudo,

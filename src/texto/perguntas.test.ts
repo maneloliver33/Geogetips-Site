@@ -87,7 +87,7 @@ describe("os rótulos dos links de resposta", () => {
     expect(T.acoes.feed).toBe("Go to the Bet Feed");
     expect(T.acoes.adms).toBe("See the tipsters");
     expect(T.acoes.telegram).toBe("Open the channel on Telegram");
-    expect(T.acoes.ajuda).toBe("Jogadores Anônimos");
+    expect(T.acoes.ajuda).toBe("BeGambleAware");
   });
 
   it("há um rótulo para cada ação que o catálogo usa, e nenhum sobrando", () => {
@@ -96,20 +96,20 @@ describe("os rótulos dos links de resposta", () => {
   });
 
   it("o par do link de ajuda muda junto: rótulo e destino", () => {
-    // "Jogadores Anônimos" é uma organização **brasileira**, e o destino é
-    // brasileiro. Traduzir o rótulo sozinho manda quem está pedindo ajuda para
-    // um site noutro idioma, e nada no código reclamaria.
+    // O rótulo é nome próprio de organização e o destino é o site dela.
+    // Traduzir ou trocar um sozinho manda quem está pedindo ajuda para o lugar
+    // errado, e nada no código reclamaria.
     //
     // Este teste fica vermelho se qualquer um dos dois mudar, para a mudança
     // passar por quem decide os dois. Não é proibição — é o aviso de que o par
     // existe, do mesmo jeito que `selos.ts` trata o "Futebol" sentinela.
     //
-    // A #218 passou o resto do dicionário para o inglês e deixou este rótulo
-    // como está, por isso mesmo: é o nome próprio da organização que o `href`
-    // abre. Trocar os dois depende da decisão de jurisdição da #130.
+    // E funcionou: na #307 o par trocou de "Jogadores Anônimos" →
+    // `jogadoresanonimos.com.br` para o do Reino Unido, e foi este teste, mais
+    // outros cinco, que obrigaram os dois lados a andarem juntos.
     const ajuda = PERGUNTAS.find((p) => p.acao?.id === "ajuda");
-    expect(T.acoes.ajuda).toBe("Jogadores Anônimos");
-    expect(ajuda?.acao?.href).toBe("https://jogadoresanonimos.com.br");
+    expect(T.acoes.ajuda).toBe("BeGambleAware");
+    expect(ajuda?.acao?.href).toBe("https://www.begambleaware.org");
   });
 });
 
@@ -260,12 +260,17 @@ describe("a conformidade do que o FAQ afirma", () => {
   // lugar só. Quem prende a igualdade entre as três é `conformidade.test.ts`.
   //
   // A #218 traduziu as frases ao pé da letra e deixou "Jogadores Anônimos",
-  // "CVV" e o 188 como estão — são nomes próprios e um telefone brasileiros, e
-  // inventar equivalente estrangeiro seria pior do que o aviso de outro país.
-  // A idade mínima e o canal de apoio continuam esperando a #130.
+  // "CVV" e o 188 como estavam, porque inventar equivalente estrangeiro por
+  // conta própria seria pior do que o aviso de outro país. A #307 os trocou,
+  // com a jurisdição já decidida: o telefone conferido aqui é o `116 123` do
+  // Samaritans, e não mais o 188.
+  //
+  // Vale dizer o que este teste NÃO prende: ele confere presença, não redação.
+  // Prender a frase inteira aqui duplicaria `moldura.test.ts`, que já a trava
+  // palavra por palavra.
   it("mantém o aviso de risco e o caminho de ajuda", () => {
     expect(tudo).toContain("risk of financial loss");
-    expect(tudo).toContain("188");
+    expect(tudo).toContain("116 123");
     expect(tudo).toContain("under 18");
   });
 });

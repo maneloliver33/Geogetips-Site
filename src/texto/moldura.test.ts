@@ -88,8 +88,14 @@ describe("texto da moldura", () => {
   });
 
   it("o rodapé diz a idade mínima, o risco e para onde ligar", () => {
-    // Traduzido ao pé da letra: a idade e os dois canais de apoio continuam os
-    // da lei brasileira. Trocá-los é a #130, e é decisão de jurisdição.
+    // Os dois canais são os do Reino Unido desde a #307, que executou a decisão
+    // de jurisdição da #130. Antes eram "Jogadores Anônimos" e "CVV 188" — e o
+    // motivo da troca é medível, não estético: o 188 é a linha brasileira de
+    // prevenção ao suicídio e não disca de fora do Brasil, então a frase
+    // oferecia ajuda que não atendia quem a lia.
+    //
+    // A idade não mudou: `18+` e a proibição para menores ficaram, por decisão
+    // registrada na #130 em 07/12.
     expect(T.rodape.aria).toBe("Footer");
     expect(T.rodape.selo18).toBe("18+");
     expect(corrido(T.rodape.responsavel())).toBe(
@@ -97,7 +103,7 @@ describe("texto da moldura", () => {
         "Only bet what you can afford to lose, and never to recover losses."
     );
     expect(corrido(T.rodape.ajuda())).toBe(
-      "If gambling has stopped being fun, seek help: Jogadores Anônimos · CVV 188."
+      "If gambling has stopped being fun, seek help: BeGambleAware · Samaritans 116 123."
     );
   });
 
@@ -122,7 +128,7 @@ describe("texto da moldura", () => {
     expect(marcado(T.rodape.responsavel())).toEqual(["Prohibited for anyone under 18."]);
     // Este vira o link da entidade, e vem no meio da frase de propósito:
     // noutro idioma o telefone pode vir antes do nome.
-    expect(marcado(T.rodape.ajuda())).toEqual(["Jogadores Anônimos"]);
+    expect(marcado(T.rodape.ajuda())).toEqual(["BeGambleAware"]);
   });
 
   it("a assinatura fecha a página", () => {

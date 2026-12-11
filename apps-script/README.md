@@ -175,7 +175,7 @@ abrir o link — e até a #209 não tinha aviso nenhum. Agora tem, em três peç
 |---|---|
 | Selo `18+` e o aviso de risco | **antes** do `<? if (dados.erro) ?>` |
 | "Não somos casa de apostas…" | no rodapé, **fora** do `if` |
-| Jogadores Anônimos · CVV 188 | no rodapé, **fora** do `if` |
+| BeGambleAware · Samaritans 116 123 | no rodapé, **fora** do `if` |
 
 As duas posições são exigência, não arrumação, e `npm run checar:conformidade`
 cobra as duas:

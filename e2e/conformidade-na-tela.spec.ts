@@ -28,12 +28,17 @@ import { type Chave, ROTA } from "./rotas";
  * São as mesmas oito frases do `checar-conformidade.mjs`, e isso é o par: lá
  * elas são cobradas no arquivo e no painel, aqui na tela.
  *
- * ## Duas delas vão mudar, e isso é o ponto
+ * ## Duas delas mudaram, e foi exatamente assim que devia doer
  *
- * "Jogadores Anônimos" e "CVV 188" são brasileiras e esperam a decisão de
- * jurisdição da #130. Prendê-las agora não atrapalha a troca: no dia dela,
- * este arquivo fica vermelho e obriga quem mexer a passar pelas duas
- * superfícies, que é o que a #130 precisa que aconteça.
+ * Quando este arquivo nasceu, as duas frases do canal de apoio eram
+ * "Jogadores Anônimos" e "CVV 188", e o docblock dizia que prendê-las não
+ * atrapalharia a troca vindoura — que no dia dela este arquivo ficaria vermelho
+ * e obrigaria quem mexesse a passar pelas duas superfícies.
+ *
+ * Foi o que aconteceu, um dia depois, na #307: a #130 decidiu o Reino Unido,
+ * entraram "BeGambleAware" e "Samaritans 116 123", e este arquivo reprovou até
+ * o site, o painel-ponte e o verificador andarem juntos. Fica registrado porque
+ * é a prova de que a trava serve para mudar, e não só para congelar.
  */
 
 /** Os oito assuntos, na ordem em que o `checar-conformidade.mjs` os lista. */
@@ -53,8 +58,8 @@ const EXIGIDO = [
     assunto: "o aviso sobre desempenho passado",
     frase: "Past performance does not indicate future results.",
   },
-  { assunto: "o canal de apoio", frase: "Jogadores Anônimos" },
-  { assunto: "o telefone do CVV", frase: "CVV 188" },
+  { assunto: "o canal de apoio", frase: "BeGambleAware" },
+  { assunto: "a linha de apoio em crise", frase: "Samaritans 116 123" },
 ] as const;
 
 /**
