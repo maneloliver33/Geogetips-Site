@@ -80,6 +80,66 @@ function urlCsvDaAba(spreadsheetId: string, aba: string): string {
 }
 
 /**
+ * Qual das duas ordens a coluna DATA está usando (#328).
+ *
+ * ## Por que a regex não serve, e nunca serviu
+ *
+ * `pertenceAoMes` exige `^\d{2}/\d{2}/\d{4}$`, e isso **não afirma o formato**:
+ * `DD/MM/YYYY` e `MM/DD/YYYY` casam a mesma regex. `03/09/2026` passa nas duas
+ * leituras. A regex não recusa a ordem trocada — ela a **aceita e interpreta ao
+ * contrário**, calada. Formato mais estrito não ajudaria: as duas formas têm a
+ * mesma forma.
+ *
+ * ## O discriminador que funciona
+ *
+ * Uma data é inequívoca quando um dos dois primeiros números passa de 12:
+ *
+ * | linha | o que ela prova |
+ * | --- | --- |
+ * | `13/09/2026` | o primeiro campo é o dia — `DD/MM` |
+ * | `09/13/2026` | o segundo campo é o dia — `MM/DD`, locale trocado |
+ * | `03/09/2026` | nada: cabe nas duas |
+ *
+ * Numa aba de um mês há quase sempre linha de dia maior que 12 — medido em
+ * Dezembro26, há linhas de 13 a 31 —, então o veredicto é alcançável na prática.
+ *
+ * ## Os quatro estados, e por que nenhum deles pode ser mentira
+ *
+ * - `dia-primeiro`: achou dia maior que 12 na primeira posição, e nenhum na
+ *   segunda. É o formato que o projeto inteiro supõe.
+ * - `mes-primeiro`: o contrário. O locale do documento virou, e ler assim
+ *   reordenaria o feed e desenharia a curva errada **mostrando os mesmos
+ *   totais**.
+ * - `ambiguo`: nenhuma linha decide. Não é falha — é aba com poucas linhas, todas
+ *   de dia até 12. Tratar isto como erro faria o começo de todo mês acusar
+ *   defeito.
+ * - `misturado`: achou prova das duas. A coluna tem linhas em formatos
+ *   diferentes, o que acontece quando alguém edita à mão com outro locale.
+ *   Estado próprio de propósito: encaixá-lo em `mes-primeiro` seria afirmar uma
+ *   ordem que a coluna não tem.
+ */
+export type FormatoDaData = "dia-primeiro" | "mes-primeiro" | "ambiguo" | "misturado";
+
+export function formatoDaColunaData(linhas: string[][], coluna: number): FormatoDaData {
+  let diaPrimeiro = 0;
+  let mesPrimeiro = 0;
+
+  for (const l of linhas) {
+    const m = (l[coluna] || "").trim().match(/^(\d{2})\/(\d{2})\/\d{4}$/);
+    if (!m) continue;
+    const primeiro = Number.parseInt(m[1], 10);
+    const segundo = Number.parseInt(m[2], 10);
+    if (primeiro > 12 && segundo <= 12) diaPrimeiro += 1;
+    else if (segundo > 12 && primeiro <= 12) mesPrimeiro += 1;
+  }
+
+  if (diaPrimeiro > 0 && mesPrimeiro > 0) return "misturado";
+  if (diaPrimeiro > 0) return "dia-primeiro";
+  if (mesPrimeiro > 0) return "mes-primeiro";
+  return "ambiguo";
+}
+
+/**
  * Confere se as linhas realmente pertencem à aba pedida, comparando o mês/ano
  * da coluna DATA com o nome da aba. É o que impede a aba-fallback do gviz de
  * entrar no lugar de um mês que não existe.
@@ -145,9 +205,9 @@ interface AbaPublica {
 /**
  * Por que a leitura não deu certo.
  *
- * As três são coisas diferentes e exigem respostas diferentes, e foi por
- * devolver `null` para as três que o site passou meses podendo acusar a causa
- * errada: em 01/10/2026 o antivírus interceptou o HTTPS, o Node recusou o
+ * As quatro são coisas diferentes e exigem respostas diferentes, e foi por
+ * devolver `null` para as primeiras três que o site passou meses podendo acusar
+ * a causa errada: em 01/10/2026 o antivírus interceptou o HTTPS, o Node recusou o
  * certificado, e a tela mandou conferir o compartilhamento de uma planilha que
  * estava pública.
  *
@@ -156,8 +216,13 @@ interface AbaPublica {
  *   esta é a única das três que é resposta definitiva sobre a aba.
  * - `falhou`: não deu para ler — HTTP ruim, rede, DNS, certificado, tempo
  *   esgotado. Não diz nada sobre a aba existir ou não.
+ * - `data-trocada`: a coluna DATA está em `MM/DD/YYYY`, ou em dois formatos ao
+ *   mesmo tempo. A aba existe e foi lida; o que não dá é confiar nas datas. Sem
+ *   este motivo, `pertenceAoMes` recusava a aba e o site a dava por
+ *   **inexistente** — acusando a aba de não existir quando o problema é o locale
+ *   do documento (#328).
  */
-export type MotivoDeFalha = "nao-publica" | "outro-mes" | "falhou";
+export type MotivoDeFalha = "nao-publica" | "outro-mes" | "falhou" | "data-trocada";
 
 export type LeituraPublica =
   | ({ ok: true } & AbaPublica)
@@ -241,6 +306,32 @@ export async function lerAbaPublica(
    * lugar é uma aba de apostas de outro mês, com cabeçalho e com DATA, e cai
    * na conferência normal.
    */
+  /*
+   * A ordem da coluna DATA, **antes** da conferência de mês (#328).
+   *
+   * Tem de vir antes porque `pertenceAoMes` lê a data pela ordem suposta: com o
+   * locale do documento virado, ela recusaria a aba e o site a daria por
+   * **inexistente** — acusando a planilha de não ter o mês quando o problema é o
+   * locale. Era o defeito, e ele é calado porque a regex aceita as duas ordens.
+   *
+   * `ambiguo` segue: aba de começo de mês, com todas as linhas de dia até 12,
+   * não decide nada e não é falha.
+   */
+  const formato = colunaData >= 0 ? formatoDaColunaData(linhas, colunaData) : "ambiguo";
+  if (formato === "mes-primeiro" || formato === "misturado") {
+    // O diagnóstico específico vai ao log; a tela recebe a frase de
+    // `cabecalho`, pela decisão escrita em `causaDaLeitura`. Aqui está o que a
+    // tela não pode dizer: qual é a causa de verdade, e onde mexê-la.
+    console.warn(
+      `[planilha] a aba "${aba}" tem a coluna DATA em ${
+        formato === "misturado" ? "dois formatos ao mesmo tempo" : "MM/DD/YYYY"
+      }, e o site lê DD/MM/YYYY. Confira o locale do documento em ` +
+        "Arquivo > Configurações da planilha. Lida como está, a aba reordenaria o " +
+        "feed e desenharia a curva errada mostrando os mesmos totais."
+    );
+    return { ok: false, motivo: "data-trocada" };
+  }
+
   if (
     mesEsperado &&
     colunaData >= 0 &&
