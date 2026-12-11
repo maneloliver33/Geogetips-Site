@@ -264,3 +264,63 @@ describe("lerAbaPublica", () => {
     if (!r.ok) expect(r.motivo).not.toBe("outro-mes");
   });
 });
+
+/**
+ * O ID vai codificado na URL do gviz.
+ *
+ * Era a terceira falha da #331, e a cerca da #331 está em dois lugares de
+ * propósito: `idDePlanilha` (`src/lib/sheets.ts`) recusa o que não tem forma de
+ * ID, e `urlCsvDaAba` codifica. Esta prova é da segunda metade, porque
+ * `urlCsvDaAba` é exportada por módulo próprio e não tem como saber por onde o
+ * valor passou — quem chamar `lerAbaPublica` direto não passa pela peneira.
+ *
+ * A função não é exportada, então a prova vem pelo endereço que o `fetch`
+ * recebeu. É o que importa: o que a prova precisa afirmar é o que sai no
+ * pedido, não a forma de um texto interno.
+ */
+describe("o endereço do gviz", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** Guarda o endereço que o `fetch` recebeu, sem se importar com a resposta. */
+  function comCaptura(): string[] {
+    const enderecos: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: unknown) => {
+        enderecos.push(String(url));
+        return { ok: true, status: 200, text: async () => "" } as Response;
+      })
+    );
+    return enderecos;
+  }
+
+  it("o ID vai codificado, e não cru", async () => {
+    const enderecos = comCaptura();
+    await lerAbaPublica("id com espaço/e barra", "Outubro26");
+
+    expect(enderecos, "o fetch não foi chamado: a prova não mediu nada").toHaveLength(1);
+    expect(
+      enderecos[0],
+      "ID cru na URL: espaço e barra no caminho fazem o gviz responder HTML, e a tela acusa que a planilha não está compartilhada"
+    ).not.toContain("id com espaço");
+    expect(enderecos[0]).toContain("id%20com%20espa");
+  });
+
+  it("ID válido atravessa sem mudança: a cerca não conserta nada à toa", () => {
+    // Letra, dígito, `-` e `_` não têm o que codificar. Se isto reprovasse, a
+    // cerca estaria reescrevendo ID bom — e aí o site leria outra planilha.
+    const enderecos = comCaptura();
+    const id = "1wIU_abc-DEF123456789xyz";
+    return lerAbaPublica(id, "Outubro26").then(() => {
+      expect(enderecos[0]).toContain(`/${id}/gviz/`);
+    });
+  });
+
+  it("o nome da aba continua codificado", async () => {
+    const enderecos = comCaptura();
+    await lerAbaPublica("1wIU_abc-DEF123456789xyz", "Abril 26");
+    expect(enderecos[0]).toContain("sheet=Abril%2026");
+  });
+});

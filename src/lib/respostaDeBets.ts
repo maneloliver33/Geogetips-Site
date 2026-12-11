@@ -23,7 +23,8 @@ import type { BetItem } from "./types";
  * Renomear nos **dois** literais fica vermelho na suíte de tela: ela exercita o
  * ramo de demonstração e cobra os números por nome. Mas
  * `playwright.config.mts:149` e `scripts/preparar-e2e.mjs:46` embutem
- * `NEXT_PUBLIC_USE_MOCK: "1"`, e `src/lib/sheets.ts:142` lê isso no build —
+ * `NEXT_PUBLIC_USE_MOCK: "1"`, e `USANDO_MOCK` (`src/lib/sheets.ts`) lê isso no
+ * build —
  * então **as 230 telas nunca passam pelo ramo real**. Nome trocado só lá
  * atravessava lint, tipos, testes, build e a suíte inteira, e só aparecia em
  * produção.
