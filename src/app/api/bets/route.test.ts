@@ -45,6 +45,38 @@ import type { BetItem } from "@/lib/types";
  * estes testes ficam vermelhos em vez de verdes por acidente.
  */
 
+/**
+ * O teto de tempo deste arquivo, e por que ele não cabe no padrão (#361).
+ *
+ * O primeiro `it` paga a conta de `await import("@/app/api/bets/route")`, que
+ * arrasta o runtime de servidor do Next inteiro. Medido na suíte: `transform` é
+ * **64% a 72%** do tempo total, e este é o único `.test.ts` que importa
+ * `src/app`.
+ *
+ * Aconteceu de verdade: uma rodada reprovou com **5031 ms** contra o teto de
+ * 5000 ms — o caminho feliz deste teste encostava no teto com margem de **0,6%**.
+ *
+ * O gatilho exato **não** está estabelecido, e isto importa para quem vier
+ * depois: tentei reproduzir com `rm -rf node_modules/.vite` e a suíte passou
+ * inteira. Então "cache frio" é hipótese, não diagnóstico — o vitest guarda
+ * mais coisa que aquela pasta, e a rodada que falhou tinha também uma edição em
+ * `src/lib/grupos.ts` invalidando o grafo no meio da sessão.
+ *
+ * O que justifica esta linha não é a hipótese: é a margem de 0,6%. Teste cujo
+ * caminho feliz encosta no teto é frágil independentemente do gatilho.
+ *
+ * E o modo de falhar era o pior de diagnosticar: a mensagem não dizia "importar
+ * o Next demorou", dizia o nome de um teste sobre reserva silenciosa. Quem a
+ * lesse iria procurar defeito na rota.
+ *
+ * Teto, e não ausência de teto: trinta segundos reprovam qualquer demora que
+ * seja da rota, e não da transformação. Fabricado — `await` de 40 s dá
+ * `TestTimeoutError: Test timed out in 30000ms`.
+ *
+ * Só este arquivo precisa: nenhum outro `.test.ts` importa `src/app`.
+ */
+vi.setConfig({ testTimeout: 30_000 });
+
 const ABAS = ["Dezembro26", "Novembro26", "Outubro26"];
 
 const APOSTAS: BetItem[] = [
