@@ -1,7 +1,13 @@
 import path from "node:path";
 import fs from "node:fs";
 import type { BetItem } from "./types";
-import { abaDoMesAtual, abasRecentes, ABA_TODOS, ordemDaAba } from "./constants";
+import {
+  abaDoMesAtual,
+  abasRecentes,
+  ABA_TODOS,
+  ID_DA_PLANILHA,
+  ordemDaAba,
+} from "./constants";
 import { computeStatsFromBets } from "./stats";
 import {
   lerAbaPublica,
@@ -36,9 +42,28 @@ export {
 } from "./linhas";
 
 // A planilha do grupo é pública; o ID não é segredo e vai como padrão para
-// que o site funcione sem nenhuma configuração.
-const SPREADSHEET_ID =
-  process.env.GOOGLE_SPREADSHEET_ID || "1wIUWUDb4EjV2BfXZgIpYqOwxtjUEpkS46glw0nwdFEc";
+// que o site funcione sem nenhuma configuração. O padrão vem de
+// `ID_DA_PLANILHA` e não datilografado aqui, para o link publicado e a leitura
+// serem a mesma planilha por construção (#320).
+const SPREADSHEET_ID = process.env.GOOGLE_SPREADSHEET_ID || ID_DA_PLANILHA;
+
+/*
+ * O único estado em que os dois lados discordam, e o aviso que faltava.
+ *
+ * `GOOGLE_SPREADSHEET_ID` definida para outra planilha é configuração válida:
+ * o site lê aquela. O que não é válido é ninguém saber que o link publicado
+ * continua apontando para esta — em cinco superfícies, uma delas os termos de
+ * uso.
+ *
+ * `warn` e não `error` de propósito: nada falhou. O site funciona, soma certo
+ * e desenha certo. O defeito é só que o convite a conferir leva a outro lugar.
+ */
+if (SPREADSHEET_ID !== ID_DA_PLANILHA) {
+  console.warn(
+    `[planilha] lendo ${SPREADSHEET_ID}, mas o site publica o link de ${ID_DA_PLANILHA}. ` +
+      "Quem clicar para conferir linha a linha vai para outra planilha."
+  );
+}
 
 /**
  * A planilha de cada grupo (#72).

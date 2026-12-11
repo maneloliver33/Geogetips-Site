@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { ID_DA_PLANILHA } from "./constants";
 import { FalhaDeLeitura } from "./falhaDeLeitura";
 import {
   descobrirAbas,
@@ -326,5 +327,58 @@ describe("sondarAba", () => {
       expect(serializada).not.toContain("GOOGLE_");
       expect(serializada).not.toMatch(/[À-ÿ]/);
     }
+  });
+});
+
+/**
+ * O aviso de que a planilha lida não é a publicada.
+ *
+ * `GOOGLE_SPREADSHEET_ID` apontada para outro lugar é configuração **válida**:
+ * o site lê aquela planilha e soma certo. O que não era válido é ninguém saber
+ * que o link publicado continua apontando para a de `ID_DA_PLANILHA` — em
+ * cinco superfícies, uma delas os termos de uso, onde a frase que convida a
+ * conferir linha a linha é promessa jurídica. Era a #320.
+ *
+ * Testado e não apenas observado de propósito: o vitest 5.1 não imprime
+ * `console` de teste no modo não-interativo, então "rodei e vi o aviso" não é
+ * conferência que alguém possa repetir. Espiar o `console.warn` é.
+ */
+describe("o aviso da planilha divergente", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("avisa, nomeando as duas planilhas, quando a variável aponta para outra", async () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubEnv("GOOGLE_SPREADSHEET_ID", "PLANILHA_DE_OUTRO_LUGAR");
+    vi.resetModules();
+    await import("./sheets");
+
+    expect(aviso).toHaveBeenCalledTimes(1);
+    const dito = aviso.mock.calls[0].join(" ");
+    // As duas, porque saber só uma não diz o que está errado.
+    expect(dito).toContain("PLANILHA_DE_OUTRO_LUGAR");
+    expect(dito).toContain(ID_DA_PLANILHA);
+    // E diz a consequência, não só os dois identificadores.
+    expect(dito).toContain("conferir");
+  });
+
+  it("fica calado quando lê a planilha que publica", async () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubEnv("GOOGLE_SPREADSHEET_ID", ID_DA_PLANILHA);
+    vi.resetModules();
+    await import("./sheets");
+
+    expect(aviso).not.toHaveBeenCalled();
+  });
+
+  it("fica calado sem variável nenhuma, que é o caso de sempre", async () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubEnv("GOOGLE_SPREADSHEET_ID", "");
+    vi.resetModules();
+    await import("./sheets");
+
+    expect(aviso).not.toHaveBeenCalled();
   });
 });
