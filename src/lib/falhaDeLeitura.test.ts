@@ -133,3 +133,76 @@ describe("o catálogo de causas", () => {
     expect(new Set(CAUSAS_DE_FALHA).size).toBe(7);
   });
 });
+
+/**
+ * Toda causa do catálogo atravessa o fio, ou é recusada por motivo escrito.
+ *
+ * Era a #335. A lista de códigos aceitos era `readonly string[]`
+ * datilografada, e o retorno levava um `as CausaDeFalha` que desligava a
+ * última conferência. Causa nova entrava na união, ganhava frase em
+ * `avisos.ts`, a rota passava a emiti-la — e `causaDaResposta` devolvia
+ * `instavel`, então a frase recém-escrita nunca chegava à tela.
+ *
+ * Este bloco percorre `CAUSAS_DE_FALHA`, e não uma lista própria: é o que faz
+ * causa nova entrar na conferência **por construção**. A trava de verdade é de
+ * tipo, no `Record<CausaDoFio, …>` do arquivo, que reprova no `tsc`; estes
+ * testes são o outro lado, em tempo de execução.
+ */
+describe("as causas do catálogo atravessam o fio", () => {
+  /** As duas que não atravessam, e o motivo de cada uma. */
+  const RECUSADAS = {
+    "mes-ausente": "leva payload, e é tratada à parte com a aba",
+    semServidor: "src/lib nunca o emite",
+  } as const;
+
+  const doFio = CAUSAS_DE_FALHA.filter((c) => !(c in RECUSADAS));
+
+  it("a derivação achou causas, e não uma lista vazia", () => {
+    // Controle positivo: `CAUSAS_DE_FALHA` renomeado ou `RECUSADAS` com chave
+    // larga demais faria o laço abaixo não afirmar nada.
+    expect(doFio.length).toBe(CAUSAS_DE_FALHA.length - Object.keys(RECUSADAS).length);
+    expect(doFio.length).toBeGreaterThan(3);
+  });
+
+  it("cada causa do fio volta como ela mesma", () => {
+    for (const causa of doFio) {
+      expect(
+        causaDaResposta({ causa: { causa } }),
+        `a causa ${causa} não atravessou`
+      ).toEqual({
+        causa,
+      });
+    }
+  });
+
+  it("`mes-ausente` atravessa só com a aba, porque leva payload", () => {
+    expect(
+      causaDaResposta({ causa: { causa: "mes-ausente", aba: "Dezembro26" } })
+    ).toEqual({
+      causa: "mes-ausente",
+      aba: "Dezembro26",
+    });
+    // Sem a aba não é resposta utilizável: a tela precisa do nome para a frase.
+    expect(causaDaResposta({ causa: { causa: "mes-ausente" } })).toEqual({
+      causa: "instavel",
+    });
+    expect(causaDaResposta({ causa: { causa: "mes-ausente", aba: "" } })).toEqual({
+      causa: "instavel",
+    });
+  });
+
+  it("`semServidor` é recusado, porque o servidor não pode tê-lo mandado", () => {
+    expect(causaDaResposta({ causa: { causa: "semServidor" } })).toEqual({
+      causa: "instavel",
+    });
+  });
+
+  it("código inventado cai em `instavel`, e não vaza para a tela", () => {
+    expect(causaDaResposta({ causa: { causa: "causa-que-nao-existe" } })).toEqual({
+      causa: "instavel",
+    });
+    // O caso do cliente novo contra servidor antigo: o campo existe mas é outro
+    // tipo.
+    expect(causaDaResposta({ causa: { causa: 7 } })).toEqual({ causa: "instavel" });
+  });
+});

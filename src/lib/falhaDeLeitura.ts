@@ -140,6 +140,57 @@ export function corpoDeFalha(erro: unknown): { causa: CausaDeFalha } {
 }
 
 /**
+ * As duas causas que o fio **não** aceita, cada uma com o motivo escrito.
+ *
+ * `satisfies` e não anotação de tipo, de propósito: anotar trocaria o tipo
+ * literal pelo da anotação, e aí `keyof typeof` lá embaixo deixaria de ver
+ * estes dois nomes. Com `satisfies`, um nome **errado** aqui reprova no `tsc`
+ * na hora, e os literais continuam visíveis.
+ */
+const FORA_DO_FIO = {
+  "mes-ausente": "leva payload (a aba), e é tratada acima, com o campo",
+  semServidor: "`src/lib` nunca o emite — quem o produz são os hooks, no catch da rede",
+} as const satisfies Partial<Record<CausaDeFalha["causa"], string>>;
+
+/** Causa sem payload que o servidor pode ter mandado. */
+type CausaDoFio = Exclude<CausaDeFalha["causa"], keyof typeof FORA_DO_FIO>;
+
+/**
+ * Cada causa do fio, já na forma que `causaDaResposta` devolve.
+ *
+ * `Record<CausaDoFio, ...>` é o ponto inteiro desta declaração: o `tsc`
+ * **exige** uma entrada por causa. Causa nova na união reprova **aqui**,
+ * nomeando a chave que falta, no mesmo commit que a acrescenta.
+ *
+ * Antes da #335 isto era uma lista `readonly string[]` datilografada, e o
+ * retorno levava um `as CausaDeFalha` que desligava a última conferência que
+ * sobrava. Causa nova entrava na união, ganhava frase em `avisos.ts`, a rota
+ * passava a emiti-la — e `causaDaResposta` devolvia `instavel`, então a frase
+ * recém-escrita nunca chegava à tela. Era a #176 voltando pela porta nova.
+ *
+ * Dois vermelhos existiam, mas nenhum dos dois **nomeava esta lista**: o
+ * `switch` total de `texto/avisos.ts` e o `toHaveLength(7)` de
+ * `falhaDeLeitura.test.ts`. Quem consertasse os dois entregaria achando que
+ * acabou.
+ */
+const DO_FIO: Readonly<Record<CausaDoFio, CausaDeFalha>> = {
+  instavel: { causa: "instavel" },
+  indisponivel: { causa: "indisponivel" },
+  cabecalho: { causa: "cabecalho" },
+  "mes-desconhecido": { causa: "mes-desconhecido" },
+  configuracao: { causa: "configuracao" },
+};
+
+/**
+ * O mesmo mapa por código bruto, montado uma vez.
+ *
+ * `Object.entries` entrega `[string, CausaDeFalha][]`, então o `Map` aceita
+ * `string` na busca **sem nenhum cast** — que é o outro ganho desta forma
+ * sobre `aceitos.includes(codigo)`, onde o cast era obrigatório.
+ */
+const CAUSA_PELO_CODIGO = new Map<string, CausaDeFalha>(Object.entries(DO_FIO));
+
+/**
  * A causa que veio pelo fio, estreitada de `unknown`.
  *
  * Estreita por **campo**, e não por `instanceof`: do outro lado do fio não há
@@ -167,17 +218,7 @@ export function causaDaResposta(corpo: unknown): CausaDeFalha {
       : { causa: "instavel" };
   }
 
-  // `semServidor` fora: não é código que o servidor possa ter mandado.
-  const aceitos: readonly string[] = [
-    "instavel",
-    "indisponivel",
-    "cabecalho",
-    "mes-desconhecido",
-    "configuracao",
-  ];
-  return aceitos.includes(codigo)
-    ? ({ causa: codigo } as CausaDeFalha)
-    : { causa: "instavel" };
+  return CAUSA_PELO_CODIGO.get(codigo) ?? { causa: "instavel" };
 }
 
 /**
