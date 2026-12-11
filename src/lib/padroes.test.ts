@@ -60,6 +60,11 @@ const CAMINHO_DE_DADOS = [
   // da falha de leitura, e o dicionário importa o TIPO dele. A seta tem de
   // continuar `texto` → `lib`, e é esta linha que a segura.
   "src/lib/falhaDeLeitura.ts",
+  // Entrou na #330, e pelo mesmo motivo que `falhaDeLeitura.ts`: é o
+  // vocabulário de uma fronteira, e os dois lados dela o importam. A rota
+  // escreve o contrato e o hook o lê — se um rótulo de pessoa entrar aqui,
+  // ele atravessa a fronteira em vez de ficar em `src/texto`.
+  "src/lib/respostaDeBets.ts",
 ];
 
 /** Sem comentário: `endereco.ts` cita "Futebol,NFL" num docblock de exemplo. */
