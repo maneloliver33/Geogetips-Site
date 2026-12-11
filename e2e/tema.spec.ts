@@ -177,7 +177,10 @@ test("toda rota de ROTA é auditada aqui, ou diz onde é auditada", () => {
   expect(todas.length, "o catálogo de rotas veio vazio").toBeGreaterThan(8);
 
   const aqui = TELAS.map((t) => COBRE_POR_DESVIO[t] ?? t);
-  const foraDaqui = Object.keys(AUDITADAS_EM_OUTRO_LUGAR).map(
+  // Anotado como string[] de propósito: sem isso o tipo vira a união estreita
+  // de ROTA, e `aqui.includes(r)` lá embaixo recusa um string — TELAS tem duas
+  // entradas que não são rota.
+  const foraDaqui: string[] = Object.keys(AUDITADAS_EM_OUTRO_LUGAR).map(
     (c) => ROTA[c as keyof typeof ROTA]
   );
   const descobertas = todas.filter((r) => !aqui.includes(r) && !foraDaqui.includes(r));
