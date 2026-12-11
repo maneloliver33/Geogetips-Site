@@ -57,11 +57,84 @@ export const GRUPOS: readonly Grupo[] = [
 ];
 
 /**
+ * Lê, confere e normaliza um endereço externo que vai direto para um `href`.
+ *
+ * ## Por que peneira, e por que esta e não a do `enderecoDoSite` (#331)
+ *
+ * O valor vem da caixa de texto do painel da Vercel, o mesmo canal cujos dois
+ * erros típicos a #210 documentou. Sem esquema, `prop.ag/sigma` num `href` é
+ * endereço **relativo**: o botão público da lista de espera passava a levar a
+ * `/en/prop.ag/sigma` e caía no 404 do próprio site. Aparecia normalmente, e
+ * nada reclamava.
+ *
+ * `enderecoDoSite` **estoura** nesse caso, e está certo lá: endereço de site
+ * errado vira canônico errado indexado. Aqui estourar seria pior do que o
+ * defeito: a variável é **opcional** — vazia significa "a página ainda não
+ * existe" — e um erro de digitação nela derrubaria o deploy do site inteiro por
+ * causa de um botão que nem precisa estar lá.
+ *
+ * Então: normaliza o que dá, recusa o que não dá, e **reclama no log** nos dois
+ * casos. Recusar devolve string vazia, que é o valor que o consumidor já trata
+ * — `Telegram.tsx` guarda o botão atrás de `URL_LISTA_DE_ESPERA &&`.
+ *
+ * Esquema ausente é **completado**, e não recusado, porque a intenção é
+ * inequívoca e perder o botão em silêncio seria outra falha calada. Valor que
+ * nem assim vira URL é recusado: aí não há intenção para adivinhar.
+ */
+export function urlExterna(bruto: string | undefined, variavel: string): string {
+  const valor = (bruto ?? "").trim();
+  if (!valor) return "";
+
+  // Ter ALGUM esquema e ter um que serve são perguntas diferentes, e separá-las
+  // é o que impede o buraco que o teste desta função achou na primeira rodada:
+  // `ftp://prop.ag` não casa `^https?://`, então a versão anterior completava e
+  // saía `https://ftp://prop.ag` — que o `URL` aceita como host `ftp`. Esquema
+  // errado virava endereço válido e errado, que é pior que recusado.
+  const temEsquema = /^[a-z][a-z0-9+.-]*:/i.test(valor);
+  const serve = /^https?:\/\//i.test(valor);
+
+  if (temEsquema && !serve) {
+    // `javascript:` e `data:` são vetor de injeção num `href`; o resto não abre
+    // navegador nenhum. Nos dois casos, recusar é a resposta.
+    console.warn(
+      `${variavel} tem esquema que não serve a href público — "${valor}". Ignorando.`
+    );
+    return "";
+  }
+
+  const comEsquema = serve ? valor : `https://${valor}`;
+
+  if (!serve) {
+    console.warn(
+      `${variavel} veio sem esquema — "${valor}". Num href isso é endereço ` +
+        `relativo, e o link cairia no 404 do próprio site. Usando "${comEsquema}".`
+    );
+  }
+
+  try {
+    const url = new URL(comEsquema);
+    // Host vazio passa pelo construtor em alguns casos, e `https://` sozinho é
+    // o que sobra de uma caixa de texto apagada pela metade.
+    if (!url.hostname) {
+      console.warn(`${variavel} ficou sem domínio — "${valor}". Ignorando.`);
+      return "";
+    }
+    return url.toString().replace(/\/+$/, "");
+  } catch {
+    console.warn(`${variavel} não é um endereço válido — "${valor}". Ignorando.`);
+    return "";
+  }
+}
+
+/**
  * Onde a lista de espera do Sigma leva: a página dele na prop.ag, que é onde o
  * grupo vai ser vendido. Vazio enquanto a página não existe, e aí o botão não
- * aparece.
+ * aparece — e vazio também quando o valor vem torto, por `urlExterna`.
  */
-export const URL_LISTA_DE_ESPERA = process.env.NEXT_PUBLIC_SIGMA_URL ?? "";
+export const URL_LISTA_DE_ESPERA = urlExterna(
+  process.env.NEXT_PUBLIC_SIGMA_URL,
+  "NEXT_PUBLIC_SIGMA_URL"
+);
 
 export function ehGrupo(valor: unknown): valor is IdGrupo {
   return GRUPOS.some((g) => g.id === valor);
