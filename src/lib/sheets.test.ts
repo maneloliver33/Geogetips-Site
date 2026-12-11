@@ -4,10 +4,12 @@ import { ID_DA_PLANILHA } from "./constants";
 import { FalhaDeLeitura } from "./falhaDeLeitura";
 import type { MapaDeColunas } from "./linhas";
 import {
+  USANDO_MOCK,
   avisarSeOLucroNaoVemDaPlanilha,
   descobrirAbas,
   idDePlanilha,
   linhasParaBets,
+  modoDemonstracao,
   ordenarApostas,
   parseCurrency,
   parseOdd,
@@ -541,5 +543,82 @@ describe("idDePlanilha", () => {
     // conferir mexeria na permissão da planilha. O aviso tem de desfazer isso.
     const { avisos } = comEspiao(() => idDePlanilha("torto demais", "VAR"));
     expect(avisos[0]).toContain("compartilhada");
+  });
+});
+
+describe("modoDemonstracao", () => {
+  function comEspiao<T>(corpo: () => T): { valor: T; avisos: string[] } {
+    const avisos: string[] = [];
+    const espiao = vi.spyOn(console, "warn").mockImplementation((...partes) => {
+      avisos.push(partes.join(" "));
+    });
+    try {
+      return { valor: corpo(), avisos };
+    } finally {
+      espiao.mockRestore();
+    }
+  }
+
+  it('"1" liga, calado', () => {
+    const { valor, avisos } = comEspiao(() => modoDemonstracao("1", "VAR"));
+    expect(valor).toBe(true);
+    expect(avisos, "reclamou do único valor que liga").toEqual([]);
+  });
+
+  it("espaço em volta não impede de ligar", () => {
+    for (const bruto of [" 1", "1 ", "\t1\n"]) {
+      const { valor, avisos } = comEspiao(() => modoDemonstracao(bruto, "VAR"));
+      expect(valor, `"${bruto}" devia ligar`).toBe(true);
+      expect(avisos).toEqual([]);
+    }
+  });
+
+  it("as grafias de desligar desligam, caladas", () => {
+    for (const bruto of [
+      "",
+      "   ",
+      "0",
+      "false",
+      "FALSE",
+      "no",
+      "off",
+      "nao",
+      "não",
+      undefined,
+    ]) {
+      const { valor, avisos } = comEspiao(() => modoDemonstracao(bruto, "VAR"));
+      expect(valor, `"${bruto}" devia desligar`).toBe(false);
+      expect(avisos, `"${bruto}" quer desligar: não há o que avisar`).toEqual([]);
+    }
+  });
+
+  it('"true" desliga e RECLAMA, que é o defeito da issue', () => {
+    // Era o caso: o ambiente servia dado real acreditando estar em
+    // demonstração, e sem o aviso na tela — porque o modo nem ligava.
+    const { valor, avisos } = comEspiao(() =>
+      modoDemonstracao("true", "NEXT_PUBLIC_USE_MOCK")
+    );
+
+    expect(valor, "o comportamento não muda neste PR: só 1 liga").toBe(false);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toContain("NEXT_PUBLIC_USE_MOCK");
+    expect(avisos[0], "o aviso tem de dizer qual é a forma de ligar").toContain("1");
+    expect(avisos[0], "e que o site está servindo dado real").toContain("dado real");
+  });
+
+  it("yes, on e qualquer outra coisa também reclamam", () => {
+    for (const bruto of ["yes", "on", "sim", "ligado", "TRUE", "2"]) {
+      const { valor, avisos } = comEspiao(() => modoDemonstracao(bruto, "VAR"));
+      expect(valor, `"${bruto}" devia desligar`).toBe(false);
+      expect(avisos.join(" "), `"${bruto}" passou calado`).toContain("VAR");
+    }
+  });
+
+  it("USANDO_MOCK é falso nesta suíte, e isso é o contrato dos testes", () => {
+    // A suíte de vitest não põe NEXT_PUBLIC_USE_MOCK, então o modo está
+    // desligado aqui. Vale escrever: `route.test.ts` mocka `USANDO_MOCK: false`
+    // de propósito para alcançar o ramo real, e se o padrão virasse ligado
+    // aquele teste passaria a medir outra coisa.
+    expect(USANDO_MOCK).toBe(false);
   });
 });
