@@ -1030,11 +1030,11 @@ export default function ApostasPage() {
 
                                 <span
                                   className={`font-mono text-xs font-bold shrink-0 ${
-                                    isGreen
-                                      ? "text-[var(--green)]"
-                                      : isRed
-                                        ? "text-[var(--red)]"
-                                        : "text-[var(--text-3)]"
+                                    // Do valor IMPRESSO, não do resultado: "0.00u" saía
+                                    // verde pelo `isGreen` (#262).
+                                    bet.resultado === "PENDENTE" || isVoid
+                                      ? "text-[var(--text-3)]"
+                                      : corDoValor(naEscalaDaTela(bet.lucro))
                                   }`}
                                 >
                                   {bet.resultado === "PENDENTE" || isVoid
@@ -1146,11 +1146,12 @@ export default function ApostasPage() {
                         </td>
                         <td
                           className={`py-2.5 px-4 font-mono font-bold text-right whitespace-nowrap ${
-                            isGreen
-                              ? "text-[var(--green)]"
-                              : isRed
-                                ? "text-[var(--red)]"
-                                : "text-[var(--text-3)]"
+                            // Do valor IMPRESSO, não do resultado (#262). Aqui o selo fica
+                            // em outro `<td>`, então a varredura da suíte não alcança este
+                            // sítio — o modo tabela não é o padrão. Lacuna na #373.
+                            bet.resultado === "PENDENTE" || isVoid
+                              ? "text-[var(--text-3)]"
+                              : corDoValor(naEscalaDaTela(bet.lucro))
                           }`}
                         >
                           {bet.resultado === "PENDENTE" || isVoid
