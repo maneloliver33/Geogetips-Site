@@ -90,6 +90,8 @@ var Contas = (() => {
     const { mes, ano } = mesEAnoDoGrupo(ref);
     return `${MESES[mes]}${String(ano).slice(-2)}`;
   }
+  var ID_DA_PLANILHA = "1wIUWUDb4EjV2BfXZgIpYqOwxtjUEpkS46glw0nwdFEc";
+  var PLANILHA_URL = `https://docs.google.com/spreadsheets/d/${ID_DA_PLANILHA}/edit?usp=sharing`;
   function ordemDaAba(nome) {
     const m = nome.trim().match(/^([A-Za-zÀ-ÿ]+)(\d{2})$/);
     if (!m) return 0;

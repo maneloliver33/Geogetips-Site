@@ -105,11 +105,41 @@ export const CONTATO_EMAIL = "contact@geogetips.com";
 export const BEGAMBLEAWARE_URL = "https://www.begambleaware.org";
 
 /**
+ * O ID da planilha do grupo — **em um lugar só dentro de `src/`**.
+ *
+ * Era datilografado em quatro arquivos, e a #320 mostrou o que isso custava: o
+ * site podia somar uma planilha e publicar o link de **outra**, sem sinal
+ * nenhum. Quem clicasse para conferir linha a linha compararia números que não
+ * vinham dali — e a frase que convida a conferir está nos **termos de uso**,
+ * onde é promessa jurídica, não enfeite.
+ *
+ * O ID não é segredo: ele vai no link publicado, e a planilha é pública em
+ * modo somente-leitura. Está datilografado aqui de propósito, e **não** sai de
+ * variável de ambiente, por dois motivos:
+ *
+ * - este módulo entra no pacote do navegador — catorze módulos de cliente o
+ *   importam — e variável sem `NEXT_PUBLIC_` ali vira `undefined`;
+ * - um `NEXT_PUBLIC_PLANILHA_ID` seria um **terceiro** nome para a mesma coisa,
+ *   ao lado do `GOOGLE_SPREADSHEET_ID` que a leitura usa. Convidaria de volta
+ *   exatamente a divergência que a #320 fechou.
+ *
+ * Quem troca a planilha por variável de ambiente continua podendo: `sheets.ts`
+ * respeita `GOOGLE_SPREADSHEET_ID`, e agora **avisa no log** quando ela aponta
+ * para outro lugar que não este.
+ *
+ * As duas cópias que sobram, em `apps-script/`, são de outro runtime e não
+ * podem importar daqui. O que as prende é `constants.test.ts`.
+ */
+export const ID_DA_PLANILHA = "1wIUWUDb4EjV2BfXZgIpYqOwxtjUEpkS46glw0nwdFEc";
+
+/**
  * Planilha pública de resultados, em modo somente-leitura.
  * É a prova de que o painel não maquia número: dá para conferir linha a linha.
+ *
+ * Derivada, nunca datilografada: é o que garante que o link publicado seja o da
+ * planilha que o site leu.
  */
-export const PLANILHA_URL =
-  "https://docs.google.com/spreadsheets/d/1wIUWUDb4EjV2BfXZgIpYqOwxtjUEpkS46glw0nwdFEc/edit?usp=sharing";
+export const PLANILHA_URL = `https://docs.google.com/spreadsheets/d/${ID_DA_PLANILHA}/edit?usp=sharing`;
 
 /** Valor especial que agrega todas as abas. */
 export const ABA_TODOS = "TODOS";

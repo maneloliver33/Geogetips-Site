@@ -1,6 +1,10 @@
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   ABA_TODOS,
+  ID_DA_PLANILHA,
+  PLANILHA_URL,
   enderecoDoSite,
   abaDoMesAtual,
   abaValida,
@@ -192,5 +196,75 @@ describe("o endereço do site", () => {
 
   it("espaço em volta não derruba nada", () => {
     expect(enderecoDoSite("  https://geogetips.com/  ")).toBe("https://geogetips.com");
+  });
+});
+
+/**
+ * As cópias do ID da planilha que não podem importar `ID_DA_PLANILHA`.
+ *
+ * Depois da #320 o `src/` tem **uma** fonte. O `apps-script/` tem duas cópias
+ * datilografadas e não pode deixar de ter: é outro runtime, sem bundler e sem
+ * import. É o mesmo caso da gêmea de `linhas.test.ts`, e a solução é a mesma —
+ * enquanto for cópia, o que impede as duas de divergirem é esta leitura.
+ *
+ * O que estava em jogo: o site pode somar uma planilha e publicar o link de
+ * **outra**, em cinco superfícies, uma delas os termos de uso, onde a frase que
+ * convida a conferir linha a linha é promessa jurídica.
+ */
+describe("o ID da planilha tem uma fonte só", () => {
+  /**
+   * Cada cópia com **a âncora da linha que carrega o literal**, não uma menção
+   * qualquer a planilha.
+   *
+   * A primeira versão desta trava usava uma âncora só, `/spreadsheets\/d\/|
+   * PLANILHA_ID/`, e eu a testei: apagando a declaração do `Painel.gs` o
+   * controle **não** disparou, porque `PLANILHA_ID` aparece mais duas vezes no
+   * arquivo, nos usos. Quem reprovava era o `toContain`, dizendo "aponta para
+   * outra planilha" — e não apontava para outra: tinha deixado de apontar para
+   * alguma. Mensagem errada manda o leitor procurar no lugar errado.
+   */
+  const ARQUIVOS_DO_PAINEL = [
+    { caminho: "apps-script/Painel.gs", ancora: /var PLANILHA_ID = "/ },
+    { caminho: "apps-script/pagina.html", ancora: /spreadsheets\/d\// },
+  ];
+
+  it("o link publicado é derivado, não datilografado", () => {
+    expect(PLANILHA_URL).toContain(ID_DA_PLANILHA);
+    // E é o endereço de edição compartilhado, não o de exportação: quem clica
+    // tem de cair na planilha que dá para ler linha a linha.
+    expect(PLANILHA_URL).toBe(
+      `https://docs.google.com/spreadsheets/d/${ID_DA_PLANILHA}/edit?usp=sharing`
+    );
+  });
+
+  it("as duas cópias do painel-ponte nomeiam a mesma planilha", () => {
+    for (const { caminho, ancora } of ARQUIVOS_DO_PAINEL) {
+      const texto = readFileSync(caminho, "utf8");
+      // Controle positivo primeiro: sem a linha que deveria carregar o ID, a
+      // asserção de baixo passaria sobre nada — ou reprovaria dizendo a coisa
+      // errada.
+      expect(texto, `${caminho} deixou de declarar o ID da planilha`).toMatch(ancora);
+      expect(texto, `${caminho} aponta para outra planilha`).toContain(ID_DA_PLANILHA);
+    }
+  });
+
+  it("nenhum arquivo do projeto nomeia uma planilha diferente", () => {
+    // O sentido geral, que pega a quinta cópia antes de ela existir. Varre o
+    // que está no git e recolhe todo ID em forma de endereço do Sheets.
+    const rastreados = execSync("git ls-files src apps-script scripts", {
+      encoding: "utf8",
+    })
+      .split("\n")
+      .filter((f) => /\.(ts|tsx|gs|html|mjs)$/.test(f));
+    expect(rastreados.length).toBeGreaterThan(50);
+
+    const estranhos: string[] = [];
+    for (const arquivo of rastreados) {
+      const texto = readFileSync(arquivo, "utf8");
+      for (const achado of texto.matchAll(/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/g)) {
+        if (achado[1] !== ID_DA_PLANILHA) estranhos.push(`${arquivo}: ${achado[1]}`);
+      }
+    }
+    expect(estranhos).toEqual([]);
   });
 });
