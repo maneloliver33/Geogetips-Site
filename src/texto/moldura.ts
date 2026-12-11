@@ -74,16 +74,27 @@ const MOLDURA = {
   },
 
   /**
-   * O link da planilha, que acompanha os números em sete telas.
+   * O rótulo do componente `LinkPlanilha`.
    *
-   * Mora aqui, e não na seção de cada tela, por aparecer em todas elas menos
-   * uma — inclusive na tela de erro, que é onde ele mais importa: é a frase
-   * que diz que os números sobrevivem ao defeito do site.
+   * Mora aqui, e não na seção de cada tela, porque é **a mesma frase** em
+   * todo lugar onde o componente entra — inclusive na tela de erro, que é onde
+   * ela mais importa: é a frase que diz que os números sobrevivem ao defeito
+   * do site. Onde o componente está é pergunta para o `grep`; este parágrafo
+   * já trouxe a lista, e foi a lista que o fez mentir.
    *
-   * Não se confunde com a frase do bloco do Telegram, que só convida a abrir
-   * a planilha, nem com "Public spreadsheet", do rodapé. Três frases, três
-   * lugares, três tamanhos de promessa — e a de perguntas tem uma quarta.
-   * Quem uniformizar decide pelas quatro de uma vez.
+   * Rota que **não** o leva não é esquecimento — e o critério não é "mostra
+   * número", porque a home mostra e não leva. Leva quem não tem enquadramento
+   * próprio para a planilha. A home tem o cartão "Synced Spreadsheet" e a
+   * seção do Telegram; termos e privacidade apontam para ela em prosa, com
+   * rótulo escrito para o parágrafo onde estão; a calculadora não mostra
+   * número vindo dela.
+   *
+   * E é aí que está a armadilha de quem for uniformizar. O mesmo endereço tem
+   * rótulo clicável em **cinco módulos**: este, `Footer`, `Telegram`,
+   * `lib/perguntas` e `texto/juridico` — do mais curto ("Public spreadsheet")
+   * ao mais comprido ("check it line by line"), e a tela de perguntas leva
+   * dois de uma vez. Quem uniformizar decide pelos cinco, não por este:
+   * `grep -rn 'PLANILHA_URL\|destino: "planilha"' src/` acha todos.
    */
   planilha: "Check it line by line in the spreadsheet",
 
