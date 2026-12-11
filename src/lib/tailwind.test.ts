@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from "node:fs";
+import { type Dirent, readdirSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import config from "../../tailwind.config";
@@ -48,6 +48,27 @@ const SEM_CLASSE = {
 function pastaDoGlobo(globo: string): string {
   const corte = globo.indexOf("*");
   return (corte < 0 ? globo : globo.slice(0, corte)).replace(/\/+$/, "");
+}
+
+/**
+ * Arquivo de teste na raiz de `src` não precisa de globo — por **regra**, e não
+ * por item de lista.
+ *
+ * O que o Tailwind varre é o que vira classe na tela, e teste não vira tela: a
+ * classe que ele escrevesse só existiria dentro do vitest. A resposta certa
+ * para ele é "não se aplica", e não "isento com motivo".
+ *
+ * Regra em vez de lista pelo motivo que esta trava existe para registrar:
+ * `./src/pages` ficou em `content` anos depois de a pasta morrer, porque
+ * ninguém revisita lista. Regra não apodrece, e o próximo teste na raiz de
+ * `src` entra sem linha nova aqui.
+ *
+ * O que a regra **não** afrouxa: pasta nova na raiz de `src` continua tendo de
+ * aparecer num globo ou numa isenção com motivo escrito — fabricado e visto
+ * vermelho.
+ */
+function naoVaiAoNavegador(entrada: Dirent): boolean {
+  return entrada.isFile() && entrada.name.endsWith(".test.ts");
 }
 
 describe("os globos do Tailwind e as pastas de src são o mesmo conjunto", () => {
@@ -100,7 +121,7 @@ describe("os globos do Tailwind e as pastas de src são o mesmo conjunto", () =>
     expect(noDisco.length, "a varredura não achou nada em src").toBeGreaterThan(3);
 
     for (const entrada of noDisco) {
-      if (entrada.name in SEM_CLASSE) continue;
+      if (entrada.name in SEM_CLASSE || naoVaiAoNavegador(entrada)) continue;
       const alvo = `./src/${entrada.name}`;
       if (
         !prefixos.some(
