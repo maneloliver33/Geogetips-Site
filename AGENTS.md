@@ -111,16 +111,18 @@ npm run lint           # Biome: lint e formatação
 npx tsc --noEmit       # tipos
 npm run teste          # regras de número
 npm run checar:cores   # paleta em sincronia
-npm run checar:gerado  # painel-ponte gerado depois da última mudança em src/
+npm run checar:gerado  # favicon.ico gerado depois da última mudança na marca
 npm run e2e            # telas, no build de produção (1 worker; ver abaixo)
 npm run morto          # arquivo, exportação e dependência sem uso
 ```
 
-Três arquivos de `apps-script/` **não se escrevem à mão**: `Contas.gs`,
-`contas-cliente.html` e `estilo.html` saem de `npm run gerar:contas`. Mexeu em
-`src/lib/{stats,dias,linhas,constants,date,format,texto}.ts` ou nos blocos de
-token do `globals.css`? Gere e commite o resultado — o `checar:gerado` é só
-quem avisa que você esqueceu, e ele não escreve nada.
+`public/favicon.ico` **não se escreve à mão**: sai de `npm run gerar:favicon`,
+a partir da geometria de `src/components/MarcaG.tsx` e das cores de
+`src/lib/cores.ts`. Mexeu na marca ou na paleta? Gere e commite o resultado — o
+`checar:gerado` é só quem avisa que você esqueceu, e ele não escreve nada.
+
+Até a #309 o mesmo valia para três arquivos de `apps-script/`, gerados de
+`src/lib`. O painel-ponte foi aposentado e a pasta saiu.
 
 `npm run lint:corrigir` aplica o que o Biome sabe consertar sozinho. Regra
 desligada ou silenciada **precisa dizer por quê**, no ponto de uso — nunca só

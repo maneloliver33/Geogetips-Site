@@ -41,10 +41,10 @@
  * - **a moeda continua `BRL`.** Este locale decide só como o número se
  *   escreve; qual moeda é é a #228.
  *
- * O painel-ponte do Apps Script **não** acompanha: ele é a vitrine do grupo
- * brasileiro e fala português de ponta a ponta, então
- * `scripts/gerar-apps-script.mjs` fixa `pt-BR` no bundle dele, com guarda de
- * contagem. É a única divergência de propósito, e está escrita lá.
+ * Até a #309 havia uma divergência de propósito: o painel-ponte falava
+ * português de ponta a ponta, e o gerador dele fixava `pt-BR` no bundle. O
+ * painel saiu, e hoje esta linha decide sozinha como todo número do projeto se
+ * escreve.
  */
 export const LOCALE_DOS_NUMEROS = "en-US";
 

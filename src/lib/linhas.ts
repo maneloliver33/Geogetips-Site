@@ -3,13 +3,16 @@
  *
  * Saiu de sheets.ts para poder ser reaproveitado fora do Next. O arquivo de
  * lá carrega googleapis e node:fs, que não existem em todo lugar onde estas
- * regras precisam valer — o painel-ponte do Apps Script é o primeiro caso.
- * Duplicar o parsing lá seria criar uma segunda definição de GREEN, RED e
- * VOID, e é exatamente assim que dois painéis do mesmo grupo passam a mostrar
- * números diferentes.
+ * regras precisam valer — o painel-ponte do Apps Script foi o primeiro caso, e
+ * saiu na #309.
  *
- * Aqui dentro não entra leitura de planilha, credencial nem cache: só função
- * pura, que roda igual no servidor, no teste e no Google.
+ * A separação fica, e por razão própria: aqui dentro não entra leitura de
+ * planilha, credencial nem cache, só função pura. Isso faz GREEN, RED e VOID
+ * terem **uma** definição, e faz os setenta testes de `linhas.test.ts` rodarem
+ * sem planilha, sem credencial e sem rede.
+ *
+ * O dia em que isto virar dois lugares é o dia em que duas telas do mesmo grupo
+ * passam a mostrar números diferentes.
  */
 import type { BetItem, BetResult } from "./types";
 import { reaisParaUnidades, VALOR_UNIDADE } from "./constants";
@@ -320,8 +323,10 @@ export function parseUnidades(str: string): number {
  * barra invertida: nenhum deles tem o que fazer numa URL de casa de aposta, e
  * todos são a saída de um atributo para o documento.
  *
- * Nada de `new URL()` aqui de propósito: este arquivo também roda no V8 do
- * Apps Script, onde `URL` não existe.
+ * Nada de `new URL()` aqui: o motivo era o V8 do Apps Script, onde `URL` não
+ * existe, e o painel-ponte saiu na #309. A expressão fica porque trocar peneira
+ * que funciona por outra é risco sem ganho — e porque a #384 pergunta se esta
+ * peneira inteira ainda tem o que peneirar: nada na tela lê `bet.link`.
  */
 const LINK_PERMITIDO = /^https:\/\/[^\s"'<>`\\]+$/i;
 
@@ -430,9 +435,15 @@ export function linhasParaBets(
     }
 
     // Os dois campos da #187 entram só quando têm conteúdo, e não como string
-    // vazia: o painel-ponte serializa as apostas em JSON e guarda em pedaços
-    // de 80 KB no cache do Apps Script, e `"link":"","admId":""` em mil e
-    // trezentas apostas é um pedaço inteiro de nada.
+    // vazia. O motivo era o painel-ponte, que serializava as apostas em JSON e
+    // guardava em pedaços de 80 KB no cache do Apps Script: `"link":"",
+    // "admId":""` em mil e trezentas apostas era um pedaço inteiro de nada. Ele
+    // saiu na #309.
+    //
+    // A omissão fica porque `admId` opcional é o que distingue "a planilha não
+    // traz a coluna" de "a aposta não tem adm" — seis meses de aba antiga não
+    // têm a coluna, e string vazia apagaria essa diferença. O `link` está na
+    // #384, que pergunta se ele serve a alguém.
     const link = linkSeguro(cel(mapa.link));
     const admId = cel(mapa.admId);
 

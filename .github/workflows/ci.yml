@@ -58,28 +58,24 @@ jobs:
       - name: Paleta
         run: npm run checar:cores
 
-      # Dois erros de scriptlet derrubam a página do painel-ponte sem aparecer
-      # em lint, tipo ou teste: ponto e vírgula dentro de `<?= ?>`, e os
-      # delimitadores escritos dentro de um comentário de JavaScript (o motor
-      # de template não lê comentário). Os dois já aconteceram.
-      - name: Template do painel-ponte
-        run: npm run checar:template
-
-      # O painel é a vitrine pública dos números do grupo, e até a #209 ia ao
-      # ar sem selo de idade, sem aviso de risco, sem a frase que o separa de
-      # uma casa de apostas e sem canal de apoio. Teste de tela não alcança —
-      # o painel não sobe fora do Apps Script —, então a conferência é no
-      # arquivo, e cobra as frases nas duas superfícies de uma vez: painel em
-      # português e site em inglês.
-      - name: Conformidade do painel-ponte
+      # As oito frases de conformidade — selo de idade, aviso de risco, a frase
+      # que separa o site de uma casa de apostas, canal de apoio — num lugar só,
+      # conferidas contra os arquivos que as escrevem. Até a #309 ela cobrava o
+      # par com o painel-ponte, que era o que só ela podia fazer; o painel saiu,
+      # e o que sobra é a lista única dos oito assuntos. Quem prende a redação
+      # é moldura.test.ts, e quem prende que ela chega à tela é o e2e — os dois
+      # mais fortes que esta. Se vale manter os três é a #385.
+      - name: Conformidade
         run: npm run checar:conformidade
 
-      # O painel-ponte é um retrato COMPILADO de src/lib e do globals.css, e
-      # está commitado. Defasagem não derruba nada: faz o painel somar com uma
-      # versão antiga das regras, em silêncio. Já aconteceu duas vezes (#212 e
-      # #215 mexeram na entrada do gerador e não geraram). Este passo gera na
-      # memória e compara com o disco, sem escrever.
-      - name: Painel-ponte em dia
+      # O favicon.ico é um retrato COMPILADO da marca que o site desenha em SVG,
+      # e está commitado. Defasagem não derruba nada: faz a aba do navegador
+      # mostrar uma marca velha, em silêncio. Este passo gera na memória e
+      # compara com o disco, sem escrever.
+      #
+      # Até a #309 ele conferia também o bundle do painel-ponte, que era a
+      # razão original do passo (#212 e #215 mexeram no gerador e não geraram).
+      - name: Gerado em dia
         run: npm run checar:gerado
 
       # As regras de número: ROI com pendentes e anuladas dentro, taxa de

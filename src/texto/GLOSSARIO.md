@@ -350,16 +350,21 @@ justamente para dizer qual é.
 A palavra "reais" sobrou num lugar só, de propósito: a resposta do FAQ que
 fala da unidade **do grupo**. A planilha é em real, e aquela frase é sobre ela.
 
-### O painel-ponte do Telegram fica em pt-BR
+### O painel-ponte do Telegram ficava em pt-BR, e foi aposentado
 
-Decisão do Carlos. O painel é a vitrine do grupo brasileiro, e a interface
-dele é portuguesa de ponta a ponta — incluindo as palavras de campo vazio que
-a #226 pôs em `apps-script/cliente.html`. Um painel em português escrevendo
-`1.24u` e `+9.69%` seria o mesmo defeito que estas issues desfazem, espelhado.
+Enquanto existiu, o painel era a vitrine do grupo brasileiro e a interface dele
+era portuguesa de ponta a ponta — inclusive as palavras de campo vazio que a
+#226 pôs no `cliente.html` dele. Um painel em português escrevendo `1.24u` e
+`+9.69%` seria o mesmo defeito que estas issues desfazem, espelhado. A troca
+ficava no gerador, com guarda de contagem, para `format.ts` não mudar o nome da
+constante e o painel sair em inglês sem ninguém notar.
 
-A troca é no gerador (`scripts/gerar-apps-script.mjs`), com **guarda de
-contagem**: se `format.ts` mudar o nome da constante, o gerador para em vez de
-publicar um painel em inglês sem ninguém notar.
+A #309 aposentou o painel: a Vercel saiu, e ele existia "enquanto a Vercel não
+sai". Com ele foi embora a única divergência de locale de propósito do projeto
+— hoje `LOCALE_DOS_NUMEROS` decide sozinho como todo número se escreve.
+
+Fica registrado porque a pergunta "por que o site todo é `en-US` e havia uma
+exceção?" tem resposta, e quem a fizer daqui a um ano merece achá-la.
 
 ---
 

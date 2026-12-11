@@ -722,26 +722,17 @@ describe("as colunas que a mensagem de erro nomeia", () => {
   });
 
   /*
-   * A gêmea datilografada do painel-ponte.
+   * A gêmea datilografada saiu com o painel-ponte (#309).
    *
-   * `apps-script/Painel.gs` repete a frase à mão: ela não passa pelo gerador,
-   * porque `mensagemDeCabecalho` mora em `sheets.ts`, que o bundle não leva.
-   * Enquanto for cópia, o que impede as duas de divergirem é esta leitura.
-   * Desduplicar de verdade é a #208.
+   * `apps-script/Painel.gs` repetia esta frase à mão, porque
+   * `mensagemDeCabecalho` mora em `sheets.ts`, que o bundle do painel não
+   * levava. Enquanto foi cópia, o que impedia as duas de divergirem era uma
+   * leitura daquele arquivo, aqui.
+   *
+   * Não há mais cópia, e com ela a #208 — "desduplicar de verdade" — deixou de
+   * ter o que desduplicar. A frase agora tem uma fonte só, e quem a prende é o
+   * teste de cima.
    */
-  it("a gêmea do painel-ponte nomeia as mesmas colunas", () => {
-    const painel = readFileSync("apps-script/Painel.gs", "utf8");
-    const i = painel.indexOf("não tem um cabeçalho reconhecível");
-    expect(i, "a frase sumiu do painel-ponte").toBeGreaterThan(-1);
-    const frase = painel.slice(i, i + 400);
-
-    for (const coluna of [...COLUNAS_ESPERADAS, ...COLUNAS_DE_STAKE]) {
-      expect(frase, `o painel não nomeia ${coluna}`).toContain(coluna);
-    }
-    // E não ficou com os nomes de antes da #199.
-    expect(frase).not.toContain("TIPSTER");
-    expect(frase).not.toContain("UNIDADES");
-  });
 });
 
 describe("ordenarApostas", () => {

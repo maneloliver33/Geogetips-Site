@@ -23,7 +23,8 @@
  *
  * ## Por que `--conferir` não compara bytes
  *
- * Seria o natural, e é o que `gerar-apps-script.mjs` faz. Aqui não dá: o
+ * Seria o natural, e era o que `gerar-apps-script.mjs` fazia até a #309
+ * aposentar o painel-ponte. Aqui não dá: o
  * `sharp` traz binário do libvips por plataforma, e o PNG que ele escreve no
  * Windows não é byte a byte o mesmo que no Linux do CI. Comparar bytes
  * reprovaria toda rodada de CI sem nada estar errado.

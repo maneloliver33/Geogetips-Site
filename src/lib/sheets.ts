@@ -30,8 +30,12 @@ export { computeStatsFromBets };
 
 /**
  * Parsing e ordenacao moram em linhas.ts, que nao carrega googleapis nem
- * node:fs — o painel-ponte do Apps Script compila aquele arquivo. Seguem
- * reexportados aqui porque meio projeto (e o teste) os importa deste caminho.
+ * node:fs. O motivo era o painel-ponte do Apps Script, que compilava aquele
+ * arquivo e saiu na #309; a separação fica porque função pura se testa sem
+ * planilha nem credencial.
+ *
+ * Seguem reexportados aqui porque meio projeto (e o teste) os importa deste
+ * caminho.
  */
 export {
   parseCurrency,
@@ -724,9 +728,10 @@ export async function getBetsFromTab(
  * porque nada falhou — a leitura deu certo, e o que mudou é a confiança no
  * número.
  *
- * Mora aqui, e não em `linhas.ts` onde o mapa é montado, por dois motivos: só
- * aqui se sabe **qual aba**, e `linhas.ts` entra no bundle do painel-ponte — um
- * `console.warn` lá viajaria para o navegador de quem abre o painel.
+ * Mora aqui, e não em `linhas.ts` onde o mapa é montado, porque só aqui se sabe
+ * **qual aba**. Havia um segundo motivo até a #309 — `linhas.ts` entrava no
+ * bundle do painel-ponte, e um `console.warn` lá viajaria para o navegador de
+ * quem abrisse o painel. Esse caiu com o painel; o primeiro basta.
  */
 export function avisarSeOLucroNaoVemDaPlanilha(aba: string, mapa: MapaDeColunas): void {
   if (mapa.lucro >= 0) return;

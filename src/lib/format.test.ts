@@ -31,9 +31,11 @@ import {
   tempoDecorrido,
   varDoValor,
 } from "./format";
-// A escala de unidade vive em `constants.ts`, e não aqui: `format.ts` não
-// importa nada de propósito, porque o painel-ponte o empacota sozinho. O teste
-// pode importar os dois, e a trava da régua da unidade precisa.
+// A escala de unidade vive em `constants.ts`, e não aqui. A razão original era
+// o painel-ponte, que empacotava `format.ts` sozinho e saiu na #309; a separação
+// fica porque formatação e régua de unidade são assuntos diferentes, e um
+// módulo de formatação sem import é um módulo que não arrasta nada ao ser lido.
+// O teste pode importar os dois, e a trava da régua da unidade precisa.
 import { reaisParaUnidades } from "./constants";
 
 /**
@@ -559,9 +561,10 @@ describe("lerNumeroDigitado", () => {
    * os que uma pessoa digita de verdade, em teclado de celular e de computador.
    *
    * A tabela continua em `pt-BR` depois da #224, e passa o locale na mão: o
-   * site virou para `en-US`, mas o leitor não perdeu o português — a planilha,
-   * o painel-ponte e quem digita em teclado brasileiro continuam existindo, e
-   * esta é a tabela que prova que continuam atendidos.
+   * site virou para `en-US`, mas o leitor não perdeu o português — a planilha e
+   * quem digita em teclado brasileiro continuam existindo, e esta é a tabela
+   * que prova que continuam atendidos. O painel-ponte era o terceiro da lista,
+   * e saiu na #309; os outros dois bastam.
    */
   it.each([
     ["1.000", 1000],
