@@ -11,14 +11,26 @@
  * procurar tipos numa pasta que só existe durante o teste. Aqui os dois
  * arquivos são lidos antes e devolvidos depois, byte a byte — sem depender do
  * git, para não atropelar alteração que alguém tenha em andamento neles.
+ *
+ * E por que a limpeza de `.next/types` vem antes: a pasta separada muda onde o
+ * build **escreve**, e não tira do `include` do `tsconfig.json` a `.next/types`
+ * da sessão de desenvolvimento. Sem apagar, um resto de árvore de rotas
+ * anterior reprova este build com erro sobre arquivo que nem está no
+ * `git status` (#306). O porquê inteiro está em
+ * `tipos-da-arvore-anterior.mjs`, que é de onde a limpeza vem — ela morava
+ * dentro de `build-verifica.mjs`, e foi por morar lá que o mesmo defeito
+ * voltou aqui.
  */
 import { spawnSync } from "node:child_process";
 import { copyFileSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CARIMBO } from "./conferir-build-da-suite.mjs";
+import { apagarTiposDaArvoreAnterior } from "./tipos-da-arvore-anterior.mjs";
 
 const PASTA = ".next-e2e";
 const REESCRITOS = ["tsconfig.json", "next-env.d.ts"];
+
+apagarTiposDaArvoreAnterior("e2e");
 
 const antes = new Map(REESCRITOS.map((f) => [f, readFileSync(f)]));
 

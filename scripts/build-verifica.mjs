@@ -11,27 +11,13 @@
  *
  * ## As três limpezas, e por que cada uma existe
  *
- * **Antes: os restos da árvore de rotas anterior.** O `include` do
- * `tsconfig.json` traz os tipos gerados em `.next/types`, e mudar o
- * `NEXT_DIST_DIR` muda onde o build **escreve** sem tirar do `include` a pasta
- * onde ele **não** escreveu. Então o
- * verificador de tipos lê, ao mesmo tempo, os stubs novos e os velhos — os
- * velhos deixados pelo `next dev` da árvore anterior — e acusa coisas assim:
+ * **Antes: os restos da árvore de rotas anterior.** Vem de
+ * `tipos-da-arvore-anterior.mjs`, que é onde está o porquê: o acoplamento do
+ * `include`, o erro que ele produz e por que apagar só aquela pasta é seguro.
  *
- * ```
- * .next/types/app/layout.ts:2:24
- * Type error: Cannot find module '../../../src/app/layout.js'
- *
- * .next/types/validator.ts:25:44
- * Type error: Type '"/"' is not assignable to type 'LayoutRoutes'
- * ```
- *
- * Nenhum dos dois é defeito da mudança, e os dois mandam quem mexeu em rota
- * procurar erro no próprio diff. Aconteceu duas vezes seguidas na #128.
- *
- * Apagar `.next/types` é seguro: é saída gerada, o git a ignora pela `/.next/`,
- * e o `next dev` a reescreve na primeira compilação. O que este script **não**
- * apaga é a `.next` inteira, que é o cache do servidor.
+ * A explicação morava **aqui**, e a limpeza também — por isso o mesmo defeito
+ * voltou na #306, no `preparar-e2e.mjs`, que buildava fora da `.next` sem
+ * limpar. Dois scripts com o mesmo problema e um só com a cura.
  *
  * **Depois: os dois arquivos que o Next reescreve.** Ao mudar a pasta, o Next
  * reescreve `tsconfig.json` e `next-env.d.ts` para apontar para ela. Se isso
@@ -54,18 +40,15 @@
  * passa `--manter`.
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { apagarTiposDaArvoreAnterior } from "./tipos-da-arvore-anterior.mjs";
 
 const PASTA = ".next-verifica";
-const RESTOS = ".next/types";
 const REESCRITOS = ["tsconfig.json", "next-env.d.ts"];
 
 const manter = process.argv.includes("--manter");
 
-if (existsSync(RESTOS)) {
-  rmSync(RESTOS, { recursive: true, force: true });
-  console.log(`[build:verifica] ${RESTOS} apagado: stubs da árvore anterior`);
-}
+apagarTiposDaArvoreAnterior("build:verifica");
 
 const antes = new Map(REESCRITOS.map((f) => [f, readFileSync(f)]));
 
