@@ -185,22 +185,75 @@ type Credencial = { inline: string } | { arquivo: string };
  * A credencial configurada, ou nada — e aí caímos na leitura pública.
  *
  * Devolve o VALOR, e não um booleano, de propósito (#176). Antes eram duas
- * funções conferindo as mesmas três fontes na mesma ordem: esta dizia "tem" e
+ * funções conferindo as mesmas fontes na mesma ordem: esta dizia "tem" e
  * `buildAuth` ia conferir outra vez para descobrir qual. A segunda checagem era
  * inalcançável pela pré-condição da primeira, e a frase que ela lançava —
  * "Credenciais do Google ausentes. Defina GOOGLE_SERVICE_ACCOUNT_JSON…" —
  * era um caminho morto com o nome de uma variável de ambiente dentro, a um
  * salto da tela.
+ *
+ * ## São duas fontes, e não três
+ *
+ * A terceira era `../extrator/credenciais.json`, e ela saiu na #334. O
+ * `process.cwd()` aqui é a raiz do repositório, então aquele caminho resolvia
+ * para **dentro da pasta pessoal** de quem rodava — pasta de outro projeto, de
+ * outra época, que não existe nesta máquina e não estava documentada no
+ * `.env.example`, no `README.md` nem em lugar nenhum.
+ *
+ * Caminho que depende de pasta fora do repositório, sem documentação, funciona
+ * na máquina de uma pessoa e em nenhuma outra — e criar a pasta vizinha mudava
+ * o comportamento local sem uma linha de aviso. Quem precisar dela usa a
+ * variável de ambiente, que é o que o `.env.example` descreve.
  */
+const ARQUIVO_DE_CREDENCIAL = "credenciais.json";
+
+/** A frase que já foi dita, para ela sair uma vez por processo e não por leitura. */
+const fonteJaDita = new Set<string>();
+
+/**
+ * Diz no log de qual fonte a credencial veio, ou que não veio.
+ *
+ * Porque o que ela decide é o **caminho de leitura inteiro**, e não um detalhe:
+ * com credencial, as abas saem de `spreadsheets.get` e as linhas de
+ * `values.get`; sem ela, as abas saem de sondagem em `getAvailableTabsPublico`
+ * e as linhas da leitura pública pelo gviz. São dois códigos diferentes lendo
+ * a mesma planilha, e até a #334 nada dizia qual estava no ar.
+ *
+ * Numa máquina com `credenciais.json` o site roda pela API; no CI e na
+ * produção, pela leitura pública. Diferença de descoberta de aba ou de parse
+ * que exista só num dos dois não aparecia para quem desenvolve.
+ *
+ * Uma vez por processo, e por **frase**: se a fonte mudar no meio — arquivo
+ * criado, variável posta — a mudança aparece, em vez de ficar calada porque
+ * algo já tinha sido dito.
+ *
+ * `warn` e não `error` porque nada falhou, como em
+ * `avisarSeOLucroNaoVemDaPlanilha`. E aqui, e não num módulo compartilhado,
+ * porque este arquivo importa `node:fs` e nunca entra em bundle de navegador.
+ */
+function dizerAFonte(cred: Credencial | null): void {
+  const frase = !cred
+    ? `sem credencial — leitura pública pelo gviz (nem GOOGLE_SERVICE_ACCOUNT_JSON nem ${ARQUIVO_DE_CREDENCIAL})`
+    : "inline" in cred
+      ? "credencial de GOOGLE_SERVICE_ACCOUNT_JSON — leitura pela API"
+      : `credencial de ${ARQUIVO_DE_CREDENCIAL} — leitura pela API`;
+
+  if (fonteJaDita.has(frase)) return;
+  fonteJaDita.add(frase);
+  console.warn(`[planilha] ${frase}`);
+}
+
 function credencialConfigurada(): Credencial | null {
   const inline = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-  if (inline) return { inline };
+  const arquivo = path.resolve(process.cwd(), ARQUIVO_DE_CREDENCIAL);
+  const cred: Credencial | null = inline
+    ? { inline }
+    : fs.existsSync(arquivo)
+      ? { arquivo }
+      : null;
 
-  const arquivo = [
-    path.resolve(process.cwd(), "credenciais.json"),
-    path.resolve(process.cwd(), "../extrator/credenciais.json"),
-  ].find((p) => fs.existsSync(p));
-  return arquivo ? { arquivo } : null;
+  dizerAFonte(cred);
+  return cred;
 }
 
 /** Modo demonstração explícito — nunca é ativado por falha. */
