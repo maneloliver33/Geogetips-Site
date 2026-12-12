@@ -360,8 +360,11 @@ ficava no gerador, com guarda de contagem, para `format.ts` não mudar o nome da
 constante e o painel sair em inglês sem ninguém notar.
 
 A #309 aposentou o painel: a Vercel saiu, e ele existia "enquanto a Vercel não
-sai". Com ele foi embora a única divergência de locale de propósito do projeto
-— hoje `LOCALE_DOS_NUMEROS` decide sozinho como todo número se escreve.
+sai". Com ele foi embora a única superfície que formatava número noutro locale.
+
+O que **não** mudou: `LOCALE_DOS_NUMEROS` nunca foi o único caminho. Três dos
+quatro rótulos de faixa de odd de `apostas.ts` escrevem o ponto decimal dentro
+da string, de propósito, e continuam assim — o quarto é `"All"`, sem número.
 
 Fica registrado porque a pergunta "por que o site todo é `en-US` e havia uma
 exceção?" tem resposta, e quem a fizer daqui a um ano merece achá-la.

@@ -729,9 +729,14 @@ describe("as colunas que a mensagem de erro nomeia", () => {
    * levava. Enquanto foi cópia, o que impedia as duas de divergirem era uma
    * leitura daquele arquivo, aqui.
    *
-   * Não há mais cópia, e com ela a #208 — "desduplicar de verdade" — deixou de
-   * ter o que desduplicar. A frase agora tem uma fonte só, e quem a prende é o
-   * teste de cima.
+   * Não há mais cópia: a frase tem uma fonte só, e quem a prende é o teste de
+   * cima.
+   *
+   * O texto daqui dizia que "desduplicar de verdade é a #208". Era atribuição
+   * errada, vinda da #212: a #208 é "Nada confere que o bundle do painel-ponte
+   * está regerado", e foi fechada em 06/12 com um passo de CI. Fica registrado
+   * porque uma issue citada com o título de outra manda o leitor ao lugar errado
+   * — e porque eu repeti o erro ao reescrever este bloco, em vez de conferir.
    */
 });
 

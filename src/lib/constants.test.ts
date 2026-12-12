@@ -209,8 +209,25 @@ describe("o endereço do site", () => {
  * O que estava em jogo: o site pode somar uma planilha e publicar o link de
  * **outra**, em cinco superfícies, uma delas os termos de uso, onde a frase que
  * convida a conferir linha a linha é promessa jurídica. Isso continua valendo —
- * é por isso que a varredura do fim ficou, mesmo sem cópia para comparar: ela
- * pega a próxima antes de ela existir.
+ * é por isso que a varredura do fim ficou, mesmo sem cópia para comparar.
+ *
+ * ## A varredura passa sobre conjunto vazio, e é por isso que ela tem controle
+ *
+ * Medido, na mudança que apagou o painel:
+ *
+ * | | arquivos varridos | o regex casou |
+ * | --- | --- | --- |
+ * | antes (#309) | 186 | **1×**, em `apps-script/pagina.html` |
+ * | depois | 177 | **0×** |
+ *
+ * Aquele único casamento era o que exercia a comparação. Sem ele, `estranhos`
+ * fica vazio porque **nada foi examinado**, e não porque nada estava errado — as
+ * três ocorrências de `spreadsheets/d/` que restam são interpoladas
+ * (`${ID_DA_PLANILHA}`), e o regex, que cobra o ID literal, não casa nelas.
+ *
+ * Isso não é motivo para tirar a varredura: o dia em que alguém datilografar uma
+ * URL é exatamente o dia em que ela serve. É motivo para ela provar que **sabe
+ * achar** — e é o que o teste do meio faz, com uma URL forjada e o mesmo regex.
  */
 describe("o ID da planilha tem uma fonte só", () => {
   it("o link publicado é derivado, não datilografado", () => {
@@ -222,6 +239,46 @@ describe("o ID da planilha tem uma fonte só", () => {
     );
   });
 
+  /**
+   * O ID dentro de um endereço do Sheets.
+   *
+   * Um const, e não dois literais iguais, de propósito: o controle positivo e a
+   * varredura têm de usar **o mesmo** regex. Com dois, o controle provaria uma
+   * expressão e a varredura usaria outra, e um erro de digitação na segunda
+   * passaria verde — que é o defeito exato que o controle existe para pegar.
+   *
+   * Sem a bandeira `g` aqui: `matchAll` exige, então cada uso faz a sua cópia
+   * com `g`. Um regex global guarda `lastIndex` entre chamadas, e compartilhar
+   * a instância entre dois testes faria o segundo começar do meio do texto.
+   */
+  const ID_NA_URL = /spreadsheets\/d\/([A-Za-z0-9_-]{20,})/;
+
+  it("a varredura sabe achar um ID estranho quando existe um", () => {
+    // CONTROLE POSITIVO, e ele não é cerimônia: o teste de baixo passa hoje
+    // sobre conjunto VAZIO — ver a tabela no docblock do describe. Sem este,
+    // um regex quebrado, uma lista de arquivos vazia ou um `matchAll` que
+    // parasse de casar deixariam `estranhos` vazio e tudo verde.
+    //
+    // A URL é forjada aqui, e o ID dela não é o da planilha: é o único jeito de
+    // exercer a comparação sem pôr uma planilha estranha num arquivo do
+    // projeto, que é justamente o que a varredura proíbe.
+    // A emenda com `+` não é estilo: sem ela, o literal inteiro ficaria neste
+    // arquivo, que o teste de baixo varre — e a varredura acusaria a própria
+    // fixture do controle como planilha estranha. Medido: acusava mesmo,
+    // `src/lib/constants.test.ts: 1zzz...`. Juntar no `+` deixa a fonte sem o
+    // casamento e o valor em tempo de execução inteiro, que é o que importa.
+    //
+    // A alternativa seria excluir este arquivo da varredura, e ela é pior:
+    // exceção por nome de arquivo é onde a próxima cópia de verdade se esconde.
+    const forjado =
+      "veja https://docs.google.com/spreadsheets/d/" +
+      "1zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz/edit";
+    const achados = [...forjado.matchAll(new RegExp(ID_NA_URL, "g"))].map((m) => m[1]);
+
+    expect(achados).toHaveLength(1);
+    expect(achados[0]).not.toBe(ID_DA_PLANILHA);
+  });
+
   it("nenhum arquivo do projeto nomeia uma planilha diferente", () => {
     // O sentido geral, que pega a próxima cópia antes de ela existir. Varre o
     // que está no git e recolhe todo ID em forma de endereço do Sheets.
@@ -230,17 +287,20 @@ describe("o ID da planilha tem uma fonte só", () => {
     // causa dele. As duas extensões saíram com o painel: medido, hoje nenhum
     // arquivo rastreado de `src` ou `scripts` as usa, e deixar o filtro
     // aceitando o que não existe faz o código mentir sobre o que varre.
+    //
+    // O `.md` entrou na mesma mudança: documentação é onde alguém cola uma URL
+    // inteira sem pensar, e antes ela não era varrida.
     const rastreados = execSync("git ls-files src scripts", {
       encoding: "utf8",
     })
       .split("\n")
-      .filter((f) => /\.(ts|tsx|mjs)$/.test(f));
+      .filter((f) => /\.(ts|tsx|mjs|md)$/.test(f));
     expect(rastreados.length).toBeGreaterThan(50);
 
     const estranhos: string[] = [];
     for (const arquivo of rastreados) {
       const texto = readFileSync(arquivo, "utf8");
-      for (const achado of texto.matchAll(/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/g)) {
+      for (const achado of texto.matchAll(new RegExp(ID_NA_URL, "g"))) {
         if (achado[1] !== ID_DA_PLANILHA) estranhos.push(`${arquivo}: ${achado[1]}`);
       }
     }
