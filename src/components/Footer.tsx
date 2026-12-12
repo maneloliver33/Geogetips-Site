@@ -2,6 +2,7 @@ import { Table2 } from "lucide-react";
 import { LinkInterno } from "@/components/LinkInterno";
 import { MarcaG } from "@/components/MarcaG";
 import { IconeTelegram, IconeX } from "@/components/Telegram";
+import { MOSTRAR_PRODUTOS } from "@/lib/bandeiras";
 import { caminho } from "@/lib/caminhos";
 import { BEGAMBLEAWARE_URL, TELEGRAM_URL, PLANILHA_URL, X_URL } from "@/lib/constants";
 import { textoDaMoldura } from "@/texto/moldura";
@@ -15,6 +16,10 @@ const LINKS = [
   { label: T.rotas.adms, href: caminho("adms") },
   { label: T.rotas.estatisticas, href: caminho("estatisticas") },
   { label: T.rotas.perguntas, href: caminho("perguntas") },
+  // A tela da #13, quando a bandeira liga — `src/lib/bandeiras.ts`. Antes dos
+  // dois documentos de propósito: link jurídico fecha a fila, e a tela de
+  // produto entra junto das outras telas, que é o que ela é.
+  ...(MOSTRAR_PRODUTOS ? [{ label: T.rotas.produtos, href: caminho("produtos") }] : []),
   // Os dois documentos (#312). Na mesma fila que o resto, e não numa segunda
   // lista: um segundo `<nav>` no rodapé pediria outro rótulo de região e daria
   // ao leitor de tela dois pontos de referência onde há um. O rodapé é a única

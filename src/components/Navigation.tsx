@@ -11,6 +11,7 @@ import { BotaoTelegram, IconeTelegram } from "@/components/Telegram";
 import { textoDoTelegram } from "@/texto/telegram";
 import { BotaoTema } from "@/components/BotaoTema";
 import { MarcaG } from "@/components/MarcaG";
+import { MOSTRAR_PRODUTOS } from "@/lib/bandeiras";
 import { caminho } from "@/lib/caminhos";
 import { TELEGRAM_URL } from "@/lib/constants";
 import { textoDaMoldura } from "@/texto/moldura";
@@ -25,6 +26,17 @@ const navItems = [
   { label: T.rotas.adms, href: caminho("adms") },
   { label: T.rotas.estatisticas, href: caminho("estatisticas") },
   { label: T.rotas.perguntas, href: caminho("perguntas") },
+  // A tela da #13, e o único item do site que pode não estar aqui.
+  //
+  // Espalhado por condição, e não desenhado com `&&` no JSX lá embaixo, porque
+  // esta lista é percorrida em **dois** lugares nesta tela — a fila do desktop
+  // e a gaveta do telefone — e um `&&` por lugar é a próxima divergência: liga
+  // num, esquece no outro, e ninguém acusa.
+  //
+  // `MOSTRAR_PRODUTOS` é constante de compilação (`NEXT_PUBLIC_`), então com a
+  // bandeira desligada o item não fica escondido por CSS nem filtrado em tempo
+  // de execução: ele não entra no pacote.
+  ...(MOSTRAR_PRODUTOS ? [{ label: T.rotas.produtos, href: caminho("produtos") }] : []),
 ];
 
 /**

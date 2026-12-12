@@ -30,11 +30,17 @@
  * outras, com slug vazio. Título de metadado e `<h1>` saem desta entrada, e o
  * slug em inglês mora em `caminhos.ts`, do outro lado da fronteira.
  *
- * Os dois últimos entraram com a #312 e **não** estão naquela tabela, de
- * propósito: "As telas" lista tela de dado, e termos e privacidade são
- * documento. O título deles é o nome do documento, e é por isso que soa
- * diferente dos outros oito — "Privacy Policy" não descreve uma tela.
- * `GLOSSARIO.md` os lista numa tabela própria, logo abaixo daquela.
+ * Dois entraram com a #312 e **não** estão naquela tabela, de propósito:
+ * "As telas" lista tela de dado, e termos e privacidade são documento. O
+ * título deles é o nome do documento, e é por isso que soa diferente dos
+ * outros oito — "Privacy Policy" não descreve uma tela. `GLOSSARIO.md` os
+ * lista numa tabela própria, logo abaixo daquela.
+ *
+ * O último entrou com a #13 e tem **terceira** tabela no glossário, porque não
+ * é nenhum dos dois: não mostra dado e não é documento. É a primeira tela do
+ * site que responde ou não conforme uma variável de ambiente — ver
+ * `src/lib/bandeiras.ts`. O texto dela mora aqui como o das outras; o que a
+ * bandeira decide é se alguma coisa chega a ser desenhada.
  *
  * Em `estatisticas` o `<h1>` escrevia `&amp;` e o metadado escrevia `&`. Não era
  * divergência de saída: o JSX resolve a entidade em tempo de compilação, então
@@ -92,6 +98,26 @@ const ROTAS = {
     titulo: "Privacy Policy",
     descricao:
       "No account, no cookies and no trackers. The five settings your browser keeps, what our host records, and your rights under UK data protection law.",
+  },
+
+  /**
+   * A tela da #13, atrás de bandeira de ambiente.
+   *
+   * O título é "Products & Services" e não "Plans": a #13 nasceu como
+   * `/planos`, comparando canal gratuito com pago, e a decisão de 12/12/2026
+   * trocou o assunto da tela. "Plans" prometeria preço numa tela que diz, na
+   * primeira linha, que não há nada à venda.
+   *
+   * A descrição diz isso também. Ela quase nunca vai ser lida — a página pede
+   * para não ser indexada —, e ainda assim não promete: no dia em que a
+   * bandeira ligar em produção e o `robots` sair, ela já está verdadeira, em
+   * vez de virar a primeira coisa a desmentir a tela.
+   */
+  produtos: {
+    titulo: "Products & Services",
+    descricao:
+      "What GeogeTips offers beyond the free record of results. Nothing is for sale " +
+      "yet: each product appears here once it exists, with its price and what it includes.",
   },
 } as const;
 

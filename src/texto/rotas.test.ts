@@ -126,6 +126,11 @@ describe("nomes de rota", () => {
         descricao:
           "No account, no cookies and no trackers. The five settings your browser keeps, what our host records, and your rights under UK data protection law.",
       },
+      produtos: {
+        titulo: "Products & Services",
+        descricao:
+          "What GeogeTips offers beyond the free record of results. Nothing is for sale yet: each product appears here once it exists, with its price and what it includes.",
+      },
     });
   });
 });

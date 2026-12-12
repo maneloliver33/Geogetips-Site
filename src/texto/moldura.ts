@@ -47,6 +47,21 @@ const MOLDURA = {
      */
     termos: "Terms",
     privacidade: "Privacy",
+
+    /**
+     * A tela da #13, atrás de bandeira (`src/lib/bandeiras.ts`).
+     *
+     * "Products" e não "Products & Services", pelo mesmo argumento que encurtou
+     * os dois documentos logo acima: o nome inteiro seria o item mais longo do
+     * menu, com folga, e quebraria a fila num telefone sozinho. O título
+     * inteiro continua em `rotas.ts`, que é o que o `<h1>` e o metadado dizem.
+     *
+     * O nome mora aqui mesmo com a bandeira desligada: quem decide se o item
+     * é desenhado são `Navigation.tsx` e `Footer.tsx`, e pôr a bandeira dentro
+     * do dicionário faria a camada de texto saber de ambiente — que é a
+     * fronteira que a #127 fixou.
+     */
+    produtos: "Products",
   },
 
   /** O que o leitor de tela ouve da navegação, e o e2e cobra pelo papel. */

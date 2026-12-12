@@ -9,6 +9,8 @@ import {
   IDIOMA_PADRAO,
   IDIOMAS,
   idiomaPublicado,
+  ROTAS_DE_BANDEIRA,
+  rotaDeBandeira,
   textoEm,
 } from "./caminhos";
 
@@ -36,13 +38,68 @@ describe("caminho", () => {
     expect(caminho("calculadora")).toBe("/en/calculator");
     expect(caminho("termos")).toBe("/en/terms");
     expect(caminho("privacidade")).toBe("/en/privacy");
+    expect(caminho("produtos")).toBe("/en/products");
   });
 
   it("toda chave tem caminho, e nenhum repete", () => {
     const todos = CHAVES_DE_ROTA.map((chave) => caminho(chave));
-    expect(todos).toHaveLength(10);
+    // A contagem é datilografada de propósito: derivar de `CHAVES_DE_ROTA`
+    // faria o teste conferir a lista contra ela mesma, e apagar uma chave
+    // ficaria verde. Quem acrescenta rota vem mexer aqui, que é o pedido.
+    //
+    // Onze desde a #13, e a décima primeira é a única que pode responder 404
+    // com a chave declarada — ela depende de bandeira de ambiente, e o mapa de
+    // caminhos não consulta bandeira. O docblock de `SLUG` diz por quê.
+    expect(todos).toHaveLength(11);
     expect(new Set(todos).size).toBe(todos.length);
     for (const c of todos) expect(c.startsWith(`/${IDIOMA_PADRAO}`)).toBe(true);
+  });
+});
+
+/**
+ * A rota atrás de bandeira, reconhecida pelo caminho (#13).
+ *
+ * Função pura, aqui fora do `middleware` pelo mesmo motivo que
+ * `destinoDoIdioma`: a decisão se testa sem subir servidor.
+ */
+describe("rotaDeBandeira", () => {
+  it("reconhece o caminho da rota de bandeira, com e sem barra no fim", () => {
+    expect(rotaDeBandeira("/en/products")).toBe("produtos");
+    // Barra no fim chega de link colado e de redirecionamento de outra gente.
+    // Sem este recorte, o `middleware` deixaria passar e a página renderizaria.
+    expect(rotaDeBandeira("/en/products/")).toBe("produtos");
+  });
+
+  it("não confunde rota nenhuma com ela", () => {
+    for (const caso of [
+      "/en",
+      "/en/dashboard",
+      "/en/bets",
+      "/en/calculator",
+      // Sem prefixo de idioma: quem trata é `destinoDoIdioma`, antes. Devolver
+      // a chave aqui faria o `middleware` responder 404 a quem merecia
+      // redirecionamento.
+      "/products",
+      // Prefixo do caminho, e caminho mais fundo: nenhum dos dois é a rota.
+      "/en/productsx",
+      "/en/products/extra",
+      "/",
+    ]) {
+      expect(rotaDeBandeira(caso), caso).toBeNull();
+    }
+  });
+
+  it("toda rota declarada atrás de bandeira existe de verdade", () => {
+    // Controle positivo, e cerca contra lista que apodrece: entrada aqui com
+    // chave que saiu do `SLUG` nem compila, e lista vazia deixaria os dois
+    // testes de cima sem o que reconhecer — o primeiro ficaria vermelho, mas o
+    // segundo passaria calado, que é o que este pega.
+    expect(ROTAS_DE_BANDEIRA.length, "a lista de rotas de bandeira veio vazia").toBe(1);
+
+    for (const chave of ROTAS_DE_BANDEIRA) {
+      expect(CHAVES_DE_ROTA, `${chave} não é rota`).toContain(chave);
+      expect(rotaDeBandeira(caminho(chave)), `${chave} não se reconhece`).toBe(chave);
+    }
   });
 });
 

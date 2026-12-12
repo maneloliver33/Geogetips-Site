@@ -48,24 +48,73 @@ import { SITE_URL } from "../lib/constants";
  * `src/components/BookieBadge.test.ts` registra.
  */
 
-/** Uma lista de links de uma moldura, pela chave de rota de cada entrada. */
+/**
+ * Uma lista de links de uma moldura, pela chave de rota de cada entrada.
+ *
+ * ## Por linha, e não por bloco `{` — a #13 mostrou por quê
+ *
+ * A primeira versão recortava o corpo da lista por `"\n  {"`, ou seja, só via
+ * entrada que começava com chave de abrir. A #13 acrescentou às duas molduras
+ * uma entrada **condicional**:
+ *
+ * ```ts
+ * ...(MOSTRAR_PRODUTOS ? [{ label: T.rotas.produtos, href: caminho("produtos") }] : []),
+ * ```
+ *
+ * Ela começa com `...`, então não virava bloco: a chave `produtos` **não
+ * aparecia** em `chaves` e a linha **não aparecia** em `naoLidos`. Medido, com
+ * o código da própria trava: as duas molduras devolviam a lista antiga e
+ * `naoLidos` vazio. A rota ficava linkada no site e invisível para a única
+ * trava que compara moldura com sitemap — e um controle positivo que mede
+ * `naoLidos` não pega isso, porque o que escapou não foi lido errado: não foi
+ * lido.
+ *
+ * Agora a varredura é por **linha**, e o que a torna honesta é o outro lado:
+ * toda linha que escreve `label:` tem de entregar uma chave. Entrada em formato
+ * novo que esta função não saiba ler entra em `naoLidos` em vez de sumir.
+ *
+ * ## Condicional é categoria, não exceção
+ *
+ * A entrada espalhada por condição não é "linkada" no sentido que esta trava
+ * cobra: em produção a bandeira está desligada, o item não entra no pacote e
+ * não há link nenhum. Então ela sai em lista própria, e tem asserção própria
+ * logo abaixo — a que cobra o contrário: rota atrás de bandeira **não** pode
+ * estar no sitemap, porque pede para não ser indexada.
+ *
+ * Reconhecida pelo `...` e não pelo nome da bandeira, de propósito: a segunda
+ * tela atrás de bandeira vai ter outra variável, e casar pelo nome faria esta
+ * trava recomeçar a não ver.
+ */
 function chavesLigadas(arquivo: string, abridor: string) {
   const fonte = readFileSync(arquivo, "utf8");
   const inicio = fonte.indexOf(abridor);
   if (inicio < 0)
-    return { chaves: [], naoLidos: [`${abridor} não existe em ${arquivo}`] };
+    return {
+      chaves: [],
+      condicionais: [],
+      naoLidos: [`${abridor} não existe em ${arquivo}`],
+    };
 
   const corpo = fonte.slice(inicio + abridor.length, fonte.indexOf("\n];", inicio));
-  const blocos = corpo.split("\n  {").slice(1);
 
   const chaves: string[] = [];
+  const condicionais: string[] = [];
   const naoLidos: string[] = [];
-  for (const bloco of blocos) {
-    const achado = bloco.match(/caminho\("([^"]+)"\)/);
-    if (achado) chaves.push(achado[1]);
-    else naoLidos.push(`${arquivo}: ${bloco.split("\n")[0].trim()}`);
+  for (const linha of corpo.split("\n")) {
+    const achado = linha.match(/caminho\("([^"]+)"\)/);
+    if (achado) {
+      // `...` no início da entrada é a marca de que ela só existe com a
+      // bandeira ligada. `trimStart` porque o recuo varia com o aninhamento.
+      if (linha.trimStart().startsWith("...")) condicionais.push(achado[1]);
+      else chaves.push(achado[1]);
+      continue;
+    }
+    // Linha sem chave que **parece** entrada: formato que esta função não sabe
+    // ler. Comentário e linha em branco não escrevem `label:`, e por isso não
+    // caem aqui.
+    if (linha.includes("label:")) naoLidos.push(`${arquivo}: ${linha.trim()}`);
   }
-  return { chaves, naoLidos };
+  return { chaves, condicionais, naoLidos };
 }
 
 /** A chave de cada endereço que `caminho()` sabe montar, nos dois sentidos. */
@@ -81,6 +130,10 @@ describe("rota linkada na moldura e rota no sitemap são o mesmo conjunto", () =
   const rodape = chavesLigadas("src/components/Footer.tsx", "const LINKS = [");
   const menu = chavesLigadas("src/components/Navigation.tsx", "const navItems = [");
   const naMoldura = [...new Set([...rodape.chaves, ...menu.chaves])].sort();
+
+  const atrasDeBandeira = [
+    ...new Set([...rodape.condicionais, ...menu.condicionais]),
+  ].sort();
 
   const porEndereco = chaveDoEndereco();
   const doSitemap = [
@@ -103,6 +156,34 @@ describe("rota linkada na moldura e rota no sitemap são o mesmo conjunto", () =
     expect(rodape.chaves.length, "não achei link no rodapé").toBeGreaterThan(5);
     expect(menu.chaves.length, "não achei link no menu").toBeGreaterThan(5);
     expect(doSitemap.length, "não achei rota no sitemap").toBeGreaterThan(5);
+
+    // O controle da varredura por linha: a #13 pôs **uma** entrada condicional
+    // em cada moldura, e foi ela que mostrou que a versão por bloco não via.
+    // Se este número cair a zero sem a #13 ter sido revertida, a varredura
+    // voltou a não ver — e as duas comparações de baixo ficariam verdes por
+    // conferirem um conjunto a menos do que existe.
+    expect(
+      atrasDeBandeira,
+      "não achei entrada condicional nenhuma: a varredura por linha parou de ver"
+    ).toEqual(["produtos"]);
+  });
+
+  it("rota atrás de bandeira fica fora do sitemap", () => {
+    // O contrário da trava de baixo, e pelo mesmo motivo que a sustenta.
+    //
+    // A rota da #13 pede `robots.index = false` e, com a bandeira desligada,
+    // responde 404. Pô-la no sitemap seria anunciar ao buscador um endereço
+    // que não responde e que, quando responder, pede para não ser indexado.
+    //
+    // Esta trava fica vermelha no dia em que a tela tiver substância e alguem
+    // a acrescentar a `PAGINAS` sem tirar o `robots` e a bandeira. As três
+    // coisas andam juntas, e esta é a que lembra.
+    const indexadas = atrasDeBandeira.filter((c) => doSitemap.includes(c));
+
+    expect(
+      indexadas,
+      `rota atrás de bandeira no sitemap. Ela pede para não ser indexada, e sem a bandeira dá 404:\n- ${indexadas.join("\n- ")}`
+    ).toEqual([]);
   });
 
   it("toda rota linkada na moldura está no sitemap", () => {

@@ -99,6 +99,17 @@ export function textoEm(idioma: Idioma): { lang: string; og: string } {
  * cima e os atalhos do 404 **não** listam — pelo precedente da calculadora,
  * estar aqui não obriga entrada neles. Quem as lista é o rodapé, que é onde
  * link jurídico pertence.
+ *
+ * `produtos` entrou com a #13, e é `/products` e não `/products-and-services`
+ * pelo mesmo motivo que `stats` não é `statistics`, logo acima: é o que as
+ * pessoas digitam. O título inteiro continua em `rotas.ts`.
+ *
+ * Ela está aqui **mesmo quando não responde**. A bandeira de
+ * `src/lib/bandeiras.ts` decide se a página serve ou dá 404, e este mapa não
+ * consulta bandeira nenhuma de propósito: tirar a chave daqui quebraria o
+ * canônico e as duas varreduras de `caminhos.test.ts`, que casam chave com
+ * pasta no disco. O que uma rota declarada **não** ganha é lugar no sitemap —
+ * `calculadora` já mostrava isso antes desta.
  */
 const SLUG = {
   home: "",
@@ -111,6 +122,7 @@ const SLUG = {
   calculadora: "/calculator",
   termos: "/terms",
   privacidade: "/privacy",
+  produtos: "/products",
 } as const;
 
 export type ChaveDeRota = keyof typeof SLUG;
@@ -169,6 +181,46 @@ export const FORA_DO_IDIOMA = ["api", "_next", "icon", "opengraph-image"] as con
  * `sitemap.xml`). Prefixar `/sitemap.xml` o esconderia; não prefixar
  * `/index.html` o deixa cair no 404 do site, que é onde ele tem de cair.
  */
+/**
+ * As rotas que só existem com bandeira de ambiente ligada (#13).
+ *
+ * Elas estão no `SLUG` como as outras — precisam estar, pelo canônico e pelas
+ * duas varreduras de `caminhos.test.ts` — e é esta lista que diz quais delas
+ * podem **não responder**.
+ *
+ * Quem lê a bandeira é o `middleware`, não este arquivo: aqui mora caminho, e
+ * caminho não sabe de ambiente. A fronteira é a mesma que o docblock do topo
+ * fixou — o que muda com o pedido fica fora daqui, testável sem servidor.
+ */
+export const ROTAS_DE_BANDEIRA = ["produtos"] as const satisfies readonly ChaveDeRota[];
+
+/**
+ * A chave da rota de bandeira que este caminho pede, ou `null`.
+ *
+ * ## Por que o `middleware` precisa disto
+ *
+ * Porque a decisão tem de ser tomada **antes de qualquer renderização**.
+ * `notFound()` dentro da página foi a primeira tentativa e não funcionou: a
+ * casca do documento saía `<html id="__next_error__">`, sem `lang`. As três
+ * medições e o motivo estão no docblock de `src/middleware.ts`; a #390 guarda
+ * a limitação do Next.
+ *
+ * Esta função é só o reconhecimento do caminho, e fica aqui — e não no
+ * `middleware` — para ser testada sem subir servidor, como `destinoDoIdioma`.
+ * Quem lê a bandeira e decide o que fazer é o `middleware`.
+ */
+export function rotaDeBandeira(pathname: string): ChaveDeRota | null {
+  // Compara contra o caminho montado, e não contra o slug datilografado: com o
+  // segundo idioma, `/fr/produits` entra sozinho nesta conta.
+  const limpo = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  for (const chave of ROTAS_DE_BANDEIRA) {
+    for (const idioma of IDIOMAS) {
+      if (limpo === caminho(chave, idioma)) return chave;
+    }
+  }
+  return null;
+}
+
 export function destinoDoIdioma(pathname: string): string | null {
   const primeiro = pathname.split("/")[1] ?? "";
   if (idiomaPublicado(primeiro)) return null;

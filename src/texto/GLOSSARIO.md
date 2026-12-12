@@ -130,6 +130,19 @@ nome de um documento, não o nome de uma tela. Só o rodapé os lista.
 | `/en/terms` | Terms of Use |
 | `/en/privacy` | Privacy Policy |
 
+## A tela atrás de bandeira
+
+Não mostra dado e não é documento, e por isso fica fora das duas tabelas
+acima. É a primeira tela do site que responde ou não conforme uma variável de
+ambiente: com `NEXT_PUBLIC_SHOW_PRODUCTS` desligada — que é o estado em
+produção — a rota dá 404 e nenhum link para ela é desenhado.
+
+Pede para não ser indexada e fica fora do sitemap, como a calculadora.
+
+| rota | título em inglês |
+| --- | --- |
+| `/en/products` | Products & Services |
+
 ## O slogan
 
 `Matemática para ganhar` → **`Maths that wins`**
