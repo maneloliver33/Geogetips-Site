@@ -152,8 +152,9 @@ export function taxaDeAcerto(greens: number, reds: number): number {
  * empatou na vírgula continua fora do denominador. É limitação conhecida e
  * inofensível — lucro zero não entra no numerador também, então o ROI
  * continua certo; a stake só dilui menos do que deveria. Distinguir os dois
- * casos pediria campo novo em `BetItem`, que o painel-ponte serializa por
- * aposta.
+ * casos pediria campo novo em `BetItem`. Até a #309 isso custava mais, porque o
+ * painel-ponte serializava a aposta inteira por aposta; hoje o custo é só o de
+ * mais um campo atravessando o parser.
  *
  * ## Os três lugares que continuam com `GREEN || RED` cru, de propósito
  *

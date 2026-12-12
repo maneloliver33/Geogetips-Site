@@ -127,8 +127,11 @@ export const BEGAMBLEAWARE_URL = "https://www.begambleaware.org";
  * respeita `GOOGLE_SPREADSHEET_ID`, e agora **avisa no log** quando ela aponta
  * para outro lugar que não este.
  *
- * As duas cópias que sobram, em `apps-script/`, são de outro runtime e não
- * podem importar daqui. O que as prende é `constants.test.ts`.
+ * Até a #309 sobravam duas cópias datilografadas em `apps-script/`, de outro
+ * runtime, que não podiam importar daqui — e o que as prendia era
+ * `constants.test.ts`. Saíram com o painel-ponte: hoje esta linha é a única, e
+ * o que `constants.test.ts` ainda faz é varrer o repositório atrás da próxima
+ * cópia antes de ela existir.
  */
 export const ID_DA_PLANILHA = "1wIUWUDb4EjV2BfXZgIpYqOwxtjUEpkS46glw0nwdFEc";
 

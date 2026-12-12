@@ -23,10 +23,13 @@ import type { LeituraPublica } from "./planilhaPublica";
  *
  * O parsing e a ordenação saíram deste arquivo junto com o código. Eles moram
  * em `linhas.ts` desde que precisaram rodar fora do Next — o painel-ponte do
- * Apps Script compila aquele arquivo, e `sheets.ts` carrega googleapis e
- * node:fs — e agora os testes deles moram em `linhas.test.ts`, que é a regra do
- * `AGENTS.md`: teste de unidade ao lado do código. Aqui ficou o que é de
- * `sheets.ts` mesmo.
+ * Apps Script compilava aquele arquivo, e `sheets.ts` carrega googleapis e
+ * node:fs. O painel saiu na #309, e a separação fica: função pura se testa sem
+ * planilha, sem credencial e sem rede, e é por isso que `linhas.test.ts` tem
+ * setenta testes e este tem os que precisam de `fetch` falso.
+ *
+ * Os testes de cada um moram ao lado do seu código, que é a regra do
+ * `AGENTS.md`. Aqui ficou o que é de `sheets.ts` mesmo.
  */
 
 /**
