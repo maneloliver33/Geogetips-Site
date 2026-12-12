@@ -105,7 +105,8 @@ export function textoEm(idioma: Idioma): { lang: string; og: string } {
  * pessoas digitam. O título inteiro continua em `rotas.ts`.
  *
  * Ela está aqui **mesmo quando não responde**. A bandeira de
- * `src/lib/bandeiras.ts` decide se a página serve ou dá 404, e este mapa não
+ * `src/lib/bandeiras.ts` decide se a página serve ou redireciona, e este mapa
+ * não
  * consulta bandeira nenhuma de propósito: tirar a chave daqui quebraria o
  * canônico e as duas varreduras de `caminhos.test.ts`, que casam chave com
  * pasta no disco. O que uma rota declarada **não** ganha é lugar no sitemap —

@@ -8,9 +8,15 @@
  * dono do site, não o merge.
  *
  * Então a tela mora na `main`, com teste e build passando como qualquer outra,
- * e a bandeira decide se ela responde. Desligada, a rota devolve 404 e os
- * links para ela não são desenhados — não é página escondida com aviso, é
- * página que não está lá.
+ * e a bandeira decide se ela responde. Desligada, a rota **redireciona**
+ * para a home — 307, decidido no `middleware` antes de qualquer
+ * renderização — e os links para ela não são desenhados. Não é página
+ * escondida com aviso: é página que não está publicada.
+ *
+ * Responder erro seria o desenho óbvio, e não funciona: a casca completa do
+ * documento é a do `/_not-found` que o build gera como arquivo, e nada que
+ * passe por renderização chega nela. Medido três vezes, e registrado na
+ * #390 para a segunda tela atrás de bandeira não gastar os mesmos builds.
  *
  * ## Por que não é a mesma leitura de `modoDemonstracao`
  *
@@ -23,9 +29,9 @@
  *
  * Esta variável não tem esse passado: ela nasce aqui, não está posta em
  * ambiente nenhum, e o valor que alguém vai digitar quando quiser ligá-la é o
- * que esta linha decidir. Por isso aceita as quatro grafias que uma pessoa
- * escreve sem pensar — `1`, `true`, `yes`, `on` — em vez de herdar uma
- * restrição que só faz sentido do outro lado.
+ * que esta linha decidir. Por isso aceita as cinco grafias de `LIGA` que uma
+ * pessoa escreve sem pensar — `1`, `true`, `yes`, `on`, `sim` — em vez de
+ * herdar uma restrição que só faz sentido do outro lado.
  *
  * Não são duas cópias da mesma regra: são **duas regras diferentes**, e a
  * diferença é decidida. Quem vier unificá-las tem de escolher qual das duas

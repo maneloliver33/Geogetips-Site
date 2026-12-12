@@ -135,7 +135,8 @@ nome de um documento, não o nome de uma tela. Só o rodapé os lista.
 Não mostra dado e não é documento, e por isso fica fora das duas tabelas
 acima. É a primeira tela do site que responde ou não conforme uma variável de
 ambiente: com `NEXT_PUBLIC_SHOW_PRODUCTS` desligada — que é o estado em
-produção — a rota dá 404 e nenhum link para ela é desenhado.
+produção — a rota redireciona para a home (307) e nenhum link para ela é
+desenhado.
 
 Pede para não ser indexada e fica fora do sitemap, como a calculadora.
 

@@ -59,7 +59,7 @@ const FIACAO_PROPRIA = {
     "declara o próprio metadata com robots.index = false, e fica fora do sitemap",
   produtos:
     "declara o próprio metadata com robots.index = false, fica fora do sitemap, " +
-    "e com NEXT_PUBLIC_SHOW_PRODUCTS desligada dá 404 em vez de responder (#13)",
+    "e com NEXT_PUBLIC_SHOW_PRODUCTS desligada redireciona para a home (#13)",
 } as const;
 
 function pastaDe(chave: (typeof CHAVES_DE_ROTA)[number]): string {
@@ -216,7 +216,7 @@ const FIACAO_A_MAO: Readonly<
   "src/app/[locale]/products/page.tsx": {
     chave: "produtos",
     motivo:
-      "pede robots.index = false pelo mesmo motivo da calculadora, e com NEXT_PUBLIC_SHOW_PRODUCTS desligada devolve 404 — metadado completo para rota que não responde é metadado de página que não existe (#13)",
+      "pede robots.index = false pelo mesmo motivo da calculadora, e com NEXT_PUBLIC_SHOW_PRODUCTS desligada redireciona para a home — metadado completo para rota que não está publicada é metadado de página que não existe (#13)",
   },
   "src/app/not-found.tsx": {
     chave: null,

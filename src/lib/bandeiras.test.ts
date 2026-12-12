@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { bandeiraLigada } from "./bandeiras";
@@ -16,8 +18,9 @@ import { bandeiraLigada } from "./bandeiras";
  * `vi.stubEnv` mais `resetModules` para cada caso — e que ainda assim mediria
  * o comportamento do vitest, não o do build.
  *
- * O lado da tela — 404 com a bandeira desligada, página desenhada com ela
- * ligada — é medido em `e2e/produtos.spec.ts` e no build de prova registrado
+ * O lado da tela — 307 para a home com a bandeira desligada, página desenhada
+ * com ela ligada — é medido em `e2e/produtos.spec.ts` e no build de prova
+ * registrado
  * no PR da #13, que são os dois lugares onde a substituição de compilação
  * acontece de verdade.
  */
@@ -91,5 +94,87 @@ describe("bandeiraLigada", () => {
     bandeiraLigada("??", "NEXT_PUBLIC_OUTRA_COISA");
 
     expect(aviso.mock.calls[0][0] as string).toContain("NEXT_PUBLIC_OUTRA_COISA");
+  });
+});
+
+/**
+ * A prosa daqui tem de descrever o que o código faz (#392).
+ *
+ * A #13 trocou de desenho no meio do caminho — a rota atrás de bandeira ia
+ * responder 404 e passou a redirecionar — e **onze** frases em sete arquivos
+ * continuaram descrevendo o 404. A bateria inteira passou verde: teste nenhum
+ * lê prosa.
+ *
+ * ## Por que a trava é estreita, e o que ela não cobre
+ *
+ * Eu tentei a varredura ampla antes desta: achar, em todos os arquivos do
+ * índice, parágrafo que falasse de bandeira e de 404. Quatro versões da regra
+ * deram quatro contagens — 5, 4, 8 e 2 — porque prosa em português não se
+ * mede por presença de vocabulário. A versão que exigia a palavra
+ * "redireciona" acusava o `middleware`, cuja frase *"vai para a home, e o
+ * porquê de não ser 404 está acima"* está **certa**; a versão que isentava
+ * frase com negação perdia *"a rota devolve 404 e os links não são
+ * desenhados"*, cujo "não" é sobre outra coisa.
+ *
+ * Então esta trava cobre **um arquivo**: este módulo, que é o primeiro que
+ * alguém lê para pôr a segunda tela atrás de bandeira. Os outros seis arquivos
+ * foram consertados à mão, lidos um por um, e não têm trava. Está escrito para
+ * ninguém ler esta trava como se ela guardasse o repositório.
+ *
+ * Este arquivo escreve "404" à vontade, inclusive aqui, e isso é de propósito:
+ * o que a trava cobre é a descrição do **comportamento**, em `bandeiras.ts`.
+ * Contar a história de um desenho abandonado precisa nomeá-lo.
+ *
+ * ## E por que ela pergunta ao código antes de cobrar
+ *
+ * A trava não decide que redirecionar é certo: ela lê o `middleware` e cobra
+ * coerência com o que estiver lá. No dia em que 404 com a casca completa for
+ * alcançável e o desenho voltar, a primeira asserção cai e diz qual é a nova
+ * verdade a escrever — em vez de exigir para sempre a prosa de hoje.
+ */
+describe("a prosa deste módulo e o código do middleware", () => {
+  /** Só o código: sem docblock e sem comentário de linha. */
+  function semProsa(fonte: string): string {
+    return fonte
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("\n")
+      .filter((l) => !/^\s*\/\//.test(l))
+      .join("\n");
+  }
+
+  /** Só a prosa: o contrário, e é o que a trava de baixo lê. */
+  function soProsa(fonte: string): string {
+    return (fonte.match(/\/\*[\s\S]*?\*\//g) ?? []).join("\n");
+  }
+
+  const MIDDLEWARE = readFileSync("src/middleware.ts", "utf8");
+  const MODULO = readFileSync("src/lib/bandeiras.ts", "utf8");
+
+  it("o middleware decide a rota de bandeira redirecionando", () => {
+    const codigo = semProsa(MIDDLEWARE);
+    const i = codigo.indexOf("rotaDeBandeira(");
+
+    expect(i, "o middleware não decide mais a rota de bandeira").toBeGreaterThan(-1);
+    expect(
+      codigo.slice(i, i + 300),
+      "a decisão deixou de ser redirecionamento: a asserção de baixo não vale mais"
+    ).toContain("redirect(");
+  });
+
+  it("e então a prosa daqui não afirma 404", () => {
+    const prosa = soProsa(MODULO);
+
+    // Controle positivo: varredura que não lê nada passa calada. Sem estas
+    // duas linhas, um `soProsa` quebrado deixaria a asserção de baixo verde
+    // para sempre — que é a forma de falhar desta família de teste.
+    expect(prosa.length, "não leu prosa nenhuma deste módulo").toBeGreaterThan(1000);
+    expect(prosa, "leu algo que não é a prosa deste módulo").toContain("bandeira");
+
+    expect(
+      prosa,
+      "a rota redireciona (o teste de cima leu isso no middleware), mas a prosa " +
+        "deste módulo fala de 404. Se for para explicar por que não é página de " +
+        "erro, a #390 tem as três medições e dispensa o número aqui."
+    ).not.toContain("404");
   });
 });

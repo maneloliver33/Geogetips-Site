@@ -47,7 +47,7 @@ describe("caminho", () => {
     // faria o teste conferir a lista contra ela mesma, e apagar uma chave
     // ficaria verde. Quem acrescenta rota vem mexer aqui, que é o pedido.
     //
-    // Onze desde a #13, e a décima primeira é a única que pode responder 404
+    // Onze desde a #13, e a décima primeira é a única que pode redirecionar
     // com a chave declarada — ela depende de bandeira de ambiente, e o mapa de
     // caminhos não consulta bandeira. O docblock de `SLUG` diz por quê.
     expect(todos).toHaveLength(11);
@@ -77,8 +77,8 @@ describe("rotaDeBandeira", () => {
       "/en/bets",
       "/en/calculator",
       // Sem prefixo de idioma: quem trata é `destinoDoIdioma`, antes. Devolver
-      // a chave aqui faria o `middleware` responder 404 a quem merecia
-      // redirecionamento.
+      // a chave aqui faria o `middleware` mandar para a home quem merecia
+      // o prefixo de idioma — dois redirecionamentos diferentes, e o errado.
       "/products",
       // Prefixo do caminho, e caminho mais fundo: nenhum dos dois é a rota.
       "/en/productsx",
