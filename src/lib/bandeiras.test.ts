@@ -142,13 +142,46 @@ describe("a prosa deste módulo e o código do middleware", () => {
       .join("\n");
   }
 
-  /** Só a prosa: o contrário, e é o que a trava de baixo lê. */
+  /**
+   * Só a prosa: o contrário de `semProsa`, e é o que a trava de baixo lê.
+   *
+   * Lê **comentário de linha também** (#394). A primeira versão só juntava
+   * blocos `/* *\/`, e com isso um `404` escrito em `//` ficava invisível —
+   * medido: a suíte passava com `// Desligada, a rota devolve 404.` dentro de
+   * `bandeiras.ts`. O furo importava especificamente aqui, porque **três das
+   * onze frases que a #392 consertou eram comentário `//`**: a trava feita
+   * para impedir a reincidência era cega ao estilo que continha um quarto dos
+   * defeitos.
+   */
   function soProsa(fonte: string): string {
-    return (fonte.match(/\/\*[\s\S]*?\*\//g) ?? []).join("\n");
+    const blocos = fonte.match(/\/\*[\s\S]*?\*\//g) ?? [];
+    const linhas = fonte.split("\n").filter((l) => /^\s*\/\//.test(l));
+    return [...blocos, ...linhas].join("\n");
   }
 
   const MIDDLEWARE = readFileSync("src/middleware.ts", "utf8");
   const MODULO = readFileSync("src/lib/bandeiras.ts", "utf8");
+
+  it("os dois leitores leem o que dizem ler, e nada além", () => {
+    // Fixture em vez de fabricação à mão nos arquivos de verdade: a fabricação
+    // prova o furo uma vez e não fica no repositório, então ele volta no
+    // primeiro descuido. Isto fica.
+    const fonte = [
+      "/** Um docblock que fala de 404. */",
+      "// Um comentário de linha que fala de 404.",
+      'const CODIGO = "redirect(";',
+    ].join("\n");
+
+    expect(soProsa(fonte), "não leu o docblock").toContain("docblock");
+    expect(
+      soProsa(fonte),
+      "não leu o comentário de linha — era o furo do #394"
+    ).toContain("comentário de linha");
+    expect(soProsa(fonte), "leu código como se fosse prosa").not.toContain("CODIGO");
+
+    expect(semProsa(fonte), "não leu o código").toContain("CODIGO");
+    expect(semProsa(fonte), "leu prosa como se fosse código").not.toContain("404");
+  });
 
   it("o middleware decide a rota de bandeira redirecionando", () => {
     const codigo = semProsa(MIDDLEWARE);

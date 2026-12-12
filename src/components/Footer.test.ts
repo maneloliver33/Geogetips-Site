@@ -85,14 +85,39 @@ import { SITE_URL } from "../lib/constants";
  * tela atrás de bandeira vai ter outra variável, e casar pelo nome faria esta
  * trava recomeçar a não ver.
  */
-function chavesLigadas(arquivo: string, abridor: string) {
-  const fonte = readFileSync(arquivo, "utf8");
+/**
+ * O que faz uma linha **parecer** entrada de moldura (#394).
+ *
+ * A versão anterior perguntava só por `label:`, e com isso uma entrada
+ * espalhada de constante nomeada — `...EXTRA,` — não caía em lista nenhuma:
+ * sem `caminho(` para dar chave e sem `label:` para ser notada, ela era
+ * descartada em silêncio. Medido: o rodapé passava a linkar `/en/calculator`,
+ * rota que fica fora do sitemap de propósito, e esta trava ficava verde.
+ *
+ * Era o mesmo buraco que a #13 fechou na varredura por bloco, de volta com
+ * outra forma na reescrita feita para fechá-lo — e o docblock daqui afirmava
+ * imunidade que o código não tinha, que é pior que não ter trava.
+ *
+ * Agora são três sinais, e qualquer um deles obriga a linha a entregar chave:
+ * `label:`, `href:` e o `...` de espalhamento. Linha de estrutura (`{`, `},`),
+ * comentário e linha em branco continuam fora, porque não carregam sinal.
+ */
+const SINAL_DE_ENTRADA = /label:|href:|^\s*\.\.\./;
+
+/**
+ * Classifica as entradas de uma lista de moldura. Pura de propósito: recebe o
+ * texto em vez de ler o disco, para que os testes logo abaixo possam
+ * fabricar entrada de qualquer formato. Antes do #394 a lógica morava dentro
+ * do leitor de arquivo, e só fabricação à mão no `Footer.tsx` a alcançava —
+ * então o buraco que ela tinha não podia ser provado por teste.
+ */
+function classificarEntradas(fonte: string, abridor: string, onde: string) {
   const inicio = fonte.indexOf(abridor);
   if (inicio < 0)
     return {
-      chaves: [],
-      condicionais: [],
-      naoLidos: [`${abridor} não existe em ${arquivo}`],
+      chaves: [] as string[],
+      condicionais: [] as string[],
+      naoLidos: [`${abridor} não existe em ${onde}`],
     };
 
   const corpo = fonte.slice(inicio + abridor.length, fonte.indexOf("\n];", inicio));
@@ -109,12 +134,13 @@ function chavesLigadas(arquivo: string, abridor: string) {
       else chaves.push(achado[1]);
       continue;
     }
-    // Linha sem chave que **parece** entrada: formato que esta função não sabe
-    // ler. Comentário e linha em branco não escrevem `label:`, e por isso não
-    // caem aqui.
-    if (linha.includes("label:")) naoLidos.push(`${arquivo}: ${linha.trim()}`);
+    if (SINAL_DE_ENTRADA.test(linha)) naoLidos.push(`${onde}: ${linha.trim()}`);
   }
   return { chaves, condicionais, naoLidos };
+}
+
+function chavesLigadas(arquivo: string, abridor: string) {
+  return classificarEntradas(readFileSync(arquivo, "utf8"), abridor, arquivo);
 }
 
 /** A chave de cada endereço que `caminho()` sabe montar, nos dois sentidos. */
@@ -125,6 +151,78 @@ function chaveDoEndereco(): Map<string, string> {
     )
   );
 }
+
+describe("o classificador de entradas, com entrada fabricada", () => {
+  // Estes testes existem porque a fabricação à mão no `Footer.tsx` é a única
+  // forma de alcançar os furos do classificador, e ela não fica no
+  // repositório — então o furo volta no primeiro descuido. Aqui a entrada
+  // torta é fixture, e a cobrança é permanente.
+  function lista(...linhas: string[]) {
+    return `const LINKS = [\n${linhas.join("\n")}\n];\n`;
+  }
+
+  it("entrada normal entrega chave", () => {
+    const r = classificarEntradas(
+      lista('  { label: T.rotas.painel, href: caminho("painel") },'),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(r.chaves).toEqual(["painel"]);
+    expect(r.condicionais).toEqual([]);
+    expect(r.naoLidos).toEqual([]);
+  });
+
+  it("entrada atrás de bandeira sai em lista própria", () => {
+    const r = classificarEntradas(
+      lista(
+        '  ...(LIGADA ? [{ label: T.rotas.produtos, href: caminho("produtos") }] : []),'
+      ),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(r.condicionais).toEqual(["produtos"]);
+    expect(r.chaves).toEqual([]);
+  });
+
+  it("entrada espalhada de constante nomeada NÃO soma a zero: cai em naoLidos", () => {
+    // O furo medido na #394. Antes dela esta linha não tinha `caminho(` nem
+    // `label:`, e desaparecia — com o rodapé linkando uma rota que pede para
+    // não ser indexada e a suíte verde.
+    const r = classificarEntradas(lista("  ...EXTRA,"), "const LINKS = [", "fixture");
+    expect(r.chaves).toEqual([]);
+    expect(r.condicionais).toEqual([]);
+    expect(r.naoLidos, "entrada em formato desconhecido sumiu da varredura").toHaveLength(
+      1
+    );
+  });
+
+  it("entrada com label mas sem caminho() também cai em naoLidos", () => {
+    const r = classificarEntradas(
+      lista('  { label: "Extra", href: "/en/avulso" },'),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(r.naoLidos).toHaveLength(1);
+  });
+
+  it("estrutura, comentário e linha em branco não são entradas", () => {
+    // O outro lado do sinal: se qualquer linha virasse `naoLidos`, a trava
+    // ficaria vermelha por entrada multilinha e por comentário, e alguém a
+    // apagaria em vez de entendê-la.
+    const r = classificarEntradas(
+      lista("  {", "    // um comentário", "", '    href: caminho("apostas"),', "  },"),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(r.chaves).toEqual(["apostas"]);
+    expect(r.naoLidos).toEqual([]);
+  });
+
+  it("abridor que não existe não devolve lista vazia calada", () => {
+    const r = classificarEntradas(lista("  nada"), "const OUTRA = [", "fixture");
+    expect(r.naoLidos, "abridor errado passou como lista vazia").toHaveLength(1);
+  });
+});
 
 describe("rota linkada na moldura e rota no sitemap são o mesmo conjunto", () => {
   const rodape = chavesLigadas("src/components/Footer.tsx", "const LINKS = [");
