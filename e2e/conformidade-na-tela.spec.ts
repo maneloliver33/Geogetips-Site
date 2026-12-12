@@ -7,11 +7,13 @@ import { type Chave, ROTA } from "./rotas";
  * ## Por que de tela, tendo `checar:conformidade`
  *
  * `scripts/checar-conformidade.mjs` cobra os mesmos oito assuntos nos arquivos
- * de texto do site. Mas o docblock dele diz, com todas as letras, o que ele não
- * consegue:
+ * de texto do site. E o docblock dele reconhece o limite: presença de literal
+ * não é visibilidade — um `display: none`, ou um texto de 1px, passariam, porque
+ * aquela conferência lê o arquivo e não a tela pintada.
  *
- * > presença não é visibilidade. Um `display: none` no CSS, ou um texto de
- * > 1px, passariam — a conferência lê o arquivo, não a tela pintada.
+ * Sem citação literal de propósito: a redação de lá já mudou uma vez, na #309, e
+ * um bloco de citação aqui virou texto atribuído a um arquivo que não o dizia
+ * mais. Paráfrase envelhece; citação entre aspas, não — ela só fica errada.
  *
  * Para o painel-ponte isso era irremediável: era HTML do `HtmlService`, não
  * subia nesta máquina nem no CI, e não havia endereço para abrir — e por isso o

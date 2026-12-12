@@ -8,8 +8,12 @@
  *
  * A separação fica, e por razão própria: aqui dentro não entra leitura de
  * planilha, credencial nem cache, só função pura. Isso faz GREEN, RED e VOID
- * terem **uma** definição, e faz os setenta testes de `linhas.test.ts` rodarem
- * sem planilha, sem credencial e sem rede.
+ * terem **uma** definição, e faz os testes de `linhas.test.ts` rodarem sem
+ * planilha, sem credencial e sem rede.
+ *
+ * Sem contagem aqui de propósito: a primeira versão desta frase dizia "setenta
+ * testes" e já nasceu errada — a mesma mudança que a escreveu tirou um teste
+ * deste arquivo, e eram 69.
  *
  * O dia em que isto virar dois lugares é o dia em que duas telas do mesmo grupo
  * passam a mostrar números diferentes.

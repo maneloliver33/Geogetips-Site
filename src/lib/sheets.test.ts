@@ -25,8 +25,11 @@ import type { LeituraPublica } from "./planilhaPublica";
  * em `linhas.ts` desde que precisaram rodar fora do Next — o painel-ponte do
  * Apps Script compilava aquele arquivo, e `sheets.ts` carrega googleapis e
  * node:fs. O painel saiu na #309, e a separação fica: função pura se testa sem
- * planilha, sem credencial e sem rede, e é por isso que `linhas.test.ts` tem
- * setenta testes e este tem os que precisam de `fetch` falso.
+ * planilha, sem credencial e sem rede, e é por isso que os testes de parsing
+ * moram lá. Aqui ficam os que precisam falsear a **leitura**: um `vi.fn` no
+ * lugar do leitor público, devolvendo respostas na ordem e contando as
+ * chamadas. Não é `fetch` falso — é o leitor, que é justamente o que dispensa
+ * o `fetch`.
  *
  * Os testes de cada um moram ao lado do seu código, que é a regra do
  * `AGENTS.md`. Aqui ficou o que é de `sheets.ts` mesmo.

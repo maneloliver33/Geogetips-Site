@@ -43,8 +43,15 @@
  *
  * Até a #309 havia uma divergência de propósito: o painel-ponte falava
  * português de ponta a ponta, e o gerador dele fixava `pt-BR` no bundle. O
- * painel saiu, e hoje esta linha decide sozinha como todo número do projeto se
- * escreve.
+ * painel saiu, e com ele a única superfície que formatava número noutro locale.
+ *
+ * Isso **não** quer dizer que todo número do projeto passe por aqui. Três dos
+ * quatro rótulos de faixa de odd em `src/texto/apostas.ts` escrevem o separador
+ * decimal dentro da string — `"< 1.8"`, `"1.8 – 3.0"` e `"> 3.0"`; o quarto é
+ * `"All"`, sem número. Os quatro estão presos assim em `apostas.test.ts`.
+ *
+ * Quem virar esta constante tem de ir lá à mão, e o docblock de lá avisa que
+ * nada avisa.
  */
 export const LOCALE_DOS_NUMEROS = "en-US";
 
