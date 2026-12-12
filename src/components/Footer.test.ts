@@ -172,7 +172,8 @@ describe("rota linkada na moldura e rota no sitemap são o mesmo conjunto", () =
     // O contrário da trava de baixo, e pelo mesmo motivo que a sustenta.
     //
     // A rota da #13 pede `robots.index = false` e, com a bandeira desligada,
-    // responde 404. Pô-la no sitemap seria anunciar ao buscador um endereço
+    // redireciona para a home. Pô-la no sitemap seria anunciar ao buscador um
+    // endereço
     // que não responde e que, quando responder, pede para não ser indexado.
     //
     // Esta trava fica vermelha no dia em que a tela tiver substância e alguem
@@ -182,7 +183,7 @@ describe("rota linkada na moldura e rota no sitemap são o mesmo conjunto", () =
 
     expect(
       indexadas,
-      `rota atrás de bandeira no sitemap. Ela pede para não ser indexada, e sem a bandeira dá 404:\n- ${indexadas.join("\n- ")}`
+      `rota atrás de bandeira no sitemap. Ela pede para não ser indexada, e sem a bandeira redireciona para a home:\n- ${indexadas.join("\n- ")}`
     ).toEqual([]);
   });
 

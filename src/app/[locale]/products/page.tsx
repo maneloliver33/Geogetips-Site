@@ -46,8 +46,8 @@ import { textoDasRotas } from "@/texto/rotas";
  * canônico sai de `caminhos.ts` como o das outras.
  *
  * Mais um motivo, só desta: com a bandeira desligada o corpo nem roda, e um
- * metadado completo para uma rota que responde 404 é metadado de página que
- * não existe.
+ * metadado completo para uma rota que redireciona é metadado de página que
+ * não está publicada.
  *
  * ## As duas metades, e não uma
  *
