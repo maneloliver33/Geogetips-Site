@@ -57,6 +57,9 @@ const FIACAO_PROPRIA = {
   home: "slug vazio: o título sai de src/app/layout.tsx e os cartões do [locale]/layout.tsx",
   calculadora:
     "declara o próprio metadata com robots.index = false, e fica fora do sitemap",
+  produtos:
+    "declara o próprio metadata com robots.index = false, fica fora do sitemap, " +
+    "e com NEXT_PUBLIC_SHOW_PRODUCTS desligada dá 404 em vez de responder (#13)",
 } as const;
 
 function pastaDe(chave: (typeof CHAVES_DE_ROTA)[number]): string {
@@ -178,8 +181,19 @@ describe("o sítio de metadado passa a chave da própria pasta", () => {
  * declarado aqui. Sítio novo à mão entra vermelho, sem ninguém precisar se
  * lembrar de vir atualizar lista nenhuma.
  *
- * Medido: doze arquivos montam metadado em `src/app` — oito pelo invólucro,
- * três à mão, e o `not-found.tsx`, que monta metadado e **não é rota**.
+ * Medido: treze arquivos montam metadado em `src/app` — oito pelo invólucro,
+ * quatro à mão, e o `not-found.tsx`, que monta metadado e **não é rota**.
+ *
+ * Eram doze até a #13. E vale registrar como a décima terceira quase entrou
+ * sem ser vista: `arquivosDoApp()` lista por `git ls-files`, então enquanto a
+ * página nova não estava **rastreada** a varredura não a enxergava — medido,
+ * doze sem ela no índice e treze com. A suíte ficava verde na árvore de
+ * trabalho e ficaria vermelha no CI, depois do commit.
+ *
+ * Ler o índice do git em vez do disco continua certo: é o que impede a
+ * varredura de contar sobra de build e arquivo de rascunho. O que isso cobra é
+ * do autor — conferir a suíte com o arquivo novo já no índice, e não só no
+ * disco. Fica escrito aqui porque o verde da árvore de trabalho é convincente.
  */
 const FIACAO_A_MAO: Readonly<
   Record<string, { chave: (typeof CHAVES_DE_ROTA)[number] | null; motivo: string }>
@@ -198,6 +212,11 @@ const FIACAO_A_MAO: Readonly<
     chave: "calculadora",
     motivo:
       "pede robots.index = false, e numa página fora do índice oferecer hreflang ao buscador é dizer duas coisas opostas",
+  },
+  "src/app/[locale]/products/page.tsx": {
+    chave: "produtos",
+    motivo:
+      "pede robots.index = false pelo mesmo motivo da calculadora, e com NEXT_PUBLIC_SHOW_PRODUCTS desligada devolve 404 — metadado completo para rota que não responde é metadado de página que não existe (#13)",
   },
   "src/app/not-found.tsx": {
     chave: null,

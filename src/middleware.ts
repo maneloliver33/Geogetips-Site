@@ -1,5 +1,38 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { destinoDoIdioma } from "@/lib/caminhos";
+import { MOSTRAR_PRODUTOS } from "@/lib/bandeiras";
+import { caminho, destinoDoIdioma, rotaDeBandeira } from "@/lib/caminhos";
+
+/**
+ * ## Por que a rota desligada **redireciona**, em vez de dar 404
+ *
+ * Porque 404 com a casca do site não é alcançável daqui, e isso foi medido
+ * três vezes antes de eu desistir dele:
+ *
+ * | tentativa | status | casca |
+ * | --- | --- | --- |
+ * | `notFound()` nas duas metades da página | 404 | `<html id="__next_error__">`, sem `lang` |
+ * | `notFound()` só no componente | 404 | igual — não era a guarda do metadado |
+ * | reescrita daqui para caminho sem rota | 404 | igual, e **sem `<title>`** |
+ *
+ * O motivo está no docblock de `src/app/layout.tsx`: a casca completa é a da
+ * rota interna `/_not-found`, que o build **gera como arquivo**. Quem passa por
+ * aqui renderiza de forma dinâmica, e `notFound()` em renderização dinâmica
+ * perde a casca — é o defeito que a #347 fechou para as outras entradas de
+ * 404, e que para quem lê sem JavaScript (o robô de prévia do Telegram, do
+ * WhatsApp) é uma página em branco.
+ *
+ * Redirecionar não tem esse problema porque **não tem corpo**: não há casca
+ * para quebrar. E diz a verdade melhor que 404 — a tela existe, só não está
+ * publicada. Quem acerta o endereço vai para a home, em vez de uma página de
+ * erro sobre algo que não é erro.
+ *
+ * 307, e não 308, pelo mesmo motivo do prefixo de idioma logo acima: no dia em
+ * que a bandeira ligar, um 308 já estaria guardado no navegador de quem tentou
+ * antes, sem data para vencer.
+ *
+ * A #390 registra a limitação do Next com as três medições, para a próxima
+ * rota atrás de bandeira não repetir o caminho.
+ */
 
 /**
  * Põe o prefixo de idioma em quem chegou sem ele (#128).
@@ -20,11 +53,26 @@ import { destinoDoIdioma } from "@/lib/caminhos";
  */
 export function middleware(pedido: NextRequest): NextResponse {
   const destino = destinoDoIdioma(pedido.nextUrl.pathname);
-  if (!destino) return NextResponse.next();
+  if (destino) {
+    const url = pedido.nextUrl.clone();
+    url.pathname = destino;
+    return NextResponse.redirect(url);
+  }
 
-  const url = pedido.nextUrl.clone();
-  url.pathname = destino;
-  return NextResponse.redirect(url);
+  // Rota atrás de bandeira, com a bandeira desligada: vai para a home. O
+  // porquê de não ser 404 está no docblock acima, com as três medições.
+  //
+  // A ordem importa: isto vem **depois** do prefixo de idioma, porque
+  // `/products` sem prefixo tem de virar `/en/products` primeiro — senão quem
+  // digita sem o prefixo seria mandado para a home sem nunca ter tido a chance
+  // de chegar à tela, no dia em que a bandeira estiver ligada.
+  if (rotaDeBandeira(pedido.nextUrl.pathname) === "produtos" && !MOSTRAR_PRODUTOS) {
+    const url = pedido.nextUrl.clone();
+    url.pathname = caminho("home");
+    return NextResponse.redirect(url);
+  }
+
+  return NextResponse.next();
 }
 
 /**
