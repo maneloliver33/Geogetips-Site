@@ -4,7 +4,6 @@ import {
   COLUNAS_DE_STAKE,
   COLUNAS_ESPERADAS,
   linhasParaBets,
-  linkSeguro,
   localizarCabecalho,
   mapaDeCabecalho,
   ordenarApostas,
@@ -425,85 +424,48 @@ describe("linhasParaBets, pelo mapa posicional B..L", () => {
  * acrescentar coluna no código apagar da tela os seis meses de histórico até
  * alguém atualizar a planilha, que é a ordem inversa da que o projeto segue.
  */
-describe("LINK e ADM_ID", () => {
-  it("lê os dois quando a planilha traz", () => {
+describe("ADM_ID", () => {
+  // Era "LINK e ADM_ID" até a #384. O `link` saiu do código: era lido,
+  // peneirado e guardado, e nada no site o lia. O `admId` fica, e é ele que dá
+  // sentido à omissão — opcional é o que distingue "a planilha não traz a
+  // coluna" de "a aposta não tem adm".
+  it("lê quando a planilha traz", () => {
     const [bet] = linhasParaBets(
       "Setembro26",
       [linhaDe(CANONICO)],
       mapaDe(cabecalhoDe(CANONICO))
     );
 
-    expect(bet.link).toBe(
-      "https://7games.bet.br/sports/futebol/brasil/copa-do-brasil/9860"
-    );
     expect(bet.admId).toBe("9860");
   });
 
-  it("não inventa campo na aba que não traz as colunas", () => {
+  it("não inventa campo na aba que não traz a coluna", () => {
     const [bet] = linhasParaBets(
       "Setembro26",
       [linhaDe(HOJE)],
       mapaDe(cabecalhoDe(HOJE))
     );
 
-    expect(bet.link).toBeUndefined();
     expect(bet.admId).toBeUndefined();
     // E o resto da aposta continua inteiro, que é o ponto.
     expect(bet.tipster).toBe("Manel Oliveira");
     expect(bet.lucro).toBe(124);
   });
 
-  it("não exige as colunas para reconhecer o cabeçalho", () => {
+  it("não exige a coluna para reconhecer o cabeçalho", () => {
     expect(mapaDeCabecalho(cabecalhoDe(HOJE))).not.toBeNull();
   });
 
-  it("descarta o link que não poderia virar href", () => {
+  it("a coluna LINK na planilha não derruba a leitura", () => {
+    // A coluna continua existindo na planilha, e abas antigas a trazem. Desde a
+    // #384 ela é ignorada — e ignorar não pode virar falha: a aposta sai
+    // inteira, com a coluna lá.
     const linha = comCelulas(CANONICO, { LINK: "javascript:alert(1)" });
     const [bet] = linhasParaBets("Setembro26", [linha], mapaDe(cabecalhoDe(CANONICO)));
 
-    // Vazio virando ausente: a tela não tem como receber o link recusado nem
-    // por descuido, porque ele não existe no objeto.
-    expect(bet.link).toBeUndefined();
     expect(bet.admId).toBe("9860");
-  });
-});
-
-/**
- * A peneira do link, que é a fronteira entre a mensagem do canal e um atributo
- * de HTML.
- */
-describe("linkSeguro", () => {
-  it("passa https, e devolve sem o espaço em volta", () => {
-    expect(linkSeguro("https://www.cloudbet.com/pt-br/sports/basketball?x=1")).toBe(
-      "https://www.cloudbet.com/pt-br/sports/basketball?x=1"
-    );
-    expect(linkSeguro("  https://betano.bet.br/a  ")).toBe("https://betano.bet.br/a");
-  });
-
-  it("recusa o esquema que vira script, e o que vira página inteira", () => {
-    expect(linkSeguro("javascript:alert(1)")).toBe("");
-    expect(linkSeguro("JavaScript:alert(1)")).toBe("");
-    expect(linkSeguro("data:text/html,<h1>oi</h1>")).toBe("");
-  });
-
-  it("recusa o que não é link absoluto de https", () => {
-    // http sem o s fica fora de propósito: a planilha é editada por fora, e
-    // aceitar o degradado é aceitar que um dia alguém cole o degradado.
-    expect(linkSeguro("http://cloudbet.com")).toBe("");
-    expect(linkSeguro("//cloudbet.com")).toBe("");
-    expect(linkSeguro("/pt-br/sports")).toBe("");
-    expect(linkSeguro("cloudbet.com")).toBe("");
-  });
-
-  it("recusa o que escaparia do atributo", () => {
-    expect(linkSeguro('https://x.com/" onmouseover="alert(1)')).toBe("");
-    expect(linkSeguro("https://x.com/<script>")).toBe("");
-    expect(linkSeguro("https://x.com/a b")).toBe("");
-  });
-
-  it("devolve vazio para célula vazia, e não quebra", () => {
-    expect(linkSeguro("")).toBe("");
-    expect(linkSeguro("   ")).toBe("");
+    expect(bet.lucro).toBe(124);
+    expect(Object.keys(bet)).not.toContain("link");
   });
 });
 
