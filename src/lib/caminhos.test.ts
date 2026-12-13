@@ -66,8 +66,15 @@ describe("caminho", () => {
 describe("rotaDeBandeira", () => {
   it("reconhece o caminho da rota de bandeira, com e sem barra no fim", () => {
     expect(rotaDeBandeira("/en/products")).toEqual({ chave: "produtos", idioma: "en" });
-    // Barra no fim chega de link colado e de redirecionamento de outra gente.
-    // Sem este recorte, o `middleware` deixaria passar e a página renderizaria.
+    // O recorte de barra no fim, e NÃO porque o pedido chegue assim da
+    // internet: o Next normaliza antes do middleware (#402). Medido em
+    // produção — `/en/products/` responde 308 para `/en/products`, e
+    // `/en/dashboard/` também, que mostra ser normalização genérica. O
+    // middleware não emite 308 em lugar nenhum do código dele.
+    //
+    // Quem chega com barra no fim é quem chama esta função direto: estes
+    // testes, e a sonda de `src/middleware.test.ts`. O recorte mantém a função
+    // honesta para eles, e é esse o motivo de ele ficar.
     expect(rotaDeBandeira("/en/products/")).toEqual({ chave: "produtos", idioma: "en" });
   });
 

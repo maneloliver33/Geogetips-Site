@@ -215,6 +215,12 @@ export function rotaDeBandeira(
 ): { chave: ChaveDeRota; idioma: Idioma } | null {
   // Compara contra o caminho montado, e não contra o slug datilografado: com o
   // segundo idioma, `/fr/produits` entra sozinho nesta conta.
+  //
+  // A barra no fim é recortada para quem chama esta função **direto** — os
+  // testes e a sonda do middleware. O pedido que vem da internet não chega
+  // assim: o Next normaliza com 308 antes do middleware rodar, e isso está
+  // medido na #402. A prosa anterior dizia que sem o recorte "a página
+  // renderizaria", e isso era falso.
   const limpo = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   for (const chave of ROTAS_DE_BANDEIRA) {
     for (const idioma of IDIOMAS) {

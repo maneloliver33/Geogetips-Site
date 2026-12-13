@@ -37,6 +37,14 @@ import { middleware } from "./middleware";
  * substituída em tempo de compilação — então aqui a bandeira está sempre
  * desligada, que é o estado da produção. A tela com a bandeira **ligada** se
  * mede em build próprio, e está no PR da #13.
+ *
+ * E, o que é mais fácil de esquecer: **chamar `middleware()` pula o que o Next
+ * faz antes dele** (#402). A normalização de barra no fim é o caso medido —
+ * daqui, `/en/products/` chega inteiro à função e sai 307 para `/en/`; em
+ * produção ele nunca chega, porque o Next responde 308 para `/en/products`
+ * antes. Então conclusão tirada só daqui descreve um pipeline que não é o de
+ * verdade, e por isso as medições de produção desta família se fazem com
+ * `curl`, não com esta sonda.
  */
 describe("middleware", () => {
   function pedir(caminhoPedido: string) {
