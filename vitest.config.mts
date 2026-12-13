@@ -14,7 +14,11 @@ export default defineConfig({
     // funções puras de propósito — `src/lib/stats.ts` existe separado da API
     // justamente para o cliente e o servidor somarem do mesmo jeito.
     environment: "node",
-    include: ["src/**/*.test.ts"],
+    // `scripts/` entrou na #346: a peneira do grito do servidor mora lá, e o
+    // docblock dela prometia um teste que, com o include só de `src/`, não
+    // rodaria. Ferramenta de esteira com lógica própria merece trava como o
+    // resto — e prometer teste que não roda é o defeito que a #346 conserta.
+    include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
 
     // Fuso fixo, e **não** o de São Paulo de propósito (#124). As funções de
     // data devolvem meia-noite UTC justamente para não dependerem do relógio de
