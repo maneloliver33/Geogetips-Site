@@ -71,6 +71,28 @@ export default function HistoricoPage() {
     [cronologico]
   );
 
+  /**
+   * O mês e o valor de cada barra, derivados UMA vez (#256).
+   *
+   * O rótulo que se vê e a frase que se ouve leem daqui. Antes cada um
+   * montava o seu: a barra com `formatarUnidades`, a frase com
+   * `formatarDecimal` mais a palavra "units" datilografada — e o mês
+   * positivo chegava ao leitor de tela sem o sinal.
+   *
+   * Derivar uma vez é o que impede isso de voltar. Trocar o formatador aqui
+   * vira os dois juntos; era a divergência silenciosa que a #251 já tinha
+   * produzido uma vez, com a frase em reais e a tela em unidades.
+   */
+  const barras = useMemo(
+    () =>
+      cronologico.map((m) => ({
+        ...m,
+        mesCurto: mesDaAbaCurto(m.aba),
+        valor: formatarUnidades(m.unidades),
+      })),
+    [cronologico]
+  );
+
   const mesesNegativos = meses.filter((m) => m.lucro < 0).length;
 
   // O consolidado já convertido para a unidade do visitante: é o número que o
@@ -279,14 +301,9 @@ export default function HistoricoPage() {
                 className="flex items-stretch gap-3 min-w-min"
                 role="img"
                 aria-label={T.barras.aria.involucro({
-                  meses: cronologico.length,
-                  lista: cronologico
-                    .map((m) =>
-                      T.barras.aria.item({
-                        mes: mesDaAbaCurto(m.aba),
-                        unidades: m.unidades,
-                      })
-                    )
+                  meses: barras.length,
+                  lista: barras
+                    .map((m) => T.barras.aria.item({ mes: m.mesCurto, valor: m.valor }))
                     .join(T.barras.aria.separador),
                 })}
               >
@@ -296,7 +313,7 @@ export default function HistoricoPage() {
                     segundo plano ela congelava no meio: ago/26, o maior mês,
                     chegou a ficar em 0% enquanto abr/26 marcava 76%. Gráfico
                     não pode depender de animação terminar para estar correto. */}
-                {cronologico.map((m, i) => {
+                {barras.map((m, i) => {
                   // Zero não é lucro: o mês zerado sai num toco neutro em cima
                   // da linha, como a barra por esporte em Estatísticas.
                   //
@@ -345,14 +362,14 @@ export default function HistoricoPage() {
 
                       <div className="text-center">
                         <div className="text-[10.5px] font-mono font-bold text-[var(--text-2)] whitespace-nowrap">
-                          {mesDaAbaCurto(m.aba)}
+                          {m.mesCurto}
                         </div>
                         <div
                           className={`text-[10px] font-mono font-bold whitespace-nowrap ${corDoValor(
                             m.unidades
                           )}`}
                         >
-                          {formatarUnidades(m.unidades)}
+                          {m.valor}
                         </div>
                         {parcial && (
                           <div className="text-[9.5px] font-semibold text-[var(--amber)] whitespace-nowrap">

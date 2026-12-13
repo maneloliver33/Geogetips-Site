@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { formatarUnidades } from "@/lib/format";
 import { contagem } from "./forma";
 import { textoDoHistorico } from "./historico";
 
@@ -36,18 +37,35 @@ describe("texto do histórico", () => {
   });
 
   it("a lista falada das barras monta invólucro, item e separador", () => {
+    // O valor chega formatado de fora desde a #256, pelo MESMO formatador que
+    // escreve o rótulo visível da barra. Antes dela a frase saía
+    // "ago/26 4.61 units": o mês positivo perdia o "+" que a barra mostra, e a
+    // palavra "units" era datilografada aqui.
     const itens = [
-      T.barras.aria.item({ mes: "ago/26", unidades: 4.61 }),
-      T.barras.aria.item({ mes: "set/26", unidades: -1.5 }),
+      T.barras.aria.item({ mes: "ago/26", valor: formatarUnidades(4.61) }),
+      T.barras.aria.item({ mes: "set/26", valor: formatarUnidades(-1.5) }),
     ];
-    expect(itens).toEqual(["ago/26 4.61 units", "set/26 -1.50 units"]);
+    expect(itens).toEqual(["ago/26 +4.61u", "set/26 -1.50u"]);
 
     expect(
       T.barras.aria.involucro({
         meses: itens.length,
         lista: itens.join(T.barras.aria.separador),
       })
-    ).toBe("Result for 2 months: ago/26 4.61 units, set/26 -1.50 units");
+    ).toBe("Result for 2 months: ago/26 +4.61u, set/26 -1.50u");
+  });
+
+  it("a frase da barra diz exatamente o que a barra escreve", () => {
+    // A trava da #256, e o ponto dela: a diferença entre `+2.40u` e `0.00u`
+    // chega a quem VÊ por três canais — sinal, cor e altura — e a quem OUVE só
+    // por um. Zero continua neutro, sem sinal, que é a regra do projeto.
+    for (const unidades of [2.4, -1.25, 0]) {
+      const naBarra = formatarUnidades(unidades);
+      expect(T.barras.aria.item({ mes: "Aug", valor: naBarra })).toBe(`Aug ${naBarra}`);
+    }
+
+    expect(formatarUnidades(2.4), "o mês positivo perdeu o sinal").toBe("+2.40u");
+    expect(formatarUnidades(0), "zero não é lucro").toBe("0.00u");
   });
 
   // Invertida na #180: cobrava "Result for 1 months", para o conserto ser uma
@@ -57,8 +75,8 @@ describe("texto do histórico", () => {
   // Alcançável em `/en/history?grupo=sigma`, onde o atraso de três dias deixa
   // uma aba de mês só.
   it("o aria das barras concorda com o cartão no singular", () => {
-    expect(T.barras.aria.involucro({ meses: 1, lista: "ago/26 4.61 units" })).toBe(
-      "Result for 1 month: ago/26 4.61 units"
+    expect(T.barras.aria.involucro({ meses: 1, lista: "ago/26 +4.61u" })).toBe(
+      "Result for 1 month: ago/26 +4.61u"
     );
     expect(contagem(1, "month", "months")).toBe("1 month");
     expect(T.barras.aria.involucro({ meses: 2, lista: "x" })).toContain("2 months");

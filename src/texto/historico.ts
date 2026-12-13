@@ -1,4 +1,4 @@
-import { formatarDecimal, formatarInteiro, formatarUnidades } from "@/lib/format";
+import { formatarInteiro, formatarUnidades } from "@/lib/format";
 import { contagem } from "./forma";
 
 /**
@@ -102,8 +102,29 @@ const HISTORICO = {
       // frase dizia "Result for 1 months". É a #180.
       involucro: (d: { meses: number; lista: string }) =>
         `Result for ${contagem(d.meses, "month", "months")}: ${d.lista}`,
-      item: (d: { mes: string; unidades: number }) =>
-        `${d.mes} ${formatarDecimal(d.unidades, 2)} units`,
+      /**
+       * O número chega FORMATADO de fora (#256).
+       *
+       * Antes esta frase escrevia `${formatarDecimal(d.unidades, 2)} units`,
+       * e a barra ao lado escrevia `formatarUnidades(m.unidades)`. Os dois
+       * concordam em magnitude — por isso nada na tela acusava —, mas não em
+       * forma: `+2.40u` na barra contra `2.40 units` na frase. O mês
+       * positivo perdia o sinal, que em `formatarUnidades` é de propósito,
+       * "para onde o ganho precisa saltar"; o negativo levava o "-" por
+       * acidente do `Intl`. Quem vê a barra recebe a diferença de três
+       * jeitos — sinal, cor e altura —, e quem a ouve recebia de um.
+       *
+       * É o mesmo precedente do calendário, que passa
+       * `formatarValorComSinal` ao `aria-label`, e a mesma forma do defeito
+       * da #251, em que a frase do gráfico dizia `+R$239.50` com a tela em
+       * `+2.40u`: duas derivações do mesmo número que nada obrigava a andar
+       * juntas. Agora a página deriva uma vez e entrega aos dois.
+       *
+       * O espaço entre o mês e o valor continua texto, e é por isso que esta
+       * entrada não virou interpolação solta no JSX: noutro idioma a ordem
+       * pode mudar.
+       */
+      item: (d: { mes: string; valor: string }) => `${d.mes} ${d.valor}`,
       separador: SEPARADOR_DA_LISTA,
     },
   },
