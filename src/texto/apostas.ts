@@ -1,5 +1,5 @@
 import { formatarInteiro } from "@/lib/format";
-import type { BetResult } from "@/lib/types";
+import type { FiltroDeResultado } from "@/lib/types";
 import { contagem, type Periodo, type Trecho } from "./forma";
 
 /**
@@ -236,7 +236,7 @@ const APOSTAS = {
       RED: "Red",
       VOID: "Void",
       PENDENTE: "Pending",
-    } as const satisfies Record<"TODAS" | BetResult, string>,
+    } as const satisfies Record<FiltroDeResultado, string>,
   },
 
   /**

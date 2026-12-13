@@ -1,7 +1,7 @@
 import { classificarAba } from "./constants";
 import { casasDaMoeda, casasDaOdd } from "./format";
 import { GRUPO_PADRAO, type IdGrupo } from "./grupos";
-import type { BetItem } from "./types";
+import { type BetItem, type FiltroDeResultado, SEM_RECORTE } from "./types";
 
 /**
  * O recorte do feed em CSV (#69).
@@ -165,7 +165,7 @@ const FATIA_DE_TODAS = "geral";
  */
 export function nomeDoArquivo(
   aba: string,
-  resultado: string,
+  resultado: FiltroDeResultado,
   de: string,
   ate: string,
   grupo: IdGrupo = GRUPO_PADRAO
@@ -174,7 +174,7 @@ export function nomeDoArquivo(
   if (grupo !== GRUPO_PADRAO) partes.push(grupo);
   const recorte = classificarAba(aba);
   partes.push(recorte.tipo === "todas" ? FATIA_DE_TODAS : recorte.nome.toLowerCase());
-  if (resultado && resultado !== "TODAS") partes.push(resultado.toLowerCase());
+  if (resultado !== SEM_RECORTE) partes.push(resultado.toLowerCase());
   if (de && ate) partes.push(de === ate ? de : `${de}-a-${ate}`);
   else if (de) partes.push(`desde-${de}`);
   else if (ate) partes.push(`ate-${ate}`);

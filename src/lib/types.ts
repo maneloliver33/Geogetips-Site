@@ -7,6 +7,35 @@
  */
 export type BetResult = "GREEN" | "RED" | "PENDENTE" | "VOID";
 
+/**
+ * A sentinela de "sem recorte" dos filtros de `/bets` (#155).
+ *
+ * Os quatro valores de `BetResult` são vocabulário da planilha: renomear
+ * qualquer um **não compila**, porque é a planilha que os escreve. O quinto
+ * estado do filtro — "nenhum recorte" — não existe na planilha. É invenção
+ * da tela, e por isso precisava de um lugar.
+ *
+ * Importa porque ela não para na tela: `nomeDoArquivo`, em `src/lib/csv.ts`,
+ * omite o sufixo do resultado quando o filtro vale a sentinela, e o
+ * parâmetro era `string`. Medido, fabricando: renomeada na página, no
+ * dicionário de `apostas.ts` e no teste dele — tudo o que um `grep` pela
+ * palavra encontraria na tela —, `tsc`, Biome e os 1052 testes passavam, e o
+ * download sem filtro de resultado passava a sair
+ * `geogetips-setembro26-sem_filtro.csv` em vez de `geogetips-setembro26.csv`.
+ *
+ * Não confundir com o `"TODAS"` de `sheets.ts`, que é nome de **aba** e esse
+ * sim é vocabulário da planilha. Mesma palavra, outro assunto — e um `grep`
+ * acha os dois, que é justamente por que esta amarra pedia tipo, e não grep.
+ */
+export const SEM_RECORTE = "TODAS";
+
+/**
+ * O que o filtro de resultado de `/bets` pode valer: os quatro da planilha,
+ * mais a sentinela. As duas pontas — a tela e o nome do arquivo baixado — se
+ * tipam por aqui, e é o que faz um renomear sozinho não compilar.
+ */
+export type FiltroDeResultado = typeof SEM_RECORTE | BetResult;
+
 export interface BetItem {
   id: string;
   data: string; // DD/MM/YYYY
