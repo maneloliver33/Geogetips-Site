@@ -210,13 +210,22 @@ export const ROTAS_DE_BANDEIRA = ["produtos"] as const satisfies readonly ChaveD
  * `middleware` — para ser testada sem subir servidor, como `destinoDoIdioma`.
  * Quem lê a bandeira e decide o que fazer é o `middleware`.
  */
-export function rotaDeBandeira(pathname: string): ChaveDeRota | null {
+export function rotaDeBandeira(
+  pathname: string
+): { chave: ChaveDeRota; idioma: Idioma } | null {
   // Compara contra o caminho montado, e não contra o slug datilografado: com o
   // segundo idioma, `/fr/produits` entra sozinho nesta conta.
   const limpo = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   for (const chave of ROTAS_DE_BANDEIRA) {
     for (const idioma of IDIOMAS) {
-      if (limpo === caminho(chave, idioma)) return chave;
+      // Devolve **qual** idioma casou, e não só a chave (#396). A primeira
+      // versão devolvia a chave sozinha, e o `middleware` então redirecionava
+      // com `caminho("home")` — o idioma padrão. O laço acima já se preparava
+      // para o segundo idioma; três linhas depois a informação era jogada
+      // fora, e `/fr/products` com a bandeira desligada iria para a home
+      // **inglesa**. O tipo é o que impede isso de voltar: quem usar o
+      // resultado tem de dizer o que faz com o idioma.
+      if (limpo === caminho(chave, idioma)) return { chave, idioma };
     }
   }
   return null;

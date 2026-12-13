@@ -64,10 +64,30 @@ describe("caminho", () => {
  */
 describe("rotaDeBandeira", () => {
   it("reconhece o caminho da rota de bandeira, com e sem barra no fim", () => {
-    expect(rotaDeBandeira("/en/products")).toBe("produtos");
+    expect(rotaDeBandeira("/en/products")).toEqual({ chave: "produtos", idioma: "en" });
     // Barra no fim chega de link colado e de redirecionamento de outra gente.
     // Sem este recorte, o `middleware` deixaria passar e a página renderizaria.
-    expect(rotaDeBandeira("/en/products/")).toBe("produtos");
+    expect(rotaDeBandeira("/en/products/")).toEqual({ chave: "produtos", idioma: "en" });
+  });
+
+  it("devolve o idioma que casou, em todos os idiomas publicados", () => {
+    // Percorre `IDIOMAS` de propósito: hoje é um, e no dia do segundo esta
+    // asserção cobre o caminho novo sem ninguém vir editá-la. É o contrário da
+    // lista `PENDENTES` lá embaixo, que é datilografada e por isso apodreceu —
+    // foi assim que esta tela ficou de fora dela (#396).
+    //
+    // O idioma tem de sobreviver daqui até o redirecionamento: o `middleware`
+    // usa `bandeira.idioma` para montar a home. Antes do #396 a função
+    // devolvia só a chave, e quem pedia `/fr/products` com a bandeira
+    // desligada caía na home inglesa.
+    for (const idioma of IDIOMAS) {
+      for (const chave of ROTAS_DE_BANDEIRA) {
+        expect(rotaDeBandeira(caminho(chave, idioma)), `${chave} em ${idioma}`).toEqual({
+          chave,
+          idioma,
+        });
+      }
+    }
   });
 
   it("não confunde rota nenhuma com ela", () => {
@@ -98,7 +118,9 @@ describe("rotaDeBandeira", () => {
 
     for (const chave of ROTAS_DE_BANDEIRA) {
       expect(CHAVES_DE_ROTA, `${chave} não é rota`).toContain(chave);
-      expect(rotaDeBandeira(caminho(chave)), `${chave} não se reconhece`).toBe(chave);
+      expect(rotaDeBandeira(caminho(chave))?.chave, `${chave} não se reconhece`).toBe(
+        chave
+      );
     }
   });
 });
