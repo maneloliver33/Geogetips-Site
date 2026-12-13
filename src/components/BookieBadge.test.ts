@@ -2,6 +2,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { chaveDeCasa } from "@/lib/texto";
+
 /**
  * As quatro afirmações que o registro de casas faz sobre arquivos no disco.
  *
@@ -37,6 +39,8 @@ const PASTA = join("public", "casas");
 interface CasaLida {
   nome: string;
   logo: string;
+  /** As grafias de `alias: [...]`, vazio quando a entrada não tem. */
+  alias: string[];
   /** Largura e altura escritas em `logoRatio: L / A`. */
   ratio: [number, number] | null;
 }
@@ -57,10 +61,14 @@ function casasDeclaradas(): CasaLida[] {
       const logo = /logo: "([^"]+)"/.exec(bloco);
       if (!(nome && logo)) return [];
       const r = /logoRatio: ([\d.]+) \/ ([\d.]+)/.exec(bloco);
+      // `alias: ["A", "B"]`, sempre numa linha só — é o que o Biome mantém nas
+      // entradas que têm o campo, inclusive na de três itens.
+      const a = /alias: \[([^\]]*)\]/.exec(bloco);
       return [
         {
           nome: nome[1],
           logo: logo[1],
+          alias: a ? [...a[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [],
           ratio: r ? ([Number(r[1]), Number(r[2])] as [number, number]) : null,
         },
       ];
@@ -138,5 +146,72 @@ describe("o registro de casas e os arquivos em public/casas", () => {
       return [`${c.nome}: declarado ${declarado.toFixed(4)}, viewBox ${real.toFixed(4)}`];
     });
     expect(divergentes).toEqual([]);
+  });
+});
+
+describe("o índice de casas, e as grafias que chegam até ele (#163)", () => {
+  /** Todas as grafias que o registro reivindica: nome e alias, lado a lado. */
+  function grafiasDeclaradas(): { grafia: string; dona: string }[] {
+    return casasDeclaradas().flatMap((casa) =>
+      [casa.nome, ...casa.alias].map((grafia) => ({ grafia, dona: casa.nome }))
+    );
+  }
+
+  it("duas entradas não reivindicam a mesma chave", () => {
+    // `INDICE.set` sobrescreve calado: duas entradas na mesma chave e a segunda
+    // ganha, sem aviso, sem teste vermelho. Como `chaveDeCasa` tira caixa e TODO
+    // espaço, é mais fácil colidir do que parece — "Bet Pix" e "BetPix" são a
+    // mesma chave, e um alias descuidado sequestra a logo de outra casa.
+    const grafias = grafiasDeclaradas();
+
+    // Controle positivo: se a varredura parar de casar, ela não passa calada.
+    expect(grafias.length, "não li grafia nenhuma do registro").toBeGreaterThan(100);
+
+    // A mesma entrada pode ter nome e alias na mesma chave de propósito — é o
+    // caso de "Seu Bet"/"SeuBet" e de mais seis. Isso não é briga: a dona é a
+    // mesma, e o segundo `set` escreve o mesmo valor. Briga é chave disputada
+    // por entradas DIFERENTES, então o que se conta é a dona, não a grafia.
+    const porChave = new Map<string, Map<string, string[]>>();
+    for (const { grafia, dona } of grafias) {
+      const chave = chaveDeCasa(grafia);
+      const donas = porChave.get(chave) ?? new Map<string, string[]>();
+      donas.set(dona, [...(donas.get(dona) ?? []), grafia]);
+      porChave.set(chave, donas);
+    }
+
+    const brigando = [...porChave.entries()]
+      .filter(([, donas]) => donas.size > 1)
+      .map(
+        ([chave, donas]) =>
+          `${chave}: ${[...donas]
+            .map(
+              ([dona, grafias_]) =>
+                `${dona} (${grafias_.map((g) => `"${g}"`).join(", ")})`
+            )
+            .join(" vs ")}`
+      );
+
+    expect(brigando, "duas casas disputam a mesma chave do índice").toEqual([]);
+  });
+
+  it("toda casa que o mock escreve resolve no registro", () => {
+    // O mock é o que a suíte de tela inteira vê. Casa que ele escreve e o
+    // registro não conhece sai sem logo e sem cor em todas as telas, e nenhum
+    // teste de tela reprova — foi assim que a BetPix365 ficou meses sem arte.
+    //
+    // Produção não entra aqui de propósito: a planilha é dado vivo, e teste que
+    // lê dado vivo fica vermelho por motivo que não é código. Quem cobra a
+    // produção é a #411.
+    const conhecidas = new Set(grafiasDeclaradas().map((g) => chaveDeCasa(g.grafia)));
+    const doMock = [
+      ...readFileSync(join("src", "lib", "data.ts"), "utf8").matchAll(/casa: "([^"]+)"/g),
+    ].map((m) => m[1]);
+
+    expect(doMock.length, "não li casa nenhuma do mock").toBeGreaterThan(5);
+
+    const forasteiras = [
+      ...new Set(doMock.filter((c) => !conhecidas.has(chaveDeCasa(c)))),
+    ];
+    expect(forasteiras, "o mock escreve casa que o registro não conhece").toEqual([]);
   });
 });

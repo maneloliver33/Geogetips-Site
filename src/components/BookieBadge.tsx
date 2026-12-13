@@ -271,6 +271,10 @@ const CASAS: Casa[] = [
     // Amarelo sobre amarelo: 100% da logo sumia. Escurecido, 4,5.
     bg: "#675713",
     fg: "#FFFFFF",
+    // Mesma marca, decidido pelo dono do site (#163). Uma string basta:
+    // `chaveDeCasa` tira caixa e TODO espaço, então "BetPix365", "betpix365",
+    // "BETPIX365", "BetPix 365" e "Bet Pix 365" caem todas em `betpix365`.
+    alias: ["BetPix365"],
     logo: "betpix.svg",
     logoRatio: 200.8 / 38.4,
   },
