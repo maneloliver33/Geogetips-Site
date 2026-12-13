@@ -1,7 +1,6 @@
 import type React from "react";
 import { chaveDeCasa } from "@/lib/texto";
 import { CAMPO_VAZIO } from "@/texto/forma";
-import { textoDosSelos } from "@/texto/selos";
 
 interface BookieBadgeProps {
   bookie?: string;
@@ -968,7 +967,8 @@ export function BookieBadge({ bookie = "", className = "" }: BookieBadgeProps) {
    * texto apagado, sem pílula e sem o pontinho. Pílula com a palavra dentro
    * leria como uma casa chamada "No bookmaker", que é exatamente a confusão
    * que o `SEM_CASA = "Sem Casa"` causava até esta issue: ele caía no ramo de
-   * baixo e a tela escrevia "Sem Casa — bookmaker not yet registered".
+   * baixo e a tela escrevia "Sem Casa — bookmaker not yet registered" — a
+   * frase de cadastro, que a #416 tirou.
    *
    * Antes daqui saía `null`, e os três lugares que mostram a casa de UMA
    * aposta ficavam com buraco: a célula da coluna "Bookmaker" na visão de
@@ -993,16 +993,29 @@ export function BookieBadge({ bookie = "", className = "" }: BookieBadgeProps) {
 
   const casa = encontrarCasa(nomeCru);
 
-  // Casa fora do registro: mantém o nome como veio da planilha, em cinza, para
-  // ficar evidente que falta cadastrar em vez de inventar uma cor.
+  /*
+   * Casa fora do registro: sai só com o nome, como veio da planilha (#416).
+   *
+   * Antes dela, saía com uma bolinha cinza antes do nome e com o `title`
+   * "<casa> — bookmaker not yet registered". Aquilo foi desenhado para o caso
+   * raro que o comentário do registro descreve — "uma casa nova que entre sem
+   * arquivo" —, e medido em 13/12/2026 era o caso de **1235 das 1340
+   * apostas**: 151 selos de cadastro contra 9 logos na página de apostas. O
+   * site anunciava, em 92% das suas linhas, que faltava cadastrar algo que o
+   * visitante não tem como entender — e a casa da aposta era exatamente a que
+   * a planilha trouxe. O que falta é arte, e isso é a #411.
+   *
+   * O `title` leva o nome, como a casa cadastrada já faz. A pílula neutra
+   * fica: ela segura a geometria da linha e não inventa cor de marca, que é a
+   * parte deste caminho que sempre esteve certa.
+   */
   if (!casa) {
     return (
       <span
         className={`${BASE} bg-[var(--bg-tinted)] text-[var(--text)] ${className}`}
-        title={textoDosSelos().casaNaoCadastrada(nomeCru)}
+        title={nomeCru}
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-[var(--text-2)]" />
-        <span>{nomeCru}</span>
+        {nomeCru}
       </span>
     );
   }

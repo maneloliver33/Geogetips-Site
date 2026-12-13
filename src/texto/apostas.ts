@@ -28,7 +28,7 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  * | `FiltroPeriodo` | "Start date", "End date", "Clear date range" e a frase do intervalo invertido — hoje em `controles.ts` |
  * | `SeletorMultiplo` | "{n} {substantivo}" e "Clear {substantivo} filter", montadas com o substantivo que vem daqui — hoje em `controles.ts` |
  * | `SportBadge` | onze rótulos de esporte, que ele pede a `rotuloDoEsporte` |
- * | `BookieBadge` | o nome da casa do catálogo, e "— bookmaker not yet registered" |
+ * | `BookieBadge` | o nome da casa: do catálogo quando ela está cadastrada, cru da planilha quando não está |
  * | `SeletorAba`, `SeletorGrupo`, `SeletorUnidade`, `AvisoDados` | os rótulos de cada controle |
  *
  * Os dois selos merecem o detalhe, porque é fácil tomá-los por dado: o valor da

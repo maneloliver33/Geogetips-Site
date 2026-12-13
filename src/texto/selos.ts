@@ -95,14 +95,6 @@ const SELOS = {
     mlb: "MLB",
     formula1: "Formula 1",
   } as const satisfies Record<ChaveDeEsporte, string>,
-
-  /**
-   * O `title` da casa que ainda não está no registro.
-   *
-   * O nome vem da planilha e entra cru: é o que torna evidente que falta
-   * cadastrar, em vez de inventar uma cor.
-   */
-  casaNaoCadastrada: (casa: string) => `${casa} — bookmaker not yet registered`,
 } as const;
 
 /** O acessador. É a única linha desta seção que a #128 vai mexer. */
