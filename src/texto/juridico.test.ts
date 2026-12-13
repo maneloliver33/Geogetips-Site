@@ -193,9 +193,17 @@ describe("o idioma das duas páginas", () => {
     // o que a contagem não consegue fazer. Uma política que só liste ausências
     // depois de o site ganhar um contador é verdadeira por omissão.
     expect(PRIVACIDADE).toContain("What we count");
-    expect(PRIVACIDADE).toContain("/_vercel/insights");
     expect(PRIVACIDADE).toContain("cannot be followed to another website");
     expect(PRIVACIDADE).toContain("no cookie, and no identifier of any kind");
+
+    // E NÃO cita caminho do contador (#430). A #428 afirmou "/_vercel/insights",
+    // e o navegador carrega o script de um caminho com hash — a Vercel ofusca
+    // de propósito, para não ser bloqueada por extensão. O caminho clássico
+    // existe, mas é para onde o script MANDA evento, não de onde ele vem.
+    //
+    // Promessa de página jurídica tem de ser o que se mede e se sustenta:
+    // mesma origem. Caminho é escolha da Vercel, e pode trocar amanhã.
+    expect(PRIVACIDADE).not.toContain("_vercel");
   });
 
   it("os termos dizem que não somos casa de apostas e que não guardamos dinheiro", () => {

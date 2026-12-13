@@ -156,29 +156,34 @@ test("o único script que não é a página vem do próprio domínio", async ({ 
 
     for (const fonte of fontes) {
       const url = new URL(fonte);
-      // Mesma origem, sempre: o empacotador do Next (`/_next/`) e, em
-      // produção, o contador (`/_vercel/insights/`). Qualquer outro host é
-      // script de terceiro, e a política afirma que não há nenhum.
+      // Mesma origem, sempre. É esta a promessa da política, e é a única que
+      // se sustenta: o caminho do contador é escolha da Vercel — em produção
+      // ele vem de um endereço com hash, e não de `/_vercel/insights/`, para
+      // escapar de extensão que bloqueia (#430). Cobrar prefixo aqui era
+      // cobrar uma crença errada que a suíte nunca exercitava, porque fora da
+      // Vercel o contador não carrega.
       expect(url.origin, `${caminho} → ${fonte}`).toBe(new URL(page.url()).origin);
-      expect(
-        url.pathname.startsWith("/_next/") ||
-          url.pathname.startsWith("/_vercel/insights/"),
-        `${caminho} → ${fonte}`
-      ).toBe(true);
     }
 
-    // E aqui o contador NÃO está: a suíte serve um build fora da Vercel, onde
-    // `MEDIR_AUDIENCIA` é falso. Esta linha é a prova da bandeira — sem ela,
-    // alguém que removesse a trava faria a suíte carregar um script que dá 404
-    // e deixaria sete outros testes vermelhos sem ninguém saber por quê.
+    // E tudo o que sobrou vem do empacotador — o que, de quebra, é a prova da
+    // bandeira: fora da Vercel `MEDIR_AUDIENCIA` é falso e o contador não
+    // carrega, então qualquer script que não seja do Next já é alguma coisa
+    // que ninguém pediu.
+    //
+    // Era uma segunda asserção, cobrando a ausência de `/_vercel/insights/`.
+    // Saiu na #430, por cobrar pouco demais: o contador em produção vem de um
+    // endereço com hash, então aquela linha passaria mesmo com um contador
+    // carregado. Esta, exigindo `/_next/` de todos, pega os dois casos.
     //
     // O lado de produção não é alcançável daqui, e o teste não finge que é: o
     // que prende aquele lado é `bandeiras.test.ts`, que mede a regra, e a
     // seção "What we count" da política, que diz o que ela liga.
-    expect(
-      fontes.some((f) => new URL(f).pathname.startsWith("/_vercel/insights/")),
-      `${caminho}: fora da Vercel o contador não pode carregar`
-    ).toBe(false);
+    for (const fonte of fontes) {
+      expect(
+        new URL(fonte).pathname.startsWith("/_next/"),
+        `${caminho} → ${fonte}: só o empacotador pode servir script aqui`
+      ).toBe(true);
+    }
   }
 });
 
@@ -202,7 +207,9 @@ test("a privacidade declara a contagem de visitas, na tela", async ({ page }) =>
   await expect(secao).toContainText("where the visit came from");
   await expect(secao).toContainText("cannot be followed to another website");
   await expect(secao).toContainText("never see a visitor");
-  await expect(page.locator("#cookies")).toContainText("/_vercel/insights");
+  await expect(page.locator("#cookies")).toContainText(
+    "served from this site's own domain"
+  );
 });
 
 test("os termos mandam quem precisa de ajuda ao canal do Reino Unido", async ({

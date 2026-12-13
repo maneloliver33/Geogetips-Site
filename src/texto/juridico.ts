@@ -19,10 +19,15 @@ import { AVISO } from "./conformidade";
  *
  * As duas afirmações de comportamento agora são testes, em
  * `e2e/paginas-juridicas.spec.ts`: nenhuma das dez rotas serve cookie, e todo
- * `script`/`iframe` da página vem desta mesma origem, em `/_next/` (o
- * empacotador) ou em `/_vercel/insights/` (o contador). O segundo lê o DOM
+ * `script`/`iframe` da página vem **desta mesma origem**. O segundo lê o DOM
  * **vivo**, e não os bytes servidos: rastreador injetado depois da hidratação
  * não aparece no HTML, e é assim que ele entraria sem ninguém ver.
+ *
+ * A guarda cobra origem, e não caminho, porque caminho aqui não é nosso: a
+ * #430 mediu o site no ar e o contador vinha de `/5aca5dc6f182043d/script.js`,
+ * não de `/_vercel/insights/` — a Vercel ofusca o endereço para não ser
+ * bloqueada por extensão, e pode trocá-lo quando quiser. Por isso a política
+ * também deixou de citar caminho: ela promete o que se sustenta.
  *
  * Afirmação de medição dentro de página jurídica é o pior lugar para um fato
  * desatualizado — e o melhor lugar para uma guarda.
@@ -405,7 +410,7 @@ const JURIDICO = {
           },
           {
             p: [
-              "One script on each page is not page content: the page-view counter described below. It is served from this site's own domain, at /_vercel/insights. Apart from it we load nothing from anywhere else: no fonts, no advertising pixels, no embedded players. Everything a page needs comes from this site.",
+              "One script on each page is not page content: the page-view counter described below. It is served from this site's own domain, and so is everything else: no fonts, no advertising pixels, no embedded players, nothing loaded from anyone else's server. Everything a page needs comes from here.",
             ],
           },
         ],
