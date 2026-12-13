@@ -10,7 +10,7 @@ import { contagem, type Periodo, type Trecho } from "./forma";
 /**
  * O texto da tela do Painel.
  *
- * Oitenta e seis entradas, tiradas de três arquivos: as 1513 linhas de
+ * Noventa e três entradas, tiradas de três arquivos: as 1513 linhas de
  * `src/app/[locale]/dashboard/page.tsx`, as 278 de `components/BlocoDeRisco.tsx` e as 313
  * de `components/CalendarioDeLucro.tsx`. Uma delas é lista de sete pares — os
  * dias da semana —, então as oitenta e seis somam noventa e nove frases. Nove

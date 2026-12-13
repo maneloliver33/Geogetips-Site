@@ -4,7 +4,7 @@ import { mesDaAbaPorExtenso, type Trecho } from "./forma";
 /**
  * O que o site diz sobre o **estado dos dados**.
  *
- * Cinco entradas, de quatro arquivos: `components/AvisoDados.tsx`,
+ * Seis entradas, de quatro arquivos: `components/AvisoDados.tsx`,
  * `components/BarraDeProgresso.tsx` e os dois hooks que buscam os dados,
  * `useBets.ts` e `useResumoMensal.ts`. Todas aparecem nas mesmas cinco telas
  * de dados, e por isso são arquivo próprio, como `controles.ts`.

@@ -1,7 +1,7 @@
 /**
  * O texto de `src/app/[locale]/page.tsx`, a home.
  *
- * Quarenta e três entradas, seis delas montadas, tiradas das 372 linhas de
+ * Quarenta e seis entradas, seis delas montadas, tiradas das 372 linhas de
  * `src/app/[locale]/page.tsx`.
  *
  * É a última rota do site a entrar na camada de texto, e a primeira que não é

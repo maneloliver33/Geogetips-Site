@@ -3,7 +3,7 @@ import { contagem, type Trecho } from "./forma";
 /**
  * O texto dos controles que aparecem em mais de uma tela.
  *
- * Vinte e duas entradas, seis delas montadas, tiradas de cinco componentes de
+ * Vinte e seis entradas, seis delas montadas, tiradas de cinco componentes de
  * `src/components`.
  *
  * É o irmão de `moldura.ts`: lá mora o que toda tela tem em volta — menu,

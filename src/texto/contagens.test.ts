@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+
+import { textoDosAdms } from "./adms";
+import { textoDasApostas } from "./apostas";
+import { textoDosAvisos } from "./avisos";
+import { textoDaCalculadora } from "./calculadora";
+import { textoDoCompartilhamento } from "./compartilhamento";
+import { textoDosControles } from "./controles";
+import { textoDoErro } from "./erro";
+import { textoDasEstatisticas } from "./estatisticas";
+import { textoDaHome } from "./home";
+import { textoDaMoldura } from "./moldura";
+import { textoDoPainel } from "./painel";
+import { textoDasPerguntas } from "./perguntas";
+import { textoDosSelos } from "./selos";
+import { textoDoTelegram } from "./telegram";
+
+/**
+ * As contagens que os dicionários declaram, medidas (#166).
+ *
+ * ## Por que o número importa
+ *
+ * Ele não é enfeite: é a prova de que a extração de uma tela **terminou**.
+ * "Noventa e três entradas, tiradas das 1513 linhas do Painel" é o que separa um
+ * dicionário completo de um dicionário até onde deu. Se o número pode estar
+ * errado por sete, a prova não vale, e a #128 começaria a tradução sem saber se
+ * o inventário está fechado.
+ *
+ * Seis estavam errados quando esta trava entrou, e a própria #166 listava outros
+ * três — a tabela dela envelheceu junto, porque os dicionários cresceram desde
+ * que foi escrita. É a demonstração do problema: número à mão, medido uma vez,
+ * citado depois.
+ *
+ * ## A definição de entrada, que é a causa de verdade
+ *
+ * A #166 fez a pergunta certa: `responsavel()` e `ajuda()`, no rodapé, devolvem
+ * `Trecho[]` — uma frase com um pedaço destacado no meio. **Isso é uma entrada
+ * ou duas?** As duas leituras são defensáveis; o que não é defensável é ter as
+ * duas no mesmo repositório sem dizer qual vale.
+ *
+ * A que vale está em `contar`, logo abaixo, e é a do percurso: **string, função
+ * e lista contam uma; objeto é grupo, e não entrada**. `responsavel()` é uma.
+ *
+ * ## O que esta trava impede, e o que não
+ *
+ * Impede o número de envelhecer calado: acrescentar ou tirar entrada de qualquer
+ * dicionário deixa isto vermelho, nomeando qual. O que ela **não** faz é ler o
+ * número por extenso do docblock — "Noventa e três" continua sendo texto, e
+ * quem mudar a contagem tem de atualizar os dois lados. A mensagem de falha diz
+ * isso.
+ */
+function contar(valor: unknown): number {
+  if (Array.isArray(valor)) return 1;
+  if (typeof valor === "function") return 1;
+  if (valor && typeof valor === "object") {
+    return Object.values(valor).reduce<number>((s, v) => s + contar(v), 0);
+  }
+  return 1;
+}
+
+/** O que cada dicionário declara no docblock, medido em 13/12/2026. */
+const DECLARADO: [string, unknown, number][] = [
+  ["adms", textoDosAdms(), 25],
+  ["apostas", textoDasApostas(), 68],
+  ["avisos", textoDosAvisos(), 6],
+  ["calculadora", textoDaCalculadora(), 110],
+  ["compartilhamento", textoDoCompartilhamento(), 5],
+  ["controles", textoDosControles(), 26],
+  ["erro", textoDoErro(), 5],
+  ["estatisticas", textoDasEstatisticas(), 45],
+  ["home", textoDaHome(), 46],
+  ["moldura", textoDaMoldura(), 25],
+  ["painel", textoDoPainel(), 93],
+  ["perguntas", textoDasPerguntas(), 16],
+  ["selos", textoDosSelos(), 12],
+  ["telegram", textoDoTelegram(), 10],
+];
+
+describe("as contagens dos dicionários", () => {
+  it("a lista cobre todos os dicionários de texto", () => {
+    // Controle positivo, e cerca contra lista que apodrece: dicionário novo em
+    // `src/texto/` que não entre aqui passaria sem contagem nenhuma, que é
+    // exatamente o estado que a #166 denuncia.
+    expect(DECLARADO.length, "a lista encolheu: algum dicionário saiu da conta").toBe(14);
+    expect(new Set(DECLARADO.map(([n]) => n)).size, "há nome repetido na lista").toBe(
+      DECLARADO.length
+    );
+  });
+
+  for (const [nome, dicionario, entradas] of DECLARADO) {
+    it(`${nome} tem ${entradas} entradas`, () => {
+      expect(
+        contar(dicionario),
+        `a contagem de \`${nome}\` mudou. Atualize o número aqui E o do docblock ` +
+          `em \`src/texto/${nome}.ts\` — a trava mede o objeto, não o texto.`
+      ).toBe(entradas);
+    });
+  }
+});
