@@ -22,26 +22,12 @@ import {
   simboloDa,
 } from "@/lib/format";
 import { type Moeda, moedaGuardada } from "@/lib/moeda";
+import { MODO_PADRAO, type ModoDeValor, modoGuardado } from "@/lib/modoDeValor";
+import { valorDaChave } from "@/lib/preferencias";
 
 const CHAVE = "geogetips:unidade";
 const CHAVE_MODO = "geogetips:modo-valor";
 const CHAVE_MOEDA = "geogetips:moeda";
-
-/**
- * Em que linguagem a tela fala de valor.
- *
- * O padrão é **unidade**, e não dinheiro. A planilha passou a guardar unidade
- * (#186), o canal publica as tips em unidade, e o público do site está fora do
- * Brasil: "R$ 11.141,50" não diz nada a quem lê de Lisboa ou de Miami, e a
- * conversão para a banca de quem lê continuava entregando reais, só com outra
- * escala. Unidade é a linguagem nativa de tip em qualquer país.
- *
- * Dinheiro continua a um clique, para quem quiser traduzir para a própria
- * banca — e é aí que o valor de 1u escolhido no seletor entra.
- */
-export type ModoDeValor = "unidade" | "dinheiro";
-
-const MODO_PADRAO: ModoDeValor = "unidade";
 
 interface UnidadeContexto {
   /** Valor de 1u, na moeda de quem está lendo. */
@@ -189,8 +175,7 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
         const n = parseFloat(salvo);
         if (valido(n)) setUnidade(n);
       }
-      const modoSalvo = window.localStorage.getItem(CHAVE_MODO);
-      if (modoSalvo === "unidade" || modoSalvo === "dinheiro") setModo(modoSalvo);
+      setModo(modoGuardado(window.localStorage.getItem(CHAVE_MODO)));
       // Sem peneira aqui: `moedaGuardada` já devolve a do grupo para o que não
       // está na lista, e é por isso que ela recebe `string | null`.
       setMoeda(moedaGuardada(window.localStorage.getItem(CHAVE_MOEDA)));
@@ -203,20 +188,27 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
   // isto, duas abas abertas mostravam o mesmo número em escalas diferentes.
   useEffect(() => {
     function deOutraAba(e: StorageEvent) {
-      if (e.key === CHAVE) {
-        const n = e.newValue === null ? VALOR_UNIDADE : parseFloat(e.newValue);
-        setUnidade(valido(n) ? n : VALOR_UNIDADE);
-        return;
-      }
-      // A moeda atravessa pelo mesmo motivo que a unidade: duas abas abertas
-      // mostrariam o mesmo número em moedas diferentes.
+      // As três preferências atravessam, e pelo mesmo motivo: duas abas
+      // abertas mostrariam o mesmo número em escalas, moedas ou linguagens
+      // diferentes. O modo era o que faltava — era a #244.
       //
-      // E não se escreve na chave daqui, em nenhum dos dois casos: aba que
-      // escreve ao RECEBER acorda a outra, que escreve de volta, e o
-      // ping-pong não tem fim.
-      if (e.key === CHAVE_MOEDA) setMoeda(moedaGuardada(e.newValue));
-      // O modo ainda não atravessa, e é defeito conhecido: #244. Ficou de fora
-      // daqui porque é outro assunto, e não porque passou batido.
+      // Sem `return` entre elas, de propósito: `localStorage.clear()` fala
+      // pelas três de uma vez, e `valorDaChave` devolve acerto para cada uma.
+      //
+      // E não se escreve na chave daqui, em nenhum dos casos: aba que escreve
+      // ao RECEBER acorda a outra, que escreve de volta, e o ping-pong não
+      // tem fim.
+      const daUnidade = valorDaChave(CHAVE, e);
+      if (daUnidade) {
+        const n = daUnidade.valor === null ? VALOR_UNIDADE : parseFloat(daUnidade.valor);
+        setUnidade(valido(n) ? n : VALOR_UNIDADE);
+      }
+
+      const daMoeda = valorDaChave(CHAVE_MOEDA, e);
+      if (daMoeda) setMoeda(moedaGuardada(daMoeda.valor));
+
+      const doModo = valorDaChave(CHAVE_MODO, e);
+      if (doModo) setModo(modoGuardado(doModo.valor));
     }
     window.addEventListener("storage", deOutraAba);
     return () => window.removeEventListener("storage", deOutraAba);

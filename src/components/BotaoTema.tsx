@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
+import { valorDaChave } from "@/lib/preferencias";
 import { CHAVE_TEMA, ehTema, resolverTema, type Tema } from "@/lib/tema";
 import { textoDaMoldura } from "@/texto/moldura";
 
@@ -78,8 +79,16 @@ export function BotaoTema({ className = "" }: { className?: string }) {
 
     // Escolha feita em outra aba do site vale aqui também.
     const deOutraAba = (e: StorageEvent) => {
-      if (e.key !== CHAVE_TEMA) return;
-      const novo = resolverTema(e.newValue, aparelho.matches);
+      // `valorDaChave` em vez de `e.key !== CHAVE_TEMA`, pelo mesmo motivo que
+      // no `useUnidade`: `localStorage.clear()` chega com `key: null`, e a
+      // comparação por desigualdade o descartava. Limpar os dados do site numa
+      // aba deixava a outra no tema escolhido sem nada guardado (#244).
+      //
+      // Com valor nulo, `resolverTema` cai na preferência do aparelho, que é
+      // exatamente o estado de quem nunca escolheu.
+      const doTema = valorDaChave(CHAVE_TEMA, e);
+      if (!doTema) return;
+      const novo = resolverTema(doTema.valor, aparelho.matches);
       aplicar(novo);
       setTema(novo);
     };
