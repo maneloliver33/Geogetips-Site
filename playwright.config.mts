@@ -114,7 +114,13 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   // Um por padrão, aqui e no CI. Ver `workersDaRodada`, acima.
   workers: WORKERS,
-  reporter: process.env.CI ? [["github"], ["list"]] : [["list"]],
+  // O relator de gritos entra nos dois ambientes de propósito: o defeito que ele
+  // pega — servidor gritando com a suíte verde — não é mais visível no CI que
+  // aqui, e deixar de fora o ambiente de quem desenvolve faria a falha chegar
+  // como surpresa no pull request (#346).
+  reporter: process.env.CI
+    ? [["github"], ["list"], ["./scripts/relator-de-gritos.mjs"]]
+    : [["list"], ["./scripts/relator-de-gritos.mjs"]],
 
   use: {
     baseURL: BASE,
@@ -140,7 +146,10 @@ export default defineConfig({
     // O build vai por `scripts/preparar-e2e.mjs`, que o manda para uma pasta
     // separada e devolve tsconfig.json e next-env.d.ts ao estado anterior — o
     // Next reescreve os dois ao mudar a pasta de saída. O porquê está lá.
-    command: `node scripts/preparar-e2e.mjs && npx next start --port ${PORTA}`,
+    // O `next start` vai por script (#346): ele repassa o `stderr` do servidor
+    // para o terminal, como antes, **e** para um arquivo que o relator de
+    // gritos lê no fim. Sem isso o grito aparecia na tela e nada reprovava.
+    command: `node scripts/preparar-e2e.mjs && node scripts/servidor-da-suite.mjs ${PORTA}`,
     url: BASE,
     // O link da lista de espera do Sigma (#72) é de exemplo: com ele, o
     // botão aparece e os testes conferem o destino e o contraste dele.
@@ -170,10 +179,10 @@ export default defineConfig({
     // o próximo leitor não sabe se a saída do servidor é engolida ou mostrada,
     // e foi exatamente essa dúvida que gerou a issue.
     //
-    // O que **falta** é outra coisa, e segue aberto na #346: nada **reprova**
-    // por causa do grito. Um erro de servidor passa a suíte verde com a pilha
-    // visível na tela. Quem for fechar isso mexe em como o servidor sobe ou
-    // registra os erros de dentro dele — não nestas duas linhas.
+    // O que faltava — nada **reprovar** por causa do grito — foi fechado na #346,
+    // e não nestas duas linhas: quem captura é `scripts/servidor-da-suite.mjs`,
+    // no comando acima, e quem reprova é `scripts/relator-de-gritos.mjs`. Estas
+    // duas seguem sendo só o que sempre foram: o padrão, dito em voz alta.
     stdout: "ignore",
     stderr: "pipe",
   },
