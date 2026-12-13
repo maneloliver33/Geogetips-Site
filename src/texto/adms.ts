@@ -79,7 +79,7 @@ const ADMS = {
       total: number;
     }) =>
       `${d.adm}: ${d.greens} green, ${d.reds} red, ` +
-      `${contagem(d.anuladas, "void", "voids")} and ` +
+      `${contagem(d.anuladas, "void", "voids")}, ` +
       `${contagem(d.pendentes, "pending", "pending")}, ` +
       `of ${contagem(d.total, "bet", "bets")}`,
 

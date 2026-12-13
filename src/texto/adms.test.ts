@@ -67,7 +67,7 @@ describe("texto dos adms", () => {
         pendentes: 2,
         total: 11,
       })
-    ).toBe("MarceloTips: 5 green, 3 red, 1 void and 2 pending, of 11 bets");
+    ).toBe("MarceloTips: 5 green, 3 red, 1 void, 2 pending, of 11 bets");
   });
 
   // Este caso saía errado **com o dado de demonstração**, não em teoria:
@@ -85,7 +85,7 @@ describe("texto dos adms", () => {
         pendentes: 1,
         total: 4,
       })
-    ).toBe("LucasPicks: 0 green, 2 red, 1 void and 1 pending, of 4 bets");
+    ).toBe("LucasPicks: 0 green, 2 red, 1 void, 1 pending, of 4 bets");
   });
 
   // A mesma composição, na mesma assinatura, que `distribuicao.aria` de
