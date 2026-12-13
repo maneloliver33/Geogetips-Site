@@ -131,6 +131,39 @@ describe("texto das estatísticas", () => {
     ]);
   });
 
+  it("e com a mesma pontuação", () => {
+    // A trava da #423. A ordem já era a mesma desde a #147; o que ainda separava
+    // as duas frases era uma conjunção: `/tipsters` emendava o quarto item com
+    // "and" e `/stats` com vírgula.
+    //
+    // Venceu a vírgula por dois motivos medidos na própria frase. O "and"
+    // aparecia mesmo com o item zerado — "0 voids and 0 pending" liga com
+    // conjunção dois números que a barra nem desenha. E a frase não termina no
+    // quarto item: vem ", of 11 bets" depois, então a conjunção caía no meio e
+    // quebrava o paralelismo da enumeração.
+    //
+    // Não se compara o texto inteiro de propósito: `/tipsters` começa com o nome
+    // do adm e `/stats` não. O que tem de bater é a pontuação entre os quatro
+    // números, que é o que a #423 abriu.
+    const dado = { greens: "5", reds: "3", anuladas: 1, pendentes: 2, total: 11 };
+    const daRosca = T.distribuicao.aria(dado);
+    const daBarra = textoDosAdms().cartao.ariaDaBarra({ adm: "Quem seja", ...dado });
+
+    // Controle positivo: varredura que não lê nada passa calada.
+    expect(daRosca, "a rosca não montou a frase").toContain("void");
+    expect(daBarra, "a barra não montou a frase").toContain("void");
+
+    expect(daRosca, "a rosca ganhou uma conjunção").not.toMatch(/\band\b/);
+    expect(daBarra, "a barra ainda emenda o quarto item com conjunção").not.toMatch(
+      /\band\b/
+    );
+
+    // E a frase da barra, do primeiro número em diante, é a da rosca: é assim
+    // que uma divergência nova de pontuação fica vermelha aqui, e não só a
+    // conjunção que esta issue tirou.
+    expect(daBarra.slice(daBarra.indexOf("5 green"))).toBe(daRosca);
+  });
+
   it("as duas telas da mesma composição falam na mesma ordem", () => {
     // A trava da #147: `/stats` e `/tipsters` desenham a mesma composição de
     // quatro resultados, e ninguém olha as duas ao mesmo tempo — que é o que
