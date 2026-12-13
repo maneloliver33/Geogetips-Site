@@ -1,18 +1,22 @@
 import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
 
 /**
- * O texto dos dois selos: o do esporte e o da casa.
+ * O texto do selo de esporte.
  *
- * Doze entradas: onze rótulos de esporte e uma frase do selo de casa. O que
- * **escolhe** cada uma não mora aqui — os padrões de esporte estão em
- * `src/lib/esportes.ts` e os de casa nas 1050 linhas de
- * `components/BookieBadge.tsx`.
+ * Onze rótulos, e nada além. O que **escolhe** cada um não mora aqui: os
+ * padrões de esporte estão em `src/lib/esportes.ts`.
+ *
+ * Até a #416 havia uma segunda metade, com o aviso de casa fora do registro.
+ * Ela saiu quando a pílula de cadastro saiu, e casa não registrada passou a
+ * aparecer só com o nome. Este docblock levou da #416 até a #436 anunciando o
+ * que não entregava, porque **docblock não fica vermelho** — e é por isso que a
+ * última `it` de `selos.test.ts` agora lê esta prosa e a compara com o objeto.
  *
  * Os selos aparecem em cinco lugares — Apostas, Painel, Estatísticas,
  * Adms e o diálogo de `DetalheAposta` —, então são arquivo próprio, como
  * `controles.ts` e `telegram.ts`, e não seção de uma tela.
  *
- * ## Por que os catálogos são enormes e entregam doze entradas
+ * ## Por que o catálogo é enorme e entrega onze rótulos
  *
  * Porque quase tudo neles é **dado**, e dado não entra aqui. Cada selo tem
  * duas metades:
@@ -44,7 +48,7 @@ import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
  * o selo escreve "Football". `padroes.ts` já nomeia esse par no comentário
  * dele.
  *
- * ## Os 99 nomes de casa não vêm para cá
+ * ## Os nomes de casa não vêm para cá
  *
  * "bet365", "Betano", "KTO" são **nomes próprios**: uma marca se escreve igual
  * em qualquer idioma. Trazê-los para um dicionário de tradução seria convidar
@@ -55,9 +59,6 @@ import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
  * "da", "do", "na", "e", que fazem "Rei do Pitaco" virar "RP". É gramática
  * portuguesa aplicada a nomes de marca brasileiros, e os nomes não mudam com o
  * idioma da interface.
- *
- * Do selo de casa vem uma frase só, e é a única que fala do **estado** em vez
- * de dizer um nome: a casa que ainda não está no registro.
  *
  * ## A trava
  *
