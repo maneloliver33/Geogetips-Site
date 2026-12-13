@@ -38,7 +38,12 @@ import { SeletorMultiplo } from "@/components/SeletorMultiplo";
 import { FiltroPeriodo } from "@/components/FiltroPeriodo";
 import { calcularRoi, taxaDeAcerto } from "@/lib/stats";
 import { agruparPorDia, diasAbertosDeSaida } from "@/lib/dias";
-import { normalizarTexto } from "@/lib/texto";
+import { chaveDeCasa, normalizarTexto } from "@/lib/texto";
+import {
+  canonizarSelecao,
+  casasParaFiltro,
+  chavesSelecionadas,
+} from "@/lib/filtroDeCasas";
 import { classificarAba, VALOR_UNIDADE } from "@/lib/constants";
 import { apostasParaCsv, nomeDoArquivo } from "@/lib/csv";
 import { textoDasApostas } from "@/texto/apostas";
@@ -242,13 +247,25 @@ export default function ApostasPage() {
     [bets]
   );
 
-  const bookies = useMemo(
-    () =>
-      Array.from(new Set(bets.map((b) => b.casa)))
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b, "pt-BR")),
-    [bets]
-  );
+  // Uma opção por casa, e não por grafia (#290). As opções e a contagem saem
+  // juntas porque a contagem é a soma de todas as grafias daquela casa:
+  // montada à parte, pelo texto cru, ela diria 54 ao lado de uma opção que
+  // traz 64. A regra de qual grafia representa a casa está em
+  // `src/lib/filtroDeCasas.ts`, e não aqui, porque o vitest não parseia `.tsx`.
+  const casasDoFiltro = useMemo(() => casasParaFiltro(bets.map((b) => b.casa)), [bets]);
+  const bookies = casasDoFiltro.opcoes;
+
+  // A aposta é comparada por CHAVE, e não pelo texto que a pessoa marcou: é o
+  // que faz a aposta escrita na outra grafia entrar no recorte.
+  const casasMarcadas = useMemo(() => chavesSelecionadas(bookiesFilter), [bookiesFilter]);
+
+  // Link compartilhado antes da #290 traz a grafia de então. O recorte já sai
+  // certo pela chave; isto faz a caixa aparecer marcada, porque o
+  // `SeletorMultiplo` compara o rótulo com `includes`. `canonizarSelecao`
+  // devolve a MESMA lista quando nada muda, e é o que impede o laço.
+  useEffect(() => {
+    setBookiesFilter((atual) => canonizarSelecao(atual, bookies));
+  }, [bookies]);
 
   // O campo interno se chama `tipster` porque espelha a coluna da planilha. Na
   // tela é "adm", e é assim que o grupo fala.
@@ -287,13 +304,7 @@ export default function ApostasPage() {
     return m;
   }, [bets]);
 
-  const contagemPorCasa = useMemo(() => {
-    const m = new Map<string, number>();
-    bets.forEach((b) => {
-      if (b.casa) m.set(b.casa, (m.get(b.casa) ?? 0) + 1);
-    });
-    return m;
-  }, [bets]);
+  const contagemPorCasa = casasDoFiltro.contagem;
 
   const contagemPorAdm = useMemo(() => {
     const m = new Map<string, number>();
@@ -341,7 +352,7 @@ export default function ApostasPage() {
       const matchesSport =
         sportsFilter.length === 0 || sportsFilter.includes(bet.esporte);
       const matchesBookie =
-        bookiesFilter.length === 0 || bookiesFilter.includes(bet.casa);
+        casasMarcadas.size === 0 || casasMarcadas.has(chaveDeCasa(bet.casa));
       const matchesAdm = admsFilter.length === 0 || admsFilter.includes(bet.tipster);
 
       // Intervalo fechado dos dois lados quando ambos estão preenchidos.
@@ -374,7 +385,7 @@ export default function ApostasPage() {
     buscaAplicada,
     statusFilter,
     sportsFilter,
-    bookiesFilter,
+    casasMarcadas,
     admsFilter,
     de,
     ate,
