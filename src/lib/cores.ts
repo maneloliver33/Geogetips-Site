@@ -12,17 +12,31 @@
  * Os valores precisam bater com o globals.css — `CORES` com o bloco `:root`, e
  * `CORES_ESCURO` com o do tema escuro. Rode `npm run checar:cores` depois de
  * mexer em qualquer um dos dois.
+ *
+ * ## Só o que tem leitor entra aqui (#144)
+ *
+ * Cada chave custa três cópias do nome: a declaração no `globals.css`, a
+ * entrada aqui e o nome na lista de espelhados de `scripts/checar-cores.mjs`.
+ * Duas chaves não tinham leitor nenhum e saíram:
+ *
+ * - `bgCard`: a imagem de compartilhamento pinta o fundo com `bg` e não
+ *   desenha cartão;
+ * - `amber`: é a cor da aposta **pendente**, que é estado de uma linha. A
+ *   imagem mostra três agregados — apostas, taxa de acerto e resultado em
+ *   unidades —, e nenhum deles tem estado pendente: resultado zerado sai em
+ *   `text`, não em âmbar. Não é uso que falta; é chave que sobra.
+ *
+ * `src/lib/cores.test.ts` cobra isso, porque nem o Knip nem o `tsc` veem
+ * propriedade de objeto sem leitor.
  */
 export const CORES = {
   bg: "#F6F4F8",
-  bgCard: "#FFFFFF",
   text: "#16131F",
   text2: "#5D5670",
   text3: "#6C667A",
   accent: "#6B3FE4",
   green: "#0E7A50",
   red: "#C41E3A",
-  amber: "#8A6408",
 } as const;
 
 /**
