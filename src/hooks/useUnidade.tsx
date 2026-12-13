@@ -20,6 +20,7 @@ import {
   formatarUnidadesSimples,
   MOEDA_PADRAO,
   simboloDa,
+  unidadeNaFaixa,
 } from "@/lib/format";
 import { type Moeda, moedaGuardada } from "@/lib/moeda";
 import { MODO_PADRAO, type ModoDeValor, modoGuardado } from "@/lib/modoDeValor";
@@ -157,8 +158,20 @@ interface UnidadeContexto {
 
 const Ctx = createContext<UnidadeContexto | null>(null);
 
-function valido(n: number): boolean {
-  return Number.isFinite(n) && n > 0;
+/**
+ * Escreve a unidade na chave, ou apaga a chave (#243).
+ *
+ * Apagar e guardar `VALOR_UNIDADE` não são a mesma coisa: sem chave, quem
+ * mudar a unidade do grupo um dia leva junto quem nunca escolheu nada. É a
+ * mesma razão por que `restaurarPadrao` apaga em vez de escrever.
+ */
+function guardarUnidade(valor: number | null) {
+  try {
+    if (valor === null) window.localStorage.removeItem(CHAVE);
+    else window.localStorage.setItem(CHAVE, String(valor));
+  } catch {
+    // segue funcionando na sessão mesmo sem conseguir persistir
+  }
 }
 
 export function UnidadeProvider({ children }: { children: React.ReactNode }) {
@@ -170,19 +183,58 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const salvo = window.localStorage.getItem(CHAVE);
-      if (salvo) {
-        const n = parseFloat(salvo);
-        if (valido(n)) setUnidade(n);
-      }
-      setModo(modoGuardado(window.localStorage.getItem(CHAVE_MODO)));
+      // A moeda primeiro, porque a faixa da unidade depende dela: o piso é o
+      // menor valor que a moeda escreve. Ler a unidade antes mediria contra a
+      // moeda do grupo, e não contra a escolhida.
+      //
       // Sem peneira aqui: `moedaGuardada` já devolve a do grupo para o que não
       // está na lista, e é por isso que ela recebe `string | null`.
-      setMoeda(moedaGuardada(window.localStorage.getItem(CHAVE_MOEDA)));
+      const moedaSalva = moedaGuardada(window.localStorage.getItem(CHAVE_MOEDA));
+      setMoeda(moedaSalva);
+      setModo(modoGuardado(window.localStorage.getItem(CHAVE_MODO)));
+
+      const salvo = window.localStorage.getItem(CHAVE);
+      if (salvo !== null) {
+        const naFaixa = unidadeNaFaixa(parseFloat(salvo), moedaSalva);
+        // Chave fora da faixa some aqui, e **só** aqui. Corrigir dentro do
+        // ouvinte de `storage` poria duas abas a escrever uma para a outra, e
+        // o ping-pong não tem fim.
+        if (naFaixa === null) guardarUnidade(null);
+        else {
+          setUnidade(naFaixa);
+          // Guardado `20.5` em iene, o que vale é `21`: a chave passa a dizer
+          // o mesmo que o estado e o campo.
+          if (String(naFaixa) !== salvo) guardarUnidade(naFaixa);
+        }
+      }
     } catch {
       // localStorage indisponível (aba privada, storage bloqueado)
     }
   }, []);
+
+  /**
+   * Trocar de moeda remede a unidade, porque a faixa é da moeda (#243).
+   *
+   * É a decisão que a issue pedia por escrito, e ela não é polimento: 0,5 é
+   * unidade legítima em real e está abaixo do piso do iene. Sem remedir, o
+   * estado ficaria em 0,5 enquanto o campo — que redesenha com as casas da
+   * moeda nova — escreveria "1". Dois números para a mesma unidade, que é o
+   * defeito que a #239 consertou do outro lado.
+   *
+   * A alternativa era deixar fora da faixa até a pessoa mexer no campo. Fica
+   * recusada aqui: o seletor de moeda e o campo estão no mesmo painel, e a
+   * divergência apareceria na mesma tela, no mesmo instante.
+   *
+   * `unidade` entra nas dependências de propósito. O efeito converge na
+   * primeira passada — corrigido, `novo === unidade` e ele sai na linha de
+   * cima.
+   */
+  useEffect(() => {
+    const novo = unidadeNaFaixa(unidade, moeda) ?? VALOR_UNIDADE;
+    if (novo === unidade) return;
+    setUnidade(novo);
+    guardarUnidade(novo === VALOR_UNIDADE ? null : novo);
+  }, [unidade, moeda]);
 
   // Escolha feita em outra aba do site vale aqui também, como a do tema. Sem
   // isto, duas abas abertas mostravam o mesmo número em escalas diferentes.
@@ -200,8 +252,11 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       // tem fim.
       const daUnidade = valorDaChave(CHAVE, e);
       if (daUnidade) {
-        const n = daUnidade.valor === null ? VALOR_UNIDADE : parseFloat(daUnidade.valor);
-        setUnidade(valido(n) ? n : VALOR_UNIDADE);
+        const naFaixa =
+          daUnidade.valor === null
+            ? null
+            : unidadeNaFaixa(parseFloat(daUnidade.valor), moeda);
+        setUnidade(naFaixa ?? VALOR_UNIDADE);
       }
 
       const daMoeda = valorDaChave(CHAVE_MOEDA, e);
@@ -212,17 +267,21 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
     }
     window.addEventListener("storage", deOutraAba);
     return () => window.removeEventListener("storage", deOutraAba);
-  }, []);
+    // `moeda` entra porque a faixa da unidade sai dela: o ouvinte precisa medir
+    // contra a moeda que vale agora, não contra a do primeiro render. Trocar de
+    // moeda é raro, e reinscrever o ouvinte custa um par de chamadas.
+  }, [moeda]);
 
-  const definirUnidade = useCallback((valor: number) => {
-    if (!valido(valor)) return;
-    setUnidade(valor);
-    try {
-      window.localStorage.setItem(CHAVE, String(valor));
-    } catch {
-      // segue funcionando na sessão mesmo sem conseguir persistir
-    }
-  }, []);
+  const definirUnidade = useCallback(
+    (valor: number) => {
+      // A mesma faixa do campo e da chave guardada, porque é a mesma função.
+      const naFaixa = unidadeNaFaixa(valor, moeda);
+      if (naFaixa === null) return;
+      setUnidade(naFaixa);
+      guardarUnidade(naFaixa);
+    },
+    [moeda]
+  );
 
   /**
    * Volta à escala do grupo: a unidade **e** a moeda.
@@ -235,8 +294,8 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
   const restaurarPadrao = useCallback(() => {
     setUnidade(VALOR_UNIDADE);
     setMoeda(MOEDA_PADRAO);
+    guardarUnidade(null);
     try {
-      window.localStorage.removeItem(CHAVE);
       window.localStorage.removeItem(CHAVE_MOEDA);
     } catch {
       // nada a fazer

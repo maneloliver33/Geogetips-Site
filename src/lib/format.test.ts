@@ -29,6 +29,7 @@ import {
   separadoresDe,
   tamanhoDoValor,
   tempoDecorrido,
+  unidadeNaFaixa,
   varDoValor,
 } from "./format";
 // A escala de unidade vive em `constants.ts`, e não aqui. A razão original era
@@ -686,6 +687,71 @@ describe("lerNumeroDigitado", () => {
   });
 });
 
+describe("unidadeNaFaixa", () => {
+  /**
+   * A guarda da unidade que volta do `localStorage` (#243).
+   *
+   * O campo tem piso e teto desde sempre; a chave guardada não tinha. A
+   * medição que abriu a issue: com `geogetips:unidade` em `0.004`, o site
+   * abria com 1u valendo meio centavo e o campo escrevendo "0.00" — um número
+   * que o próprio campo nunca produziria.
+   */
+  it("recusa o que está abaixo do piso da moeda", () => {
+    expect(unidadeNaFaixa(0.004), "meio centavo não é unidade").toBeNull();
+    expect(unidadeNaFaixa(1e-7)).toBeNull();
+    expect(unidadeNaFaixa(0)).toBeNull();
+    expect(unidadeNaFaixa(-5)).toBeNull();
+
+    // Em iene o piso é 1, e não o centavo: 0,5 arredonda para 1 e passa, mas
+    // 0,4 arredonda para 0 e não existe.
+    expect(unidadeNaFaixa(0.5, "JPY")).toBe(1);
+    expect(unidadeNaFaixa(0.4, "JPY")).toBeNull();
+  });
+
+  it("recusa o que está acima do teto", () => {
+    expect(unidadeNaFaixa(1e9), "um bilhão vira tira de dígitos no KPI").toBeNull();
+    expect(unidadeNaFaixa(UNIDADE_MAXIMA + 0.01)).toBeNull();
+    expect(unidadeNaFaixa(UNIDADE_MAXIMA), "o teto é alcançável").toBe(UNIDADE_MAXIMA);
+  });
+
+  it("recusa o que não é número", () => {
+    // `parseFloat` de chave suja chega aqui como NaN, e `1/0` como Infinity.
+    expect(unidadeNaFaixa(Number.NaN)).toBeNull();
+    expect(unidadeNaFaixa(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(unidadeNaFaixa(Number.NEGATIVE_INFINITY)).toBeNull();
+  });
+
+  it("devolve o valor arredondado à casa da moeda, e não um sim ou não", () => {
+    // É o ponto da função: o estado não pode guardar um número que a tela ao
+    // lado imprime diferente. Em iene, `20.5` guardado vale `21` — o mesmo que
+    // o campo guardaria se a pessoa digitasse "20,5".
+    expect(unidadeNaFaixa(20.5, "JPY")).toBe(21);
+    expect(unidadeNaFaixa(100.006)).toBe(100.01);
+    expect(unidadeNaFaixa(0.0004, "BHD"), "dinar tem três casas").toBeNull();
+    expect(unidadeNaFaixa(0.0006, "BHD")).toBe(0.001);
+  });
+
+  it("o valor comum atravessa sem mexida", () => {
+    // Controle positivo: sem isto, uma função que devolvesse `null` sempre
+    // passaria em todas as asserções acima.
+    for (const bom of [1, 5, 10, 25, 50, 100, 1000, 1500.5]) {
+      expect(unidadeNaFaixa(bom), `${bom} é unidade legítima`).toBe(bom);
+    }
+  });
+
+  it("a faixa é a mesma que o campo digitado aplica", () => {
+    // As duas pontas medem contra `pisoDaUnidade` e `UNIDADE_MAXIMA`, e esta
+    // asserção prende que continuam concordando nos extremos.
+    for (const moeda of [MOEDA_PADRAO, "JPY", "BHD", "USD"]) {
+      const piso = pisoDaUnidade(moeda);
+      expect(lerNumeroDigitado(String(piso), "en-US", moeda), moeda).toBe(piso);
+      expect(unidadeNaFaixa(piso, moeda), moeda).toBe(piso);
+      expect(lerNumeroDigitado(String(UNIDADE_MAXIMA + 1), "en-US", moeda)).toBeNull();
+      expect(unidadeNaFaixa(UNIDADE_MAXIMA + 1, moeda)).toBeNull();
+    }
+  });
+});
+
 describe("tamanhoDoValor compacto", () => {
   it("desce um degrau na base e mantém o tamanho de sempre a partir de sm", () => {
     // O cartão de meia largura do celular tem ~130 px de miolo: "+R$ 12.212,95"
@@ -756,6 +822,10 @@ describe("a convenção de formatação", () => {
     arredondarPara: "não formata",
     UNIDADE_MAXIMA: "não formata",
     pisoDaUnidade: "não formata",
+    // Mede a unidade guardada contra a faixa e devolve número arredondado à
+    // casa da moeda. Arredondar é mexer no valor, não em separador — continua
+    // fora de "escreve", que é sobre texto.
+    unidadeNaFaixa: "não formata",
     // Número cru, de propósito: quem escreve a frase o passa por
     // `escreverUnidade`. Se um dia virar a string pronta, volta a ser
     // separador datilografado e muda de classe.

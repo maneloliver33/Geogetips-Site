@@ -96,3 +96,35 @@ describe("os ouvintes de outra aba não voltam à comparação antiga", () => {
     }
   });
 });
+
+describe("a unidade guardada passa pela faixa do campo", () => {
+  // Trava sobre ESTRUTURA de código, como a de cima e pelo mesmo motivo: o
+  // `useUnidade.tsx` não é alcançável por teste de unidade (o vitest não
+  // parseia `.tsx` com `jsx: "preserve"`), e os caminhos que leem a chave vivem
+  // lá dentro.
+  const HOOK = "src/hooks/useUnidade.tsx";
+
+  function codigo() {
+    return readFileSync(HOOK, "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^[ \t]*\/\/.*$/gm, "");
+  }
+
+  it("os quatro caminhos que mexem na unidade chamam a mesma peneira", () => {
+    // Quatro, medidos: leitura inicial, troca de moeda, ouvinte de outra aba e
+    // `definirUnidade`. Eram guardas datilografadas como `valido(n)`, que
+    // aceitava qualquer número positivo (#243).
+    //
+    // O número é exato de propósito. Com "pelo menos três" a trava passava
+    // calada quando um caminho deixava de medir — conferido tirando a peneira
+    // de `definirUnidade`: só a asserção de baixo ficava vermelha.
+    const chamadas = codigo().match(/unidadeNaFaixa\(/g) ?? [];
+    expect(chamadas.length, "um caminho da unidade deixou de medir a faixa").toBe(4);
+  });
+
+  it("não sobrou guarda caseira de unidade no hook", () => {
+    expect(codigo(), "a guarda antiga voltou: aceita qualquer positivo").not.toMatch(
+      /Number\.isFinite\([^)]*\)\s*&&\s*\w+\s*>\s*0/
+    );
+  });
+});

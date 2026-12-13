@@ -363,6 +363,56 @@ export function pisoDaUnidade(moeda: string = MOEDA_PADRAO): number {
 }
 
 /**
+ * A faixa da unidade, num lugar só: `[piso da moeda, UNIDADE_MAXIMA]`.
+ *
+ * Privada de propósito. Quem vem de fora passa por `lerNumeroDigitado` (texto
+ * digitado) ou por `unidadeNaFaixa` (número guardado), e os dois a aplicam em
+ * momentos diferentes — ver o docblock de `unidadeNaFaixa`.
+ */
+function dentroDaFaixa(n: number, moeda: string): boolean {
+  return Number.isFinite(n) && n >= pisoDaUnidade(moeda) && n <= UNIDADE_MAXIMA;
+}
+
+/**
+ * A unidade que veio guardada, arredondada à casa da moeda — ou `null` se está
+ * fora da faixa que o campo aceita (#243).
+ *
+ * ## Por que existe
+ *
+ * O `localStorage` não é digitado: é texto puro que qualquer pessoa com o
+ * console aberto escreve, e que sobrevive a uma mudança de piso ou de teto. A
+ * guarda do contexto era `Number.isFinite(n) && n > 0`, que deixava passar o
+ * que o campo recusaria:
+ *
+ * | guardado | o campo | o estado, antes desta função |
+ * | --- | --- | --- |
+ * | `0.004` | recusa, abaixo do piso | aceitava; 1u valia meio centavo |
+ * | `1e9` | recusa, acima do teto | aceitava; o KPI virava tira de dígitos |
+ *
+ * ## Por que arredonda ANTES de medir, e `lerNumeroDigitado` depois
+ *
+ * Não é descuido: são perguntas diferentes.
+ *
+ * `lerNumeroDigitado` responde "esta pessoa digitou um valor aceitável?", e
+ * quem digita `0,006` em real digitou abaixo do centavo — recusar é dizer a
+ * verdade, e a frase de recusa nomeia o piso.
+ *
+ * Aqui a pergunta é "este valor guardado é algum dos que o campo produz?". O
+ * campo produz `arredondarPara(n, casas)`, e por isso a medição é sobre o
+ * valor já arredondado. Em iene, `20.5` guardado vira `21`, que é exatamente o
+ * que teria sido guardado se a pessoa tivesse digitado `20,5` no campo.
+ *
+ * Devolver o número arredondado, e não um booleano, é o que impede o estado de
+ * guardar um valor que a tela ao lado imprime diferente — "três números para a
+ * mesma unidade", que é o defeito que a #239 consertou no campo.
+ */
+export function unidadeNaFaixa(n: number, moeda: string = MOEDA_PADRAO): number | null {
+  if (!Number.isFinite(n)) return null;
+  const naMoeda = arredondarPara(n, casasDaMoeda(moeda));
+  return dentroDaFaixa(naMoeda, moeda) ? naMoeda : null;
+}
+
+/**
  * O número que as frases usam para **mostrar** como se agrupa o milhar.
  *
  * É número, e não a string `"1,000"`, e a diferença é o ponto inteiro: quem
@@ -562,7 +612,7 @@ export function lerNumeroDigitado(
   // O piso sai da moeda, e não do centavo: em iene o menor valor que existe é
   // 1, e aceitar 0,5 faria o campo guardar uma unidade que a tela ao lado
   // imprime arredondada — o campo dizendo "0.50" e a frase dizendo "¥1".
-  if (!Number.isFinite(n) || n < pisoDaUnidade(moeda) || n > UNIDADE_MAXIMA) return null;
+  if (!dentroDaFaixa(n, moeda)) return null;
   return n;
 }
 
