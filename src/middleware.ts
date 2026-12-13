@@ -62,10 +62,20 @@ export function middleware(pedido: NextRequest): NextResponse {
   // Rota atrás de bandeira, com a bandeira desligada: vai para a home. O
   // porquê de não ser 404 está no docblock acima, com as três medições.
   //
-  // A ordem importa: isto vem **depois** do prefixo de idioma, porque
-  // `/products` sem prefixo tem de virar `/en/products` primeiro — senão quem
-  // digita sem o prefixo seria mandado para a home sem nunca ter tido a chance
-  // de chegar à tela, no dia em que a bandeira estiver ligada.
+  // A ordem entre as duas decisões **não** muda o resultado, e a #13 afirmou o
+  // contrário aqui. Medido nas duas ordens, chamando esta função com
+  // `NextRequest`: as nove entradas provadas dão resposta idêntica (#398).
+  //
+  // O motivo é `rotaDeBandeira`, que compara contra o caminho **montado** —
+  // `caminho()` sempre escreve o prefixo de idioma. Então `/products` sem
+  // prefixo nunca casa com a rota de bandeira, em ordem nenhuma: este ramo não
+  // é alcançável antes de o prefixo existir.
+  //
+  // A ordem fica assim mesmo assim, e por um motivo que se sustenta: ler o
+  // prefixo primeiro é a decisão mais barata e não depende de como
+  // `rotaDeBandeira` compara. Se um dia ela voltar a comparar por slug, a
+  // ordem passa a importar de verdade — e aí quem tem de dizer isso é
+  // `src/middleware.test.ts`, não este comentário.
   const bandeira = rotaDeBandeira(pedido.nextUrl.pathname);
   if (bandeira?.chave === "produtos" && !MOSTRAR_PRODUTOS) {
     const url = pedido.nextUrl.clone();
