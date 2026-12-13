@@ -12,7 +12,7 @@ import {
   List,
   Search,
 } from "lucide-react";
-import type { BetItem, BetResult } from "@/lib/types";
+import { type BetItem, type FiltroDeResultado, SEM_RECORTE } from "@/lib/types";
 import { SportBadge } from "@/components/SportBadge";
 import { rotuloDoEsporte } from "@/texto/selos";
 import { BookieBadge } from "@/components/BookieBadge";
@@ -135,7 +135,7 @@ export default function ApostasPage() {
   // — medi entre 640 e 1.199 ms de interface travada por caractere.
   const [search, setSearch] = useState("");
   const [buscaAplicada, setBuscaAplicada] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"TODAS" | BetResult>("TODAS");
+  const [statusFilter, setStatusFilter] = useState<FiltroDeResultado>(SEM_RECORTE);
   // Listas vazias = sem filtro. Ver SeletorMultiplo para o porquê.
   const [sportsFilter, setSportsFilter] = useState<string[]>([]);
   const [bookiesFilter, setBookiesFilter] = useState<string[]>([]);
@@ -144,8 +144,8 @@ export default function ApostasPage() {
   const [de, setDe] = useState("");
   const [ate, setAte] = useState("");
   const [oddRangeFilter, setOddRangeFilter] = useState<
-    "TODAS" | "BAIXA" | "MEDIA" | "ALTA"
-  >("TODAS");
+    typeof SEM_RECORTE | "BAIXA" | "MEDIA" | "ALTA"
+  >(SEM_RECORTE);
 
   const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
   const [visiveis, setVisiveis] = useState(APOSTAS_POR_BLOCO);
@@ -190,13 +190,13 @@ export default function ApostasPage() {
       aba: abaParaEndereco(activeTab),
       grupo: grupoParaEndereco(grupo),
       q: buscaAplicada,
-      resultado: statusFilter === "TODAS" ? "" : statusFilter.toLowerCase(),
+      resultado: statusFilter === SEM_RECORTE ? "" : statusFilter.toLowerCase(),
       esporte: sportsFilter.join(","),
       casa: bookiesFilter.join(","),
       adm: admsFilter.join(","),
       de,
       ate,
-      odd: oddRangeFilter === "TODAS" ? "" : oddRangeFilter.toLowerCase(),
+      odd: oddRangeFilter === SEM_RECORTE ? "" : oddRangeFilter.toLowerCase(),
       vista: viewMode === "table" ? "tabela" : "",
     },
     (lidos) => {
@@ -336,7 +336,8 @@ export default function ApostasPage() {
       const matchesSearch =
         termo === "" || (indiceDeBusca.get(bet.id) ?? "").includes(termo);
 
-      const matchesStatus = statusFilter === "TODAS" || bet.resultado === statusFilter;
+      const matchesStatus =
+        statusFilter === SEM_RECORTE || bet.resultado === statusFilter;
       const matchesSport =
         sportsFilter.length === 0 || sportsFilter.includes(bet.esporte);
       const matchesBookie =
@@ -730,24 +731,26 @@ export default function ApostasPage() {
               role="group"
               aria-label={T.resultado.aria}
             >
-              {(["TODAS", "GREEN", "RED", "VOID", "PENDENTE"] as const).map((status) => {
-                const isActive = statusFilter === status;
-                return (
-                  <button
-                    key={status}
-                    type="button"
-                    onClick={() => setStatusFilter(status)}
-                    aria-pressed={isActive}
-                    className={`px-3 py-1.5 text-[11px] font-semibold rounded-full border transition-all ${
-                      isActive
-                        ? "bg-[var(--accent)] text-[var(--sobre-cor)] border-[var(--accent)]"
-                        : "bg-[var(--bg-card)] text-[var(--text-2)] border-tinta/[0.08] hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                    }`}
-                  >
-                    {T.resultado.rotulos[status]}
-                  </button>
-                );
-              })}
+              {([SEM_RECORTE, "GREEN", "RED", "VOID", "PENDENTE"] as const).map(
+                (status) => {
+                  const isActive = statusFilter === status;
+                  return (
+                    <button
+                      key={status}
+                      type="button"
+                      onClick={() => setStatusFilter(status)}
+                      aria-pressed={isActive}
+                      className={`px-3 py-1.5 text-[11px] font-semibold rounded-full border transition-all ${
+                        isActive
+                          ? "bg-[var(--accent)] text-[var(--sobre-cor)] border-[var(--accent)]"
+                          : "bg-[var(--bg-card)] text-[var(--text-2)] border-tinta/[0.08] hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                      }`}
+                    >
+                      {T.resultado.rotulos[status]}
+                    </button>
+                  );
+                }
+              )}
             </div>
           </div>
 
@@ -810,7 +813,7 @@ export default function ApostasPage() {
                 {/* A ordem dos botões é desta lista, e não do mapa de rótulos:
                     é ela que decide o que a pessoa lê da esquerda para a
                     direita, e isso é decisão de tela. */}
-                {(["TODAS", "BAIXA", "MEDIA", "ALTA"] as const).map((faixa) => (
+                {([SEM_RECORTE, "BAIXA", "MEDIA", "ALTA"] as const).map((faixa) => (
                   <button
                     key={faixa}
                     type="button"

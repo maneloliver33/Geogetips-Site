@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { apostasParaCsv, celula, nomeDoArquivo, numero } from "./csv";
-import type { BetItem } from "./types";
+import { type BetItem, SEM_RECORTE } from "./types";
 
 function aposta(parcial: Partial<BetItem>): BetItem {
   return {
@@ -181,21 +181,25 @@ describe("o CSV e a moeda", () => {
 
 describe("nomeDoArquivo", () => {
   it("diz a aba, o resultado e as datas", () => {
-    expect(nomeDoArquivo("Setembro26", "TODAS", "", "")).toBe("geogetips-setembro26.csv");
-    expect(nomeDoArquivo("Setembro26", "TODAS", "", "", "sigma")).toBe(
+    // A sentinela vem importada, e não datilografada: era o que faltava na
+    // #155, e é o que faz este teste reprovar se a palavra mudar num lado só.
+    expect(nomeDoArquivo("Setembro26", SEM_RECORTE, "", "")).toBe(
+      "geogetips-setembro26.csv"
+    );
+    expect(nomeDoArquivo("Setembro26", SEM_RECORTE, "", "", "sigma")).toBe(
       "geogetips-sigma-setembro26.csv"
     );
     expect(nomeDoArquivo("TODOS", "GREEN", "", "")).toBe("geogetips-geral-green.csv");
     expect(nomeDoArquivo("Setembro26", "RED", "2026-09-01", "2026-09-15")).toBe(
       "geogetips-setembro26-red-2026-09-01-a-2026-09-15.csv"
     );
-    expect(nomeDoArquivo("Setembro26", "TODAS", "2026-09-03", "2026-09-03")).toBe(
+    expect(nomeDoArquivo("Setembro26", SEM_RECORTE, "2026-09-03", "2026-09-03")).toBe(
       "geogetips-setembro26-2026-09-03.csv"
     );
-    expect(nomeDoArquivo("Setembro26", "TODAS", "2026-09-03", "")).toBe(
+    expect(nomeDoArquivo("Setembro26", SEM_RECORTE, "2026-09-03", "")).toBe(
       "geogetips-setembro26-desde-2026-09-03.csv"
     );
-    expect(nomeDoArquivo("Setembro26", "TODAS", "", "2026-09-03")).toBe(
+    expect(nomeDoArquivo("Setembro26", SEM_RECORTE, "", "2026-09-03")).toBe(
       "geogetips-setembro26-ate-2026-09-03.csv"
     );
   });
@@ -210,6 +214,24 @@ describe("nomeDoArquivo", () => {
       .replace(/^[ \t]*\/\/.*$/gm, "");
     expect(codigo).not.toContain("rotuloDaAba");
     expect(codigo).not.toMatch(/from ["']@\/texto/);
+  });
+
+  it("a sentinela do filtro não está datilografada aqui: ela vem de types.ts", () => {
+    // A amarra da #155. Enquanto a palavra estava escrita nos dois lados, um
+    // renomear na tela não quebrava nada: medido, fabricando, com a sentinela
+    // trocada na página, no dicionário de `apostas.ts` e no teste dele, `tsc`,
+    // Biome e os 1052 testes passavam — e o download sem filtro de resultado
+    // saía `geogetips-setembro26-sem_filtro.csv`.
+    //
+    // O controle positivo é a primeira asserção: sem ela, um `csv.ts` que
+    // deixasse de comparar com a sentinela passaria por este teste calado.
+    const codigo = readFileSync("src/lib/csv.ts", "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^[ \t]*\/\/.*$/gm, "");
+    expect(codigo, "csv.ts parou de comparar com a sentinela").toContain("SEM_RECORTE");
+    expect(codigo, "a sentinela voltou a ser literal em csv.ts").not.toContain(
+      `"${SEM_RECORTE}"`
+    );
   });
 
   it("todo nome que ele monta passa pelo peneirador do e2e", () => {
