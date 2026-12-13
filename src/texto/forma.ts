@@ -128,19 +128,32 @@ export type Trecho =
 /**
  * O período que a tela está olhando, do jeito que `periodoDaAba` o monta.
  *
- * Duas partes, e não uma frase pronta, porque o agregado não é um mês: o
- * consolidado vira "over all months" e um mês vira "in November 2026". Quem
- * monta
- * a frase é cada seção do dicionário.
+ * **Qual dos dois casos é, e o nome dele.** Nenhuma palavra de gramática: o
+ * agregado não é um mês, e é só isso que `agregado` diz. Quem escreve a frase
+ * é cada seção do dicionário, inteira, nos dois casos — "over all months" num
+ * ramo, "in November 2026" no outro.
  *
- * Em inglês a preposição **muda entre os dois casos**, e é aí que o campo
- * separado se paga: emendada no nome, o agregado e o mês teriam de aceitar a
- * mesma palavra. Em português as duas eram "de", e a separação parecia gratuita.
+ * ## Até a #172 havia um terceiro campo, e ele era a preposição
  *
- * Estava escrito à mão em Adms. Subiu para cá na segunda tela que precisou
- * dele, em vez de virar a terceira cópia do mesmo par de campos.
+ * `prefixo` valia "over" no agregado e "in" no mês, e as seções escreviam
+ * `${p.prefixo} ${p.nome}`. Parecia barato, e cobrava caro em duas moedas.
+ *
+ * A primeira é a **ordem**: partir a frase em "antes" e "depois" trava a
+ * preposição antes do nome. Idioma que ponha o período primeiro não cabe, e o
+ * docblock de `Trecho`, logo acima, já dizia isso do mesmo defeito.
+ *
+ * A segunda é que preposição **não é dado**. Ela não acompanha o período: ela
+ * acompanha o verbo da frase em que o período entra, e muda com ele. "Bets
+ * recorded **in** November" e "Most used **in** November" coincidem em inglês;
+ * em português uma é "em novembro" e a outra também, mas "Profitability by
+ * sport **over** all months" é "no conjunto dos meses", e aí a preposição e o
+ * nome deixam de ser duas peças encaixáveis. Dado que carrega gramática de
+ * uma língua não atravessa para outra.
+ *
+ * Com `agregado`, cada frase é escrita por extenso nos dois casos. É mais
+ * caractere e é o ponto: a frase inteira é o que se traduz.
  */
-export type Periodo = { prefixo: string; nome: string };
+export type Periodo = { agregado: boolean; nome: string };
 
 /**
  * Mês e ano, do jeito que `lib/calendario.ts` e `lib/periodo.ts` os devolvem.
@@ -556,52 +569,22 @@ export function intervaloEmPalavras(intervalo: Intervalo | null): string {
  *
  * O identificador em si continua sem tradução nenhuma: ele não chega aqui pela
  * frase, chega pelo `value` do seletor e pelo `?aba=` do endereço, e é por eles
- * que a planilha é pedida. A fronteira dos doze capitalizados de
+ * que a planilha é pedida. A fronteira dos doze meses capitalizados de
  * `lib/constants.ts` segue de pé — o docblock de `MESES` a descreve do outro
  * lado.
  *
- * ## O `prefixo` continua existindo, e isso é decisão de outra issue
+ * ## O `prefixo` saiu na #172
  *
- * Pelo princípio escrito no docblock de `Trecho`, logo acima, ele não deveria:
- * partir a frase em "antes" e "depois" trava a ordem das palavras, e os lugares
- * que escrevem `${p.prefixo} ${p.nome}` nos quatro dicionários obrigam a
- * preposição a vir antes do nome.
+ * Esta função devolvia três campos, e o terceiro era a preposição. O porquê de
+ * ele ter saído está no docblock de `Periodo`, junto da forma nova.
  *
- * Sem número de propósito (#294). Este docblock dizia **quinze**, duas vezes, e
- * nenhuma contagem reproduzia o número.
- *
- * O que é medível: **doze** pelo padrão literal `${p.prefixo} ${p.nome}`, em
- * `adms.ts` (1), `apostas.ts` (2), `estatisticas.ts` (5) e `painel.ts` (4).
- *
- * O que **não** é: o total. Só `painel.ts` tem três usos fora do padrão, e eles
- * não são a mesma coisa entre si — um parte prefixo e nome em dois `Trecho`, um
- * datilografa o próprio `"in"` em vez de ler o `prefixo`, e um escreve o nome
- * **sem preposição nenhuma**. Se o terceiro conta como "lugar que escreve a
- * frase" depende de o que se chama de frase, e as duas leituras são
- * defensáveis.
- *
- * Então trocar quinze por outro número só mudaria o valor do mesmo defeito:
- * não há teste que prenda a contagem, ela envelhece a cada dicionário que ganha
- * ou perde uma frase, e o total depende de uma definição que ninguém fixou. Foi
- * exatamente assim que ele passou a mentir.
- *
- * A frase sem número é verdade sem contagem. É a contagem que não se sustenta —
- * não o argumento, que continua de pé.
- *
- * Em inglês ela continua vindo antes, e o campo passou a comprar algo: a
- * preposição **muda** entre os dois casos — "over all months" e
- * "in August 2026" —
- * e emendada no nome os dois teriam de aceitar a mesma palavra. O que ele não
- * compra é a ordem, e é essa a contradição: idioma que ponha o período antes da
- * preposição continua sem caber.
- *
- * Matá-lo é mudança de forma em todos eles, e a #151 pede um PR por decisão. A
- * contradição está registrada na #172.
+ * Uma palavra continua saindo daqui, e é nome, não gramática: "all months".
+ * Ela é o rótulo do caso agregado, e se traduz como qualquer outro rótulo.
  */
 export function periodoDaAba(aba: Aba): Periodo {
   return aba.tipo === "todas"
-    ? { prefixo: "over", nome: "all months" }
-    : { prefixo: "in", nome: mesDaAbaPorExtenso(aba.nome) };
+    ? { agregado: true, nome: "all months" }
+    : { agregado: false, nome: mesDaAbaPorExtenso(aba.nome) };
 }
 
 /**

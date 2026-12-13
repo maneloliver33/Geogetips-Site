@@ -11,7 +11,7 @@ import { textoDasEstatisticas } from "./estatisticas";
  */
 
 const T = textoDasEstatisticas();
-const PERIODO = { prefixo: "over", nome: "all months" };
+const PERIODO = { agregado: true, nome: "all months" };
 
 describe("texto das estatísticas", () => {
   it("a frase de escopo mantém o período em negrito no meio", () => {
@@ -24,11 +24,17 @@ describe("texto das estatísticas", () => {
     // "September 2026" é o rótulo que a tela escreve, e não o nome da aba:
     // desde a #292 `periodoDaAba` converte "Setembro26" antes de devolver. O
     // identificador da planilha segue em português e não passa por esta frase
-    // — vai pelo `value` do seletor e pelo `?aba=` do endereço. O prefixo da
-    // aba de mês é "in", e não "over" — ver `periodoDaAba`, em forma.ts.
-    expect(T.escopo({ prefixo: "in", nome: "September 2026" })[1]).toEqual({
-      forte: "September 2026",
-    });
+    // — vai pelo `value` do seletor e pelo `?aba=` do endereço.
+    //
+    // E a frase do mês é conferida **inteira**, não só no trecho forte: desde
+    // a #172 os dois casos são ramos de código diferentes, e o elemento `[1]`
+    // é idêntico nos dois. Olhar só para ele deixaria metade da frase sem
+    // prova — foi exatamente assim que o "in all months" da #218 passou.
+    expect(T.escopo({ agregado: false, nome: "September 2026" })).toEqual([
+      "Result distribution, average odds and profit by sport and by bookmaker in ",
+      { forte: "September 2026" },
+      ".",
+    ]);
   });
 
   it("as frases montadas saem como o JSX escrevia", () => {
@@ -40,6 +46,17 @@ describe("texto das estatísticas", () => {
     expect(T.casas.linha({ apostas: 11, roi: "+9.69%" })).toBe("11 bets · ROI +9.69%");
     expect(T.detalheDosEsportes.rotulo(PERIODO)).toBe("All sports over all months");
     expect(T.detalheDasCasas.rotulo(PERIODO)).toBe("All bookmakers over all months");
+  });
+
+  it("e as mesmas frases no ramo do mês (#172)", () => {
+    // Cinco frases que só eram medidas no agregado. Ver o comentário de
+    // `adms.test.ts`: dois ramos de código pedem duas provas.
+    const MES = { agregado: false, nome: "September 2026" };
+    expect(T.esportes.descricao(MES)).toBe("Profitability by sport in September 2026");
+    expect(T.detalheDosEsportes.rotulo(MES)).toBe("All sports in September 2026");
+    expect(T.detalheDosEsportes.resumo(7, MES)).toBe("7 sports in September 2026");
+    expect(T.detalheDasCasas.rotulo(MES)).toBe("All bookmakers in September 2026");
+    expect(T.detalheDasCasas.resumo(9, MES)).toBe("9 bookmakers in September 2026");
   });
 
   it("a rosca descreve quatro fatias só quando a quarta existe", () => {

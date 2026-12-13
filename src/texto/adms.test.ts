@@ -10,7 +10,7 @@ import { textoDosAdms } from "./adms";
  */
 
 const T = textoDosAdms();
-const PERIODO = { prefixo: "over", nome: "all months" };
+const PERIODO = { agregado: true, nome: "all months" };
 
 describe("texto dos adms", () => {
   it("a frase de escopo mantém o período em negrito no meio", () => {
@@ -25,11 +25,17 @@ describe("texto dos adms", () => {
     // "September 2026" é o rótulo que a tela escreve, e não o nome da aba:
     // desde a #292 `periodoDaAba` converte "Setembro26" antes de devolver. O
     // identificador da planilha segue em português e não passa por esta frase
-    // — vai pelo `value` do seletor e pelo `?aba=` do endereço. O prefixo da
-    // aba de mês é "in", e não "over" — ver `periodoDaAba`, em forma.ts.
-    expect(T.escopo({ prefixo: "in", nome: "September 2026" })[1]).toEqual({
-      forte: "September 2026",
-    });
+    // — vai pelo `value` do seletor e pelo `?aba=` do endereço.
+    //
+    // E a frase do mês é conferida **inteira**, não só no trecho forte: desde
+    // a #172 os dois casos são ramos de código diferentes, e o elemento `[1]`
+    // é idêntico nos dois. Olhar só para ele deixaria metade da frase sem
+    // prova — foi exatamente assim que o "in all months" da #218 passou.
+    expect(T.escopo({ agregado: false, nome: "September 2026" })).toEqual([
+      "Win rate and profit per unit in ",
+      { forte: "September 2026" },
+      ". The rate counts settled bets only.",
+    ]);
   });
 
   it("as frases montadas saem como o JSX escrevia", () => {
@@ -46,6 +52,17 @@ describe("texto dos adms", () => {
     );
     expect(T.detalhe.linha({ apostas: 1, acerto: "100.0%", roi: "+9.69%" })).toBe(
       "1 bet · 100.0% win rate · ROI +9.69%"
+    );
+  });
+
+  it("e as mesmas frases no ramo do mês (#172)", () => {
+    // O ramo que não tinha asserção nenhuma. Enquanto a preposição era um
+    // campo, a mesma string servia aos dois casos e bastava medir um; agora
+    // são dois ramos de código, e um ramo sem prova é um ramo que ninguém vê.
+    const MES = { agregado: false, nome: "September 2026" };
+    expect(T.vazio(MES)).toBe("No tipster with data in September 2026.");
+    expect(T.detalhe.resumo({ apostas: 11, periodo: MES, unidades: 4.61 })).toBe(
+      "11 bets in September 2026 · +4.61u"
     );
   });
 

@@ -392,16 +392,16 @@ describe("mesDaAbaCurto", () => {
 });
 
 describe("periodoDaAba", () => {
-  it("escreve os dois casos, e a preposição muda entre eles", () => {
-    // Em português as duas eram "de". Em inglês o agregado pede "over" e o mês
-    // pede "in", e é isso que o campo separado do `Periodo` compra: emendada no
-    // nome, a preposição teria de servir aos dois.
+  it("escreve os dois casos: qual é, e o nome dele", () => {
+    // Até a #172 havia um terceiro campo, `prefixo`, com a preposição — "over"
+    // no agregado e "in" no mês. Ele saiu: preposição é da frase, e frase é de
+    // quem escreve. O que fica é o nome e qual dos dois casos é.
     expect(periodoDaAba({ tipo: "todas" })).toEqual({
-      prefixo: "over",
+      agregado: true,
       nome: "all months",
     });
     expect(periodoDaAba({ tipo: "mes", nome: "Agosto26" })).toEqual({
-      prefixo: "in",
+      agregado: false,
       nome: "August 2026",
     });
   });
@@ -415,19 +415,30 @@ describe("periodoDaAba", () => {
     // não lê "Agosto26".
     for (const mes of MESES_DA_PLANILHA) {
       const p = periodoDaAba({ tipo: "mes", nome: `${mes}26` });
-      expect(p.prefixo).toBe("in");
+      expect(p.agregado).toBe(false);
       expect(p.nome).not.toContain(mes);
     }
   });
 
-  it("as duas partes entram em frase sem espaço sobrando", () => {
-    // Os quinze lugares dos quatro dicionários escrevem
-    // `${p.prefixo} ${p.nome}`, e emendam o espaço eles mesmos. Espaço aqui
-    // sairia dobrado na tela.
+  it("o nome entra em frase sem espaço sobrando", () => {
+    // Os dicionários emendam o espaço eles mesmos, dos dois lados do nome.
+    // Espaço aqui sairia dobrado na tela.
     for (const aba of [{ tipo: "todas" }, { tipo: "mes", nome: "Agosto26" }] as const) {
       const p = periodoDaAba(aba);
-      expect(p.prefixo).toBe(p.prefixo.trim());
       expect(p.nome).toBe(p.nome.trim());
+    }
+  });
+
+  it("e o nome não traz preposição grudada (#172)", () => {
+    // A trava contra a volta do `prefixo` por outro caminho: emendar a
+    // preposição no próprio nome resolveria a compilação e traria de volta
+    // exatamente o que esta issue tirou — uma palavra de gramática viajando
+    // dentro de um dado, onde nenhuma tradução a alcança.
+    //
+    // O `toEqual` do primeiro `it` já reprova um campo a mais; esta `it` pega
+    // o caso que ele não vê, que é o nome contaminado.
+    for (const aba of [{ tipo: "todas" }, { tipo: "mes", nome: "Agosto26" }] as const) {
+      expect(periodoDaAba(aba).nome).not.toMatch(/^(in|over|on|from|de|em|en)\s/i);
     }
   });
 });

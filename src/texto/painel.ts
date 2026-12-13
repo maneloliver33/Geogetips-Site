@@ -207,7 +207,9 @@ const PAINEL = {
    * dela.
    */
   escopo: (r: Recorte): Trecho[] => [
-    `Consolidated metrics, the real bankroll curve and activity ${r.aba.prefixo} `,
+    r.aba.agregado
+      ? "Consolidated metrics, the real bankroll curve and activity over "
+      : "Consolidated metrics, the real bankroll curve and activity in ",
     { forte: r.aba.nome },
     ...(r.comIntervalo
       ? ([" (", { forte: r.intervalo, papel: "recorte" }, ")"] as Trecho[])
@@ -309,8 +311,11 @@ const PAINEL = {
       resultado: string;
       queda: string;
     }) =>
-      `Bankroll curve ${d.aba.prefixo} ${d.aba.nome}, from ${d.primeiroDia} to ` +
-      `${d.ultimoDia}. Period result: ${d.resultado}. Max drawdown: ${d.queda}.`,
+      (d.aba.agregado
+        ? "Bankroll curve over all months"
+        : `Bankroll curve in ${d.aba.nome}`) +
+      `, from ${d.primeiroDia} to ${d.ultimoDia}. ` +
+      `Period result: ${d.resultado}. Max drawdown: ${d.queda}.`,
 
     /**
      * Os rótulos do eixo, nas duas linguagens de valor.
@@ -638,7 +643,9 @@ const PAINEL = {
     descricao: (r: Recorte) =>
       r.comIntervalo
         ? `Most used ${r.intervalo}`
-        : `Most used ${r.aba.prefixo} ${r.aba.nome}`,
+        : r.aba.agregado
+          ? "Most used over all months"
+          : `Most used in ${r.aba.nome}`,
     vazio: "No bookmakers in this period.",
     linha: (d: { apostas: number; roi: string }) =>
       `${contagem(d.apostas, "bet", "bets")} · ROI ${d.roi}`,
@@ -650,7 +657,9 @@ const PAINEL = {
     descricao: (r: Recorte) =>
       r.comIntervalo
         ? `Bets recorded ${r.intervalo}`
-        : `The most recent tips ${r.aba.prefixo} ${r.aba.nome}`,
+        : r.aba.agregado
+          ? "The most recent tips over all months"
+          : `The most recent tips in ${r.aba.nome}`,
     vazio: (r: Recorte) =>
       r.comIntervalo ? `No bets ${r.intervalo}.` : "No bets in this period.",
     /** Pendente e anulada não têm lucro para mostrar. Travessão, como o resto. */
@@ -663,7 +672,9 @@ const PAINEL = {
     descricao: (r: Recorte) =>
       r.comIntervalo
         ? `Who generated the most return ${r.intervalo}`
-        : `Who generated the most return ${r.aba.prefixo} ${r.aba.nome}`,
+        : r.aba.agregado
+          ? "Who generated the most return over all months"
+          : `Who generated the most return in ${r.aba.nome}`,
     vazio: "No tipsters in this period.",
     linha: (d: { apostas: number; acerto: string }) =>
       `${contagem(d.apostas, "bet", "bets")} · ${d.acerto} win rate`,

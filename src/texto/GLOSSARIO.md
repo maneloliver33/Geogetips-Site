@@ -199,7 +199,7 @@ sobreviveram. Quatro mexem no que o visitante lê, e por isso são decisão:
 | --- | --- |
 | a fração vem **antes**: `1/4 Kelly`, `full Kelly` | `calculadora.ts` |
 | o exemplo de milhar segue `LOCALE_DE_ENTRADA`, e não o idioma | `controles.ts`, `calculadora.ts` |
-| a preposição da aba sai do `prefixo`, nunca datilografada | `painel.ts` |
+| a preposição da aba é da frase, escrita nos dois casos | `painel.ts` |
 | palavra-chave de metadado não afirma o que o site nega | `layout.tsx` |
 
 **`Kelly full` não é inglês.** O cabeçalho do cartão escrevia "Kelly full" e o
@@ -222,13 +222,28 @@ palavra inglesa que não fecha — `fr-FR` e `sv-SE` agrupam com espaço estreit
 sem quebra, que não tem nome em frase, e `de-CH` usa apóstrofo. O exemplo
 mostrado carrega a informação inteira sem vocabulário por locale.
 
-**A preposição é dado, não prosa.** `periodoDaAba` devolve `{ prefixo, nome }`
-justamente porque a preposição muda entre o mês ("in November 2026") e o
-agregado
-("over all months"). Três frases do Painel traziam o "in" datilografado e
-escreviam "in all months" na vista mais usada do site, ao lado de um cabeçalho
-que escrevia "over all months". As três agora leem o `prefixo`, e a aba
-agregada passou a ter asserção — não tinha, e é por isso que ninguém viu.
+**A preposição é da frase, não do período.** Esta entrada dizia o contrário
+até a #172, e a história importa porque as duas metades estavam certas em
+momentos diferentes.
+
+O defeito original (#218) era real: três frases do Painel traziam o "in"
+datilografado e escreviam **"in all months"** na vista mais usada do site, ao
+lado de um cabeçalho que escrevia "over all months". O conserto foi pôr a
+preposição num campo, `prefixo`, e fazer as três lerem de lá. A aba agregada
+passou a ter asserção — não tinha, e é por isso que ninguém viu.
+
+O que aquele conserto não resolvia é que preposição **não acompanha o
+período**: acompanha o verbo da frase em que o período entra. "Profitability by
+sport over all months" é, em português, "no conjunto dos meses" — e aí a
+preposição e o nome deixam de ser duas peças encaixáveis. Um campo com uma
+palavra de gramática inglesa dentro é dado que não atravessa para outro idioma,
+e ainda trava a ordem: idioma que ponha o período antes da preposição não cabe.
+
+Desde a #172, `periodoDaAba` devolve `{ agregado, nome }` — qual dos dois casos
+é, e o nome dele. Cada frase é escrita por extenso nos dois casos. É mais
+caractere, e é o ponto: a frase inteira é o que se traduz. O que prende o "in
+all months" de voltar são as asserções do ramo de mês em `adms.test.ts`,
+`estatisticas.test.ts`, `apostas.test.ts` e `painel.test.ts`.
 
 **Palavra-chave não é lugar de afirmar.** "verified betting record" apareceu na
 tradução sem existir no português, e o site diz o contrário três vezes: o
