@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 import type { ChaveDeEsporte } from "@/lib/esportes";
 import { rotuloDoEsporte, textoDosSelos } from "./selos";
 
 /**
- * A trava dos dois selos (#127).
+ * A trava do selo de esporte (#127).
  *
  * Três rótulos foram lidos do site rodando, antes da extração — Futebol,
  * Basquete e Tênis, os três esportes que o mock tem. Os outros oito não
@@ -13,8 +16,16 @@ import { rotuloDoEsporte, textoDosSelos } from "./selos";
  * A #218 virou os onze rótulos para inglês: o que este arquivo prende agora é
  * o rótulo traduzido, e o retrato em português fica no histórico.
  *
- * A frase da casa não cadastrada é medida: o mock aposta na BetPix365, que não
- * está no registro, então o retrato a pegou em todas as telas de dados.
+ * ## Duas frases deste docblock envelheceram, e a #436 as tirou
+ *
+ * Ele dizia "a trava dos **dois** selos" e descrevia a medição da frase de casa
+ * não cadastrada, "porque o mock aposta na BetPix365, que não está no
+ * registro". As duas deixaram de valer, em momentos diferentes e por motivos
+ * sem relação: a #416 tirou a frase do catálogo, e a #163 pôs a BetPix365 no
+ * registro. Nenhuma das duas fez nada ficar vermelho.
+ *
+ * Daí a última `it` deste arquivo. Ela não prende rótulo: prende o docblock do
+ * módulo contra o próprio objeto, que é o que faltava das duas vezes.
  */
 
 const T = textoDosSelos();
@@ -122,5 +133,61 @@ describe("texto dos selos", () => {
     };
     varrer(T, "selos");
     expect(sobrando).toEqual([]);
+  });
+});
+
+describe("e o docblock do módulo descreve o módulo (#436)", () => {
+  const FONTE = join("src", "texto", "selos.ts");
+
+  /** O docblock de cima do arquivo, que é o que fala do catálogo inteiro. */
+  function docblockDoTopo(): string {
+    const fonte = readFileSync(FONTE, "utf8");
+    const fim = fonte.indexOf("*/");
+    return fonte.slice(0, fim);
+  }
+
+  it("não promete a frase do selo de casa, que saiu na #416", () => {
+    const prosa = docblockDoTopo();
+
+    // Controle positivo: varredura que não lê nada passa calada.
+    expect(prosa.length, "não li docblock nenhum").toBeGreaterThan(600);
+    expect(prosa, "li outra coisa que não o docblock do catálogo").toContain("selo");
+
+    // O objeto é a verdade; o docblock é que tem de acompanhar.
+    const fonte = readFileSync(FONTE, "utf8");
+    const corpo = fonte.slice(
+      fonte.indexOf("const SELOS = {"),
+      fonte.indexOf("\n} as const;")
+    );
+    const primeiroNivel = [...corpo.matchAll(/^ {2}([a-z]+):/gm)].map((m) => m[1]);
+    expect(primeiroNivel, "o catálogo deixou de ter só esportes").toEqual(["esportes"]);
+
+    // Então nada no docblock pode anunciar uma segunda metade. "selo de casa"
+    // ainda aparece na seção que explica por que os nomes de casa NÃO vêm para
+    // cá — por isso a varredura é das frases que prometem entrega, não da
+    // palavra.
+    expect(prosa, "o docblock voltou a prometer a frase de casa").not.toMatch(
+      /frase do selo de casa|dois selos|Do selo de casa vem/
+    );
+  });
+
+  it("a contagem escrita bate com os rótulos que existem", () => {
+    const POR_EXTENSO: Record<number, string> = {
+      10: "Dez",
+      11: "Onze",
+      12: "Doze",
+      13: "Treze",
+      14: "Catorze",
+    };
+
+    const quantos = Object.keys(T.esportes).length;
+    const escrito = POR_EXTENSO[quantos];
+    expect(escrito, `faltou a grafia de ${quantos} na tabela deste teste`).toBeDefined();
+
+    // A contagem abre o docblock: "Onze rótulos, e nada além."
+    expect(
+      docblockDoTopo(),
+      `o catálogo tem ${quantos} rótulos e o docblock não diz "${escrito}"`
+    ).toContain(`${escrito} rótulos`);
   });
 });
