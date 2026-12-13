@@ -66,9 +66,12 @@ export function middleware(pedido: NextRequest): NextResponse {
   // `/products` sem prefixo tem de virar `/en/products` primeiro — senão quem
   // digita sem o prefixo seria mandado para a home sem nunca ter tido a chance
   // de chegar à tela, no dia em que a bandeira estiver ligada.
-  if (rotaDeBandeira(pedido.nextUrl.pathname) === "produtos" && !MOSTRAR_PRODUTOS) {
+  const bandeira = rotaDeBandeira(pedido.nextUrl.pathname);
+  if (bandeira?.chave === "produtos" && !MOSTRAR_PRODUTOS) {
     const url = pedido.nextUrl.clone();
-    url.pathname = caminho("home");
+    // A home **do idioma que casou** (#396), e não a do padrão: quem pede
+    // `/fr/products` com a bandeira desligada fica em francês.
+    url.pathname = caminho("home", bandeira.idioma);
     return NextResponse.redirect(url);
   }
 

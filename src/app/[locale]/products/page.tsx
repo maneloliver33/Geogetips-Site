@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { MOSTRAR_PRODUTOS } from "@/lib/bandeiras";
-import { caminho, idiomaPublicado } from "@/lib/caminhos";
+import { caminho, type Idioma, idiomaPublicado } from "@/lib/caminhos";
 import { TELEGRAM_URL } from "@/lib/constants";
 import type { ParamsDeIdioma } from "@/lib/metadados";
 import { type DestinoDeProduto, textoDosProdutos } from "@/texto/produtos";
@@ -80,10 +80,16 @@ export async function generateMetadata({ params }: ParamsDeIdioma): Promise<Meta
  * Um `Record` fechado pelo tipo, e não um `switch`, para que acrescentar
  * destino no texto sem acrescentar endereço aqui não compile.
  */
-const DESTINO: Record<DestinoDeProduto, string> = {
-  painel: caminho("painel"),
-  telegram: TELEGRAM_URL,
-};
+function destinosDoIdioma(idioma: Idioma): Record<DestinoDeProduto, string> {
+  return {
+    // Com o idioma do pedido, e não com o padrão (#396): como constante de
+    // módulo isto era avaliado uma vez, no carregar, e não podia nem receber o
+    // `locale` que a página tem em mãos — então `/fr/products` mostraria o
+    // cartão do painel apontando para `/en/dashboard`.
+    painel: caminho("painel", idioma),
+    telegram: TELEGRAM_URL,
+  };
+}
 
 /**
  * Destino de fora do site.
@@ -117,6 +123,7 @@ export default async function ProdutosPage({ params }: ParamsDeIdioma) {
   if (!MOSTRAR_PRODUTOS) redirect(caminho("home", locale));
 
   const T = textoDosProdutos();
+  const DESTINO = destinosDoIdioma(locale);
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 animate-entrada">
