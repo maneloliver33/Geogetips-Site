@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { textoDosAdms } from "./adms";
 import { textoDasEstatisticas } from "./estatisticas";
 
 /**
@@ -45,7 +46,7 @@ describe("texto das estatísticas", () => {
     // Sem nenhuma anulada a rosca não desenha a quarta fatia, e a frase não
     // pode prometer uma proporção que não está na tela.
     expect(T.distribuicao.descricao(true)).toBe(
-      "Proportion of Green, Red, Pending and Void"
+      "Proportion of Green, Red, Void and Pending"
     );
     expect(T.distribuicao.descricao(false)).toBe("Proportion of Green, Red and Pending");
   });
@@ -55,11 +56,11 @@ describe("texto das estatísticas", () => {
       T.distribuicao.aria({
         greens: "423",
         reds: "280",
-        pendentes: 11,
         anuladas: 7,
+        pendentes: 11,
         total: 721,
       })
-    ).toBe("423 green, 280 red, 11 pending, 7 voids, of 721 bets");
+    ).toBe("423 green, 280 red, 7 voids, 11 pending, of 721 bets");
   });
 
   // A trava desta asserção era o inverso dela até a #180: cobrava "of 1
@@ -72,11 +73,11 @@ describe("texto das estatísticas", () => {
     const falada = T.distribuicao.aria({
       greens: "1",
       reds: "0",
-      pendentes: 1,
       anuladas: 1,
+      pendentes: 1,
       total: 1,
     });
-    expect(falada).toBe("1 green, 0 red, 1 pending, 1 void, of 1 bet");
+    expect(falada).toBe("1 green, 0 red, 1 void, 1 pending, of 1 bet");
     expect(falada).not.toContain("1 bets");
     expect(falada).not.toContain("1 voids");
     // Não há linha contra "1 pendings": `contagem(n, "pending", "pending")`
@@ -91,11 +92,11 @@ describe("texto das estatísticas", () => {
     const falada = T.distribuicao.aria({
       greens: "1",
       reds: "1",
-      pendentes: 4,
       anuladas: 2,
+      pendentes: 4,
       total: 8,
     });
-    expect(falada).toBe("1 green, 1 red, 4 pending, 2 voids, of 8 bets");
+    expect(falada).toBe("1 green, 1 red, 2 voids, 4 pending, of 8 bets");
   });
 
   it("a rosca fala 'void' em minúscula e a legenda o escreve com maiúscula", () => {
@@ -119,15 +120,52 @@ describe("texto das estatísticas", () => {
     expect(T.distribuicao.legenda.void).toBe("Void");
   });
 
-  it("a legenda ordena green, red, pendente, void", () => {
-    // A ordem é a mesma da fala desta tela, e **não** a de Adms, que põe void
-    // em terceiro. Uniformizar as duas muda a saída de uma delas.
+  it("a legenda ordena green, red, void, pendente", () => {
+    // Desde a #147 é a mesma ordem da fala desta tela, da barra de Tipsters e
+    // dos botões de filtro de `/bets`. Era a única das três fora da sequência.
     expect(Object.values(T.distribuicao.legenda)).toEqual([
       "Green (Wins)",
       "Red (Losses)",
-      "Pending",
       "Void",
+      "Pending",
     ]);
+  });
+
+  it("as duas telas da mesma composição falam na mesma ordem", () => {
+    // A trava da #147: `/stats` e `/tipsters` desenham a mesma composição de
+    // quatro resultados, e ninguém olha as duas ao mesmo tempo — que é o que
+    // deixava a divergência passar. Aqui elas ficam lado a lado.
+    const daRosca = T.distribuicao.aria({
+      greens: "5",
+      reds: "3",
+      anuladas: 1,
+      pendentes: 2,
+      total: 11,
+    });
+    const daBarra = textoDosAdms().cartao.ariaDaBarra({
+      adm: "Quem seja",
+      greens: "5",
+      reds: "3",
+      anuladas: 1,
+      pendentes: 2,
+      total: 11,
+    });
+
+    const ordem = (frase: string) =>
+      ["green", "red", "void", "pending"].map((palavra) => ({
+        palavra,
+        onde: frase.indexOf(palavra),
+      }));
+
+    expect(ordem(daRosca), "a rosca perdeu uma das quatro palavras").not.toContainEqual(
+      expect.objectContaining({ onde: -1 })
+    );
+    expect(ordem(daRosca).map((p) => p.palavra)).toEqual(
+      [...ordem(daRosca)].sort((a, b) => a.onde - b.onde).map((p) => p.palavra)
+    );
+    expect(ordem(daBarra).map((p) => p.palavra)).toEqual(
+      [...ordem(daBarra)].sort((a, b) => a.onde - b.onde).map((p) => p.palavra)
+    );
   });
 
   it("as contagens de odd falam em 'tip', no singular e no plural", () => {
