@@ -44,6 +44,12 @@ import {
   casasParaFiltro,
   chavesSelecionadas,
 } from "@/lib/filtroDeCasas";
+import {
+  canonizarEsportes,
+  chaveDoEsporteDaAposta,
+  esportesMarcados,
+  esportesParaFiltro,
+} from "@/lib/filtroDeEsportes";
 import { classificarAba, VALOR_UNIDADE } from "@/lib/constants";
 import { apostasParaCsv, nomeDoArquivo } from "@/lib/csv";
 import { textoDasApostas } from "@/texto/apostas";
@@ -235,16 +241,28 @@ export default function ApostasPage() {
     }
   );
 
-  // Listas de filtro em ordem alfabética, para o usuário achar o item
+  // Uma opção por esporte, e não por grafia (#426). `MMA` e `Boxe` caem na
+  // mesma regra de `src/lib/esportes.ts` e saem na tela como "MMA / Fighting":
+  // o filtro listava duas linhas com esse texto, e marcar uma escondia a
+  // aposta da outra. As opções e a contagem saem juntas porque a contagem é a
+  // soma das grafias — montada à parte, pelo texto cru, ela diria 4 ao lado de
+  // uma opção que recorta 5.
+  const esportesDoFiltro = useMemo(
+    () => esportesParaFiltro(bets.map((b) => b.esporte)),
+    [bets]
+  );
+
+  // Pelo RÓTULO, que é o que a pessoa lê na lista. Ordenar pelo valor cru
+  // punha Football (Futebol) antes de Basketball (NBA), e a lista deixava de
+  // estar em ordem alfabética para quem a lê (#225). A reordenação é aqui, e
+  // não em `filtroDeEsportes.ts`, porque o rótulo mora em `src/texto/` e
+  // `src/lib/` não importa de lá.
   const sports = useMemo(
     () =>
-      Array.from(new Set(bets.map((b) => b.esporte)))
-        .filter(Boolean)
-        // Pelo RÓTULO, que é o que a pessoa lê na lista. Ordenar pelo valor
-        // cru punha Football (Futebol) antes de Basketball (NBA), e a lista
-        // deixava de estar em ordem alfabética para quem a lê (#225).
-        .sort((a, b) => rotuloDoEsporte(a).localeCompare(rotuloDoEsporte(b), "pt-BR")),
-    [bets]
+      [...esportesDoFiltro.opcoes].sort((a, b) =>
+        rotuloDoEsporte(a).localeCompare(rotuloDoEsporte(b), "pt-BR")
+      ),
+    [esportesDoFiltro]
   );
 
   // Uma opção por casa, e não por grafia (#290). As opções e a contagem saem
@@ -259,6 +277,11 @@ export default function ApostasPage() {
   // que faz a aposta escrita na outra grafia entrar no recorte.
   const casasMarcadas = useMemo(() => chavesSelecionadas(bookiesFilter), [bookiesFilter]);
 
+  // A aposta é comparada por CHAVE também no esporte: é o que faz a aposta de
+  // `Boxe` entrar quando a pessoa marca a opção que a tela escreve
+  // "MMA / Fighting".
+  const esportesChaveados = useMemo(() => esportesMarcados(sportsFilter), [sportsFilter]);
+
   // Link compartilhado antes da #290 traz a grafia de então. O recorte já sai
   // certo pela chave; isto faz a caixa aparecer marcada, porque o
   // `SeletorMultiplo` compara o rótulo com `includes`. `canonizarSelecao`
@@ -266,6 +289,12 @@ export default function ApostasPage() {
   useEffect(() => {
     setBookiesFilter((atual) => canonizarSelecao(atual, bookies));
   }, [bookies]);
+
+  // O mesmo para o esporte: link de antes da #426 pode trazer `esporte=Boxe`
+  // enquanto a lista passou a oferecer `MMA`.
+  useEffect(() => {
+    setSportsFilter((atual) => canonizarEsportes(atual, sports));
+  }, [sports]);
 
   // O campo interno se chama `tipster` porque espelha a coluna da planilha. Na
   // tela é "adm", e é assim que o grupo fala.
@@ -294,15 +323,7 @@ export default function ApostasPage() {
     };
   }, [availableDays]);
 
-  // Um Map em vez de um filter por opção: com 99 casas o segundo caminho
-  // varria a lista inteira uma vez por linha do menu.
-  const contagemPorEsporte = useMemo(() => {
-    const m = new Map<string, number>();
-    bets.forEach((b) => {
-      if (b.esporte) m.set(b.esporte, (m.get(b.esporte) ?? 0) + 1);
-    });
-    return m;
-  }, [bets]);
+  const contagemPorEsporte = esportesDoFiltro.contagem;
 
   const contagemPorCasa = casasDoFiltro.contagem;
 
@@ -350,7 +371,8 @@ export default function ApostasPage() {
       const matchesStatus =
         statusFilter === SEM_RECORTE || bet.resultado === statusFilter;
       const matchesSport =
-        sportsFilter.length === 0 || sportsFilter.includes(bet.esporte);
+        esportesChaveados.size === 0 ||
+        esportesChaveados.has(chaveDoEsporteDaAposta(bet.esporte));
       const matchesBookie =
         casasMarcadas.size === 0 || casasMarcadas.has(chaveDeCasa(bet.casa));
       const matchesAdm = admsFilter.length === 0 || admsFilter.includes(bet.tipster);
@@ -384,7 +406,7 @@ export default function ApostasPage() {
     indiceDeBusca,
     buscaAplicada,
     statusFilter,
-    sportsFilter,
+    esportesChaveados,
     casasMarcadas,
     admsFilter,
     de,
