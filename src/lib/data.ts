@@ -1,8 +1,9 @@
 import { doISO, inicioDeHoje, isoDoTimestamp, MS_POR_DIA } from "./date";
 import type { BetItem } from "./types";
 
-// Dados de demonstração. Só são servidos quando NEXT_PUBLIC_USE_MOCK=1 —
-// nunca como fallback silencioso de erro. Stakes calibradas para 1u = R$ 100,00.
+// Dados de demonstração. Só são servidos com o modo demonstração ligado por
+// `NEXT_PUBLIC_USE_MOCK` — nunca como fallback silencioso de erro. As grafias
+// que ligam estão em `src/lib/bandeiras.ts`; eram só `1` até a #368. Stakes calibradas para 1u = R$ 100,00.
 
 export const MOCK_BETS: BetItem[] = [
   {

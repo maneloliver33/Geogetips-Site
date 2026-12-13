@@ -81,7 +81,7 @@ function fontesDeLib(): string[] {
 const ESCREVEM_A_SENTINELA: Readonly<Record<string, string>> = {
   "src/lib/padroes.ts": "é onde as três nascem; varrê-lo seria a cerca se confirmando",
   "src/lib/data.ts":
-    "dado de demonstração, servido só com NEXT_PUBLIC_USE_MOCK=1: os oito " +
+    "dado de demonstração, servido só com o modo demonstração ligado: os oito " +
     "esportes de futebol são o valor CRU que a planilha entrega, a mesma palavra " +
     "em outro papel. Importar ESPORTE_PADRAO aqui mentiria — ele quer dizer " +
     "esporte não informado, e lá quer dizer jogo de futebol",
