@@ -109,24 +109,6 @@ describe("texto dos selos", () => {
     expect(rotuloDoEsporte("Soccer")).toBe(rotuloDoEsporte("Futebol"));
   });
 
-  it("a casa fora do registro leva o nome cru e o aviso", () => {
-    // Medido: o mock aposta na BetPix365, que não está no registro.
-    expect(T.casaNaoCadastrada("BetPix365")).toBe(
-      "BetPix365 — bookmaker not yet registered"
-    );
-    // O nome entra como veio da planilha, inclusive com grafia estranha e em
-    // português: é dado, e é o que deixa evidente que falta cadastrar.
-    expect(T.casaNaoCadastrada("casa nova")).toBe(
-      "casa nova — bookmaker not yet registered"
-    );
-  });
-
-  it("o travessão do aviso é travessão, e não hífen", () => {
-    // Um hífen aqui passaria despercebido na revisão e mudaria a tela.
-    expect(T.casaNaoCadastrada("X")).toContain(" — ");
-    expect(T.casaNaoCadastrada("X")).not.toContain(" - ");
-  });
-
   it("nenhuma entrada de texto começa ou termina com espaço", () => {
     const sobrando: string[] = [];
     const varrer = (valor: unknown, caminho: string) => {

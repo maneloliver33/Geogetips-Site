@@ -473,7 +473,8 @@ describe("recortes do adm", () => {
     // lista de casas, e aposta sem casa não é uma casa. A guarda que faz isso
     // (`if (!b.casa) return;`) existia desde sempre e **nunca disparava**,
     // porque a camada de dados preenchia o campo — era ela que punha a
-    // sentinela no ranking, dizendo "Sem Casa — bookmaker not yet registered".
+    // sentinela no ranking, dizendo "Sem Casa — bookmaker not yet registered"
+    // (frase de cadastro que a #416 tirou).
     expect(s.bookies.map((c) => c.casa)).toEqual(["Bet365"]);
   });
 });

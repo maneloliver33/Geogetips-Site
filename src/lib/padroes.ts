@@ -45,7 +45,8 @@
  *    registro das 99 casas, não achava, e caía no rótulo de reserva: a tela
  *    dizia "Sem Casa — bookmaker not yet registered", apresentando a sentinela
  *    como casa de apostas que faltava cadastrar. Traduzir o valor trocaria a
- *    palavra e manteria a mentira.
+ *    palavra e manteria a mentira. (A frase de cadastro não existe mais: a
+ *    #416 a tirou, porque 92% das apostas caíam nela.)
  * 2. **Traduzir tinha janela de defasagem; esvaziar não tem.** A comparação
  *    que esconde o selo do adm vive em `bets/page.tsx`, que é `"use client"`:
  *    a constante viaja no bundle do navegador, e a aposta chega do servidor a
