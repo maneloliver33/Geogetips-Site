@@ -48,16 +48,36 @@ const { titulo: TITULO, descricao: DESCRICAO } = textoDasRotas().home;
  * serve para endereço que não casa com rota nenhuma — fica sem moldura, e o que
  * sai é a tela dele, em inglês.
  *
- * Pior: com o `<html>` dentro do segmento, um `notFound()` em renderização
- * dinâmica derruba a casca do documento. O HTML servido virava
- * `<html id="__next_error__">` — sem `lang`, sem as fontes, com o `<body>`
- * vazio e o título da **home** no `<head>` —, e só a hidratação consertava.
- * Para quem lê sem JS (o robô de prévia do Telegram, do WhatsApp, do Slack) o
- * 404 era uma página branca anunciada como a home. Medido com `curl`, não
- * suposto: o teste de tela passava porque o navegador hidrata.
+ * O HTML servido virava `<html id="__next_error__">` — sem `lang`, sem as
+ * fontes, com o `<body>` vazio e o título da **home** no `<head>` —, e só a
+ * hidratação consertava. Para quem lê sem JS (o robô de prévia do Telegram, do
+ * WhatsApp, do Slack) o 404 era uma página branca anunciada como a home. Medido
+ * com `curl`, não suposto: o teste de tela passava porque o navegador hidrata.
  *
  * Com o layout aqui, `/_not-found` volta a ser gerado no build, completo, e
  * `[locale]/layout.tsx` fica só com o que depende do idioma.
+ *
+ * ## O que isto NÃO consertou: a #390
+ *
+ * Mover o layout curou `/_not-found`, e **só** ele. Rota que **casa** e então
+ * chama `notFound()` continua perdendo a casca, exatamente como antes — a #390
+ * mediu três vezes, com o layout já aqui, e nas três saiu
+ * `<html id="__next_error__">` sem `lang`.
+ *
+ * A diferença entre os dois casos não é onde o `<html>` mora, é se o pedido
+ * passa por renderização: `/_not-found` o build gera **como arquivo**, e
+ * arquivo não tem como quebrar. Quem renderiza cai no documento de erro do
+ * Next, porque o limite que deveria pegar o `notFound()`
+ * (`HTTPAccessFallbackBoundary`) é um error boundary **de classe**, e o
+ * renderizador de servidor do React não roda limite de classe — só
+ * `<Suspense>`. Mudar de segmento não cria limite nenhum, e por isso a posição
+ * do `<html>` nunca ia resolver este caso.
+ *
+ * É defeito aberto do Next, não nosso: o conserto rio acima foi mergeado e
+ * depois revertido, e o PR que o retoma está aberto. A #390 tem os números de
+ * issue e o que já foi descartado — inclusive `experimental.globalNotFound`,
+ * que não toca este caminho e ainda tira o layout da raiz de `/_not-found`,
+ * quebrando o que hoje passa.
  *
  * ## O `lang` enquanto há um idioma só
  *
