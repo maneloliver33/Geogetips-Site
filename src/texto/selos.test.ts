@@ -9,12 +9,13 @@ import { rotuloDoEsporte, textoDosSelos } from "./selos";
  * A trava do selo de esporte (#127).
  *
  * Três rótulos foram lidos do site rodando, antes da extração — Futebol,
- * Basquete e Tênis, os três esportes que o mock tem. Os outros oito não
+ * Basquete e Tênis, os três esportes que o mock tem. Os outros nove não
  * aparecem em tela nenhuma com esse dado, e foram conferidos letra por letra
  * contra o catálogo de antes, com `git show main:`.
  *
- * A #218 virou os onze rótulos para inglês: o que este arquivo prende agora é
- * o rótulo traduzido, e o retrato em português fica no histórico.
+ * A #218 virou para inglês os onze rótulos de então: o que este arquivo prende
+ * agora é o rótulo traduzido, e o retrato em português fica no histórico. O
+ * décimo segundo, "College Football", já nasceu em inglês na #247.
  *
  * ## Duas frases deste docblock envelheceram, e a #436 as tirou
  *
@@ -39,12 +40,16 @@ describe("texto dos selos", () => {
     expect(T.esportes.tenis).toBe("Tennis");
   });
 
-  it("os outros oito rótulos do catálogo, que a suíte de tela não alcança", () => {
+  it("os outros nove rótulos do catálogo, que a suíte de tela não alcança", () => {
     // Nenhum aparece com o dado do mock. NFL, NHL e MLB são sigla e ficam; a
     // sigla "MMA" e o "eSports" já eram inglês. Quatro viraram palavra
     // inglesa: Turfe, "Luta", Vôlei e Fórmula 1 — esta última só perdeu o
     // acento.
     expect(T.esportes.turfe).toBe("Horse Racing");
+    // "College Football" e não "NFL": o conserto barato da #247 era pôr "ncaaf"
+    // nos padrões da NFL, e o selo de um jogo universitário passaria a dizer a
+    // liga errada.
+    expect(T.esportes.ncaaf).toBe("College Football");
     expect(T.esportes.nfl).toBe("NFL");
     expect(T.esportes.esports).toBe("eSports");
     expect(T.esportes.luta).toBe("MMA / Fighting");
@@ -54,13 +59,14 @@ describe("texto dos selos", () => {
     expect(T.esportes.formula1).toBe("Formula 1");
   });
 
-  it("o catálogo tem onze rótulos, e são estas onze chaves", () => {
+  it("o catálogo tem doze rótulos, e são estas doze chaves", () => {
     // A trava de verdade é o tipo: `satisfies Record<ChaveDeEsporte, string>`
     // aqui e `chave: ChaveDeEsporte` em cada regra de `lib/esportes.ts`, que
     // juntos não deixam uma regra ficar sem rótulo. Esta lista pega o outro
     // lado — rótulo que sobrou de uma regra apagada, que o tipo não vê.
     const chaves: ChaveDeEsporte[] = [
       "turfe",
+      "ncaaf",
       "nfl",
       "futebol",
       "basquete",

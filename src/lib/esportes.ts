@@ -16,7 +16,7 @@ import { normalizarTexto } from "./texto";
  * `.tsx` morria no analisador antes de qualquer asserção. O que forçou a
  * mudança foi a #225: duas telas passaram a depender deste casamento — o selo
  * da linha e o filtro de esporte do feed —, e a suíte de tela alcança três dos
- * onze rótulos, porque o mock escreve três esportes.
+ * doze rótulos, porque o mock escreve três esportes.
  *
  * ## O que ficou de fora, de propósito
  *
@@ -33,6 +33,7 @@ import { normalizarTexto } from "./texto";
 /** A chave de cada regra do catálogo. O rótulo dela mora em `texto/selos.ts`. */
 export type ChaveDeEsporte =
   | "turfe"
+  | "ncaaf"
   | "nfl"
   | "futebol"
   | "basquete"
@@ -51,15 +52,39 @@ interface RegraDeEsporte {
 }
 
 /**
- * As onze regras, **em ordem**: padrão específico antes de genérico.
+ * As doze regras, **em ordem**: padrão específico antes de genérico.
  *
  * A ordem é parte da regra, e não arrumação: "corrida de cavalo" precisa vir
  * antes de "corrida", que identifica a Fórmula 1, e "futebol americano" antes
  * de "futebol". Invertida, a tela continua desenhando um selo bonito com o
  * esporte errado — sem erro, sem tipo errado e sem nada reclamando.
+ *
+ * `ncaaf` é a segunda porque precisa passar na frente de **duas** regras, e não
+ * de uma. Medido antes de a regra existir, valor por valor:
+ *
+ * | valor da planilha | caía em | por causa do padrão |
+ * | --- | --- | --- |
+ * | `NCAAF` | `basquete` | `ncaa` |
+ * | `NCAA Football` | `futebol` | `football` |
+ * | `College Football` | `futebol` | `football` |
+ * | `Futebol Americano Universitário` | `nfl` | `futebol americano` |
+ *
+ * Quem lesse só a #247 poria a regra antes do basquete e consertaria um dos
+ * quatro. E `NCAA` sozinho **continua** no basquete, de propósito: é o torneio
+ * universitário de basquete, e nenhum padrão novo casa com ele.
  */
 const REGRAS: RegraDeEsporte[] = [
   { padroes: ["corrida de cavalo", "turfe", "jockey", "galope"], chave: "turfe" },
+  {
+    padroes: [
+      "ncaaf",
+      "ncaa football",
+      "college football",
+      "cfb",
+      "futebol americano universitario",
+    ],
+    chave: "ncaaf",
+  },
   { padroes: ["futebol americano", "nfl"], chave: "nfl" },
   { padroes: ["futebol", "soccer", "football"], chave: "futebol" },
   { padroes: ["nba", "basquete", "basket", "ncaa"], chave: "basquete" },
