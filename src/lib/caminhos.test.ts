@@ -29,7 +29,7 @@ describe("caminho", () => {
     expect(caminho("home")).toBe("/en");
   });
 
-  it("os nove slugs são os aprovados, em inglês", () => {
+  it("os slugs são os aprovados, em inglês", () => {
     expect(caminho("painel")).toBe("/en/dashboard");
     expect(caminho("apostas")).toBe("/en/bets");
     expect(caminho("historico")).toBe("/en/history");
@@ -40,6 +40,36 @@ describe("caminho", () => {
     expect(caminho("termos")).toBe("/en/terms");
     expect(caminho("privacidade")).toBe("/en/privacy");
     expect(caminho("produtos")).toBe("/en/products");
+  });
+
+  it("e nenhuma rota fica de fora dessas duas provas (#442)", () => {
+    // O nome do `it` acima dizia "os nove slugs" e o corpo afirmava dez:
+    // `produtos` entrou depois e o número escrito ao lado envelheceu sem nada
+    // ficar vermelho. A correção não é trocar nove por dez — é parar de contar
+    // na prosa e passar a provar.
+    //
+    // Esta lista é datilografada como os valores acima, e pelo mesmo motivo. O
+    // que ela compara é **quais chaves existem**, nunca o endereço de nenhuma:
+    // o docblock do `describe` proíbe montar valor esperado com `caminho()`,
+    // e aqui não se monta valor nenhum.
+    //
+    // `home` entra porque ela é chave de rota como as outras; o endereço dela
+    // é conferido no primeiro `it`, que é onde a regra da barra sobrando mora.
+    const CONFERIDAS = [
+      "home",
+      "painel",
+      "apostas",
+      "historico",
+      "adms",
+      "estatisticas",
+      "perguntas",
+      "calculadora",
+      "termos",
+      "privacidade",
+      "produtos",
+    ];
+
+    expect([...CONFERIDAS].sort()).toEqual([...CHAVES_DE_ROTA].sort());
   });
 
   it("toda chave tem caminho, e nenhum repete", () => {
