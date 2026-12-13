@@ -22,7 +22,7 @@ interface SportBadgeProps {
  * O que ele **não** pega é regra apagada de `REGRAS` com a chave deixada na
  * união: a cor fica órfã, a chave fica inalcançável e o `tsc` sai em zero, sem
  * uma palavra. Medido apagando a regra de `volei`. Quem pega esse caso é
- * `src/lib/esportes.test.ts`, no teste "as onze regras continuam alcançáveis"
+ * `src/lib/esportes.test.ts`, no teste "as doze regras continuam alcançáveis"
  * — foi para isso que ele existe, e é por isso que o tipo não o dispensa.
  *
  * O texto de cada selo é um tom abaixo da cor do ponto. Seis deles, na cor
@@ -32,12 +32,25 @@ interface SportBadgeProps {
  * No escuro esses tons somem: marrom, vinho e azul-marinho sobre o fundo
  * escuro davam de 1,8 a 2,6:1 só no ponto. Cada esporte tem um tom mais claro
  * da mesma cor para o escuro, que passa de 5,2:1 sobre a própria tinta.
+ *
+ * O par do `ncaaf`, medido na #247 do mesmo jeito — o texto sobre a tinta a 10%
+ * no claro e a 16% no escuro, compostas sobre `--bg` —: o rosa-carmim cheio
+ * (#BE185D) dava **4,70** no claro, acima do piso mas raspando nele, como o do
+ * futebol. Um degrau mais escuro no texto (#9D174D) leva a **6,13**, e o tom
+ * claro #D7709B dá **5,65** no escuro, dentro da faixa dos outros onze (5,6 a
+ * 5,7). Nenhum portão automático confere isto: `checar:cores` só compara
+ * `src/lib/cores.ts` com `globals.css`, e não olha cor de selo.
  */
 const CORES: Record<ChaveDeEsporte, { estilo: string; ponto: string }> = {
   turfe: {
     estilo:
       "bg-[#92400E]/10 text-[#92400E] border-[#92400E]/25 dark:bg-[#92400E]/[0.16] dark:text-[#BA8767] dark:border-[#92400E]/40",
     ponto: "bg-[#92400E] dark:bg-[#BA8767]",
+  },
+  ncaaf: {
+    estilo:
+      "bg-[#BE185D]/10 text-[#9D174D] border-[#BE185D]/25 dark:bg-[#BE185D]/[0.16] dark:text-[#D7709B] dark:border-[#BE185D]/40",
+    ponto: "bg-[#BE185D] dark:bg-[#D7709B]",
   },
   nfl: {
     estilo:

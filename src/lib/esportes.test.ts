@@ -6,11 +6,12 @@ import { type ChaveDeEsporte, chaveDoEsporte } from "./esportes";
  *
  * Ele morava em `components/SportBadge.tsx`, e o `vitest` não consegue importar
  * um `.tsx`: o `tsconfig.json` tem `"jsx": "preserve"`, que é o que o Next
- * pede, e a importação morre no analisador antes da primeira asserção. Onze
- * regras casadas por pedaço de palavra, **em ordem**, sem guarda nenhuma.
+ * pede, e a importação morre no analisador antes da primeira asserção. Eram
+ * onze regras casadas por pedaço de palavra, **em ordem**, sem guarda nenhuma;
+ * hoje são doze.
  *
  * O que a suíte de tela alcança são três rótulos — o mock escreve Futebol, NBA
- * e Tênis. Os outros oito nunca apareceram em retrato nenhum.
+ * e Tênis. Os outros nove nunca apareceram em retrato nenhum.
  *
  * Aqui se testa a metade que **compara**. A que se **lê** está em
  * `src/texto/selos.test.ts`, junto do dicionário.
@@ -24,7 +25,7 @@ import { type ChaveDeEsporte, chaveDoEsporte } from "./esportes";
  * `NBA` é do mock. Os cinco últimos não aparecem em dado nenhum que o projeto
  * tenha visto, e é por isso que precisam de teste.
  *
- * Esta lista cobre as onze **chaves**; a de baixo cobre os 44 **padrões**. São
+ * Esta lista cobre as doze **chaves**; a de baixo cobre os 49 **padrões**. São
  * trabalhos diferentes: aqui entra o valor com acento, caixa e sobra de texto
  * como a célula traz, e é o que confere a normalização.
  */
@@ -40,14 +41,15 @@ const UM_POR_CHAVE: Array<[string, ChaveDeEsporte]> = [
   ["Vôlei", "volei"],
   ["NHL", "nhl"],
   ["MLB", "mlb"],
+  ["NCAAF", "ncaaf"],
 ];
 
 /**
- * Os 44 padrões do catálogo, um a um.
+ * Os 49 padrões do catálogo, um a um.
  *
- * Com só um valor por chave, **31 dos 44 padrões podiam ser apagados sem um
- * vermelho**: a regra sobrevive com um padrão só, e a asserção da chave
- * continua passando. Apagar "galope", "wta" ou "dota" é perder esporte em tela
+ * Com só um valor por chave, **31 dos 44 padrões de então podiam ser apagados
+ * sem um vermelho** — medido na #274, quando eram 44: a regra sobrevive com um
+ * padrão só, e a asserção da chave continua passando. Apagar "galope", "wta" ou "dota" é perder esporte em tela
  * sem nada reclamar, e era o buraco que sobrava depois da #274.
  *
  * **Escrita à mão de propósito.** A primeira versão desta lista era derivada da
@@ -55,7 +57,7 @@ const UM_POR_CHAVE: Array<[string, ChaveDeEsporte]> = [
  * apaga também a linha que o cobriria, e o teste segue verde. Uma lista
  * derivada só prova que o catálogo é coerente consigo mesmo.
  *
- * Medido: os 44 caem na própria regra, nenhum é sombreado por regra anterior.
+ * Medido: os 49 caem na própria regra, nenhum é sombreado por regra anterior.
  * Entra padrão novo? Entra linha nova aqui.
  */
 const CADA_PADRAO: Array<[string, ChaveDeEsporte]> = [
@@ -63,6 +65,11 @@ const CADA_PADRAO: Array<[string, ChaveDeEsporte]> = [
   ["turfe", "turfe"],
   ["jockey", "turfe"],
   ["galope", "turfe"],
+  ["ncaaf", "ncaaf"],
+  ["ncaa football", "ncaaf"],
+  ["college football", "ncaaf"],
+  ["cfb", "ncaaf"],
+  ["futebol americano universitario", "ncaaf"],
   ["futebol americano", "nfl"],
   ["nfl", "nfl"],
   ["futebol", "futebol"],
@@ -114,22 +121,22 @@ describe("chaveDoEsporte", () => {
     expect(chaveDoEsporte(padrao)).toBe(chave);
   });
 
-  it("as onze regras continuam alcançáveis", () => {
+  it("as doze regras continuam alcançáveis", () => {
     // A lista acima tem um valor por chave; se uma regra for apagada, a chave
     // dela some daqui. O tipo não pega isso: `ChaveDeEsporte` continua válida
     // mesmo sem regra nenhuma que a produza — medido na #274, apagando a regra
     // de `volei` e vendo o `tsc` sair em zero.
     const chaves = new Set(UM_POR_CHAVE.map(([valor]) => chaveDoEsporte(valor)));
-    expect(chaves.size).toBe(11);
+    expect(chaves.size).toBe(12);
     expect(chaves.has(undefined)).toBe(false);
   });
 
-  it("os 44 padrões são 44, e cada chave tem pelo menos um", () => {
+  it("os 49 padrões são 49, e cada chave tem pelo menos um", () => {
     // A trava da lista de cima, que é escrita à mão: padrão acrescentado ao
     // catálogo sem linha aqui não é pego por asserção nenhuma das outras.
-    expect(CADA_PADRAO).toHaveLength(44);
-    expect(new Set(CADA_PADRAO.map(([, chave]) => chave)).size).toBe(11);
-    expect(new Set(CADA_PADRAO.map(([padrao]) => padrao)).size).toBe(44);
+    expect(CADA_PADRAO).toHaveLength(49);
+    expect(new Set(CADA_PADRAO.map(([, chave]) => chave)).size).toBe(12);
+    expect(new Set(CADA_PADRAO.map(([padrao]) => padrao)).size).toBe(49);
   });
 
   it("a ordem vale: específico antes de genérico", () => {
@@ -178,13 +185,25 @@ describe("chaveDoEsporte", () => {
     expect(chaveDoEsporte("Tênis - ATP Roma")).toBe("tenis");
   });
 
-  it("o preço do pedaço de palavra: NCAAF sai basquete (#247)", () => {
-    // Esta asserção prende um defeito **aberto**, e é de propósito. "NCAAF" é
-    // futebol americano universitário e casa "ncaa", da regra do basquete,
-    // porque a regra do basquete vem antes. A prosa dizia isso; asserção
-    // nenhuma dizia, então o dia em que alguém consertar a #247 esta linha fica
-    // vermelha e cobra a atualização — que é o único jeito de um defeito
-    // conhecido não voltar calado.
-    expect(chaveDoEsporte("NCAAF")).toBe("basquete");
+  it("futebol americano universitário tem regra própria (#247)", () => {
+    // Esta `it` prendia o defeito: até a #247, "NCAAF" casava "ncaa" e saía
+    // basquete. Ela foi escrita para ficar vermelha no dia do conserto, e
+    // ficou — é o que está virado aqui.
+    expect(chaveDoEsporte("NCAAF")).toBe("ncaaf");
+
+    // As três que medem a POSIÇÃO da regra, e não só a existência dela. Duas
+    // caíam no futebol por conter "football", e uma na NFL por conter "futebol
+    // americano" — nada disso está no corpo da issue, que só mediu NCAAF.
+    // Mover a regra para depois do futebol ou da NFL deixa estas vermelhas.
+    expect(chaveDoEsporte("NCAA Football")).toBe("ncaaf");
+    expect(chaveDoEsporte("College Football")).toBe("ncaaf");
+    expect(chaveDoEsporte("Futebol Americano Universitário")).toBe("ncaaf");
+
+    // E o que a issue exige que NÃO mude: "NCAA" sozinho é o torneio
+    // universitário de basquete, e esse é o caso que o padrão "ncaa" existe
+    // para pegar. "NCAAB" é o mesmo esporte com a letra da modalidade.
+    expect(chaveDoEsporte("NCAA")).toBe("basquete");
+    expect(chaveDoEsporte("NCAAB")).toBe("basquete");
+    expect(chaveDoEsporte("NFL")).toBe("nfl");
   });
 });

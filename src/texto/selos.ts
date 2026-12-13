@@ -3,7 +3,7 @@ import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
 /**
  * O texto do selo de esporte.
  *
- * Onze rótulos, e nada além. O que **escolhe** cada um não mora aqui: os
+ * Doze rótulos, e nada além. O que **escolhe** cada um não mora aqui: os
  * padrões de esporte estão em `src/lib/esportes.ts`.
  *
  * Até a #416 havia uma segunda metade, com o aviso de casa fora do registro.
@@ -16,7 +16,7 @@ import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
  * Adms e o diálogo de `DetalheAposta` —, então são arquivo próprio, como
  * `controles.ts` e `telegram.ts`, e não seção de uma tela.
  *
- * ## Por que o catálogo é enorme e entrega onze rótulos
+ * ## Por que o catálogo é enorme e entrega doze rótulos
  *
  * Porque quase tudo neles é **dado**, e dado não entra aqui. Cada selo tem
  * duas metades:
@@ -68,13 +68,19 @@ import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
  * As cores do selo são travadas pelo mesmo tipo, do outro lado, em
  * `components/SportBadge.tsx`: três arquivos, uma chave só.
  *
- * ## Oito rótulos que a suíte de tela não alcança
+ * ## Nove rótulos que a suíte de tela não alcança
  *
  * O mock tem três esportes, e a planilha de demonstração os escreve "Futebol",
  * "NBA" e "Tênis" — os rótulos que saem em tela são Football, Basketball e
- * Tennis. Horse Racing, NFL, eSports, MMA / Fighting, Volleyball, NHL, MLB e
- * Formula 1 não aparecem em retrato nenhum, e ficaram travados na suíte de
- * unidade, conferidos letra por letra contra o catálogo de antes.
+ * Tennis. Horse Racing, College Football, NFL, eSports, MMA / Fighting,
+ * Volleyball, NHL, MLB e Formula 1 não aparecem em retrato nenhum, e ficaram
+ * travados na suíte de unidade, conferidos letra por letra contra o catálogo de
+ * antes.
+ *
+ * "College Football" é escolha da #247, e é o ponto dela. O conserto barato era
+ * pôr "ncaaf" nos padrões da NFL, que já roda antes do basquete — uma palavra,
+ * e o selo de um jogo universitário passaria a dizer **NFL**. Rótulo que mente
+ * é defeito desta casa, então a regra é própria e o rótulo diz o que é.
  */
 
 const SELOS = {
@@ -85,6 +91,7 @@ const SELOS = {
    */
   esportes: {
     turfe: "Horse Racing",
+    ncaaf: "College Football",
     nfl: "NFL",
     futebol: "Football",
     basquete: "Basketball",

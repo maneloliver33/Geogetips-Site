@@ -72,7 +72,7 @@ const DECLARADO: [string, unknown, number][] = [
   ["moldura", textoDaMoldura(), 25],
   ["painel", textoDoPainel(), 93],
   ["perguntas", textoDasPerguntas(), 16],
-  ["selos", textoDosSelos(), 11],
+  ["selos", textoDosSelos(), 12],
   ["telegram", textoDoTelegram(), 10],
 ];
 

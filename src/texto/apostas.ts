@@ -27,7 +27,7 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  * | `DetalheAposta` | o diálogo inteiro, que é o que o cartão existe para abrir — inclusive o "Copied!" que esta página acende pelo booleano `copied` |
  * | `FiltroPeriodo` | "Start date", "End date", "Clear date range" e a frase do intervalo invertido — hoje em `controles.ts` |
  * | `SeletorMultiplo` | "{n} {substantivo}" e "Clear {substantivo} filter", montadas com o substantivo que vem daqui — hoje em `controles.ts` |
- * | `SportBadge` | onze rótulos de esporte, que ele pede a `rotuloDoEsporte` |
+ * | `SportBadge` | doze rótulos de esporte, que ele pede a `rotuloDoEsporte` |
  * | `BookieBadge` | o nome da casa: do catálogo quando ela está cadastrada, cru da planilha quando não está |
  * | `SeletorAba`, `SeletorGrupo`, `SeletorUnidade`, `AvisoDados` | os rótulos de cada controle |
  *
