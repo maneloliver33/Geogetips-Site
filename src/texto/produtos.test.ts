@@ -113,12 +113,39 @@ describe("texto de produtos e serviços", () => {
     // `src/middleware.ts`, e a #390 guarda a limitação. Esta trava fica
     // vermelha se alguem trocar de volta por parecer mais correto — e é mais
     // correto, só não funciona.
-    const fonte = readFileSync(PAGINA, "utf8");
+    // Lê o **código**, sem comentário, e cobra o que cada metade faz em vez do
+    // formato de uma linha (#394). A primeira versão casava
+    // `/if \(!MOSTRAR_PRODUTOS\) redirect\(/` no arquivo inteiro: comentário
+    // contava, e qualquer reformatação legítima da guarda — o Biome quebrando
+    // a linha, um `{` de bloco — deixava a trava vermelha sem defeito nenhum.
+    // Trava que fica vermelha à toa é trava que a próxima pessoa apaga.
+    const codigo = readFileSync(PAGINA, "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .split("\n")
+      .filter((l) => !/^\s*\/\//.test(l))
+      .join("\n");
 
-    expect(fonte, "a tela não recusa indexação").toContain("index: false");
+    const corte = codigo.indexOf("export default");
+    // Controle positivo: sem o corte as duas cobranças abaixo mediriam o mesmo
+    // texto duas vezes, e uma guarda só passaria como duas.
     expect(
-      fonte.match(/if \(!MOSTRAR_PRODUTOS\) redirect\(/g),
-      "a bandeira não é lida nas duas metades da rota, ou voltou a usar notFound"
-    ).toHaveLength(2);
+      corte,
+      "não achei o componente: o corte entre as metades não existe"
+    ).toBeGreaterThan(0);
+
+    const metades = [
+      { nome: "generateMetadata", fonte: codigo.slice(0, corte) },
+      { nome: "o componente", fonte: codigo.slice(corte) },
+    ];
+    for (const { nome, fonte } of metades) {
+      expect(fonte.length, `${nome} ficou vazia no corte`).toBeGreaterThan(100);
+      expect(fonte, `${nome} não lê a bandeira`).toContain("MOSTRAR_PRODUTOS");
+      expect(
+        fonte,
+        `${nome} não redireciona — se voltou a usar notFound, a #390 diz por que não funciona`
+      ).toContain("redirect(");
+    }
+
+    expect(codigo, "a tela não recusa indexação").toContain("index: false");
   });
 });
