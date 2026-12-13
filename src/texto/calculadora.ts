@@ -17,7 +17,7 @@ const CENTESIMO = 0.01;
 /**
  * O texto da calculadora de valor esperado (#71).
  *
- * A maior tela do site e a última da #127: cento e onze entradas — chaves que
+ * A maior tela do site e a última da #127: cento e dez entradas — chaves que
  * carregam texto, sem contar os grupos —, doze frases com trecho destacado no
  * meio e quatro modos que compartilham dois blocos de campos.
  *

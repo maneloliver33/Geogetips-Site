@@ -17,6 +17,28 @@ import { formatarInteiro } from "@/lib/format";
  */
 
 /**
+ * O que conta como **uma entrada** de dicionário (#166).
+ *
+ * Cada dicionário de `src/texto/` abre dizendo quantas entradas tem, e esse
+ * número é a prova de que a extração daquela tela terminou. Os números foram
+ * medidos ao longo da #127 por contadores diferentes, e seis deles não batiam
+ * quando se mediu tudo com um instrumento só.
+ *
+ * A causa não era descuido, era falta de definição: `responsavel()` e `ajuda()`
+ * devolvem `Trecho[]` — uma frase com um pedaço destacado no meio. Isso é uma
+ * entrada ou duas? As duas leituras são defensáveis; ter as duas no mesmo
+ * repositório sem dizer qual vale não é.
+ *
+ * **A que vale: string, função e lista contam uma; objeto é grupo, e não
+ * entrada.** `responsavel()` é uma. O destaque dentro dela não é entrada
+ * separada — quem traduz recebe a frase inteira, e é a frase que tem de caber.
+ *
+ * Quem mede é `src/texto/contagens.test.ts`, e é lá que o número de cada
+ * dicionário está preso. Mexer numa entrada deixa aquela trava vermelha
+ * nomeando o dicionário, e aí os dois lados se atualizam juntos.
+ */
+
+/**
  * Contagem com a palavra no número certo: `(1, "month", "months")` → "1 month".
  *
  * ## Por que a regra é `n === 1`, e não `Intl.PluralRules`

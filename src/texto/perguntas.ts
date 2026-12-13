@@ -56,7 +56,7 @@ import { AVISO } from "./conformidade";
  * vive no navegador: a frase ficou sem sinal nenhum, e passou a citar o
  * controle novo.
  *
- * Sendo função, todas as dezessete entradas têm a mesma forma — nenhuma é
+ * Sendo função, todas as dezesseis entradas têm a mesma forma — nenhuma é
  * "objeto às vezes, função às vezes" —, e o `satisfies` cobra o mapa inteiro
  * contra o catálogo de verdade: pergunta sem texto não compila, texto sem
  * pergunta também não.
