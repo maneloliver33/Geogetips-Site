@@ -48,7 +48,9 @@ const ESTATISTICAS = {
 
   /** A frase com o período em negrito no meio. Ver `Trecho`, em forma.ts. */
   escopo: (p: Periodo): Trecho[] => [
-    `Result distribution, average odds and profit by sport and by bookmaker ${p.prefixo} `,
+    p.agregado
+      ? "Result distribution, average odds and profit by sport and by bookmaker over "
+      : "Result distribution, average odds and profit by sport and by bookmaker in ",
     { forte: p.nome },
     ".",
   ],
@@ -134,7 +136,10 @@ const ESTATISTICAS = {
   esportes: {
     aria: "View every sport in detail",
     titulo: "Top Sports",
-    descricao: (p: Periodo) => `Profitability by sport ${p.prefixo} ${p.nome}`,
+    descricao: (p: Periodo) =>
+      p.agregado
+        ? "Profitability by sport over all months"
+        : `Profitability by sport in ${p.nome}`,
     vazio: "No category data in this period.",
     roi: (roi: string) => `ROI ${roi}`,
   },
@@ -172,19 +177,25 @@ const ESTATISTICAS = {
   },
 
   detalheDosEsportes: {
-    rotulo: (p: Periodo) => `All sports ${p.prefixo} ${p.nome}`,
+    rotulo: (p: Periodo) =>
+      p.agregado ? "All sports over all months" : `All sports in ${p.nome}`,
     titulo: "All sports",
     resumo: (n: number, p: Periodo) =>
-      `${contagem(n, "sport", "sports")} ${p.prefixo} ${p.nome}`,
+      p.agregado
+        ? `${contagem(n, "sport", "sports")} over all months`
+        : `${contagem(n, "sport", "sports")} in ${p.nome}`,
     esporte: "Sport",
     acerto: "Win rate",
   },
 
   detalheDasCasas: {
-    rotulo: (p: Periodo) => `All bookmakers ${p.prefixo} ${p.nome}`,
+    rotulo: (p: Periodo) =>
+      p.agregado ? "All bookmakers over all months" : `All bookmakers in ${p.nome}`,
     titulo: "All bookmakers",
     resumo: (n: number, p: Periodo) =>
-      `${contagem(n, "bookmaker", "bookmakers")} ${p.prefixo} ${p.nome}`,
+      p.agregado
+        ? `${contagem(n, "bookmaker", "bookmakers")} over all months`
+        : `${contagem(n, "bookmaker", "bookmakers")} in ${p.nome}`,
     casa: "Bookmaker",
     apostado: "Staked",
   },

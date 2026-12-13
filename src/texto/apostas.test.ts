@@ -36,8 +36,8 @@ const destaques = (partes: readonly Trecho[]) =>
 // As duas preposições são as que `periodoDaAba` monta em `forma.ts`: em inglês
 // ela muda entre o mês e o agregado. O nome do mês é a aba da planilha, e não
 // se traduz.
-const MES: Periodo = { prefixo: "in", nome: "August 2026" };
-const TODAS: Periodo = { prefixo: "over", nome: "all months" };
+const MES: Periodo = { agregado: false, nome: "August 2026" };
+const TODAS: Periodo = { agregado: true, nome: "all months" };
 
 describe("texto das apostas", () => {
   it("o subtítulo sai nas quatro formas medidas, agora em inglês", () => {
@@ -169,7 +169,7 @@ describe("texto das apostas", () => {
   });
 
   it("a tabela tem a legenda falada e os oito cabeçalhos na ordem das colunas", () => {
-    expect(T.tabela.legenda({ prefixo: "in", nome: "November 2026" })).toBe(
+    expect(T.tabela.legenda({ agregado: false, nome: "November 2026" })).toBe(
       "Bets recorded in November 2026"
     );
     expect([

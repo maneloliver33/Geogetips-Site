@@ -152,7 +152,7 @@ const APOSTAS = {
    * não mudar saída conferível.
    */
   escopo: (p: Periodo, intervalo: string): Trecho[] => [
-    `Chronological feed ${p.prefixo} `,
+    p.agregado ? "Chronological feed over " : "Chronological feed in ",
     { forte: p.nome },
     intervalo ? ` (${intervalo})` : "",
     ".",
@@ -308,7 +308,8 @@ const APOSTAS = {
 
   /** As duas ausências são frases separadas: uma fala da aba, a outra do filtro. */
   vazio: {
-    naAba: (p: Periodo) => `No bets recorded ${p.prefixo} ${p.nome}.`,
+    naAba: (p: Periodo) =>
+      p.agregado ? "No bets recorded over all months." : `No bets recorded in ${p.nome}.`,
     nosFiltros: "No bets match the filters.",
   },
 
@@ -329,7 +330,8 @@ const APOSTAS = {
 
   tabela: {
     /** A tabela inteira numa frase, para quem não a vê. */
-    legenda: (p: Periodo) => `Bets recorded ${p.prefixo} ${p.nome}`,
+    legenda: (p: Periodo) =>
+      p.agregado ? "Bets recorded over all months" : `Bets recorded in ${p.nome}`,
 
     /** Os oito cabeçalhos, na ordem das colunas. Caixa alta por CSS. */
     data: "Date",

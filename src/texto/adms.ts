@@ -32,12 +32,17 @@ const ADMS = {
 
   /** A frase com o período em negrito no meio. Ver `Trecho`, em forma.ts. */
   escopo: (p: Periodo): Trecho[] => [
-    `Win rate and profit per unit ${p.prefixo} `,
+    p.agregado
+      ? "Win rate and profit per unit over "
+      : "Win rate and profit per unit in ",
     { forte: p.nome },
     ". The rate counts settled bets only.",
   ],
 
-  vazio: (p: Periodo) => `No tipster with data ${p.prefixo} ${p.nome}.`,
+  vazio: (p: Periodo) =>
+    p.agregado
+      ? "No tipster with data over all months."
+      : `No tipster with data in ${p.nome}.`,
 
   cartao: {
     aria: (adm: string) => `View the performance of ${adm} by bookmaker and by sport`,
@@ -104,8 +109,11 @@ const ADMS = {
   detalhe: {
     rotulo: (adm: string) => `Performance of ${adm} by bookmaker and by sport`,
     resumo: (d: { apostas: number; periodo: Periodo; unidades: number }) =>
-      `${contagem(d.apostas, "bet", "bets")} ${d.periodo.prefixo} ` +
-      `${d.periodo.nome} · ${formatarUnidades(d.unidades)}`,
+      d.periodo.agregado
+        ? `${contagem(d.apostas, "bet", "bets")} over all months · ` +
+          `${formatarUnidades(d.unidades)}`
+        : `${contagem(d.apostas, "bet", "bets")} in ${d.periodo.nome} · ` +
+          `${formatarUnidades(d.unidades)}`,
     porCasa: "By bookmaker",
     porEsporte: "By sport",
     vazio: "Nothing in this period.",

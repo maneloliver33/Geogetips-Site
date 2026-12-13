@@ -27,7 +27,7 @@ const corrido = (partes: readonly Trecho[]) =>
 // verde afirmando um defeito. Quem prende o identificador é `forma.test.ts`,
 // que chama as duas de verdade.
 const MES: Recorte = {
-  aba: { prefixo: "in", nome: "November 2026" },
+  aba: { agregado: false, nome: "November 2026" },
   rotulo: "November 2026",
   todasAsAbas: false,
   comIntervalo: false,
@@ -42,7 +42,7 @@ const TODAS: Recorte = {
   // "over", e não "in": é o que `periodoDaAba` devolve para a aba agregada, e
   // é a vista mais usada do Painel. Com "in" aqui, as asserções prendiam uma
   // frase que a tela nunca escreveu.
-  aba: { prefixo: "over", nome: "all months" },
+  aba: { agregado: true, nome: "all months" },
   rotulo: "Overall",
   todasAsAbas: true,
   comIntervalo: false,
@@ -51,7 +51,7 @@ const TODAS: Recorte = {
 
 /** O mesmo formato que `src/texto/painel.ts` recebe. Não é exportado de lá. */
 type Recorte = {
-  aba: { prefixo: string; nome: string };
+  aba: { agregado: boolean; nome: string };
   rotulo: string;
   todasAsAbas: boolean;
   comIntervalo: boolean;
@@ -166,7 +166,7 @@ describe("texto do painel", () => {
   it("a curva inteira numa frase, para quem não a vê", () => {
     expect(
       T.grafico.aria({
-        aba: { prefixo: "in", nome: "November 2026" },
+        aba: { agregado: false, nome: "November 2026" },
         primeiroDia: "24 Aug 2026",
         ultimoDia: "26 Aug 2026",
         resultado: "+R$ 239.50",
@@ -187,7 +187,7 @@ describe("texto do painel", () => {
     );
     expect(
       T.grafico.aria({
-        aba: { prefixo: "in", nome: "Overall" },
+        aba: { agregado: false, nome: "Overall" },
         primeiroDia: "1 Aug 2026",
         ultimoDia: "31 Aug 2026",
         resultado: "+R$ 1.00",
