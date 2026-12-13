@@ -106,3 +106,51 @@ export const MOSTRAR_PRODUTOS = bandeiraLigada(
   process.env.NEXT_PUBLIC_SHOW_PRODUCTS,
   "NEXT_PUBLIC_SHOW_PRODUCTS"
 );
+
+/**
+ * A contagem de visitas roda? (#428)
+ *
+ * Só no site de verdade. A bandeira não é uma variável nossa: é a `VERCEL_ENV`,
+ * que a própria Vercel escreve, e que vale `production`, `preview` ou
+ * `development`. Comparar com `production` resolve dois problemas de uma vez, e
+ * os dois foram medidos antes de a regra existir.
+ *
+ * ## Fora da Vercel, o contador é um erro de console
+ *
+ * O script mora em `/_vercel/insights/script.js`, caminho que **só existe na
+ * Vercel**. Em `localhost` o servidor devolve o 404 do site, que é HTML, e o
+ * navegador escreve duas linhas vermelhas:
+ *
+ * ```
+ * Failed to load resource: the server responded with a status of 404 (Not Found)
+ * Refused to execute script from '…/_vercel/insights/script.js' because its MIME
+ * type ('text/html') is not executable, and strict MIME type checking is enabled.
+ * ```
+ *
+ * Isso reprovou **sete** testes de tela na primeira versão da #428 —
+ * `telas.spec.ts` e `hidratacao.spec.ts` e `tema.spec.ts` recolhem erro de
+ * console e exigem lista vazia. Eles estavam certos: um erro de console que a
+ * suíte aprende a ignorar é o próximo erro de verdade que ninguém vê.
+ *
+ * ## E prévia não pode gastar a cota
+ *
+ * `preview` também roda na Vercel, e um `VERCEL=1` contaria as visitas de todo
+ * deploy de ramo junto com as do site. O plano Hobby dá **50 mil eventos por
+ * mês**, compartilhados entre os projetos da conta, e ao bater o teto a coleta
+ * **para** até o ciclo seguinte — não cobra a mais, simplesmente deixa de
+ * contar. Número de prévia não é audiência, e gastaria o teto de quem é.
+ *
+ * ## Por que não tem interruptor nosso
+ *
+ * Porque um interruptor a mais é um jeito a mais de o site ir ao ar sem contar
+ * nada, e ninguém perceber até alguém abrir o painel semanas depois. A direção
+ * segura aqui é o contrário da `MOSTRAR_PRODUTOS`: tela que aparece sem querer
+ * é pior que tela que não aparece; contagem que não acontece é pior que
+ * contagem a mais.
+ */
+export function ambienteDeProducao(vercelEnv: string | undefined): boolean {
+  return vercelEnv === "production";
+}
+
+/** A fiação. A regra está logo acima, onde o teste a alcança com um argumento. */
+export const MEDIR_AUDIENCIA = ambienteDeProducao(process.env.VERCEL_ENV);
