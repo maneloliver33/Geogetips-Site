@@ -260,7 +260,8 @@ describe("os sítios que montam o metadado à mão leem o dicionário pela chave
   it("a varredura achou os sítios, e não uma lista vazia", () => {
     // Controle positivo com valor que **não** sai do catálogo: mudar a forma do
     // `export` deixaria todos os laços abaixo sem nada para conferir, e eles
-    // passariam calados. Doze medidos; piso folgado em dez.
+    // passariam calados. Treze medidos; piso folgado em dez. (Eram doze até
+    // a #13, e o docblock de cima foi atualizado sem esta linha — #395.)
     expect(
       montamMetadado().length,
       "a varredura não achou arquivo que monte metadado em src/app"

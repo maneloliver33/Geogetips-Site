@@ -125,10 +125,15 @@ const ROTAS = {
  * O acessador.
  *
  * Existe para ser **a única linha desta seção que a #128 vai mexer**: quando
- * houver um segundo idioma, é aqui que ele é escolhido, e nenhuma das doze telas
- * que consomem isto muda. Uma constante importada direto não daria essa
- * fronteira — daria um idioma por processo, e cinco das nove rotas de página
- * são componentes de cliente, que não enxergam a requisição.
+ * houver um segundo idioma, é aqui que ele é escolhido, e nenhuma das treze
+ * telas que consomem isto muda. Uma constante importada direto não daria essa
+ * fronteira — daria um idioma por processo, e cinco das dez rotas de página são
+ * componentes de cliente, que não enxergam a requisição.
+ *
+ * Os dois números subiram com a #13, que acrescentou a tela de produtos. Medido:
+ * `grep -rl textoDasRotas src/` fora deste arquivo e dos dois de teste dá treze,
+ * e as rotas de página que consomem são dez — das quais `bets`, `dashboard`,
+ * `history`, `stats` e `tipsters` são clientes.
  */
 export function textoDasRotas() {
   return ROTAS;

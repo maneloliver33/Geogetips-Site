@@ -262,7 +262,9 @@ describe("rota linkada na moldura e rota no sitemap são o mesmo conjunto", () =
     // conferirem um conjunto a menos do que existe.
     expect(
       atrasDeBandeira,
-      "não achei entrada condicional nenhuma: a varredura por linha parou de ver"
+      "a lista de entradas condicionais não é a esperada: zero quer dizer que a\n" +
+        "varredura por linha parou de ver; mais de uma, que alguém acrescentou\n" +
+        "entrada atrás de bandeira sem vir atualizar esta asserção"
     ).toEqual(["produtos"]);
   });
 
@@ -270,8 +272,7 @@ describe("rota linkada na moldura e rota no sitemap são o mesmo conjunto", () =
     // O contrário da trava de baixo, e pelo mesmo motivo que a sustenta.
     //
     // A rota da #13 pede `robots.index = false` e, com a bandeira desligada,
-    // redireciona para a home. Pô-la no sitemap seria anunciar ao buscador um
-    // endereço
+    // redireciona para a home. Pô-la no sitemap seria anunciar ao buscador um endereço
     // que não responde e que, quando responder, pede para não ser indexado.
     //
     // Esta trava fica vermelha no dia em que a tela tiver substância e alguem
