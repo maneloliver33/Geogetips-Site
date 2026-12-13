@@ -1,5 +1,6 @@
 import path from "node:path";
 import fs from "node:fs";
+import { bandeiraLigada } from "./bandeiras";
 import type { BetItem } from "./types";
 import {
   abaDoMesAtual,
@@ -261,56 +262,55 @@ function credencialConfigurada(): Credencial | null {
 }
 
 /** Modo demonstração explícito — nunca é ativado por falha. */
-/** As grafias que desligam o modo demonstração sem ambiguidade nenhuma. */
-const DESLIGADO = ["", "0", "false", "no", "off", "nao", "não"];
 
 /**
- * Lê o modo demonstração, e **reclama** quando o valor não liga nem desliga (#331).
+ * Lê o modo demonstração (#331, #368).
  *
- * Última das três falhas da #331, e a mais calada das três.
- * `NEXT_PUBLIC_USE_MOCK=true` significa **desligado**, porque a comparação é
- * `=== "1"`. O ambiente serve dado real acreditando estar em demonstração — e sem
- * o aviso na tela que o modo demonstração promete, porque o modo nem ligou.
+ * A #331 pediu peneira que "normaliza o que dá e reclama no log do que não dá".
+ * O #367 entregou a segunda metade: `NEXT_PUBLIC_USE_MOCK=true` passou a
+ * reclamar, mas continuava **desligando**, porque a comparação era `=== "1"`. O
+ * ambiente servia dado real acreditando estar em demonstração, e sem o aviso na
+ * tela, porque o modo nem ligava.
  *
- * ## Por que isto não passa a aceitar `true`
+ * A #368 é a primeira metade, e ela esperou uma decisão que não era técnica.
+ * Aceitar `true` muda o que a **produção** faz, e isso não se mede de fora:
+ * `https://geogetips.com/api/bets` devolver `isMock: false` diz que o modo está
+ * desligado, e **não** diz se a variável está ausente ou posta com um valor que
+ * ninguém daqui lê. Se estivesse posta como `true`, aceitá-la acenderia a faixa
+ * de demonstração no site que está no ar.
  *
- * Porque aceitar mudaria o que a produção faz, e eu não consigo medir o que ela
- * tem. Medido do lado de fora: `https://geogetips.com/api/bets` devolve
- * `isMock: false`. Isso diz que o modo está desligado; **não** diz se a variável
- * está ausente ou posta com um valor que não é `"1"`. Se estiver posta como
- * `true`, aceitá-la acenderia a faixa de demonstração no site que está no ar.
+ * O Carlos leu o painel da Vercel: a variável **não existe** em produção. Com
+ * isso o conserto deixou de ser cego.
  *
- * Mudança visível no site ao vivo cujo efeito eu não consigo prever não entra
- * às cegas. Então o que entra é o conserto do **silêncio**, que é o defeito que
- * a issue registra, com comportamento idêntico: quem liga continua ligando com
- * `"1"`, e só com `"1"`.
+ * ## Por que isto é delegação, e não uma lista daqui
  *
- * Aceitar `true`, `yes` e `on` é um passo seguinte de uma linha, e depende de
- * ler o painel da Vercel — que é do Carlos.
+ * Enquanto esta função recusava `true` e `src/lib/bandeiras.ts` aceitava, eram
+ * duas regras diferentes de propósito, e estava escrito nos dois lados para
+ * ninguém unificá-las por parecer limpeza. A #368 apagou a diferença — manter
+ * duas listas iguais passaria a ser a duplicação de verdade.
+ *
+ * O que a delegação **não** podia perder é o que só a mensagem daqui tinha: a
+ * etiqueta `[demonstração]` no log, que é por onde se procura, e a frase que diz
+ * a consequência — o site serve dado real. Vão no terceiro argumento, e têm
+ * teste próprio, porque sem ele a unificação as apagaria calada.
  *
  * ## As três respostas
  *
- * - `"1"`: liga, calado.
+ * - `1`, `true`, `yes`, `on`, `sim`: liga, calado.
  * - vazio, `0`, `false`, `no`, `off`, `nao`, `não`: desliga, calado. Quem
  *   escreve um destes quer desligar, e não há nada a avisar.
  * - qualquer outra coisa: desliga e **reclama**, nomeando a variável, mostrando
- *   o valor e dizendo que a forma de ligar é `1`.
+ *   o valor, dizendo que o site serve dado real e como se liga.
  *
  * Desligar é a direção segura para valor que não se entende: dado de
  * demonstração num site público é pior que dado real num ambiente que queria
  * demonstração.
  */
 export function modoDemonstracao(bruto: string | undefined, variavel: string): boolean {
-  const valor = (bruto ?? "").trim().toLowerCase();
-  if (valor === "1") return true;
-  if (DESLIGADO.includes(valor)) return false;
-
-  console.warn(
-    `[demonstração] ${variavel} veio "${valor}", que não liga nem desliga — ` +
-      "o modo demonstração ficou DESLIGADO e o site serve dado real. " +
-      "Para ligá-lo, o valor é 1."
-  );
-  return false;
+  return bandeiraLigada(bruto, variavel, {
+    etiqueta: "demonstração",
+    consequencia: "o site serve dado real",
+  });
 }
 
 export const USANDO_MOCK = modoDemonstracao(

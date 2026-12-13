@@ -18,25 +18,26 @@
  * passe por renderização chega nela. Medido três vezes, e registrado na
  * #390 para a segunda tela atrás de bandeira não gastar os mesmos builds.
  *
- * ## Por que não é a mesma leitura de `modoDemonstracao`
+ * ## É a mesma leitura de `modoDemonstracao`, desde a #368
  *
- * `src/lib/sheets.ts` já lê uma variável de ambiente, e **de propósito** com
- * regra diferente: ela liga só com `"1"`, e recusa `true`. O motivo está no
- * docblock dela e é específico — a variável do mock já está (ou pode estar)
- * posta na Vercel com um valor que ninguém daqui consegue ler, e passar a
- * aceitar `true` acenderia a faixa de demonstração no site ao vivo às cegas.
- * A #368 é essa decisão, e é do Carlos.
+ * Não era. Quando este módulo nasceu, `modoDemonstracao` em `src/lib/sheets.ts`
+ * ligava só com `"1"` e recusava `true`, e a diferença era decidida: a
+ * variável do mock podia já estar posta na Vercel com um valor que ninguém
+ * daqui conseguia ler, e passar a aceitar `true` acenderia a faixa de
+ * demonstração no site ao vivo às cegas. Estava escrito nos dois lados para a
+ * unificação não acontecer por parecer limpeza.
  *
- * Esta variável não tem esse passado: ela nasce aqui, não está posta em
- * ambiente nenhum, e o valor que alguém vai digitar quando quiser ligá-la é o
- * que esta linha decidir. Por isso aceita as cinco grafias de `LIGA` que uma
- * pessoa escreve sem pensar — `1`, `true`, `yes`, `on`, `sim` — em vez de
- * herdar uma restrição que só faz sentido do outro lado.
+ * O Carlos leu o painel da Vercel: a variável **não existe** em produção. Com
+ * isso o motivo da diferença deixou de existir, e manter duas listas iguais
+ * seria a duplicação de verdade. `modoDemonstracao` passou a delegar para cá.
  *
- * Não são duas cópias da mesma regra: são **duas regras diferentes**, e a
- * diferença é decidida. Quem vier unificá-las tem de escolher qual das duas
- * sobrevive, e escolher a generosa muda o que a produção faz. Está escrito nos
- * dois lados para que a unificação não aconteça por parecer limpeza.
+ * O que a delegação **não** pode perder é o que só a mensagem dela tinha: a
+ * etiqueta `[demonstração]` no log, que é por onde se procura, e a frase que
+ * diz a consequência — o site serve dado real. Daí o terceiro argumento, em
+ * vez de uma segunda cópia da regra.
+ *
+ * As cinco grafias de `LIGA` são as que uma pessoa escreve sem pensar: `1`,
+ * `true`, `yes`, `on`, `sim`.
  *
  * ## A direção segura é desligado
  *
@@ -66,14 +67,21 @@ const DESLIGA = ["", "0", "false", "no", "off", "nao", "não"];
  * O `variavel` é argumento e não vem de `process.env`: a mensagem precisa dizer
  * **qual** variável estava errada, e quem lê o aviso não tem o código na frente.
  */
-export function bandeiraLigada(bruto: string | undefined, variavel: string): boolean {
+export function bandeiraLigada(
+  bruto: string | undefined,
+  variavel: string,
+  aviso: { etiqueta?: string; consequencia?: string } = {}
+): boolean {
   const valor = (bruto ?? "").trim().toLowerCase();
   if (LIGA.includes(valor)) return true;
   if (DESLIGA.includes(valor)) return false;
 
+  const etiqueta = aviso.etiqueta ?? "bandeira";
+  const consequencia = aviso.consequencia ? `, e ${aviso.consequencia}` : "";
   console.warn(
-    `[bandeira] ${variavel} veio "${valor}", que não liga nem desliga — ` +
-      `ficou DESLIGADA. Para ligá-la, o valor é um de: ${LIGA.join(", ")}.`
+    `[${etiqueta}] ${variavel} veio "${valor}", que não liga nem desliga — ` +
+      `ficou DESLIGADA${consequencia}. ` +
+      `Para ligá-la, o valor é um de: ${LIGA.join(", ")}.`
   );
   return false;
 }

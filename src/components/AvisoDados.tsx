@@ -48,7 +48,7 @@ export function AvisoErro({
   );
 }
 
-/** Modo demonstração explícito (NEXT_PUBLIC_USE_MOCK=1). */
+/** Modo demonstração explícito, ligado por `NEXT_PUBLIC_USE_MOCK`. */
 export function AvisoMock() {
   return (
     <div className="bg-[var(--amber-soft)] border border-[color:color-mix(in_srgb,var(--amber)_30%,transparent)] rounded-2xl px-5 py-3 flex items-center gap-3">

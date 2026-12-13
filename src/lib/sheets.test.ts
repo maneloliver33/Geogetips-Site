@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ID_DA_PLANILHA } from "./constants";
 import { FalhaDeLeitura } from "./falhaDeLeitura";
 import type { MapaDeColunas } from "./linhas";
+import { bandeiraLigada } from "./bandeiras";
 import {
   USANDO_MOCK,
   avisarSeOLucroNaoVemDaPlanilha,
@@ -568,7 +569,7 @@ describe("modoDemonstracao", () => {
   it('"1" liga, calado', () => {
     const { valor, avisos } = comEspiao(() => modoDemonstracao("1", "VAR"));
     expect(valor).toBe(true);
-    expect(avisos, "reclamou do único valor que liga").toEqual([]);
+    expect(avisos, "reclamou de um valor que liga").toEqual([]);
   });
 
   it("espaço em volta não impede de ligar", () => {
@@ -598,25 +599,87 @@ describe("modoDemonstracao", () => {
     }
   });
 
-  it('"true" desliga e RECLAMA, que é o defeito da issue', () => {
-    // Era o caso: o ambiente servia dado real acreditando estar em
-    // demonstração, e sem o aviso na tela — porque o modo nem ligava.
+  it('"true" LIGA, calado — e era isto o defeito da #331', () => {
+    // A asserção deste teste era o contrário, e de propósito: o #367 consertou
+    // só o silêncio, porque aceitar `true` muda o que a produção faz e não se
+    // mede de fora. Quem decidiu foi o Carlos, lendo o painel da Vercel: a
+    // variável não existe lá. Com isso o conserto ficou seguro (#368).
+    //
+    // O caso que a #331 descreve: o ambiente servia dado real acreditando
+    // estar em demonstração, e sem o aviso na tela, porque o modo nem ligava.
     const { valor, avisos } = comEspiao(() =>
       modoDemonstracao("true", "NEXT_PUBLIC_USE_MOCK")
     );
 
-    expect(valor, "o comportamento não muda neste PR: só 1 liga").toBe(false);
-    expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toContain("NEXT_PUBLIC_USE_MOCK");
-    expect(avisos[0], "o aviso tem de dizer qual é a forma de ligar").toContain("1");
-    expect(avisos[0], "e que o site está servindo dado real").toContain("dado real");
+    expect(valor, "`true` ainda não liga").toBe(true);
+    expect(avisos, "reclamou de um valor que agora liga").toEqual([]);
   });
 
-  it("yes, on e qualquer outra coisa também reclamam", () => {
-    for (const bruto of ["yes", "on", "sim", "ligado", "TRUE", "2"]) {
+  it("as grafias que uma pessoa escreve sem pensar ligam, caladas", () => {
+    for (const bruto of ["true", "TRUE", " yes ", "on", "sim"]) {
+      const { valor, avisos } = comEspiao(() => modoDemonstracao(bruto, "VAR"));
+      expect(valor, `"${bruto}" tinha de ligar`).toBe(true);
+      expect(avisos, `"${bruto}" liga: não há o que avisar`).toEqual([]);
+    }
+  });
+
+  it("o que não liga nem desliga continua reclamando", () => {
+    // `yes`, `on`, `sim` e `TRUE` saíram desta lista na #368: agora ligam. O
+    // que sobra é o que ninguém sabe ler.
+    for (const bruto of ["ligado", "2", "talvez", "ON!", "1 ou 0"]) {
       const { valor, avisos } = comEspiao(() => modoDemonstracao(bruto, "VAR"));
       expect(valor, `"${bruto}" devia desligar`).toBe(false);
       expect(avisos.join(" "), `"${bruto}" passou calado`).toContain("VAR");
+    }
+  });
+
+  it("o aviso continua dizendo a consequência, e com a etiqueta da demonstração", () => {
+    // O que a delegação para `bandeiraLigada` não podia perder (#368): a
+    // etiqueta `[demonstração]`, que é por onde se procura no log, e a frase
+    // que diz o que está acontecendo com o site. A mensagem genérica não tem
+    // nenhuma das duas, e sem este teste a unificação as apagaria calada.
+    const { avisos } = comEspiao(() =>
+      modoDemonstracao("talvez", "NEXT_PUBLIC_USE_MOCK")
+    );
+
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0], "não nomeia a variável").toContain("NEXT_PUBLIC_USE_MOCK");
+    expect(avisos[0], "perdeu a etiqueta do log").toContain("[demonstração]");
+    expect(avisos[0], "não diz que o site serve dado real").toContain("dado real");
+    expect(avisos[0], "não diz como se liga").toContain("1");
+  });
+
+  it("as duas leituras de bandeira concordam, valor a valor", () => {
+    // A trava da unificação (#368). Enquanto as regras eram diferentes, isto
+    // teria de falhar; agora que são a mesma, qualquer divergência nova é
+    // alguém reescrevendo uma das duas sem a outra — que é como a duplicação
+    // volta.
+    const espiao = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      for (const bruto of [
+        "1",
+        "true",
+        "TRUE",
+        " yes ",
+        "on",
+        "sim",
+        "",
+        "0",
+        "false",
+        "no",
+        "off",
+        "nao",
+        "não",
+        "ligado",
+        "2",
+        undefined,
+      ]) {
+        expect(modoDemonstracao(bruto, "VAR"), `discordam em "${bruto}"`).toBe(
+          bandeiraLigada(bruto, "VAR")
+        );
+      }
+    } finally {
+      espiao.mockRestore();
     }
   });
 
