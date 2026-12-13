@@ -23,16 +23,24 @@ concurrency:
 # 30/04/2028. Subir agora gastaria o trabalho sem ganho nenhum.
 #
 # O runner é preso numa versão em vez de `ubuntu-latest` porque a suíte de tela
-# tem teste de visual e de contraste, e sistema novo muda desenho de fonte.
-# O GitHub está migrando o rótulo `latest` para o Ubuntu 26 desde 19/10/2026;
-# a conclusão estava prevista para 19/11 e, em 22/11, ainda não aconteceu —
-# `ubuntu-latest` segue resolvendo para a 24.04. Com o pino, a data deixa de
-# importar: a subida vira um pull request em que se vê o que quebra, e não uma
-# segunda-feira em que a suíte fica vermelha sem ninguém ter tocado no código.
+# tem teste de visual, de transbordo e de contraste, e sistema novo muda desenho
+# de fonte — o que move `scrollWidth`, `clientWidth` e o ponto onde o texto
+# quebra.
+#
+# O pino cumpriu o que prometia. A migração do rótulo `latest` para o Ubuntu 26
+# começou em 19/10/2026 e, medido em 13/12/2026, já aconteceu: o README de
+# `actions/runner-images` lista `ubuntu-latest` como apelido da **26.04**. Quem
+# estivesse em `latest` descobriu isso num dia qualquer, sem ter tocado no
+# código. Aqui a troca virou este pull request, que é exatamente a decisão do
+# ponto 4 da #113.
+#
+# A 24.04 continua servida e sem selo de obsoleta — a subida é escolha, não
+# pressa. E o pino FICA: só muda de número. Na próxima virada o mesmo
+# raciocínio vale, e a issue #122 guarda onde olhar.
 jobs:
   verificar:
     name: Lint, tipos, testes e build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -94,7 +102,7 @@ jobs:
 
   telas:
     name: Testes de tela
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
