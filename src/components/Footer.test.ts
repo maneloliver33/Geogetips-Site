@@ -224,14 +224,46 @@ describe("o classificador de entradas, com entrada fabricada", () => {
   });
 });
 
-describe("rota linkada na moldura e rota no sitemap são o mesmo conjunto", () => {
-  const rodape = chavesLigadas("src/components/Footer.tsx", "const LINKS = [");
-  const menu = chavesLigadas("src/components/Navigation.tsx", "const navItems = [");
-  const naMoldura = [...new Set([...rodape.chaves, ...menu.chaves])].sort();
+/**
+ * As molduras que linkam rotas, e quais entradas condicionais se espera de
+ * **cada uma** (#407).
+ *
+ * A asserção lá embaixo cobra por moldura, e não pela união das duas, porque a
+ * união apaga a diferença. Medido, fabricando: tirar a entrada condicional
+ * **só** do `Footer.tsx` deixava a suíte com 11 passando, e tirá-la só do
+ * `Navigation.tsx`, também — a outra moldura mantinha a chave na união e a
+ * asserção passava. Com a bandeira desligada nada muda, que é o estado da
+ * produção; o defeito apareceria no dia em que ela ligasse, com o rodapé sem
+ * linkar a tela enquanto o menu a linka, e nenhuma trava acusando.
+ *
+ * É a forma de uma lista por moldura, e não "as duas iguais", de propósito: as
+ * duas não precisam listar as mesmas rotas para sempre — os dois documentos
+ * jurídicos, por exemplo, só o rodapé lista. O que se espera de cada uma fica
+ * escrito aqui, e mudar uma delas obriga a vir mudar esta lista.
+ */
+const MOLDURAS = [
+  {
+    onde: "rodapé",
+    arquivo: "src/components/Footer.tsx",
+    abridor: "const LINKS = [",
+    condicionaisEsperadas: ["produtos"],
+  },
+  {
+    onde: "menu",
+    arquivo: "src/components/Navigation.tsx",
+    abridor: "const navItems = [",
+    condicionaisEsperadas: ["produtos"],
+  },
+];
 
-  const atrasDeBandeira = [
-    ...new Set([...rodape.condicionais, ...menu.condicionais]),
-  ].sort();
+describe("rota linkada na moldura e rota no sitemap são o mesmo conjunto", () => {
+  const lidas = MOLDURAS.map((moldura) => ({
+    moldura,
+    ...chavesLigadas(moldura.arquivo, moldura.abridor),
+  }));
+  const naMoldura = [...new Set(lidas.flatMap((l) => l.chaves))].sort();
+
+  const atrasDeBandeira = [...new Set(lidas.flatMap((l) => l.condicionais))].sort();
 
   const porEndereco = chaveDoEndereco();
   const doSitemap = [
@@ -248,24 +280,30 @@ describe("rota linkada na moldura e rota no sitemap são o mesmo conjunto", () =
     // fora de `caminho()`, deixaria as comparações abaixo sem o que conferir —
     // e um diferencial vazio pareceria acordo.
     expect(
-      [...rodape.naoLidos, ...menu.naoLidos],
+      lidas.flatMap((l) => l.naoLidos),
       "entrada de moldura sem chave de rota: a trava não a enxerga"
     ).toEqual([]);
-    expect(rodape.chaves.length, "não achei link no rodapé").toBeGreaterThan(5);
-    expect(menu.chaves.length, "não achei link no menu").toBeGreaterThan(5);
+    for (const { moldura, chaves } of lidas) {
+      expect(chaves.length, `não achei link no ${moldura.onde}`).toBeGreaterThan(5);
+    }
     expect(doSitemap.length, "não achei rota no sitemap").toBeGreaterThan(5);
+  });
 
-    // O controle da varredura por linha: a #13 pôs **uma** entrada condicional
-    // em cada moldura, e foi ela que mostrou que a versão por bloco não via.
-    // Se este número cair a zero sem a #13 ter sido revertida, a varredura
-    // voltou a não ver — e as duas comparações de baixo ficariam verdes por
-    // conferirem um conjunto a menos do que existe.
-    expect(
-      atrasDeBandeira,
-      "a lista de entradas condicionais não é a esperada: zero quer dizer que a\n" +
-        "varredura por linha parou de ver; mais de uma, que alguém acrescentou\n" +
-        "entrada atrás de bandeira sem vir atualizar esta asserção"
-    ).toEqual(["produtos"]);
+  it("cada moldura tem as entradas condicionais que se espera dela", () => {
+    // O controle da varredura por linha, cobrado moldura a moldura (#407). A
+    // #13 pôs **uma** entrada condicional em cada uma, e foi ela que mostrou
+    // que a versão por bloco não via nenhuma; a versão seguinte via as duas mas
+    // somava numa união, onde a perda de uma delas ficava invisível.
+    for (const { moldura, condicionais } of lidas) {
+      expect(
+        [...condicionais].sort(),
+        `as entradas condicionais do ${moldura.onde} (${moldura.arquivo}) não são as\n` +
+          "esperadas. A menos do que se espera quer dizer que a varredura por linha\n" +
+          "parou de ver, ou que a entrada saiu só desta moldura enquanto a outra a\n" +
+          "mantém — o defeito da #407. A mais quer dizer entrada nova atrás de\n" +
+          "bandeira sem vir atualizar MOLDURAS, aqui neste arquivo."
+      ).toEqual([...moldura.condicionaisEsperadas].sort());
+    }
   });
 
   it("rota atrás de bandeira fica fora do sitemap", () => {
