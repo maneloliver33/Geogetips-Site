@@ -121,15 +121,18 @@ export default function EstatisticasPage() {
   // Escala pelo maior |lucro| do conjunto, em vez de um teto fixo de 600
   const maiorLucroAbs = Math.max(...sports.map((s) => Math.abs(s.lucro)), 1);
 
+  // Green, red, void, pending: a ordem dos botões de filtro de `/bets` e a que
+  // os cartões de Tipsters desenham. Esta tela punha pending em terceiro, e
+  // era a única das três fora da sequência (#147).
   const segmentos = [
     { chave: "green", valor: greens, cor: "var(--green)", offset: 0 },
     { chave: "red", valor: reds, cor: "var(--red)", offset: greens },
-    { chave: "pend", valor: pendings, cor: "var(--amber)", offset: greens + reds },
+    { chave: "void", valor: voids, cor: "var(--text-3)", offset: greens + reds },
     {
-      chave: "void",
-      valor: voids,
-      cor: "var(--text-3)",
-      offset: greens + reds + pendings,
+      chave: "pend",
+      valor: pendings,
+      cor: "var(--amber)",
+      offset: greens + reds + voids,
     },
   ];
 
@@ -217,8 +220,8 @@ export default function EstatisticasPage() {
                     aria-label={T.distribuicao.aria({
                       greens: formatarInteiro(greens),
                       reds: formatarInteiro(reds),
-                      pendentes: pendings,
                       anuladas: voids,
+                      pendentes: pendings,
                       total: totalBets,
                     })}
                   >
@@ -276,12 +279,9 @@ export default function EstatisticasPage() {
                       pct: pctRed,
                       cor: "var(--red)",
                     },
-                    {
-                      rotulo: T.distribuicao.legenda.pendente,
-                      n: pendings,
-                      pct: pctPendente,
-                      cor: "var(--amber)",
-                    },
+                    // A linha de void só entra quando há anulada, e por isso
+                    // continua num espalhamento condicional — agora em terceiro,
+                    // para a legenda seguir a ordem dos arcos (#147).
                     ...(voids > 0
                       ? [
                           {
@@ -292,6 +292,12 @@ export default function EstatisticasPage() {
                           },
                         ]
                       : []),
+                    {
+                      rotulo: T.distribuicao.legenda.pendente,
+                      n: pendings,
+                      pct: pctPendente,
+                      cor: "var(--amber)",
+                    },
                   ].map((linha) => (
                     <div
                       key={linha.rotulo}

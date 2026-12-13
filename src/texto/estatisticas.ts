@@ -18,11 +18,16 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  * mesma divergência que Adms tinha entre a barra e o selo, e ela sumiu nas
  * duas telas pelo mesmo motivo.
  *
- * **As duas telas ordenam os quatro resultados de jeitos diferentes.** Aqui a
- * legenda e a fala concordam: green, red, pendente, void. Em Adms a barra e
- * os selos também concordam entre si — mas na outra ordem, com void em terceiro
- * e pendente em quarto. Dentro de cada tela está coerente; entre as duas, não.
- * Quem uniformizar muda a saída de uma delas.
+ * **Uma ordem só para os quatro resultados: green, red, void, pending (#147).**
+ * Esta tela ordenava pendente em terceiro e void em quarto; Tipsters fazia o
+ * contrário. Dentro de cada tela estava coerente, entre as duas não — e
+ * ninguém olha duas telas ao mesmo tempo, que é o que deixava passar.
+ *
+ * A ordem escolhida não é gosto: é a que o visitante já lê duas vezes. Os
+ * botões de filtro de `/bets` desenham Green, Red, Void, Pending, e os rótulos
+ * de `apostas.ts` seguem a mesma sequência. Tipsters já concordava com os
+ * dois; esta tela era a única fora. A união `BetResult` lista `PENDENTE` antes
+ * de `VOID`, mas ordem de tipo ninguém lê — vale a da tela.
  *
  * **A rosca falada não tinha singular — consertado na #180.** Dizia "of 1
  * bets", e não era só o total: `pendentes` e `anuladas` estavam colados na
@@ -58,7 +63,7 @@ const ESTATISTICAS = {
      */
     descricao: (temAnuladas: boolean) =>
       temAnuladas
-        ? "Proportion of Green, Red, Pending and Void"
+        ? "Proportion of Green, Red, Void and Pending"
         : "Proportion of Green, Red and Pending",
 
     /**
@@ -75,30 +80,30 @@ const ESTATISTICAS = {
      * já estava certo.
      *
      * A mesma composição é desenhada por `cartao.ariaDaBarra`, em `adms.ts`,
-     * com a mesma assinatura: as duas telas discordavam só na ordem, e agora
-     * concordam também no plural.
+     * com a mesma assinatura — e desde a #147 na mesma ordem: void em
+     * terceiro, pending em quarto. A ordem está no topo do arquivo.
      */
     aria: (d: {
       greens: string;
       reds: string;
-      pendentes: number;
       anuladas: number;
+      pendentes: number;
       total: number;
     }) =>
       `${d.greens} green, ${d.reds} red, ` +
-      `${contagem(d.pendentes, "pending", "pending")}, ` +
       `${contagem(d.anuladas, "void", "voids")}, ` +
+      `${contagem(d.pendentes, "pending", "pending")}, ` +
       `of ${contagem(d.total, "bet", "bets")}`,
 
     /** O rótulo sob o número no meio da rosca. Cabeçalho, não contagem. */
     total: "Bets",
 
-    /** Os quatro rótulos da legenda, na ordem em que ela os desenha. */
+    /** Os quatro rótulos da legenda, na ordem em que ela os desenha (#147). */
     legenda: {
       green: "Green (Wins)",
       red: "Red (Losses)",
-      pendente: "Pending",
       void: "Void",
+      pendente: "Pending",
     },
 
     /** O valor de uma linha da legenda: "423 (38%)". */
