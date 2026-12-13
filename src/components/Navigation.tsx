@@ -177,7 +177,9 @@ function Navigation() {
                 um toque, e esconder atrás do menu dobraria o caminho. */}
             <BotaoTema />
             {/* Some de 768 a 1023 px: ali o menu do computador já aparece, e
-                com os sete itens dele o botão passava da borda da tela. */}
+                com os itens dele o botão passava da borda da tela. Eram sete
+                quando isto foi medido; com a bandeira de produtos ligada são
+                oito, o que só aperta mais. */}
             <BotaoTelegram
               variante="compacto"
               rotulo={textoDoTelegram().botaoCurto}

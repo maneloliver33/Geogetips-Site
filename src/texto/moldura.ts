@@ -11,7 +11,7 @@ import type { Trecho } from "./forma";
  * Parecem o mesmo assunto, e não são. `rotas.ts` guarda como **a página se
  * chama** — o título que vai no metadado e no `<h1>`. Aqui estão os nomes que
  * **a moldura usa** para listar destinos, que é outra coisa: nem toda rota tem
- * um (a calculadora fica fora do menu de propósito), e uma delas tem dois.
+ * um (a calculadora fica fora do menu de propósito).
  *
  * Juntar os dois num registro só forçaria campos opcionais em todas as
  * entradas para acomodar duas exceções. A moldura tem a sua lista.
@@ -116,7 +116,7 @@ const MOLDURA = {
   /**
    * O rodapé, que é quase todo aviso legal.
    *
-   * Oito entradas. É o texto mais regulado do site: site público de apostas
+   * Sete entradas. É o texto mais regulado do site: site público de apostas
    * precisa dizer a idade mínima, o risco e para onde ligar — e por isso é
    * também o que menos liberdade dá a quem traduzir. A frase sobre o que o
    * GeogeTips **não** é ("we are not a bookmaker, we do not broker bets") é a

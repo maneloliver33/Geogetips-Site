@@ -9,9 +9,15 @@ import { SITE_URL } from "@/lib/constants";
  * `caminhos.ts`, e o sitemap passa a ser idioma × rota: com o segundo idioma
  * ele dobra sozinho, sem ninguém mexer aqui.
  *
- * A `calculadora` fica fora de propósito — ela pede para não ser indexada
- * enquanto não se decide se é aberta ou exclusiva do canal pago. O motivo está
- * no docblock dela.
+ * Duas rotas ficam fora de propósito, e as duas pedem para não ser indexadas:
+ *
+ * - a `calculadora`, enquanto não se decide se é aberta ou exclusiva do canal
+ *   pago — o motivo está no docblock dela;
+ * - `produtos`, que desde a #13 só responde com a bandeira de ambiente ligada.
+ *   Anunciar ao buscador um endereço que redireciona seria pior que omiti-lo.
+ *
+ * A segunda entrou com a #13 e esta prosa não acompanhou (#395). Quem confere
+ * que elas continuam fora é `src/components/Footer.test.ts`.
  */
 const PAGINAS: {
   rota: ChaveDeRota;

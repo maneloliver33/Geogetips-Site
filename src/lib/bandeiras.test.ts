@@ -19,8 +19,7 @@ import { bandeiraLigada } from "./bandeiras";
  * o comportamento do vitest, não o do build.
  *
  * O lado da tela — 307 para a home com a bandeira desligada, página desenhada
- * com ela ligada — é medido em `e2e/produtos.spec.ts` e no build de prova
- * registrado
+ * com ela ligada — é medido em `e2e/produtos.spec.ts` e no build de prova registrado
  * no PR da #13, que são os dois lugares onde a substituição de compilação
  * acontece de verdade.
  */
@@ -29,7 +28,7 @@ describe("bandeiraLigada", () => {
     vi.restoreAllMocks();
   });
 
-  it("liga com as quatro grafias que uma pessoa escreve", () => {
+  it("liga com as cinco grafias que uma pessoa escreve", () => {
     for (const valor of ["1", "true", "yes", "on", "sim"]) {
       expect(bandeiraLigada(valor, "X"), `"${valor}" tinha de ligar`).toBe(true);
     }
@@ -101,7 +100,7 @@ describe("bandeiraLigada", () => {
  * A prosa daqui tem de descrever o que o código faz (#392).
  *
  * A #13 trocou de desenho no meio do caminho — a rota atrás de bandeira ia
- * responder 404 e passou a redirecionar — e **onze** frases em sete arquivos
+ * responder 404 e passou a redirecionar — e **onze** frases em oito arquivos
  * continuaram descrevendo o 404. A bateria inteira passou verde: teste nenhum
  * lê prosa.
  *
