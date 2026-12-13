@@ -1,4 +1,5 @@
-import { readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -198,23 +199,108 @@ describe("destinoDoIdioma", () => {
  * pedido nos links, e está escrito aqui para a decisão não depender de alguém
  * se lembrar.
  */
-describe("o que o segundo idioma vai cobrar", () => {
-  it("enquanto há um idioma só, estes lugares podem usar o padrão", () => {
-    const PENDENTES = [
-      "src/components/Navigation.tsx — os sete links do menu e a marca",
-      "src/components/Footer.tsx — os oito links do rodapé",
-      "src/app/not-found.tsx — os seis atalhos e o botão de voltar",
-      "src/app/layout.tsx — o `lang` do <html>, que hoje sai do idioma padrão",
-      "src/app/[locale]/error.tsx — o botão de voltar ao início",
-      "src/app/[locale]/page.tsx — os dois links da home",
-      "src/app/[locale]/dashboard/page.tsx — os quatro links do painel",
-      "src/app/[locale]/history/page.tsx — o link para o painel",
-      "src/components/BlocoDeRisco.tsx — o link para o dia",
-      "src/components/CalendarioDeLucro.tsx — o link para o dia",
-      "src/lib/perguntas.ts — as duas ações de resposta",
-      "src/texto/home.ts — a barra de endereço falsa da prévia",
-    ];
+/**
+ * Os lugares que escolhem o idioma pelo padrão, e vão ter de escolher por
+ * pedido no dia do segundo idioma.
+ *
+ * Saiu de dentro do `it` na #401, porque agora duas asserções a leem: a que
+ * avisa quando `IDIOMAS` crescer, e a que confere se a própria lista está
+ * completa.
+ */
+const PENDENTES = [
+  "src/components/Navigation.tsx — os sete links do menu e a marca",
+  "src/components/Footer.tsx — os oito links do rodapé",
+  "src/app/not-found.tsx — os seis atalhos e o botão de voltar",
+  "src/app/layout.tsx — o `lang` do <html>, que hoje sai do idioma padrão",
+  "src/app/[locale]/error.tsx — o botão de voltar ao início",
+  "src/app/[locale]/page.tsx — os dois links da home",
+  "src/app/[locale]/dashboard/page.tsx — os quatro links do painel",
+  "src/app/[locale]/history/page.tsx — o link para o painel",
+  "src/components/BlocoDeRisco.tsx — o link para o dia",
+  "src/components/CalendarioDeLucro.tsx — o link para o dia",
+  "src/lib/perguntas.ts — as duas ações de resposta",
+  "src/texto/home.ts — a barra de endereço falsa da prévia",
+];
 
+/**
+ * Arquivos que a varredura não olha, e por quê.
+ *
+ * - `caminhos.ts` é onde `caminho()` e `IDIOMA_PADRAO` moram: a varredura
+ *   acusaria a própria função que ela mede.
+ * - Arquivo de teste não desenha link para ninguém; `caminho("x")` ali é
+ *   fixture ou asserção, e pô-los na lista seria ensinar a ignorá-la.
+ */
+const FORA_DA_VARREDURA = ["src/lib/caminhos.ts"];
+
+/**
+ * Os arquivos que chamam `caminho()` com **um** argumento — que é, por
+ * definição, "usa `IDIOMA_PADRAO`".
+ *
+ * Lê o índice do git, e não o disco, pelo mesmo motivo das outras varreduras
+ * daqui: sobra de build e arquivo não rastreado não contam. O preço é que
+ * arquivo novo só é visto depois de `git add`, e isso está escrito porque já
+ * custou caro uma vez (#13).
+ */
+function arquivosQueUsamOPadrao(): string[] {
+  return execFileSync("git", ["ls-files", "src"], { encoding: "utf8" })
+    .split("\n")
+    .filter(
+      (f) =>
+        /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && !FORA_DA_VARREDURA.includes(f)
+    )
+    .filter((f) => /caminho\("[^"]+"\)/.test(readFileSync(f, "utf8")));
+}
+
+describe("o que o segundo idioma vai cobrar", () => {
+  it("a lista está completa: todo lugar que usa o padrão aparece nela", () => {
+    // A trava que faltava (#401). A asserção vizinha mede `IDIOMAS.length` e
+    // usa a lista só como texto da mensagem — lista vazia, com entrada
+    // inventada ou faltando metade dos lugares passava igual. Foi assim que a
+    // tela de produtos ficou de fora: a #13 acrescentou um lugar que usa
+    // `caminho()` sem idioma, a suíte inteira passou verde, e quem achou foi
+    // revisão adversarial, não teste.
+    const medidos = arquivosQueUsamOPadrao();
+
+    // Controle positivo: varredura que não lê nada passa calada, que é como
+    // esta família de trava falha. O piso é folgado de propósito — ele cobra
+    // que a varredura funcione, não quantos lugares existem.
+    expect(medidos.length, "a varredura não achou arquivo nenhum").toBeGreaterThan(5);
+
+    const foraDaLista = medidos.filter((f) => !PENDENTES.some((e) => e.startsWith(f)));
+
+    expect(
+      foraDaLista,
+      "estes lugares escolhem o idioma pelo padrão e não estão na lista acima. " +
+        "Acrescente cada um com o que ele precisa passar a escolher por pedido:"
+    ).toEqual([]);
+  });
+
+  it("a lista não guarda lugar que deixou de usar o padrão", () => {
+    // O outro lado, e o que impede a lista de inchar: entrada que a varredura
+    // não vê mais ou foi consertada (e aí sai), ou é de um caso que a
+    // varredura não alcança — e esse caso tem de estar escrito aqui embaixo,
+    // não só na entrada.
+    //
+    // Hoje há exatamente um: `src/app/layout.tsx`, cujo pendente é o `lang` do
+    // <html> e não uma chamada de `caminho()`. É o limite desta trava: ela
+    // cobra o que a varredura vê, e o resto continua dependendo de alguém
+    // escrever a entrada à mão. Quem ler a lista como se fosse completa repete
+    // o defeito da #401.
+    const ALCANCE_FORA_DA_VARREDURA = ["src/app/layout.tsx"];
+    const medidos = arquivosQueUsamOPadrao();
+
+    const soNaLista = PENDENTES.map((e) => e.split(" — ")[0]).filter(
+      (f) => !medidos.includes(f) && !ALCANCE_FORA_DA_VARREDURA.includes(f)
+    );
+
+    expect(
+      soNaLista,
+      "estes já não usam o idioma padrão: ou saem da lista, ou o caso deles " +
+        "entra em ALCANCE_FORA_DA_VARREDURA com o motivo escrito"
+    ).toEqual([]);
+  });
+
+  it("enquanto há um idioma só, estes lugares podem usar o padrão", () => {
     expect(
       IDIOMAS.length,
       `há mais de um idioma publicado: estes lugares precisam escolher por pedido, e não pelo padrão.\n- ${PENDENTES.join("\n- ")}`
