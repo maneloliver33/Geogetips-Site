@@ -52,7 +52,6 @@ export interface MapaDeColunas {
    * A URL do mercado, que na mensagem do canal vem junto do nome da casa.
    * `-1` nas abas que não trazem a coluna.
    */
-  link: number;
   /**
    * O ID de quem enviou a aposta. `-1` nas abas que não trazem a coluna.
    *
@@ -82,7 +81,6 @@ const MAPA_PADRAO: MapaDeColunas = {
   lucro: 9,
   id: 10,
   unidades: -1,
-  link: -1,
   admId: -1,
 };
 
@@ -121,7 +119,6 @@ const NOMES: Record<keyof MapaDeColunas, readonly string[]> = {
   resultado: ["resultado"],
   lucro: ["lucro_u", "lucro/perda", "lucro"],
   id: ["msg_id", "record_id", "id"],
-  link: ["link"],
   admId: ["adm_id"],
 };
 
@@ -132,11 +129,14 @@ const NOMES: Record<keyof MapaDeColunas, readonly string[]> = {
  * migração para unidade acontecer aba por aba, com o site no ar lendo as duas
  * formas ao mesmo tempo.
  *
- * `link`, `admId` e `id` também ficam fora, por outro motivo: coluna que o
- * planilhador ainda não escreve não pode derrubar a aba. **Ausente não é
- * falha, é campo vazio** — do contrário, acrescentar coluna no código apagaria
- * seis meses de histórico da tela até a planilha ser atualizada, que é a ordem
- * inversa da que esta lista de nomes existe para permitir.
+ * `admId` e `id` também ficam fora, por outro motivo: coluna que o planilhador
+ * ainda não escreve não pode derrubar a aba. **Ausente não é falha, é campo
+ * vazio** — do contrário, acrescentar coluna no código apagaria seis meses de
+ * histórico da tela até a planilha ser atualizada, que é a ordem inversa da que
+ * esta lista de nomes existe para permitir.
+ *
+ * `link` saiu desta lista na #384: a coluna era lida, peneirada e guardada, e
+ * nada no site a lia.
  */
 const OBRIGATORIOS = [
   "data",
@@ -219,7 +219,6 @@ export function mapaDeCabecalho(linha: readonly string[]): MapaDeColunas | null 
     unidades: achar("unidades"),
     lucro: achar("lucro"),
     id: achar("id"),
-    link: achar("link"),
     admId: achar("admId"),
   };
 
@@ -311,32 +310,6 @@ export function parseUnidades(str: string): number {
 
   const num = parseFloat(normalizado);
   return Number.isNaN(num) ? 0 : num;
-}
-
-/**
- * Só o que pode virar `href` passa: `https://` e mais nada.
- *
- * A URL vem da mensagem do canal, ou seja, é texto de fora do repositório que
- * um dia aterrissa num atributo de HTML. `javascript:alert(1)` num `href` é
- * script executando no domínio do site, e `data:text/html,...` é uma página
- * inteira servida como se fosse nossa. Peneirar no `href` seria tarde: basta
- * um lugar novo esquecer a peneira. Então a peneira é aqui, na leitura — o que
- * não é `https:` nunca chega a existir como link.
- *
- * Fora o esquema, recusa espaço, aspas, sinal de maior e menor, acento grave e
- * barra invertida: nenhum deles tem o que fazer numa URL de casa de aposta, e
- * todos são a saída de um atributo para o documento.
- *
- * Nada de `new URL()` aqui: o motivo era o V8 do Apps Script, onde `URL` não
- * existe, e o painel-ponte saiu na #309. A expressão fica porque trocar peneira
- * que funciona por outra é risco sem ganho — e porque a #384 pergunta se esta
- * peneira inteira ainda tem o que peneirar: nada na tela lê `bet.link`.
- */
-const LINK_PERMITIDO = /^https:\/\/[^\s"'<>`\\]+$/i;
-
-export function linkSeguro(bruto: string): string {
-  const limpo = bruto.trim();
-  return LINK_PERMITIDO.test(limpo) ? limpo : "";
 }
 
 export function parseOdd(str: string): number {
@@ -438,17 +411,21 @@ export function linhasParaBets(
       lucro = -valor;
     }
 
-    // Os dois campos da #187 entram só quando têm conteúdo, e não como string
-    // vazia. O motivo era o painel-ponte, que serializava as apostas em JSON e
-    // guardava em pedaços de 80 KB no cache do Apps Script: `"link":"",
-    // "admId":""` em mil e trezentas apostas era um pedaço inteiro de nada. Ele
-    // saiu na #309.
+    // `admId` entra só quando tem conteúdo, e não como string vazia.
     //
-    // A omissão fica porque `admId` opcional é o que distingue "a planilha não
-    // traz a coluna" de "a aposta não tem adm" — seis meses de aba antiga não
-    // têm a coluna, e string vazia apagaria essa diferença. O `link` está na
-    // #384, que pergunta se ele serve a alguém.
-    const link = linkSeguro(cel(mapa.link));
+    // O motivo original era o painel-ponte, que serializava as apostas em JSON e
+    // guardava em pedaços de 80 KB no cache do Apps Script: mil e trezentas
+    // apostas com campo vazio eram um pedaço inteiro de nada. Ele saiu na #309,
+    // e esse motivo foi com ele.
+    //
+    // A omissão fica por outro, que não dependia do painel: `admId` opcional é
+    // o que distingue "a planilha não traz a coluna" de "a aposta não tem adm".
+    // Seis meses de aba antiga não têm a coluna, e string vazia apagaria essa
+    // diferença.
+    //
+    // Eram dois campos até a #384. O `link` saiu: era lido, peneirado por uma
+    // expressão regular própria e guardado em cada aposta, e nada no site o
+    // lia.
     const admId = cel(mapa.admId);
 
     bets.push({
@@ -480,7 +457,6 @@ export function linhasParaBets(
       unidades: reaisParaUnidades(valor),
       resultado,
       lucro: parseFloat(lucro.toFixed(2)),
-      ...(link ? { link } : {}),
       ...(admId ? { admId } : {}),
     });
   });

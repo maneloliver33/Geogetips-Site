@@ -423,7 +423,6 @@ describe("o aviso de coluna de lucro ausente", () => {
       unidades: 8,
       lucro,
       id: -1,
-      link: -1,
       admId: -1,
     };
   }
