@@ -333,9 +333,7 @@ test('no Histórico, o mês que encolheu até "R$0.00" não sai colorido', async
   expect(await zerosComSinal(page)).toEqual([]);
 });
 
-test("o calendário não pinta a célula de um dia que escreve R$0.00", async ({
-  page,
-}) => {
+test("o calendário não pinta a célula de um dia que escreve R$0.00", async ({ page }) => {
   await guardarUnidadeMinima(page);
   await page.goto(ROTA.painel);
 
@@ -620,6 +618,51 @@ for (const { rota, ancora } of TELAS_EM_UNIDADE) {
     await conferirZerosEmUnidade(page);
   });
 }
+
+/**
+ * O modo tabela de Apostas, que varredura de rota nenhuma alcançava (#373).
+ *
+ * A lista de Apostas tem dois modos, e o padrão é `cards`. O laço acima visita a
+ * rota e mede o que estiver desenhado — ou seja, só os cartões. Metade da tela
+ * ficava fora de toda conferência de cor.
+ *
+ * Isso apareceu consertando a #262: os três sítios que pintavam `0.00u` pelo
+ * resultado eram o painel, o cartão e a **célula da tabela**. A varredura acusou
+ * os dois primeiros com treze elementos; o terceiro ela não viu, e entrou
+ * consertado **sem prova** — porque era a mesma linha escrita três vezes.
+ *
+ * ## O que esta trava mede, e o que não
+ *
+ * A varredura de `conferirZerosEmUnidade` não salta por irmão: ela percorre
+ * todos os elementos e compara a cor computada de quem escreve exatamente
+ * `0.00u`. Então `<td>` entra igual a `<div>`, e bastava chegar até aqui — o
+ * segundo motivo que a #373 listou, o selo de resultado estar em outro `<td>`,
+ * vale para outras varreduras, não para esta. Medido: com o `isGreen` de volta
+ * na célula, esta trava fica vermelha.
+ *
+ * O controle positivo é a contagem de `<td>`, lida da estrutura do DOM e não da
+ * lista varrida: sem ela, um clique que não trocasse o modo faria este teste
+ * medir os cartões outra vez e passar por motivo errado.
+ */
+test('em Apostas no modo tabela, em unidade, nenhum "0.00u" sai colorido', async ({
+  page,
+}) => {
+  await comTudoMiudo(page);
+  await page.goto(ROTA.apostas);
+  await prontaEMiuda(page, "24 Aug 2026");
+
+  // O rótulo é datilografado, como o resto do e2e: importar de `src/` faria a
+  // suíte conferir o texto contra ele mesmo.
+  await page.getByRole("button", { name: "View as table" }).click();
+
+  const celulas = await page.locator("table td").count();
+  expect(
+    celulas,
+    "o modo tabela não desenhou célula nenhuma: o clique não trocou a vista"
+  ).toBeGreaterThan(20);
+
+  await conferirZerosEmUnidade(page);
+});
 
 /**
  * Os dois diálogos, que varredura de página nenhuma alcança.
