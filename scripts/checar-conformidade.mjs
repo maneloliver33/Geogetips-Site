@@ -33,9 +33,31 @@
  * isso virou possível na #297.
  *
  * O que ela tem que as outras não têm é ser **uma lista**. As oito frases, nos
- * oito assuntos, num arquivo, sem precisar ler três testes. Se isso vale um
- * passo de CI é a pergunta da #385, e é decisão do Carlos, não minha — por isso
- * ela continua aqui, e não saiu junto com o painel.
+ * oito assuntos, num arquivo, sem precisar ler três testes para saber do que a
+ * conformidade é feita.
+ *
+ * ## A decisão, de 13/12/2026: ela fica
+ *
+ * A #385 perguntou se valia um passo de CI, e a resposta é sim. O custo é meio
+ * segundo; o que se ganha é a lista legível de cima a baixo, que serve a quem
+ * chega e serve a uma auditoria. Para controle de conformidade legal, camada
+ * fina ainda é camada.
+ *
+ * O que ela **não** é, e não pode ser lida como se fosse: uma segunda opinião.
+ * Quem apagar um assunto do rodapé vai editar os três na mesma mudança — ela é
+ * uma terceira cópia da mesma lista, não uma verificação independente. Quem
+ * pegaria o apagamento são o `moldura.test.ts`, por igualdade exata, e o e2e,
+ * que lê a tela.
+ *
+ * ## E o `semComentario` abaixo não é zelo excessivo
+ *
+ * Em 12/12/2026, medindo esta própria issue, eu escrevi três versões de um
+ * script que quebrava cada frase na fonte para ver que camada pegava. As três
+ * deram número errado, e sempre pela mesma causa: trocavam a primeira
+ * ocorrência da literal, que nos arquivos de texto costuma estar **dentro de um
+ * docblock** que cita a frase. Era exatamente o buraco que o `semComentario`
+ * existe para fechar, e eu caí nele três vezes enquanto media a camada que o
+ * evita.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
