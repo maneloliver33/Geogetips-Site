@@ -34,10 +34,21 @@ import { mesEAno } from "@/texto/forma";
 import { textoDaHome } from "@/texto/home";
 
 // Página de captação: renderizada no servidor para que os números apareçam no
-// HTML inicial (SEO e preview de link). O prazo acompanha o da API e o da
-// leitura da planilha — com 300s aqui, home e painel podiam mostrar totais
-// diferentes do mesmo dado por até quatro minutos.
-export const revalidate = 60;
+// HTML inicial (SEO e preview de link).
+//
+// Não há `export const revalidate` aqui, e a ausência é deliberada (#372).
+// Havia um, com 60, e ele **não fazia nada**: quem decide a frescura desta
+// página é o `next: { revalidate: 60 }` da leitura, em
+// `src/lib/planilhaPublica.ts`. Os dois números serem iguais era o que
+// escondia — a declaração parecia funcionar porque coincidia com quem manda.
+//
+// Medido em três builds, lendo a coluna `Revalidate` da tabela de rotas: baixar
+// o do `fetch` para 30s mudou o relatório para `30s`; subir o declarado aqui
+// para 600 não mexeu em nada.
+//
+// O prazo continua tendo de acompanhar o da API e o da leitura: com 300s, home
+// e painel mostrariam totais diferentes do mesmo dado por até quatro minutos.
+// Essa é a razão de o número ser o que é, e ela agora mora onde o número mora.
 
 /**
  * Os números da home e desde quando eles existem, das mesmas apostas: o

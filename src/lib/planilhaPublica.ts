@@ -243,7 +243,17 @@ export async function lerAbaPublica(
   let res: Response;
   try {
     res = await fetch(urlCsvDaAba(spreadsheetId, aba), {
-      // Deixa o cache do Next tomar conta; sem isto cada render refaz a chamada
+      // Deixa o cache do Next tomar conta; sem isto cada render refaz a chamada.
+      //
+      // Este número é a **fonte única** da frescura de quem lê a planilha, a
+      // home inclusive (#372). A home declarava o dela, com o mesmo 60, e a
+      // declaração era inerte — a coincidência era o que escondia. Medido em
+      // dois builds, na coluna `Revalidate` da tabela de rotas: sem a
+      // declaração de lá, `/en` reporta `1m`; com este número em 30s, reporta
+      // `30s`. Quem governa é esta linha.
+      //
+      // E o prazo é o mesmo da API de propósito: com valores diferentes, home e
+      // painel mostrariam totais diferentes do mesmo dado.
       next: { revalidate: 60 },
     });
   } catch (erro) {
