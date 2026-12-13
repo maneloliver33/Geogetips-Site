@@ -74,10 +74,12 @@ test("quem digita sem o prefixo de idioma também não chega à tela", async ({
   // `/products` passa primeiro pelo prefixo de idioma, que o manda para
   // `/en/products`, e só então pela bandeira. Dois saltos, e o fim é a home.
   //
-  // A ordem dos dois no `middleware` é o que faz isso funcionar, e é por isso
-  // que ela está escrita lá: invertida, quem digita sem prefixo seria mandado
-  // para a home sem nunca ter tido a chance de chegar à tela no dia em que a
-  // bandeira ligar.
+  // O que faz isso funcionar é `rotaDeBandeira` comparar contra o caminho
+  // montado: `/products` sem prefixo não casa com a rota de bandeira, então o
+  // pedido sai daqui com o prefixo e só depois encontra a bandeira.
+  //
+  // Não é a ordem das duas decisões no `middleware` — a #13 afirmou isso e a
+  // medição desmentiu: inverter as duas dá resposta idêntica (#398).
   const resposta = await request.get("/products");
 
   expect(resposta.status(), "o fim da cadeia").toBe(200);
