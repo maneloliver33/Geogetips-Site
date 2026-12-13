@@ -37,22 +37,16 @@ const css = readFileSync("src/app/globals.css", "utf8");
  *
  * Token que passa a precisar de literal (ou deixa de precisar) se acrescenta
  * ou se tira aqui também, e o script diz qual lado ficou sozinho.
+ *
+ * O que decide se um token entra na lista é ter leitor, não existir no
+ * `globals.css`: `src/lib/cores.test.ts` cobra que toda chave de `CORES` seja
+ * lida por alguém. Foi por lá que `bgCard` e `amber` saíram, na #144.
  */
 const PARES = [
   {
     objeto: "CORES",
     seletor: ":root",
-    espelhados: [
-      "bg",
-      "bgCard",
-      "text",
-      "text2",
-      "text3",
-      "accent",
-      "green",
-      "red",
-      "amber",
-    ],
+    espelhados: ["bg", "text", "text2", "text3", "accent", "green", "red"],
   },
   {
     objeto: "CORES_ESCURO",
