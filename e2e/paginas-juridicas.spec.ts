@@ -60,7 +60,9 @@ for (const { chave, caminho, titulo } of PAGINAS) {
 
   test(`${chave} dá um endereço para quem precisar responder`, async ({ page }) => {
     await page.goto(caminho);
-    await expect(page.getByRole("link", { name: "contact@geogetips.com" }).first()).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "contact@geogetips.com" }).first()
+    ).toBeVisible();
   });
 
   test(`${chave} está em inglês, sem acento sobrando`, async ({ page }) => {
@@ -100,20 +102,112 @@ test("a privacidade lista as cinco chaves, uma a uma, visíveis", async ({ page 
   await expect(page.getByText("five small settings")).toBeVisible();
 });
 
-test("a privacidade afirma as três ausências, na tela", async ({ page }) => {
+test("a privacidade afirma as ausências, na tela", async ({ page }) => {
   await page.goto(ROTA.privacidade);
   const corpo = page.locator("body");
 
   await expect(corpo.getByText("no cookies", { exact: false }).first()).toBeVisible();
   await expect(
-    corpo.getByText("no analytics and no third-party trackers", { exact: false }).first()
+    corpo.getByText("no advertising trackers", { exact: false }).first()
   ).toBeVisible();
   await expect(
-    corpo.getByText("no fonts, no scripts, no pixels", { exact: false }).first()
+    corpo.getByText("no fonts, no advertising pixels", { exact: false }).first()
   ).toBeVisible();
 });
 
-test("os termos mandam quem precisa de ajuda ao canal do Reino Unido", async ({ page }) => {
+/**
+ * As duas afirmações de comportamento, medidas em vez de prometidas (#428).
+ *
+ * A política diz que o site não serve cookie e que a única coisa que ele
+ * carrega de fora do conteúdo é o contador, do próprio domínio. Até a #428
+ * isso era medição à mão, registrada num docblock com data — e docblock com
+ * data envelhece em silêncio. Aqui ela roda a cada rodada.
+ *
+ * O cookie se mede no cabeçalho da resposta, que é onde ele viajaria. Os
+ * scripts se medem no DOM **vivo**, e não no HTML servido, porque script
+ * injetado depois da hidratação não aparece nos bytes — e é exatamente assim
+ * que um rastreador entraria sem ninguém ver.
+ */
+test("nenhuma das dez rotas serve cookie", async ({ request }) => {
+  for (const caminho of Object.values(ROTA)) {
+    const resposta = await request.get(caminho);
+    expect(resposta.status(), caminho).toBe(200);
+    // `headersArray`, e não `headers()`: um `Set-Cookie` repetido colapsa num
+    // valor só no objeto, e a contagem mentiria.
+    const cookies = (await resposta.headersArray()).filter(
+      (h) => h.name.toLowerCase() === "set-cookie"
+    );
+    expect(cookies, caminho).toEqual([]);
+  }
+});
+
+test("o único script que não é a página vem do próprio domínio", async ({ page }) => {
+  for (const caminho of [ROTA.home, ROTA.apostas, ROTA.privacidade]) {
+    await page.goto(caminho);
+    // Espera a hidratação terminar, senão o contador ainda não entrou e o
+    // teste passaria por chegar cedo demais.
+    await expect(page.locator("footer")).toBeVisible();
+
+    const fontes = await page.evaluate(() =>
+      [...document.querySelectorAll("script[src], iframe[src]")].map(
+        (e) => new URL((e as HTMLScriptElement).src, location.href).href
+      )
+    );
+
+    for (const fonte of fontes) {
+      const url = new URL(fonte);
+      // Mesma origem, sempre: o empacotador do Next (`/_next/`) e, em
+      // produção, o contador (`/_vercel/insights/`). Qualquer outro host é
+      // script de terceiro, e a política afirma que não há nenhum.
+      expect(url.origin, `${caminho} → ${fonte}`).toBe(new URL(page.url()).origin);
+      expect(
+        url.pathname.startsWith("/_next/") ||
+          url.pathname.startsWith("/_vercel/insights/"),
+        `${caminho} → ${fonte}`
+      ).toBe(true);
+    }
+
+    // E aqui o contador NÃO está: a suíte serve um build fora da Vercel, onde
+    // `MEDIR_AUDIENCIA` é falso. Esta linha é a prova da bandeira — sem ela,
+    // alguém que removesse a trava faria a suíte carregar um script que dá 404
+    // e deixaria sete outros testes vermelhos sem ninguém saber por quê.
+    //
+    // O lado de produção não é alcançável daqui, e o teste não finge que é: o
+    // que prende aquele lado é `bandeiras.test.ts`, que mede a regra, e a
+    // seção "What we count" da política, que diz o que ela liga.
+    expect(
+      fontes.some((f) => new URL(f).pathname.startsWith("/_vercel/insights/")),
+      `${caminho}: fora da Vercel o contador não pode carregar`
+    ).toBe(false);
+  }
+});
+
+/**
+ * A contagem de visitas se declara na própria página (#428).
+ *
+ * A guarda de cima cobra as ausências. Esta cobra a presença: desde que o site
+ * conta visitas, uma política que só liste o que ele não faz é verdadeira por
+ * omissão. O teste lê a seção na tela, e não o dicionário, porque é na tela
+ * que a pessoa procura — e porque a seção precisa estar alcançável pelo
+ * sumário, como as outras.
+ */
+test("a privacidade declara a contagem de visitas, na tela", async ({ page }) => {
+  await page.goto(`${ROTA.privacidade}#what-we-count`);
+
+  const secao = page.locator("#what-we-count");
+  await expect(secao).toBeVisible();
+  await expect(secao.getByRole("heading")).toHaveText("What we count");
+
+  // O que ela conta, de onde o script vem, e o limite que a torna defensável.
+  await expect(secao).toContainText("where the visit came from");
+  await expect(secao).toContainText("cannot be followed to another website");
+  await expect(secao).toContainText("never see a visitor");
+  await expect(page.locator("#cookies")).toContainText("/_vercel/insights");
+});
+
+test("os termos mandam quem precisa de ajuda ao canal do Reino Unido", async ({
+  page,
+}) => {
   await page.goto(ROTA.termos);
   // Duas vezes na página: na seção dos links de fora e na de pedir ajuda. As
   // duas têm de ir ao mesmo lugar — foi um par rótulo/destino divergente que
@@ -140,7 +234,8 @@ test("num telefone de 375 px as duas cabem, sem barra lateral", async ({ page })
   for (const { caminho } of PAGINAS) {
     await page.goto(caminho);
     const estoura = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
+      () =>
+        document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
     );
     expect(estoura, `${caminho} estoura a largura em 375 px`).toBe(false);
   }

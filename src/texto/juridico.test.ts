@@ -172,13 +172,30 @@ describe("o idioma das duas páginas", () => {
     expect(PRIVACIDADE).toContain("contact@geogetips.com");
   });
 
-  it("a privacidade afirma as três ausências medidas", () => {
-    // Os três fatos que a medição de 11/12/2026 sustenta. Se o site passar a
-    // servir cookie, rodar rastreador ou carregar script de terceiro, é aqui
-    // que a mentira fica registrada — e este teste é o lugar de procurá-la.
+  it("a privacidade afirma as ausências medidas", () => {
+    // Os fatos que a medição sustenta. Se o site passar a servir cookie ou a
+    // carregar coisa de outro domínio, é aqui que a mentira fica registrada —
+    // e este teste é o lugar de procurá-la.
+    //
+    // A lista encolheu na #428, e por um motivo que vale ler: até então ela
+    // dizia "no analytics and no third-party trackers". Ligar a contagem de
+    // visitas tornou metade da frase falsa, e esta guarda ficou vermelha
+    // exatamente como foi desenhada para ficar. O conserto não foi apagá-la:
+    // foi trocar a promessa que o site não cumpre mais pela que ele cumpre.
     expect(PRIVACIDADE).toContain("no cookies");
-    expect(PRIVACIDADE).toContain("no analytics and no third-party trackers");
-    expect(PRIVACIDADE).toContain("no fonts, no scripts, no pixels");
+    expect(PRIVACIDADE).toContain("no advertising trackers");
+    expect(PRIVACIDADE).toContain("no fonts, no advertising pixels, no embedded players");
+  });
+
+  it("a privacidade conta o que a medição faz, e não só o que ela não faz", () => {
+    // A contraparte da guarda de cima. Aquela cobra as ausências; esta cobra
+    // que a presença esteja dita — com o que é contado, de onde o script vem e
+    // o que a contagem não consegue fazer. Uma política que só liste ausências
+    // depois de o site ganhar um contador é verdadeira por omissão.
+    expect(PRIVACIDADE).toContain("What we count");
+    expect(PRIVACIDADE).toContain("/_vercel/insights");
+    expect(PRIVACIDADE).toContain("cannot be followed to another website");
+    expect(PRIVACIDADE).toContain("no cookie, and no identifier of any kind");
   });
 
   it("os termos dizem que não somos casa de apostas e que não guardamos dinheiro", () => {

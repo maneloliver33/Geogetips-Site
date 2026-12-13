@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { bandeiraLigada } from "./bandeiras";
+import { ambienteDeProducao, bandeiraLigada } from "./bandeiras";
 
 /**
  * A leitura da bandeira de ambiente (#13).
@@ -131,6 +131,39 @@ describe("bandeiraLigada", () => {
  * alcançável e o desenho voltar, a primeira asserção cai e diz qual é a nova
  * verdade a escrever — em vez de exigir para sempre a prosa de hoje.
  */
+describe("a contagem de visitas só roda no site de verdade", () => {
+  // Esta é a regra que a suíte de tela NÃO alcança: ela serve um build fora da
+  // Vercel, onde o valor é `undefined`. O lado de produção só existe aqui.
+  it("liga em production, e só nele", () => {
+    expect(ambienteDeProducao("production")).toBe(true);
+  });
+
+  it("prévia não conta, porque gastaria a cota de quem conta", () => {
+    // `preview` também roda na Vercel. Com `VERCEL=1` no lugar desta regra, as
+    // visitas de todo deploy de ramo entrariam nos mesmos 50 mil eventos por
+    // mês do plano Hobby — e ao bater o teto a coleta para.
+    expect(ambienteDeProducao("preview")).toBe(false);
+  });
+
+  it("fora da Vercel não conta, porque lá o script é um 404", () => {
+    // `/_vercel/insights/script.js` só existe na Vercel. Em localhost o
+    // servidor devolve HTML, e o navegador escreve dois erros de console —
+    // que reprovaram sete testes de tela antes desta guarda existir.
+    expect(ambienteDeProducao("development")).toBe(false);
+    expect(ambienteDeProducao(undefined)).toBe(false);
+    expect(ambienteDeProducao("")).toBe(false);
+  });
+
+  it("não aceita as grafias de `bandeiraLigada`: aqui quem escreve é a Vercel", () => {
+    // De propósito. `VERCEL_ENV` não é variável que uma pessoa digita, e
+    // aceitar "1" ou "sim" aqui só abriria caminho para ligar a contagem num
+    // ambiente onde ela não funciona.
+    for (const valor of ["1", "true", "yes", "on", "sim", "PRODUCTION", "prod"]) {
+      expect(ambienteDeProducao(valor), valor).toBe(false);
+    }
+  });
+});
+
 describe("a prosa deste módulo e o código do middleware", () => {
   /** Só o código: sem docblock e sem comentário de linha. */
   function semProsa(fonte: string): string {
@@ -193,8 +226,17 @@ describe("a prosa deste módulo e o código do middleware", () => {
     ).toContain("redirect(");
   });
 
-  it("e então a prosa daqui não afirma 404", () => {
-    const prosa = soProsa(MODULO);
+  it("e então a prosa da bandeira de rota não afirma 404", () => {
+    // A varredura é do TRECHO da bandeira de rota, e não do arquivo inteiro.
+    // Era do arquivo até a #428, e aí um segundo assunto entrou aqui — a
+    // contagem de visitas, cujo script devolve 404 fora da Vercel. Dizer isso
+    // é verdade, e a guarda larga reprovava a verdade.
+    //
+    // O corte é no `MOSTRAR_PRODUTOS`, que é onde a bandeira de rota acaba:
+    // tudo acima fala dela, e é dela que o número seria mentira.
+    const corte = MODULO.indexOf("export const MOSTRAR_PRODUTOS");
+    expect(corte, "não achei onde a prosa da bandeira de rota acaba").toBeGreaterThan(0);
+    const prosa = soProsa(MODULO.slice(0, corte));
 
     // Controle positivo: varredura que não lê nada passa calada. Sem estas
     // duas linhas, um `soProsa` quebrado deixaria a asserção de baixo verde
@@ -205,8 +247,24 @@ describe("a prosa deste módulo e o código do middleware", () => {
     expect(
       prosa,
       "a rota redireciona (o teste de cima leu isso no middleware), mas a prosa " +
-        "deste módulo fala de 404. Se for para explicar por que não é página de " +
-        "erro, a #390 tem as três medições e dispensa o número aqui."
+        "da bandeira de rota fala de 404. Se for para explicar por que não é " +
+        "página de erro, a #390 tem as três medições e dispensa o número aqui."
     ).not.toContain("404");
+  });
+
+  it("e o corte da varredura acima é no lugar certo", () => {
+    // Sem isto, alguém que movesse `MOSTRAR_PRODUTOS` para o fim do arquivo
+    // faria a varredura cobrir tudo de novo, calada — ou para o começo, e aí
+    // ela não cobriria nada e o controle positivo é que gritaria.
+    const corte = MODULO.indexOf("export const MOSTRAR_PRODUTOS");
+    const antes = MODULO.slice(0, corte);
+    const depois = MODULO.slice(corte);
+
+    expect(antes, "a prosa da bandeira de rota ficou fora do recorte").toContain(
+      "não está publicada"
+    );
+    expect(depois, "a prosa da contagem de visitas entrou no recorte").toContain(
+      "MEDIR_AUDIENCIA"
+    );
   });
 });

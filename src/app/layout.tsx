@@ -12,6 +12,8 @@ import { Navigation } from "@/components/Navigation";
 import { ProvedorDeMovimento } from "@/components/ProvedorDeMovimento";
 import { Footer } from "@/components/Footer";
 import { UnidadeProvider } from "@/hooks/useUnidade";
+import { Analytics } from "@vercel/analytics/next";
+import { MEDIR_AUDIENCIA } from "@/lib/bandeiras";
 
 const dmSerif = DM_Serif_Display({
   subsets: ["latin"],
@@ -169,6 +171,29 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Footer />
           </UnidadeProvider>
         </ProvedorDeMovimento>
+        {/* A contagem de visitas (#428). Fica no fim do `<body>`, depois do
+            conteúdo, porque é a única coisa aqui que não é página: assim ela
+            nunca atrasa a primeira pintura.
+
+            Não é script de terceiro: o Vercel serve o arquivo do PRÓPRIO
+            domínio, em `/_vercel/insights`, e o visitante é contado por um
+            hash do pedido — sem cookie, sem identificador no aparelho, e sem
+            atravessar dias nem sites.
+
+            O que isto afirma está escrito para o visitante em
+            `src/texto/juridico.ts`, na seção "What we count", e medido pelas
+            guardas de `src/texto/juridico.test.ts` e
+            `e2e/paginas-juridicas.spec.ts`. Mexer aqui sem reler aquilo põe
+            mentira numa página jurídica.
+
+            `MEDIR_AUDIENCIA` é `VERCEL_ENV === "production"`, e não uma
+            variável nossa. Fora da Vercel o caminho `/_vercel/insights` não
+            existe e o contador vira dois erros de console — reprovou sete
+            testes de tela antes desta guarda. E deploy de prévia também roda
+            na Vercel: sem a comparação com `production`, as visitas de todo
+            ramo entrariam na mesma cota do site. O porquê inteiro está em
+            `src/lib/bandeiras.ts`. */}
+        {MEDIR_AUDIENCIA ? <Analytics /> : null}
       </body>
     </html>
   );

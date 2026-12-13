@@ -6,17 +6,26 @@ import { AVISO } from "./conformidade";
  *
  * ## O que este arquivo pode e não pode afirmar
  *
- * Todo fato que a política afirma sobre o comportamento do site foi **medido**
- * em 11/12/2026, não suposto: as cinco chaves de `localStorage`, a ausência de
- * `Set-Cookie` nas **dez** rotas, a ausência de script de terceiro e os
- * domínios de saída.
+ * Todo fato que a política afirma sobre o comportamento do site é **medido**,
+ * não suposto: as cinco chaves de `localStorage`, a ausência de `Set-Cookie`
+ * nas **dez** rotas, a origem de todo script carregado e os domínios de saída.
  *
- * A contagem importa, e quase saiu errada: a medição da produção cobriu oito
- * rotas, porque estas duas ainda não existiam lá. As dez foram medidas no
- * build da suíte, servido nesta máquina — `/en/terms` e `/en/privacy` devolvem
- * 200 com zero `Set-Cookie`, e nenhuma das duas carrega script ou `iframe` de
- * terceiro. Afirmação de medição dentro de página jurídica é o pior lugar para
- * um número desatualizado.
+ * ## Onde a medição mora, e por que ela saiu daqui
+ *
+ * Até a #428 ela era manual, feita em 11/12/2026 e registrada neste docblock
+ * com data. Isso tinha um defeito que só apareceu quando a verdade mudou: o
+ * site ganhou um contador de visitas, três frases da política viraram mentira,
+ * e um docblock não fica vermelho.
+ *
+ * As duas afirmações de comportamento agora são testes, em
+ * `e2e/paginas-juridicas.spec.ts`: nenhuma das dez rotas serve cookie, e todo
+ * `script`/`iframe` da página vem desta mesma origem, em `/_next/` (o
+ * empacotador) ou em `/_vercel/insights/` (o contador). O segundo lê o DOM
+ * **vivo**, e não os bytes servidos: rastreador injetado depois da hidratação
+ * não aparece no HTML, e é assim que ele entraria sem ninguém ver.
+ *
+ * Afirmação de medição dentro de página jurídica é o pior lugar para um fato
+ * desatualizado — e o melhor lugar para uma guarda.
  *
  * `src/texto/juridico.test.ts` e `src/lib/juridico.test.ts` prendem os fatos que
  * dão para prender por código; os outros estão registrados no PR que trouxe
@@ -307,9 +316,11 @@ const JURIDICO = {
             p: [
               "There is no account, no login, no sign-up and no contact form on this site. We set ",
               { forte: "no cookies" },
-              ". We use ",
-              { forte: "no analytics and no third-party trackers" },
-              " of any kind. The only things stored on your device are five small settings your browser keeps, listed below, and we never see them.",
+              ". We count page views with ",
+              {
+                forte: "a cookieless measurement that cannot follow you to another site",
+              },
+              ", and we use no advertising trackers. The only things stored on your device are five small settings your browser keeps, listed below, and we never see them.",
             ],
           },
         ],
@@ -394,7 +405,7 @@ const JURIDICO = {
           },
           {
             p: [
-              "We also load nothing from third parties: no fonts, no scripts, no pixels, no embedded players. Everything a page needs comes from this site.",
+              "One script on each page is not page content: the page-view counter described below. It is served from this site's own domain, at /_vercel/insights. Apart from it we load nothing from anywhere else: no fonts, no advertising pixels, no embedded players. Everything a page needs comes from this site.",
             ],
           },
         ],
@@ -410,7 +421,7 @@ const JURIDICO = {
           },
           {
             p: [
-              "We do not use that to identify you, we do not combine it with anything else, and we run no analytics product over it. Vercel acts as our processor for hosting, and ",
+              "We do not use that to identify you and we do not combine it with anything else. We do count page views over our own traffic, and the next section says exactly what that counts. Vercel acts as our processor for both the hosting and the counting, and ",
               { forte: "their own privacy notice", destino: "vercel" },
               " covers how they handle it.",
             ],
@@ -444,12 +455,33 @@ const JURIDICO = {
         ],
       },
       {
+        id: "what-we-count",
+        titulo: "What we count",
+        blocos: [
+          {
+            p: [
+              "We count how many times each page is opened, and where the visit came from — a search engine, a link somewhere else, or nothing at all. With it come the country, the browser and the kind of device that Vercel works out from the request itself.",
+            ],
+          },
+          {
+            p: [
+              "Nothing is stored on your device for this: no cookie, no identifier, nothing added to the five settings listed above. Vercel turns each request into a hash and counts with that, which means a visit here cannot be joined to a visit on another day, and cannot be followed to another website.",
+            ],
+          },
+          {
+            p: [
+              "We never see a visitor. We see totals: how many people opened a page, and which page. We use it to know whether what we publish reaches anyone. None of it is sold, shared with anyone else, or used for advertising.",
+            ],
+          },
+        ],
+      },
+      {
         id: "legal-basis",
         titulo: "Legal basis",
         blocos: [
           {
             p: [
-              "Where the technical data in the section above is personal data, we rely on our legitimate interest in delivering a working, secure website. We do not rely on consent, because we set no cookies and run no trackers that would need it.",
+              "Where the technical data in the two sections above is personal data, we rely on our legitimate interest: in delivering a working, secure website, and in knowing whether the pages we publish reach anyone. We do not ask for consent because nothing is stored on or read from your device that would need it — no cookie, and no identifier of any kind.",
             ],
           },
         ],
