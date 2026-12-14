@@ -430,6 +430,24 @@ atenção, e porque custava zero — já estava na tela. Os canais saíram porqu
 188 é a linha brasileira de prevenção ao suicídio e **não disca de fora do
 Brasil**: a frase oferecia, em inglês, ajuda que não atendia quem a lia.
 
+> **E a volta ao português desanda a troca (#474, 14/12/2026).** O argumento é o
+> mesmo, virado ao contrário: o `116 123` do Samaritans não atende do Brasil, e
+> mandar quem está em apuros ligar para um número que não toca é pior do que não
+> dizer nada. O rodapé em português escreve **"Jogadores Anônimos · CVV 188"**,
+> que é o par que o site já dizia antes da #218 — não é palpite novo, é a decisão
+> antiga a valer outra vez no público para quem ela foi tomada.
+>
+> O **188** foi conferido contra os relatórios do próprio CVV, e não de memória:
+> nacional, 24 horas, sem custo de ligação, por acordo com o Ministério da Saúde
+> em vigor desde 2015.
+>
+> **O par rótulo→endereço não se traduz aqui.** No rodapé o nome é negrito, sem
+> destino. Quem liga o par é `src/lib/perguntas.ts`, cujo docblock já avisa que
+> "o par `ajuda` não se traduz sozinho" — quem traduzir aquela área troca rótulo
+> e endereço ao mesmo tempo, ou o rodapé nomeia um serviço brasileiro enquanto o
+> FAQ aponta para Londres. `juridico.ts` fica em inglês pela #451, e por isso
+> continua a citar os serviços britânicos.
+
 O que esta tradução continua não resolvendo são as **páginas de termos e
 privacidade**, que não existem — `/en/terms` e `/en/privacy` davam 404 em
 11/12/2026. Essas são o que sobrou da #130.

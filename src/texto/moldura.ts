@@ -305,10 +305,30 @@ export const MOLDURA_PT: Molde<typeof MOLDURA> = {
       `${AVISO_PT.naoSomos} ` +
       "Desempenho passado não indica resultado futuro.",
 
+    /**
+     * Os serviços que atendem de quem lê esta página (#474).
+     *
+     * A #218 trocou "Jogadores Anônimos" por `BeGambleAware` e o "CVV 188" pelo
+     * "Samaritans 116 123" porque o público passou a ser britânico — está na
+     * última tabela do `GLOSSARIO.md`, com os valores antigos escritos. A volta
+     * ao português desanda essa troca: o 116 123 **não atende do Brasil**, e
+     * mandar quem está em apuros ligar para um número que não toca é pior do que
+     * não dizer nada.
+     *
+     * O CVV atende pelo **188**, nacional, 24 horas e sem custo de ligação, por
+     * acordo com o Ministério da Saúde em vigor desde 2015 — conferido contra os
+     * relatórios da própria entidade em 14/12/2026, e não de memória.
+     *
+     * O nome vai em negrito e **sem destino**: aqui ele não é link. Quem liga o
+     * par rótulo→endereço é `src/lib/perguntas.ts`, que ainda está em inglês e
+     * cujo docblock já avisa que "o par `ajuda` não se traduz sozinho". Quem
+     * traduzir aquela área troca os dois ao mesmo tempo, ou o rodapé passa a
+     * nomear um serviço brasileiro enquanto o FAQ aponta para Londres.
+     */
     ajuda: (): Trecho[] => [
       "Se apostar deixou de ser diversão, procure ajuda: ",
-      { forte: "BeGambleAware" },
-      " · Samaritans 116 123.",
+      { forte: "Jogadores Anônimos" },
+      " · CVV 188.",
     ],
 
     assinatura: "GeogeTips — a matemática que ganha. Feito com dados, não com palpite.",
