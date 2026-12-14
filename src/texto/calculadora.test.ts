@@ -2,7 +2,7 @@ import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { passosDaSurebet } from "@/lib/calculadora";
 import { pisoDaUnidade, prefixoDeMoeda } from "@/lib/format";
-import { textoDaCalculadora } from "./calculadora";
+import { CALCULADORA_PT, textoDaCalculadora } from "./calculadora";
 import type { Trecho } from "./forma";
 
 /**
@@ -130,6 +130,86 @@ describe("texto da calculadora", () => {
     const emIene = T.surebet.passos(prefixoDeMoeda("JPY"));
     expect(passosDaSurebet(pisoDaUnidade("JPY")).map(emIene)).toEqual(["¥1", "¥5"]);
     expect(passosDaSurebet(pisoDaUnidade("JPY")).map(emIene)).not.toContain("Cent");
+  });
+
+  it("as duas formas da fração diferem exatamente onde o docblock diz", () => {
+    // O docblock de `fracoes` escreve a razão de haver duas formas: a fração sai
+    // no botão (`sozinho`) e dentro de "Kelly …" (`naFrase`), e **só a inteira**
+    // muda de caixa entre as duas. O rebaixamento era um `.toLowerCase()` no
+    // ponto de chamada — "código decidindo ortografia por todos os idiomas de
+    // uma vez" —, e virou dado para que cada língua decida.
+    //
+    // Esta prova existe porque a sonda de `preparo.test.ts` **não apanha** o
+    // colapso: se as duas formas da inteira ficarem iguais, o dicionário
+    // continua a ter o mesmo número de frases, e todas em português. Conferido
+    // na auditoria da #484, com "Cheio" rebaixado para "cheio" — bateria verde.
+    for (const [idioma, T_] of [
+      ["en", T],
+      ["pt", CALCULADORA_PT],
+    ] as const) {
+      const fracoes = Object.entries(T_.stake.fracoes);
+      const diferem = fracoes
+        .filter(([, f]) => f.sozinho !== f.naFrase)
+        .map(([chave]) => chave);
+      expect(
+        diferem,
+        `em ${idioma}, as formas que diferem deixaram de ser a inteira`
+      ).toEqual(["1"]);
+
+      // E a que difere difere **só na caixa da primeira letra**: se alguém
+      // escrever duas palavras diferentes ali, o botão e a frase deixam de
+      // dizer a mesma coisa, e isso não é rebaixamento, é outra palavra.
+      const inteira = T_.stake.fracoes[1];
+      expect(
+        inteira.sozinho.toLowerCase(),
+        `em ${idioma}, o botão e a frase divergiram`
+      ).toBe(inteira.naFrase.toLowerCase());
+    }
+  });
+
+  it("o nome do passo e do menor degrau existem em português", () => {
+    // A sonda de `preparo.test.ts` **não alcança** estas duas palavras, e não
+    // por descuido dela: o ramo que as escreve depende de o passo ser `0.01`, e
+    // os moldes de argumento dela oferecem 0, 1 e 2. Nenhum é um centésimo, e
+    // pôr um lá seria a sonda genérica a conhecer a subunidade da moeda.
+    //
+    // Então são estas asserções que seguram "Centavo" e "o centavo". Sem elas,
+    // as duas palavras ficariam na tela sem prova nenhuma a lê-las — que é o
+    // mesmo buraco que a #478 tapou nos avisos e a #482 no selo do painel.
+    const emReal = CALCULADORA_PT.surebet.passos(prefixoDeMoeda("BRL"));
+    expect(emReal(0.01)).toBe("Centavo");
+    expect(emReal(1)).toBe("R$1");
+    expect(emReal(1)).not.toMatch(/[.,]/);
+
+    // O sinal continua a vir do `Intl` nos dois idiomas: em franco o símbolo é o
+    // próprio código e vem com espaço duro, e datilografá-lo escreveria o espaço
+    // errado — o motivo é da moeda, não da língua. O `\u00a0` está escapado de
+    // propósito: espaço duro e espaço comum são indistinguíveis a olho, e esta
+    // asserção falhou uma vez a dizer "expected 'CHF 1' to be 'CHF 1'".
+    expect(CALCULADORA_PT.surebet.passos(prefixoDeMoeda("CHF"))(1)).toBe("CHF\u00a01");
+
+    expect(
+      CALCULADORA_PT.surebet.menorDegrau(prefixoDeMoeda("BRL"), pisoDaUnidade("BRL"))
+    ).toBe("o centavo");
+
+    // E em moeda sem subunidade é a quantia nos dois idiomas, pela razão da
+    // #241: em iene o menor degrau é o próprio iene, e "o centavo" mandaria
+    // descer a um degrau que a moeda não tem.
+    expect(
+      CALCULADORA_PT.surebet.menorDegrau(prefixoDeMoeda("JPY"), pisoDaUnidade("JPY"))
+    ).toBe("¥1");
+    expect(passosDaSurebet(pisoDaUnidade("JPY")).map(emReal)).not.toContain("Centavo");
+
+    // A frase que consome o degrau, inteira, para que o encaixe se veja: é onde
+    // "até o centavo" tem de ler como português e não como tradução colada.
+    expect(
+      CALCULADORA_PT.surebet.investir.descricao(
+        CALCULADORA_PT.surebet.menorDegrau(prefixoDeMoeda("BRL"), pisoDaUnidade("BRL"))
+      )
+    ).toBe(
+      "O total que você quer dividir entre os resultados. Aposta em valor " +
+        "redondo chama menos atenção da casa do que uma quebrada até o centavo."
+    );
   });
 
   it("o menor degrau é palavra onde há centavo, e quantia onde não há", () => {
