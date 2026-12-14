@@ -5,8 +5,15 @@ import { contagem, type Trecho } from "./forma";
 /**
  * O texto dos controles que aparecem em mais de uma tela.
  *
- * Vinte e seis entradas, seis delas montadas, tiradas de cinco componentes de
- * `src/components`.
+ * Vinte e seis entradas, **oito** delas montadas, tiradas de cinco componentes
+ * de `src/components`.
+ *
+ * Dizia seis. `rotuloDoCampo` e `moeda.opcao` entraram na #228 e o número não
+ * veio atrás: as oito são as duas de `multiplo`, o `grupo.atraso`, e cinco de
+ * `unidade` — `explicacao`, `rotuloDoCampo`, `moeda.opcao`, `recusado` e
+ * `simulacao`. As vinte e seis entradas essas estão medidas em
+ * `contagens.test.ts:69`; o número de montadores não estava medido por nada, e
+ * é por isso que pôde envelhecer calado.
  *
  * É o irmão de `moldura.ts`: lá mora o que toda tela tem em volta — menu,
  * rodapé, atalho —, e aqui o que várias telas têm **dentro**, para recortar o
@@ -37,13 +44,18 @@ import { contagem, type Trecho } from "./forma";
  * `SeletorGrupo` lê o rótulo pelo `id` que recebe. O que esta seção escreve de
  * seu é o nome da barra de botões e o aviso de atraso.
  *
- * **O rótulo da aba agregada tem dois donos, e os dois ficam.** O seletor
- * escreve "All Months (Overall)" na opção; `rotuloDaAba`, em
- * `src/texto/forma.ts`, devolve "Overall" para a mesma aba, e é esse que vira
- * título de tela. Duas palavras para a mesma coisa, em dois lugares, de
- * propósito: uma é opção de menu e a outra é rótulo curto. Quem unificar
- * decide pelos dois — e são os dois que se traduzem, ao contrário do `Geral`
- * sentinela de `lib/padroes.ts`, que é o adm sem nome e continua em português.
+ * **O rótulo da aba agregada tem três donos, e os três ficam.** O seletor
+ * escreve "All Months (Overall)" na opção; em `src/texto/forma.ts`, `todas`
+ * devolve "all months" para entrar no meio de frase montada e `rotuloDeTodas`
+ * devolve "Overall" como rótulo solto, que vira título de tela. Três palavras
+ * para a mesma coisa, em dois arquivos, de propósito: uma é opção de menu, uma é
+ * complemento e a outra é rótulo curto. Quem unificar decide pelos três — e são
+ * os três que se traduzem, ao contrário do `Geral` sentinela de
+ * `lib/padroes.ts`, que é o adm sem nome e continua em português.
+ *
+ * Dizia "dois donos", contando a opção e o rótulo curto. O docblock de
+ * `forma.ts:391` sempre disse "os três" e nomeou este arquivo como o terceiro:
+ * dos dois, o errado era este.
  *
  * O nome do arquivo CSV **não** sai mais daí: tem fatia própria em `csv.ts`
  * desde a #151, porque nome de arquivo é slug e não rótulo.
@@ -72,7 +84,16 @@ const CONTROLES = {
    *
    * "From" e "to" são palavras soltas em volta dos campos, e não um rótulo
    * partido ao meio: o `<label>` de cada campo é o `sr-only` ao lado, que diz
-   * a coisa inteira. Em outro idioma as duas podem virar uma só, ou nenhuma.
+   * a coisa inteira.
+   *
+   * Dizia que "em outro idioma as duas podem virar uma só, ou nenhuma". **Não
+   * podem.** O `Molde<typeof CONTROLES>` cobra as duas chaves, e a sonda de
+   * `preparo.test.ts` conta frase por frase: string vazia não tem letra, sai da
+   * contagem, e a prova de "tem exatamente as frases do inglês" fica vermelha.
+   * A licença estava escrita para um arquivo onde a cerca ainda não existia.
+   *
+   * O que o outro idioma pode é escolher outras duas palavras — o português usa
+   * "De" e "até" —, e é só isso.
    */
   periodo: {
     de: "From",
@@ -281,6 +302,150 @@ const CONTROLES = {
     ],
   },
 } as const;
+
+/**
+ * Os controles em português, **em preparo**: traduzidos e conferidos, não
+ * ligados.
+ *
+ * As 31 frases das 26 entradas — são mais frases do que entradas porque cinco
+ * montadores têm dois ramos ou dois trechos.
+ *
+ * ## Dois montadores partilham a referência inglesa, e isso não é falta
+ *
+ * `multiplo.varios` e `moeda.opcao` montam `"{n} {substantivo}"` e
+ * `"{código} — {nome}"`: não têm palavra nenhuma dentro, só a ordem das peças, e
+ * a ordem é a mesma nas duas línguas. Apontam para a mesma função em vez de
+ * copiarem o corpo, e `funcoesPartilhadas`, de `preparo.test.ts`, reconhece a
+ * igualdade de referência e não as cobra.
+ *
+ * Copiar o corpo seria redundante, e **nenhuma prova o acusaria**. A #483 já
+ * pagou por uma cópia dessas — o `".00u"` de `painel.ts` apareceu como frase por
+ * traduzir porque o corpo de `eixo.rotulo` fora copiado —, mas ali a cópia foi
+ * apanhada por acaso: aquela função escrevia uma letra. Estas duas não escrevem
+ * nenhuma, e a sonda chama o montador com procurações que se resolvem em número,
+ * então `${d.quantas} ${d.substantivo}` sai como `"0 0"` e a régua da #478
+ * descarta-o. Foi medido: copiar de propósito o corpo de `varios` deixou as 114
+ * provas verdes.
+ *
+ * Apontar, aqui, é disciplina e não trava. A cerca que falta — igualdade medida
+ * no código-fonte, e não na saída — está escrita e medida na #489, e entra junto
+ * com os onze montadores que hoje copiam.
+ *
+ * ## O plural de `grupo.atraso` tem de ter duas formas diferentes
+ *
+ * O mesmo número sai duas vezes na frase, e as duas flexionam por `contagem`. A
+ * sonda mede quatro saídas (dois trechos × singular e plural); se a forma
+ * singular e a plural portuguesas fossem a mesma palavra, o `Set` fundia-as e a
+ * contagem caía sem que nada explicasse por quê. "dia" e "dias" diferem, então
+ * as quatro ficam quatro.
+ *
+ * ## O exemplo de milhar não é desta língua
+ *
+ * `recusado` recebe o exemplo pronto, escrito por `escreverUnidade` a partir do
+ * `LOCALE_DE_ENTRADA` — que é do campo, e não do texto (`GLOSSARIO.md:209`, que
+ * emparelha este arquivo com `calculadora.ts`). E a frase **não nomeia o
+ * separador em palavra**: a #224 tirou-o da prosa porque o mapa de símbolo para
+ * palavra não fecha — `fr-FR` agrupa com espaço estreito sem quebra, que não tem
+ * nome em frase, e `de-CH` usa apóstrofo. Escrever "a vírgula" ou "o ponto" aqui
+ * desfaz aquela issue.
+ *
+ * ## Nenhum sinal de moeda, em lugar nenhum
+ *
+ * `controles.test.ts:148` varre o dicionário inteiro atrás de "R$", funções
+ * incluídas, por `valor.toString()`. O símbolo saiu na #228 porque passou a ser
+ * símbolo que mente — quem o escreve é `simboloDa`, pelo `Intl` — e a varredura
+ * é do dicionário todo, não da chave que saiu. Este lado nasce já conferido por
+ * ela.
+ *
+ * ## O resto que não se traduz
+ *
+ * O `papel: "aviso"` de `simulacao` é união fechada que o componente lê para
+ * escolher o desenho: é código, e a sonda filtra a chave.
+ */
+export const CONTROLES_PT: Molde<typeof CONTROLES> = {
+  periodo: {
+    de: "De",
+    ate: "até",
+    dataInicial: "Data inicial",
+    dataFinal: "Data final",
+    invertido: "A data inicial é depois da final — trocar",
+    limpar: "Limpar o intervalo",
+  },
+
+  multiplo: {
+    // Sem palavra dentro: só número e substantivo, nesta ordem nas duas
+    // línguas. Ver o topo deste bloco.
+    varios: CONTROLES.multiplo.varios,
+    limpar: (substantivo: string) => `Limpar o filtro de ${substantivo}`,
+    vazio: "Nada para filtrar neste período.",
+  },
+
+  aba: {
+    rotulo: "Escolher o mês",
+    // As duas palavras são as que `forma.ts` já decidiu para o par português:
+    // `todas` é "todos os meses" e `rotuloDeTodas` é "Geral".
+    todas: "Todos os meses (Geral)",
+    recarregar: "Recarregar os dados",
+  },
+
+  grupo: {
+    aria: "Grupo",
+    atraso: (d: { grupo: string; dias: number; ate: string }): Trecho[] => {
+      const quantos = contagem(d.dias, "dia", "dias");
+      return [
+        { forte: `Os resultados do ${d.grupo} saem com ${quantos} de atraso.` },
+        ` Cada aposta aparece aqui ${quantos} depois da data do jogo, para as ` +
+          "tips do grupo não circularem de graça. Hoje o site mostra apostas até ",
+        { forte: d.ate },
+        ".",
+      ];
+    },
+  },
+
+  unidade: {
+    titulo: "Como você quer ver os valores?",
+
+    explicacao: (unidade: string, emUnidade: boolean) =>
+      emUnidade
+        ? "Os valores aparecem em unidades, como as tips saem no canal. Lê " +
+          "igual em qualquer país e em qualquer moeda."
+        : `A unidade do grupo é ${unidade}. Escolha a sua moeda, digite a sua ` +
+          "unidade, e todos os valores passam para a sua banca — ROI e taxa de " +
+          "acerto não mudam.",
+
+    modo: {
+      rotulo: "Unidades ou dinheiro",
+      unidade: "Unidade",
+      dinheiro: "Dinheiro",
+    },
+
+    sugeridos: "Valores sugeridos",
+
+    rotuloDoCampo: (codigo: string) => `Valor de 1 unidade em ${codigo}`,
+
+    moeda: {
+      rotulo: "Moeda",
+      // Código, travessão e nome, nesta ordem nas duas línguas. Ver o topo.
+      opcao: CONTROLES.unidade.moeda.opcao,
+    },
+
+    restaurar: "Voltar à unidade e à moeda do grupo",
+
+    recusado: (d: { minimo: string; maximo: string; exemplo: string }) =>
+      `Valor não aceito. Use algo entre ${d.minimo} e ${d.maximo} — o milhar ` +
+      `pode vir agrupado, como em ${d.exemplo}.`,
+
+    simulacao: (d: { original: string; escolhida: string }): Trecho[] => [
+      { forte: "Simulação aproximada, não é resultado exato.", papel: "aviso" },
+      ` O histórico real foi apostado a ${d.original} por unidade, e recalcular ` +
+        `para ${d.escolhida} só escala os valores proporcionalmente. Ele `,
+      { forte: "não considera limite de aposta nem a liquidez" },
+      " de cada mercado: em valores maiores a casa pode não aceitar o total, e " +
+        "odds altas tendem a cair conforme entra volume. Trate como ordem de " +
+        "grandeza.",
+    ],
+  },
+};
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const CONTROLES_POR_IDIOMA = { en: CONTROLES } satisfies Record<

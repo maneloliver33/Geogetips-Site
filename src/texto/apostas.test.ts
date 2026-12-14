@@ -1,6 +1,7 @@
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
-import { textoDasApostas } from "./apostas";
+import { formatarOdd } from "@/lib/format";
+import { APOSTAS_PT, textoDasApostas } from "./apostas";
 import type { Periodo, Trecho } from "./forma";
 
 /**
@@ -117,6 +118,44 @@ describe("texto das apostas", () => {
       VOID: "Void",
       PENDENTE: "Pending",
     });
+  });
+
+  it("o separador das faixas de odd é o que o formatador escreve", () => {
+    // Estes três rótulos escrevem o separador decimal **dentro da string**, e
+    // são os únicos números da tela que não saem de `LOCALE_DOS_NUMEROS`. O
+    // `GLOSSARIO.md:402-404` decidiu que o ponto fica — mas a decisão não era
+    // conferida por nada, nos dois idiomas.
+    //
+    // A auditoria da #488 trocou `"< 1.8"` por `"< 1,8"` em português e **430
+    // provas continuaram verdes**: a sonda de `preparo.test.ts` descarta-os por
+    // não terem letra, e o rótulo passava a discordar da odd formatada ao lado,
+    // na mesma tela, sem nenhum vermelho.
+    //
+    // A conferência não é contra um sinal datilografado aqui — isso só mudava o
+    // lugar do problema. É contra o que o formatador de odds de facto escreve:
+    // no dia em que `LOCALE_DOS_NUMEROS` virar, é este teste que manda vir
+    // mexer nos rótulos, que é exactamente o aviso que o topo de `apostas.ts`
+    // dava em prosa e ninguém executava.
+    const separador = formatarOdd(1.8).replace(/\d/g, "");
+    expect(separador).toHaveLength(1);
+
+    for (const [idioma, faixas] of [
+      ["en", T.odd.faixas],
+      ["pt", APOSTAS_PT.odd.faixas],
+    ] as const) {
+      for (const chave of ["BAIXA", "MEDIA", "ALTA"] as const) {
+        const rotulo = faixas[chave];
+        const outro = separador === "." ? "," : ".";
+        expect(
+          rotulo,
+          `${idioma}.${chave} = "${rotulo}" não usa o separador de formatarOdd ("${separador}")`
+        ).toContain(separador);
+        expect(
+          rotulo,
+          `${idioma}.${chave} usa o separador do outro locale`
+        ).not.toContain(outro);
+      }
+    }
   });
 
   it("os rótulos das faixas de odd trazem os limiares e a meia-risca", () => {
