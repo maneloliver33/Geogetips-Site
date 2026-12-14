@@ -1,10 +1,12 @@
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { TELEGRAM_URL } from "@/lib/constants";
+import type { TextoDaPergunta, ValoresDaUnidade } from "@/lib/perguntas";
+import { AVISO, AVISO_PT } from "./conformidade";
 import { METODO, ORDEM_DO_FAQ, perguntasDe, valoresDaUnidade } from "@/lib/perguntas";
-import { textoDosControles } from "./controles";
-import { textoDoPainel } from "./painel";
-import { textoDasPerguntas } from "./perguntas";
+import { CONTROLES_PT, textoDosControles } from "./controles";
+import { PAINEL_PT, textoDoPainel } from "./painel";
+import { PERGUNTAS_PT, textoDasPerguntas } from "./perguntas";
 
 /**
  * A trava do texto da tela de perguntas.
@@ -23,6 +25,44 @@ import { textoDasPerguntas } from "./perguntas";
 
 const T = textoDasPerguntas(IDIOMA_PADRAO);
 const C = T.conteudo(valoresDaUnidade());
+
+/**
+ * Os idiomas preparados desta tela, com o `AVISO` de cada um.
+ *
+ * Existe porque quase tudo o que este arquivo prende rodava no idioma padrão
+ * só, e as provas de par — as três citações e o aviso de conformidade — valem
+ * nos dois lados ou não valem em nenhum.
+ */
+const IDIOMAS_DO_FAQ = [
+  {
+    idioma: "en",
+    texto: T,
+    aviso: AVISO,
+    quadro: textoDosControles(IDIOMA_PADRAO).unidade.titulo,
+    selo: textoDoPainel(IDIOMA_PADRAO).selo.rotulo,
+  },
+  {
+    idioma: "pt",
+    texto: PERGUNTAS_PT,
+    aviso: AVISO_PT,
+    quadro: CONTROLES_PT.unidade.titulo,
+    selo: PAINEL_PT.selo.rotulo,
+  },
+] as const;
+
+/**
+ * Toda a prosa de resposta de um dicionário, numa string só.
+ *
+ * O argumento é o montador, e não o dicionário, porque os dois lados têm tipo
+ * diferente: o inglês é literal (`as const`) e o português é `Molde`, que alarga.
+ * Pedir só a função é o que faz os dois caberem sem conversão.
+ */
+const prosaDe = (
+  conteudo: (valores: ValoresDaUnidade) => Record<string, TextoDaPergunta>
+) =>
+  Object.values(conteudo(valoresDaUnidade()))
+    .flatMap((entrada) => entrada.resposta)
+    .join(" ");
 
 describe("texto da tela de perguntas", () => {
   it("a abertura diz de onde vêm as respostas", () => {
@@ -50,15 +90,33 @@ describe("texto da tela de perguntas", () => {
         for (const [k, v] of Object.entries(valor)) varrer(v, `${caminho}.${k}`);
       }
     };
-    varrer(T, "perguntas");
-    // O conteúdo é função, e a varredura acima não entra em função nenhuma.
-    // Sem esta linha as quarenta e quatro escapariam da conferência.
-    varrer(C, "perguntas.conteudo");
+    for (const { idioma, texto } of IDIOMAS_DO_FAQ) {
+      varrer(texto, `${idioma}`);
+      // O conteúdo é função, e a varredura acima não entra em função nenhuma.
+      // Sem esta linha as quarenta e quatro escapariam da conferência.
+      varrer(texto.conteudo(valoresDaUnidade()), `${idioma}.conteudo`);
+    }
     expect(sobrando).toEqual([]);
   });
 });
 
 describe("os nomes curtos do método", () => {
+  it("os seis em português seguem o glossário, que executa como prova", () => {
+    // Quatro saem da tabela do glossário e por isso já têm prova própria em
+    // `preparo.test.ts`. Esta aqui é a redação, que é outra coisa: ela pinga a
+    // caixa — só a primeira letra, como o inglês, porque o `<dt>` não tem
+    // `text-transform` nenhum — e trava "Acerto", que o docblock antigo
+    // mandava usar e o glossário não deixa mais.
+    expect(PERGUNTAS_PT.termos).toEqual({
+      lucro: "Lucro",
+      unidade: "Unidade",
+      roi: "ROI",
+      "taxa-de-acerto": "Taxa de acerto",
+      "maior-queda": "Maior queda",
+      "void-e-pendente": "Anulada e pendente",
+    });
+  });
+
   it("os seis saem como a tela escrevia", () => {
     expect(T.termos.lucro).toBe("Profit");
     expect(T.termos.unidade).toBe("Unit");
@@ -114,6 +172,61 @@ describe("os rótulos dos links de resposta", () => {
     expect(T.acoes.ajuda).toBe("BeGambleAware");
     expect(ajuda?.acao?.href).toBe("https://www.begambleaware.org");
   });
+
+  it("o par da ajuda em português nomeia quem atende do Brasil", () => {
+    // O outro lado do par vive em `src/lib/perguntas.ts`, que desde a #493 tem
+    // uma linha por idioma — e é lá que `perguntas.test.ts` da biblioteca
+    // confere o destino. Aqui fica o rótulo, que é a metade que se lê.
+    //
+    // O rodapé já dizia isto desde a #474, e o docblock de `moldura.ts` avisava
+    // que o FAQ ainda apontava para Londres. Deixou de apontar.
+    expect(PERGUNTAS_PT.acoes.ajuda).toBe("Jogadores Anônimos");
+    expect(PERGUNTAS_PT.acoes.ajuda).not.toBe(T.acoes.ajuda);
+  });
+});
+
+describe("o que esta tela cita de outras", () => {
+  /**
+   * As quatro citações, por entrada e por idioma.
+   *
+   * O teste que existia media só o idioma padrão. Os alvos portugueses já
+   * existiam — `CONTROLES_PT.unidade.titulo` e `PAINEL_PT.selo.rotulo` — e nada
+   * obrigava a prosa portuguesa a citá-los: ela podia citar o quadro em inglês,
+   * ou inventar um nome que o quadro não tem, e passar verde.
+   *
+   * **Por entrada, e não pela prosa inteira.** A primeira versão desta prova
+   * juntava todas as respostas numa string e perguntava se o nome do quadro
+   * estava lá. Auditada por quebra, passou: o quadro é citado em **duas**
+   * respostas — `unidade` e `banca` —, e estragar uma deixava a outra a
+   * satisfazer a asserção. Quem ficou vermelho foi a sonda, por outro motivo.
+   * Uma cerca que depende de outra para morder não é cerca.
+   */
+  const CITACOES = [
+    { id: "unidade", paragrafo: 1, alvo: "quadro" },
+    { id: "banca", paragrafo: 0, alvo: "quadro" },
+    { id: "atualizacao", paragrafo: 1, alvo: "selo" },
+    { id: "como-entrar", paragrafo: 0, alvo: "canal" },
+  ] as const;
+
+  it("cada resposta que cita outra tela usa as palavras que ela de facto tem", () => {
+    const canal = `@${TELEGRAM_URL.split("/").pop()}`;
+
+    for (const { idioma, texto, quadro, selo } of IDIOMAS_DO_FAQ) {
+      const conteudo = texto.conteudo(valoresDaUnidade());
+
+      for (const { id, paragrafo, alvo } of CITACOES) {
+        // As aspas são curvas (“ ”) nos dois idiomas, e fazem parte da citação:
+        // sem elas a asserção passaria com o nome escrito solto na frase.
+        const esperado =
+          alvo === "quadro" ? `“${quadro}”` : alvo === "selo" ? `“${selo}”` : canal;
+        const frase = conteudo[id].resposta[paragrafo];
+
+        expect(frase, `${idioma}/${id}[${paragrafo}] não cita o ${alvo}`).toContain(
+          esperado
+        );
+      }
+    }
+  });
 });
 
 describe("as dezessete perguntas", () => {
@@ -126,9 +239,16 @@ describe("as dezessete perguntas", () => {
   });
 
   it("toda pergunta é pergunta, e toda resposta tem pelo menos um parágrafo", () => {
-    for (const id of ORDEM_DO_FAQ) {
-      expect(C[id].pergunta.endsWith("?"), `${id}: ${C[id].pergunta}`).toBe(true);
-      expect(C[id].resposta.length).toBeGreaterThan(0);
+    // Nos dois idiomas: a forma não é do inglês, é da tela. Uma pergunta sem
+    // "?" e uma resposta vazia quebram o `FAQPage` igual em qualquer língua, e
+    // antes desta volta só o idioma padrão era medido.
+    for (const { idioma, texto } of IDIOMAS_DO_FAQ) {
+      const conteudo = texto.conteudo(valoresDaUnidade());
+      for (const id of ORDEM_DO_FAQ) {
+        const { pergunta, resposta } = conteudo[id];
+        expect(pergunta.endsWith("?"), `${idioma}/${id}: ${pergunta}`).toBe(true);
+        expect(resposta.length, `${idioma}/${id} sem parágrafo`).toBeGreaterThan(0);
+      }
     }
   });
 
@@ -277,5 +397,42 @@ describe("a conformidade do que o FAQ afirma", () => {
     expect(tudo).toContain("risk of financial loss");
     expect(tudo).toContain("116 123");
     expect(tudo).toContain("under 18");
+  });
+
+  /**
+   * A cerca que faltava, e o buraco que ela tapa.
+   *
+   * Nada conferia a presença dos três avisos fora do idioma padrão, e o
+   * `checar-conformidade.mjs` não alcança este arquivo em idioma nenhum: ele lê
+   * dois, `conformidade.ts` e `moldura.ts`. Então um par novo podia esquecer
+   * `AVISO_PT`, cortar um parágrafo, ou redigitar a frase à mão com uma palavra
+   * trocada, e a bateria inteira ficava verde.
+   *
+   * Dois dos três a sonda de `preparo.test.ts` ainda apanharia de raspão, por
+   * serem idênticos ao irmão inglês ou trazerem a palavra "and". O terceiro,
+   * não: "Betting involves a risk of financial loss." não tem nenhuma das dez
+   * marcas inglesas que ela procura, e a frase montada — metade portuguesa mais
+   * a cláusula inglesa — não é idêntica a frase inglesa nenhuma. Medido antes de
+   * escrever esta prova: a resposta `garantia` saía meio em inglês, verde.
+   *
+   * Por chave, e não pela lista toda, para a falha dizer **qual** aviso sumiu.
+   */
+  it("cada idioma diz os três avisos de conformidade, na redação de origem", () => {
+    for (const { idioma, texto, aviso } of IDIOMAS_DO_FAQ) {
+      const prosa = prosaDe(texto.conteudo);
+      for (const [chave, frase] of Object.entries(aviso)) {
+        expect(prosa, `${idioma} não diz o aviso ${chave}`).toContain(frase);
+      }
+    }
+  });
+
+  it("em português, não afirma que o grupo não tem canal pago", () => {
+    // O gêmeo português da guarda acima, com o mesmo controle positivo e pelo
+    // mesmo motivo: regex numa língua emudece quando o texto vira outra, e
+    // emudecer é pior do que falhar. "não" é o primeiro token da negação — se
+    // ele sumir da prosa, a linha de baixo passa a proteger nada.
+    const prosa = prosaDe(PERGUNTAS_PT.conteudo).toLowerCase();
+    expect(prosa).toMatch(/\bnão\b/);
+    expect(prosa).not.toMatch(/não (existe|há|temos) (grupo|canal) pago/);
   });
 });
