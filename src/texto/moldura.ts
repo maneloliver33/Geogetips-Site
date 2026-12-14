@@ -90,6 +90,30 @@ const MOLDURA = {
   },
 
   /**
+   * O seletor de idioma, no cabeçalho e no rodapé (#446).
+   *
+   * **O que não está aqui:** o nome de cada idioma. Ele fica em `TEXTO_EM` de
+   * `src/lib/caminhos.ts`, porque cada idioma se escreve no próprio idioma e
+   * portanto não varia com o idioma da tela. O porquê longo está lá.
+   *
+   * **O `rotulo` diz a ação, e o `atual` diz o estado.** São dois textos porque
+   * o botão tem as duas coisas: o `aria-label` anuncia o que ele faz ("Change
+   * language"), e a opção marcada é anunciada pelo `aria-current`, que o leitor
+   * de tela lê junto do nome do idioma. Um rótulo que dissesse "English" faria
+   * o leitor anunciar o idioma duas vezes — mesmo erro que o docblock do tema
+   * acima documenta para `aria-pressed`.
+   *
+   * **O `rodape` é título de fila, não de botão.** A fila por extenso do rodapé
+   * é um grupo de links, e grupo sem nome acessível obriga quem navega por
+   * marcos a adivinhar o que a fila é.
+   */
+  idioma: {
+    rotulo: "Change language",
+    titulo: "Read this page in another language",
+    rodape: "Language",
+  },
+
+  /**
    * O rótulo do componente `LinkPlanilha`.
    *
    * Mora aqui, e não na seção de cada tela, porque é **a mesma frase** em

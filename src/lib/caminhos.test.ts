@@ -13,6 +13,7 @@ import {
   idiomaPublicado,
   ROTAS_DE_BANDEIRA,
   rotaDeBandeira,
+  mesmaRotaEm,
   rotaDoCaminho,
   textoEm,
 } from "./caminhos";
@@ -179,6 +180,54 @@ describe("rotaDoCaminho", () => {
  * são o que mostra que reescrever `rotaDeBandeira` em cima de `rotaDoCaminho`
  * não mudou nenhuma resposta dela.
  */
+describe("mesmaRotaEm", () => {
+  it("leva à mesma rota, em cada idioma publicado", () => {
+    for (const de of IDIOMAS) {
+      for (const para of IDIOMAS) {
+        for (const chave of CHAVES_DE_ROTA) {
+          expect(
+            mesmaRotaEm(caminho(chave, de), para),
+            `${chave}: de ${de} para ${para}`
+          ).toBe(caminho(chave, para));
+        }
+      }
+    }
+  });
+
+  it("cai na home quando o endereço não é de rota conhecida", () => {
+    // Não é desistência: é o único endereço que seguramente existe no idioma
+    // escolhido. Devolver `null` aqui faria cada chamador decidir de novo, e a
+    // decisão errada é silenciosa — `href` vazio parece link e não leva a
+    // lugar nenhum.
+    for (const idioma of IDIOMAS) {
+      for (const caso of ["/en/nao-existe", "/en/bets/123", "/api/bets", "/", ""]) {
+        expect(mesmaRotaEm(caso, idioma), `${caso} em ${idioma}`).toBe(
+          caminho("home", idioma)
+        );
+      }
+    }
+  });
+
+  it("nunca devolve endereço vazio nem sem prefixo de idioma", () => {
+    // A garantia que o seletor depende: todo `href` que ele monta é endereço
+    // de verdade. Percorre as rotas e um punhado de lixo, e cobra a forma.
+    const entradas = [
+      ...CHAVES_DE_ROTA.map((c) => caminho(c)),
+      "/en/nao-existe",
+      "/api/bets",
+      "/favicon.ico",
+      "/",
+    ];
+    for (const idioma of IDIOMAS) {
+      for (const entrada of entradas) {
+        const destino = mesmaRotaEm(entrada, idioma);
+        expect(destino.length, `${entrada} deu endereço vazio`).toBeGreaterThan(0);
+        expect(destino.startsWith(`/${idioma}`), `${entrada} deu ${destino}`).toBe(true);
+      }
+    }
+  });
+});
+
 describe("rotaDeBandeira", () => {
   it("reconhece o caminho da rota de bandeira, com e sem barra no fim", () => {
     expect(rotaDeBandeira("/en/products")).toEqual({ chave: "produtos", idioma: "en" });
@@ -281,14 +330,30 @@ describe("textoEm", () => {
     // A asserção continua datilografada, e não montada de `IDIOMA_PADRAO`:
     // é ela que fica vermelha se alguém publicar um idioma sem traduzir o
     // dicionário dele, que é o erro que a tabela existe para tornar visível.
-    expect(textoEm("en")).toEqual({ lang: "en", og: "en_US" });
+    expect(textoEm("en")).toEqual({ lang: "en", og: "en_US", nome: "English" });
   });
 
-  it("todo idioma publicado tem as duas etiquetas", () => {
+  it("todo idioma publicado tem as três etiquetas", () => {
     for (const idioma of IDIOMAS) {
       expect(textoEm(idioma).lang.length, idioma).toBeGreaterThan(0);
       expect(textoEm(idioma).og, idioma).toMatch(/^[a-z]{2}(_[A-Z]{2})?$/);
+      // O `nome` entrou com a #446, e é o que o seletor de idioma escreve. Sem
+      // ele o controle desenharia um item em branco — clicável, e sem dizer
+      // para onde vai. Idioma publicado sem nome é defeito, não omissão.
+      expect(textoEm(idioma).nome.trim().length, idioma).toBeGreaterThan(0);
     }
+  });
+
+  it("cada idioma se escreve no próprio idioma, e não no da tela", () => {
+    // A razão de ser do campo: quem não lê a língua em que o site está precisa
+    // reconhecer a sua na lista. Por isso o nome não sai de dicionário — sairia
+    // uma cópia por dicionário, e a que divergisse só apareceria para quem não
+    // consegue conferir. O porquê longo está no docblock de `TEXTO_EM`.
+    //
+    // A prova possível hoje, com um idioma só, é que o nome do inglês é o nome
+    // inglês dele. No dia do português, `Português` com cedilha e acento é o
+    // que esta asserção vai cobrar — e `Portuguese` aqui ficaria vermelho.
+    expect(textoEm("en").nome).toBe("English");
   });
 });
 

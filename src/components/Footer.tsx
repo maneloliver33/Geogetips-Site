@@ -1,3 +1,4 @@
+import { SeletorIdioma } from "@/components/SeletorIdioma";
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { Table2 } from "lucide-react";
 import { LinkInterno } from "@/components/LinkInterno";
@@ -103,6 +104,19 @@ export function Footer() {
               ))}
             </ul>
           </nav>
+
+          {/* A fila por extenso, como terceiro item desta linha — a marca, os
+              links de rota, os idiomas. Fica fora do `<nav>` dos links porque é
+              outra fila, com outro rótulo: misturar idioma com rota num grupo
+              só faria o leitor de tela anunciar os dois como a mesma coisa.
+
+              Sem margem própria: o contentor acima é `flex` com `gap-5`, que já
+              separa nos dois sentidos — ao lado no computador, empilhado no
+              telefone. Margem aqui somaria à folga num dos dois e não no outro.
+
+              Com um idioma só não desenha nada, e aí a linha volta a ter dois
+              itens sem ninguém mexer no rodapé. */}
+          <SeletorIdioma variante="extenso" />
         </div>
 
         {/* Jogo responsável. Era "exigência prática para site público de apostas

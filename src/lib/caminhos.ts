@@ -71,9 +71,26 @@ export const IDIOMA_PADRAO: Idioma = "en";
  * e o mercado maior é o americano; a grafia é da voz do site. Não há teste que
  * case os dois de propósito, porque casá-los obrigaria a escolher entre perder
  * a região maior e reescrever a voz.
+ *
+ * ## Por que o `nome` mora aqui, e não num dicionário (#446)
+ *
+ * Porque ele **não varia com o idioma da tela**. O seletor escreve cada
+ * idioma no próprio idioma — English, Português, Español — e isso é a razão
+ * de ser dele: quem não lê a língua em que o site está precisa reconhecer a
+ * sua na lista. "Portuguese" escrito para quem só lê português não serve.
+ *
+ * Posto num dicionário, o nome de cada idioma apareceria uma vez por
+ * dicionário — três idiomas vezes três dicionários, nove cópias de três
+ * strings que têm de ser idênticas. A primeira que divergisse só apareceria
+ * para quem estivesse naquele idioma, que é exatamente quem não consegue
+ * conferir. Aqui é uma por idioma, e `Record<Idioma, ...>` cobra a entrada
+ * no dia em que o idioma entrar.
+ *
+ * O que **é** texto de dicionário são os rótulos do controle — o `aria-label`
+ * do botão e o título da fila do rodapé —, e esses estão em `moldura.ts`.
  */
-const TEXTO_EM: Record<Idioma, { lang: string; og: string }> = {
-  en: { lang: "en", og: "en_US" },
+const TEXTO_EM: Record<Idioma, { lang: string; og: string; nome: string }> = {
+  en: { lang: "en", og: "en_US", nome: "English" },
 };
 
 /**
@@ -84,7 +101,7 @@ const TEXTO_EM: Record<Idioma, { lang: string; og: string }> = {
  * `pt-BR` vira `pt_BR`, mas `en` precisa de região (`en_US`) que o primeiro
  * não tem. Por isso a tabela guarda os dois.
  */
-export function textoEm(idioma: Idioma): { lang: string; og: string } {
+export function textoEm(idioma: Idioma): { lang: string; og: string; nome: string } {
   return TEXTO_EM[idioma];
 }
 
@@ -287,6 +304,28 @@ export function rotaDeBandeira(
   return (ROTAS_DE_BANDEIRA as readonly ChaveDeRota[]).includes(achada.chave)
     ? achada
     : null;
+}
+
+/**
+ * O endereço desta mesma página noutro idioma — o que o seletor da #446 precisa.
+ *
+ * É a ida e a volta encadeadas: `rotaDoCaminho` descobre de que rota é o
+ * endereço, e `caminho` monta o dela no idioma pedido.
+ *
+ * **Quando o endereço não é de rota conhecida, o destino é a home do idioma.**
+ * É o único endereço que seguramente existe nele. A alternativa seria devolver
+ * `null` e deixar o seletor decidir, mas então cada lugar que o usasse decidiria
+ * de novo — e a decisão errada é silenciosa: um `href` vazio parece um link e
+ * não leva a lugar nenhum.
+ *
+ * Fica aqui, e não no componente, por dois motivos: é caminho puro, como tudo
+ * nesta seção, e o vitest deste projeto não lê `.tsx` — dentro do componente
+ * ela só seria provável lendo o arquivo como texto, que é prova de forma e não
+ * de resposta.
+ */
+export function mesmaRotaEm(pathname: string, idioma: Idioma): string {
+  const rota = rotaDoCaminho(pathname);
+  return caminho(rota?.chave ?? "home", idioma);
 }
 
 export function destinoDoIdioma(pathname: string): string | null {
