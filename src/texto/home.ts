@@ -280,6 +280,151 @@ const HOME = {
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const HOME_POR_IDIOMA = { en: HOME } satisfies Record<Idioma, Molde<typeof HOME>>;
 
+/**
+ * A página inicial em português.
+ *
+ * ## A voz, e onde ela se decide
+ *
+ * "Você, direto e seco", por decisão de 13/12/2026 — e é o registo que o inglês
+ * já tinha: *"Your bets deserve real maths."* O português diz "Suas apostas
+ * merecem matemática de verdade", não "o usuário pode acompanhar suas apostas".
+ * Segunda pessoa, verbo no imperativo, sem explicar o que o botão faz.
+ *
+ * ## O que fica em inglês, e por quê
+ *
+ * - **"ROI"** e **"odd"** são o vocabulário de quem aposta no Brasil. "Retorno
+ *   sobre investimento" e "cotação" são a tradução correta e a palavra errada:
+ *   ninguém no canal fala assim.
+ * - **"green"** e **"red"** idem, no placar da prévia. O docblock de
+ *   `telegram.ts` carrega o mesmo argumento para as três.
+ * - **"tip"** e **"stake"** pela mesma régua.
+ * - **`previa.endereco`** não é frase: é `caminho("painel")`, endereço. Sai no
+ *   idioma padrão porque o idioma dos endereços é a trava `PENDENTES`, de
+ *   `caminhos.test.ts`, e a entrada da home já lá está.
+ *
+ * Cada uma destas tem linha em `IGUAIS_DE_PROPOSITO`, que é onde a prova de
+ * preparo cobra o motivo escrito.
+ */
+export const HOME_PT: Molde<typeof HOME> = {
+  hero: {
+    primeira: "Suas apostas merecem",
+    segunda: "matemática de verdade.",
+  },
+
+  selo: "Análise · Dados · Apostas · Resultados",
+
+  chamada:
+    "O GeogeTips transforma dado bruto em decisão afiada. Registre, acompanhe " +
+    "e analise cada aposta com a clareza de quem usa número — não palpite.",
+
+  verResultados: "Veja os resultados",
+
+  promessa: "Entrada gratuita no Telegram · resultados abertos na planilha pública",
+
+  numeros: {
+    apostas: (d: { quantas: number; desde: string }) =>
+      d.quantas === 1
+        ? `aposta registrada desde ${d.desde}`
+        : `apostas registradas desde ${d.desde}`,
+
+    apostasSemPeriodo: (quantas: number) =>
+      quantas === 1 ? "aposta registrada" : "apostas registradas",
+    dias: (dias: number) => (dias === 1 ? "dia de aposta" : "dias de aposta"),
+    acerto: "taxa de acerto",
+    roi: "ROI",
+
+    bot: "24/7",
+    botRotulo: "robô automático",
+  },
+
+  previa: {
+    endereco: caminho("painel"),
+    lucro: {
+      titulo: "Lucro acumulado",
+      unidades: (unidades: string) => `${unidades}u acumuladas`,
+      semDado: "histórico completo",
+    },
+    acerto: {
+      titulo: "Taxa de acerto",
+      placar: (d: { greens: string; reds: string }) =>
+        `${d.greens} green · ${d.reds} red`,
+      semDado: "das apostas resolvidas",
+    },
+    roi: {
+      titulo: "ROI",
+      oddMedia: (odd: string) => `odd média ${odd}`,
+      semDado: "lucro sobre o investido resolvido",
+    },
+
+    semValor: "—",
+  },
+  funcionalidades: {
+    selo: "Recursos",
+
+    titulo: ["Tudo o que você precisa,", "nada do que não precisa."],
+
+    registro: {
+      titulo: "Registro automático",
+      texto:
+        "Cada tip enviada no canal vira uma linha na planilha automaticamente, " +
+        "com partida, mercado, odd e stake. Sem digitação manual e sem nenhuma " +
+        "de fora.",
+    },
+    planilha: {
+      titulo: "Planilha sincronizada",
+      texto:
+        "A planilha do Google Sheets fica ao vivo e é a fonte de tudo o que você " +
+        "vê aqui — aberta para conferir linha por linha.",
+    },
+    adms: {
+      titulo: "Análise por tipster",
+      texto:
+        "Descubra quem realmente põe dinheiro no seu bolso e quem corre no " +
+        "prejuízo, com taxa de acerto, volume e ROI de cada um.",
+    },
+    banca: {
+      titulo: "Gestão de banca",
+
+      texto:
+        "Controle em unidades, do jeito que as tips saem no canal, com travas de " +
+        "segurança e limites máximos. Prefere dinheiro? Diga quanto vale 1u e " +
+        "veja o histórico inteiro na sua própria banca.",
+    },
+    estatisticas: {
+      titulo: "Estatísticas completas",
+      texto:
+        "Lucro por esporte, casa, odd média e ROI real — mês a mês, incluindo os " +
+        "meses negativos.",
+    },
+  },
+  passos: {
+    selo: "Como funciona",
+    titulo: "Três passos. Sem mistério.",
+
+    entrada: {
+      titulo: "A tip chega",
+      texto:
+        "O tipster envia a aposta no canal do Telegram, com a casa, o mercado e " +
+        "a odd.",
+    },
+    registro: {
+      titulo: "Entra na planilha",
+      texto: "Cada tip é registrada na hora — green, red ou anulada. Nada fica de fora.",
+    },
+    conferencia: {
+      titulo: "Você confere",
+      texto:
+        "Os números deste site vêm daquela planilha, que fica aberta para " +
+        "conferir a qualquer hora.",
+    },
+    link: "Mais perguntas frequentes",
+  },
+
+  carrossel: {
+    contador: (d: { atual: string; total: string }) => `${d.atual} / ${d.total}`,
+  },
+};
+
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDaHome(idioma: Idioma) {
   return HOME_POR_IDIOMA[idioma];

@@ -49,6 +49,33 @@ const NAO_ENCONTRADA_POR_IDIOMA = { en: NAO_ENCONTRADA } satisfies Record<
   Molde<typeof NAO_ENCONTRADA>
 >;
 
+/**
+ * A página 404 em português.
+ *
+ * Os seis atalhos dizem **o que se encontra lá**, não o nome da rota — é a
+ * decisão que o docblock acima explica, e vale igual nos dois idiomas: quem
+ * caiu aqui errou o endereço, e precisa de saber para onde ir, não de ler um
+ * menu outra vez.
+ */
+export const NAO_ENCONTRADA_PT: Molde<typeof NAO_ENCONTRADA> = {
+  titulo: "Página não encontrada",
+  selo: "Erro 404",
+  cabecalho: "Esta página não existe.",
+  texto:
+    "O endereço pode ter mudado, ou o link que trouxe você até aqui está errado. Os números continuam todos onde estavam — é só escolher por onde começar.",
+  atalhos: {
+    aria: "Atalhos do site",
+
+    painel: "Lucro, ROI e banca ao longo do tempo",
+    apostas: "O feed, dia a dia",
+    historico: "Cada mês lado a lado",
+    adms: "O resultado de cada tipster",
+    estatisticas: "Por esporte e por casa",
+    perguntas: "Como cada número é calculado",
+  },
+  voltar: "Voltar ao início",
+};
+
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDaPaginaNaoEncontrada(idioma: Idioma) {
   return NAO_ENCONTRADA_POR_IDIOMA[idioma];

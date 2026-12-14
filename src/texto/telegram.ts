@@ -87,6 +87,43 @@ const TELEGRAM_POR_IDIOMA = { en: TELEGRAM } satisfies Record<
   Molde<typeof TELEGRAM>
 >;
 
+/**
+ * O convite para o canal, em português.
+ *
+ * "tip", "green" e "red" ficam como estão: são o vocabulário de quem aposta no
+ * Brasil, não anglicismo por preguiça. Quem lê o canal lê essas três palavras
+ * todos os dias, e trocá-las por "dica", "ganhou" e "perdeu" faria o site falar
+ * uma língua que o canal não fala.
+ *
+ * O `rodape` mantém `@vemproGeogeTips` e `18+` — identificador e número.
+ */
+export const TELEGRAM_PT: Molde<typeof TELEGRAM> = {
+  botao: "Entrar no grupo gratuito",
+
+  botaoCurto: "Entrar grátis",
+  secao: {
+    selo: "Grupo gratuito",
+
+    titulo: ["Os números estão abertos.", "O grupo também."],
+    texto:
+      "Tudo o que você vê neste site vem das mesmas tips que são enviadas no " +
+      "canal. Entre, acompanhe alguns dias e confira os resultados na planilha " +
+      "antes de decidir qualquer coisa.",
+
+    beneficios: [
+      "As tips chegam no Telegram, na hora em que saem",
+      "Cada aposta vira uma linha na planilha — inclusive as que dão red",
+      "Entrada gratuita, sem cadastro",
+    ],
+    planilha: "Conferir a planilha",
+
+    listaDeEspera: (grupo: string) => `O ${grupo}, nosso grupo pago, está chegando.`,
+    entrarNaLista: "Entrar na lista de espera",
+
+    rodape: "@vemproGeogeTips · planilha aberta em modo somente leitura · 18+",
+  },
+};
+
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDoTelegram(idioma: Idioma) {
   return TELEGRAM_POR_IDIOMA[idioma];

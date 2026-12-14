@@ -57,6 +57,22 @@ const GRUPOS = {
 /** A tabela por idioma, como nos outros dicionários: ver `GLOSSARIO.md`. */
 const GRUPOS_POR_IDIOMA = { en: GRUPOS } satisfies Record<Idioma, Molde<typeof GRUPOS>>;
 
+/**
+ * Os nomes dos grupos em português — e metade deles não muda.
+ *
+ * O docblock acima já separou os dois papéis: `gratis` é **descrição** e sai de
+ * interface; `sigma` é **marca**, nome próprio de canal do Telegram. Traduzir
+ * "GeogeTips - Sigma" ou "Sigma" é renomear o produto, não traduzir texto.
+ *
+ * As duas ficam em `IGUAIS_DE_PROPOSITO`, com este motivo escrito, porque a
+ * prova de preparo cobra que frase idêntica à inglesa tenha razão declarada —
+ * e esta tem.
+ */
+export const GRUPOS_PT: Molde<typeof GRUPOS> = {
+  gratis: { nome: "Canal gratuito", curto: "Grátis" },
+  sigma: { nome: "GeogeTips - Sigma", curto: "Sigma" },
+};
+
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosGrupos(idioma: Idioma) {
   return GRUPOS_POR_IDIOMA[idioma];
