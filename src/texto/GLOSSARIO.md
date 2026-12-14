@@ -1,8 +1,8 @@
 # Glossário do texto de tela
 
-O que cada termo do domínio vira em inglês, e por quê. Vale para os vinte e um
-dicionários desta pasta, para `src/lib/perguntas.ts`, para as `keywords` do
-layout raiz e para qualquer texto novo.
+O que cada termo do domínio vira em inglês, e por quê. Vale para os dicionários
+desta pasta, para `src/lib/perguntas.ts`, para as `keywords` do layout raiz e
+para qualquer texto novo.
 
 **Por que existe:** o risco da #218 nunca foi traduzir — foi traduzir o mesmo
 termo de dois jeitos em arquivos diferentes. Medido antes de começar, nas 570
