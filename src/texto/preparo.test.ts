@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AVISO, AVISO_PT } from "./conformidade";
+import { CALCULADORA_PT, textoDaCalculadora } from "./calculadora";
 import { ERRO_PT, textoDoErro } from "./erro";
 import { MOLDURA_PT, textoDaMoldura } from "./moldura";
 import { PALAVRAS_DA_FORMA, PALAVRAS_DA_FORMA_PT } from "./forma";
@@ -30,6 +31,7 @@ import { ROTAS_PT, textoDasRotas } from "./rotas";
  */
 const EM_PREPARO = {
   AVISO_PT: { pt: AVISO_PT, en: AVISO },
+  CALCULADORA_PT: { pt: CALCULADORA_PT, en: textoDaCalculadora("en") },
   ERRO_PT: { pt: ERRO_PT, en: textoDoErro("en") },
   MOLDURA_PT: { pt: MOLDURA_PT, en: textoDaMoldura("en") },
   AVISOS_PT: { pt: AVISOS_PT, en: textoDosAvisos("en") },
@@ -76,6 +78,26 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
   [
     "ROI",
     'sigla que quem aposta no Brasil usa em inglês. "Retorno sobre investimento" é a tradução certa e a palavra errada: ninguém no canal fala assim',
+  ],
+  [
+    "Surebet",
+    'o nome do arbitragem entre casas, em inglês nos dois idiomas. É o que quem aposta no Brasil procura e digita; "aposta segura" não é termo de ninguém. Cobre também o selo e o resumo, que repetem a palavra',
+  ],
+  [
+    "Hold",
+    'a margem da casa, pela mesma razão. O rótulo do campo escreve "Hold (margem da casa)" — a glosa traduz-se, a palavra não',
+  ],
+  [
+    "Payout",
+    'o quanto o mercado devolve, somadas as probabilidades. "Retorno total" colidiria com `retorno`, que é o `return` da tabela ao lado',
+  ],
+  [
+    "Odd",
+    "a coluna da tabela da surebet. `odd` fica em inglês pelo glossário, e no singular a palavra é a mesma nos dois idiomas",
+  ],
+  [
+    "u",
+    "o sufixo dentro do campo da banca, que o leitor de tela não anuncia. Unidade é `u` nos dois idiomas, e o docblock de `passos` já diz que isto é rótulo, não quantia formatada",
   ],
   [
     "7D",
@@ -473,7 +495,20 @@ function frases(
         // A saída não é sempre texto: `rodape.ajuda` devolve `Trecho[]`, que já
         // é estrutura que este mesmo varredor percorre. Então desce nela em vez
         // de desistir — desistir é só para montador que a sonda não chama.
-        const saiu = frases(montador(...args), naoSondados, caminho, partilhadas)
+        // A recursão leva array **descartável**, e não o `naoSondados` de quem
+        // chamou. Montador curried — `surebet.passos` é
+        // `(prefixo) => (passo) => string` — faz a sonda probar a função de
+        // dentro aqui mesmo, e com procuração rasa no prefixo toda chamada de
+        // dentro estoura: a procuração devolve número no `Symbol.toPrimitive`,
+        // e número não é função. A interna, com razão, dava-se por não lida.
+        //
+        // Mas isso não é o montador de fora ser ilegível — é **esta combinação**
+        // não servir, que é o que o laço já trata tentando as outras. Com o
+        // array partilhado, `passos` aparecia cinco vezes na lista dos não
+        // sondados depois de ter sido lido com sucesso pelas outras quatro
+        // (#484). Quem decide se o caminho entra na lista é o `algumaPassou`
+        // lá de baixo, uma vez só, depois de todas as combinações.
+        const saiu = frases(montador(...args), [], caminho, partilhadas)
           // Cada molde tira o que ele próprio injetou, e só os desta combinação.
           .map((t) => combo.reduce((x, i) => MOLDES_DE_ARGUMENTO[i].limpa(x), t));
 
