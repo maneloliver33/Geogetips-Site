@@ -457,16 +457,15 @@ describe("destinoDoIdioma", () => {
  */
 const PENDENTES = [
   "src/components/Navigation.tsx — os sete links do menu e a marca",
-  "src/components/Footer.tsx — os oito links do rodapé",
-  "src/app/not-found.tsx — os seis atalhos e o botão de voltar",
-  "src/app/layout.tsx — o `lang` do <html>, que hoje sai do idioma padrão",
+  "src/components/Footer.tsx — os nove links do rodapé, e o dicionário da moldura",
+  "src/app/not-found.tsx — os seis atalhos, o botão de voltar, e dois dicionários",
+  "src/app/layout.tsx — o `lang` do <html>, e os dicionários de moldura e de rotas",
   "src/app/[locale]/error.tsx — o botão de voltar ao início",
   "src/app/[locale]/page.tsx — os dois links da home",
   "src/app/[locale]/dashboard/page.tsx — os quatro links do painel",
   "src/app/[locale]/history/page.tsx — o link para o painel",
   "src/components/BlocoDeRisco.tsx — o link para o dia",
   "src/components/CalendarioDeLucro.tsx — o link para o dia",
-  "src/lib/perguntas.ts — as duas ações de resposta",
   "src/texto/home.ts — a barra de endereço falsa da prévia",
   // As que a #444 trouxe: lugares onde o dicionário é lido no idioma padrão
   // porque não há pedido de onde tirar o idioma, ou porque tirá-lo é reforma.
@@ -475,6 +474,25 @@ const PENDENTES = [
   "src/components/Telegram.tsx — o rótulo do botão e a seção da lista de espera",
   "src/components/CalculadoraEV.tsx — as vinte seções que leem o dicionário desta tela, uma delas num parâmetro padrão",
 ];
+
+/**
+ * Os pendentes que a varredura **não alcança**, e por isso dependem de alguém
+ * escrever a entrada à mão.
+ *
+ * Está vazia desde a #498, e vazia é o estado certo. Ela guardava
+ * `src/app/layout.tsx` com este motivo escrito: *"cujo pendente é o `lang` do
+ * `<html>` e não uma chamada de `caminho()`"*. Era verdade — até a #444
+ * acrescentar o segundo padrão da varredura, `texto…(IDIOMA_PADRAO)`,
+ * justamente para alcançar estes casos. Desde então o arquivo tem três leituras
+ * que ela vê, e a excepção não desculpava mais nada: continuava escrita, a falar
+ * de um limite que o projeto já tinha vencido.
+ *
+ * Fica declarada, em vez de sumir, porque o caso volta a existir no dia em que
+ * um pendente não for nem chamada de `caminho()` nem leitura de dicionário — um
+ * atributo escrito à mão, por exemplo. A prova "não guarda alcance que a
+ * varredura já alcança" é o que a impede de voltar a mentir.
+ */
+const ALCANCE_FORA_DA_VARREDURA: string[] = [];
 
 /**
  * Arquivos que a varredura não olha, e por quê.
@@ -504,6 +522,53 @@ const FORA_DA_VARREDURA = ["src/lib/caminhos.ts"];
  * arquivo novo só é visto depois de `git add`, e isso está escrito porque já
  * custou caro uma vez (#13).
  */
+/**
+ * O fonte sem comentário, porque a varredura mede **comportamento**, e
+ * comentário não liga para lugar nenhum.
+ *
+ * ## Por que isto apareceu (#498)
+ *
+ * A #493 consertou `src/lib/perguntas.ts` — os dois destinos passaram a
+ * `caminho(chave, idioma)` — e deixou no arquivo um docblock que **cita** a
+ * chamada antiga, para explicar o defeito que ela causava:
+ *
+ *     tem o idioma como argumento opcional, e `caminho("apostas")` dá `/en/bets`
+ *
+ * A varredura lia isso como chamada. O arquivo ficava na lista do que falta por
+ * causa da frase que conta que ele ficou pronto — e **as duas provas daqui
+ * ficavam cegas**: a do sentido direto porque a lista já o cobria, e a do
+ * inverso porque ele continuava entre os medidos. Cerca que recebe medida errada
+ * não é cerca, é carimbo.
+ *
+ * Medido na mesma data: dos dezesseis arquivos acusados, três casavam só ou
+ * também dentro de comentário — `src/lib/perguntas.ts` (1 de 1),
+ * `src/texto/home.ts` (2 de 3) e `src/components/BlocoDeRisco.tsx` (1 de 2).
+ *
+ * ## O que ela tira, e o que não tira
+ *
+ * Tira a linha que é só comentário — a de barra dupla, a que abre bloco e a
+ * continuação com asterisco — e o rabo de comentário numa linha de código. O
+ * `[^:]` antes da barra dupla é o que impede um `https://` de virar comentário e
+ * comer o resto da linha.
+ *
+ * Não é analisador de JavaScript: barra dupla dentro de string de código conta
+ * como comentário, e bloco que abre e fecha no meio de uma linha de código
+ * escapa. Nenhum dos dois existe hoje nos arquivos varridos, e as três provas
+ * abaixo medem os dois sentidos para quem mexer aqui saber o que quebrou.
+ *
+ * Usa `startsWith` em vez de uma regex com três escapes porque o que se lê aqui
+ * tem de ser o que acontece.
+ */
+const semComentario = (fonte: string) =>
+  fonte
+    .split("\n")
+    .filter((l) => {
+      const limpa = l.trimStart();
+      return !limpa.startsWith("//") && !limpa.startsWith("/*") && !limpa.startsWith("*");
+    })
+    .join("\n")
+    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+
 function arquivosQueUsamOPadrao(): string[] {
   return execFileSync("git", ["ls-files", "src"], { encoding: "utf8" })
     .split("\n")
@@ -512,7 +577,7 @@ function arquivosQueUsamOPadrao(): string[] {
         /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && !FORA_DA_VARREDURA.includes(f)
     )
     .filter((f) => {
-      const fonte = readFileSync(f, "utf8");
+      const fonte = semComentario(readFileSync(f, "utf8"));
       return (
         /caminho\("[^"]+"\)/.test(fonte) ||
         /texto[A-Za-zÀ-ú]+\(IDIOMA_PADRAO\)/.test(fonte)
@@ -546,16 +611,15 @@ describe("o que o segundo idioma vai cobrar", () => {
 
   it("a lista não guarda lugar que deixou de usar o padrão", () => {
     // O outro lado, e o que impede a lista de inchar: entrada que a varredura
-    // não vê mais ou foi consertada (e aí sai), ou é de um caso que a
-    // varredura não alcança — e esse caso tem de estar escrito aqui embaixo,
-    // não só na entrada.
+    // não vê mais ou foi consertada (e aí sai), ou é de um caso que a varredura
+    // não alcança — e esse caso tem de estar em `ALCANCE_FORA_DA_VARREDURA`,
+    // com o motivo escrito, e não só na entrada.
     //
-    // Hoje há exatamente um: `src/app/layout.tsx`, cujo pendente é o `lang` do
-    // <html> e não uma chamada de `caminho()`. É o limite desta trava: ela
-    // cobra o que a varredura vê, e o resto continua dependendo de alguém
-    // escrever a entrada à mão. Quem ler a lista como se fosse completa repete
-    // o defeito da #401.
-    const ALCANCE_FORA_DA_VARREDURA = ["src/app/layout.tsx"];
+    // Esta prova existe desde a #401 e ficou **cega** até a #498:
+    // `src/lib/perguntas.ts` já estava consertado pela #493 e continuava entre
+    // os medidos, porque a varredura lia o docblock dele. Ela estava certa; a
+    // medida é que estava errada. É o risco de toda cerca que recebe número de
+    // outro lugar — e a razão de a varredura passar a tirar comentário.
     const medidos = arquivosQueUsamOPadrao();
 
     const soNaLista = PENDENTES.map((e) => e.split(" — ")[0]).filter(
@@ -567,6 +631,48 @@ describe("o que o segundo idioma vai cobrar", () => {
       "estes já não usam o idioma padrão: ou saem da lista, ou o caso deles " +
         "entra em ALCANCE_FORA_DA_VARREDURA com o motivo escrito"
     ).toEqual([]);
+  });
+
+  it("não guarda alcance que a varredura já alcança", () => {
+    // A terceira cerca, e o modelo é a #487, que fechou este mesmo buraco do
+    // lado da sonda de tradução: lista de excepção que ninguém relê vira mentira
+    // sobre o que a prova cobre.
+    //
+    // Esta existe porque aconteceu. `ALCANCE_FORA_DA_VARREDURA` guardou
+    // `src/app/layout.tsx` desde a #401, dizendo que o pendente dele não era
+    // chamada de `caminho()`. Verdade — e irrelevante desde a #444, que
+    // acrescentou o padrão de leitura de dicionário à varredura. O arquivo tem
+    // três dessas leituras, e a excepção ficou lá a desculpar o que já não
+    // precisava de desculpa.
+    const medidos = arquivosQueUsamOPadrao();
+
+    expect(
+      ALCANCE_FORA_DA_VARREDURA.filter((f) => medidos.includes(f)),
+      "a varredura já alcança estes: tire-os de ALCANCE_FORA_DA_VARREDURA, " +
+        "porque a entrada em PENDENTES basta"
+    ).toEqual([]);
+  });
+
+  it("a varredura mede código, e não comentário (#498)", () => {
+    // O controle que prende o ajudante pelos dois lados, em vez de confiar que
+    // ele funciona porque a contagem caiu. Sem o segundo `expect`, um
+    // `semComentario` que devolvesse string vazia passaria no primeiro.
+    const comentada = [
+      '// caminho("home")',
+      '/* caminho("painel") */',
+      ' * e `caminho("apostas")` no meio de um docblock',
+      'const x = 1; // caminho("adms")',
+      'const u = "https://geogetips.com"; // nada aqui',
+    ].join("\n");
+
+    expect(semComentario(comentada)).not.toMatch(/caminho\("/);
+
+    // E o endereço sobrevive: o `[^:]` existe para a barra dupla de `https://`
+    // não comer o resto da linha.
+    expect(semComentario(comentada)).toContain("https://geogetips.com");
+
+    // Código continua a ser visto, que é o que a varredura existe para medir.
+    expect(semComentario('const d = caminho("home");')).toContain('caminho("home")');
   });
 
   it("enquanto há um idioma só, estes lugares podem usar o padrão", () => {
