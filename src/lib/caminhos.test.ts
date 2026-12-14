@@ -344,6 +344,45 @@ describe("textoEm", () => {
     }
   });
 
+  it("o português e o espanhol saem nos valores já decididos, se entrarem", () => {
+    // Trava condicional, e é de propósito que ela não falhe hoje: os dois
+    // idiomas ainda não estão publicados, e esta prova existe para que os
+    // valores decididos não vivam só no corpo de uma issue.
+    //
+    // Decidido pelo dono em 13/12/2026, com a razão: o espanhol é o da
+    // **América Latina**, então `es-419` e `og` mexicano. Publicar espanhol
+    // genérico (`es`, `es_ES`) é escolher outro público, e é o erro que esta
+    // prova pega — ele passaria por todas as outras, porque formato de etiqueta
+    // continua válido.
+    //
+    // O segmento fica curto (`/es`, `/pt`) e a região vai só no `hreflang` e no
+    // `og`: a tabela `TEXTO_EM` já tinha essa forma, e é o que permite endereço
+    // curto sem perder a região para quem indexa.
+    const DECIDIDOS: Record<string, { lang: string; og: string }> = {
+      pt: { lang: "pt-BR", og: "pt_BR" },
+      es: { lang: "es-419", og: "es_MX" },
+    };
+
+    for (const idioma of IDIOMAS) {
+      const esperado = DECIDIDOS[idioma];
+      if (!esperado) continue;
+      expect(textoEm(idioma).lang, `o hreflang de /${idioma}`).toBe(esperado.lang);
+      expect(textoEm(idioma).og, `o og:locale de /${idioma}`).toBe(esperado.og);
+    }
+
+    // E o controle que impede a prova de virar letra morta: se alguém publicar
+    // um segmento de português ou espanhol com outro nome — `pt-br`, `es-419`
+    // como segmento —, o mapa acima deixa de alcançá-lo e esta linha avisa.
+    for (const idioma of IDIOMAS) {
+      const raiz = idioma.split("-")[0];
+      if (raiz !== "pt" && raiz !== "es") continue;
+      expect(
+        Object.keys(DECIDIDOS),
+        `/${idioma} é ${raiz} e não está no mapa de valores decididos acima`
+      ).toContain(idioma);
+    }
+  });
+
   it("cada idioma se escreve no próprio idioma, e não no da tela", () => {
     // A razão de ser do campo: quem não lê a língua em que o site está precisa
     // reconhecer a sua na lista. Por isso o nome não sai de dicionário — sairia
