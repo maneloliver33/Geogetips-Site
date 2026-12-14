@@ -146,6 +146,60 @@ const AVISOS = {
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const AVISOS_POR_IDIOMA = { en: AVISOS } satisfies Record<Idioma, Molde<typeof AVISOS>>;
 
+/** O mesmo texto do `SEM_SERVIDOR` inglês: a falha é a mesma dos dois lados. */
+const SEM_SERVIDOR_PT = "Não foi possível alcançar o servidor. Confira sua conexão.";
+
+/**
+ * Os avisos em português.
+ *
+ * ## A frase da causa `mes-ausente` e a minúscula do mês
+ *
+ * O mês chega por argumento desde a #473, e desde a #475 sai em minúscula:
+ * "agosto de 2026". A frase foi escrita para ler bem assim — "Ainda não há aba
+ * de agosto de 2026 nela." — e não com o mês a abrir a oração, onde a
+ * minúscula pareceria defeito.
+ *
+ * ## As duas causas que dividem a frase continuam a dividi-la
+ *
+ * `configuracao` e `instavel` devolvem a mesma frase, de propósito: não há
+ * nada que quem visita possa apurar sobre o JSON da credencial do servidor, e
+ * o nome da variável de ambiente não pode sair de lá. A prova de `avisos.test`
+ * prende isso nos dois idiomas, porque compara as duas chamadas entre si.
+ */
+export const AVISOS_PT: Molde<typeof AVISOS> = {
+  carregando: "Lendo os dados da planilha",
+  erro: {
+    titulo: "Não foi possível ler a planilha",
+
+    tentar: "Tentar de novo",
+
+    semServidor: SEM_SERVIDOR_PT,
+
+    mensagem: (causa: CausaDeFalha, mesPorExtenso: (aba: string) => string): string => {
+      switch (causa.causa) {
+        case "instavel":
+        case "configuracao":
+          return "Ela não respondeu desta vez. Tentar de novo costuma resolver.";
+        case "indisponivel":
+          return "Ela não está compartilhada para leitura, então ainda não há o que mostrar.";
+        case "cabecalho":
+          return "As colunas dela não estão num formato que o site consiga ler.";
+        case "mes-ausente":
+          return `Ainda não há aba de ${mesPorExtenso(causa.aba)} nela.`;
+        case "mes-desconhecido":
+          return "Esse não é um mês que a planilha guarda.";
+        case "semServidor":
+          return SEM_SERVIDOR_PT;
+      }
+    },
+  },
+
+  mock: (): Trecho[] => [
+    { forte: "Dados de demonstração." },
+    " Os números abaixo são inventados e não refletem o resultado real do grupo.",
+  ],
+};
+
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosAvisos(idioma: Idioma) {
   return AVISOS_POR_IDIOMA[idioma];

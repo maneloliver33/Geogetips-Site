@@ -411,11 +411,23 @@ export const PALAVRAS_DA_FORMA = {
  *
  * ## Como se usa
  *
+ * ## Por que é pública, e quando se usa em vez do acessador (#478)
+ *
+ * `textoDaForma` só entrega idioma que esteja em `IDIOMAS`, e um dicionário em
+ * preparo ainda não está. Sem esta porta, uma prova que queira exercitar o
+ * português teria de inventar um escritor de mês à mão — e aí já não estaria a
+ * medir a `forma.ts`, estaria a medir a imitação dela.
+ *
+ * Em código de tela, use **sempre** `textoDaForma(idioma)`. Esta fábrica é para
+ * prova que precisa da vista de um idioma que ainda não foi publicado.
+ *
+ * ## Como se usa o acessador
+ *
  * `const F = textoDaForma(idioma)`, escrito **na linha logo abaixo** do
  * `useIdioma()` — nunca ao lado do `const T`, que em três telas nasce depois
  * dos `useMemo` e poria `F` na zona morta de um `const`.
  */
-function montar(p: Molde<typeof PALAVRAS_DA_FORMA>) {
+export function formaDe(p: Molde<typeof PALAVRAS_DA_FORMA>) {
   /**
    * A data de uma aposta, como a tela a escreve: "24/08/2026" → "24 Aug 2026".
    *
@@ -757,7 +769,7 @@ function montar(p: Molde<typeof PALAVRAS_DA_FORMA>) {
 }
 
 /** A forma de um idioma: as nove funções mais as quatro palavras. */
-export type Forma = ReturnType<typeof montar>;
+export type Forma = ReturnType<typeof formaDe>;
 
 /**
  * A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`.
@@ -766,7 +778,7 @@ export type Forma = ReturnType<typeof montar>;
  * uma leitura de tabela e não uma construção de nove closures a cada chamada —
  * e os componentes a chamam uma vez por desenho.
  */
-const FORMA_POR_IDIOMA = { en: montar(PALAVRAS_DA_FORMA) } satisfies Record<
+const FORMA_POR_IDIOMA = { en: formaDe(PALAVRAS_DA_FORMA) } satisfies Record<
   Idioma,
   Forma
 >;

@@ -209,6 +209,145 @@ const ESTATISTICAS_POR_IDIOMA = { en: ESTATISTICAS } satisfies Record<
   Molde<typeof ESTATISTICAS>
 >;
 
+/**
+ * As Estatísticas em português.
+ *
+ * ## Dez montadores que escolhem ramo, e o que isso obriga
+ *
+ * Quase tudo aqui depende de `Periodo`: a frase muda conforme o recorte é um
+ * mês ou a agregação de todos. O inglês distingue as duas pontas com "over" e
+ * "in"; o português distingue com **"ao longo de"** e **"em"**.
+ *
+ * A escolha não é de estilo. A tradução direta põe "em" nas duas — "em todos os
+ * meses" e "em agosto de 2026" — e aí os dois ramos do ternário ficam com a
+ * mesma frase: código morto, e a prova de contagem de `preparo.test.ts` reprova
+ * porque o português passa a ter menos frases do que o inglês. "Ao longo de"
+ * é a preposição que o português usa para extensão no tempo, lê melhor, e
+ * mantém o par distinto como o inglês o tem.
+ *
+ * ## O que não se traduz
+ *
+ * "Green", "Red", "Void", "ROI", "odd" e "tip" são o vocabulário de quem aposta
+ * no Brasil. `green` e `red` aparecem aqui em três formas — rótulo de legenda,
+ * caixa alta no cartão de odds e minúscula na frase do leitor de tela — e as
+ * três ficam, porque trocá-las por "ganhou" e "perdeu" faria o site falar uma
+ * língua que o canal não fala.
+ *
+ * ## "Pending" tem plural igual em inglês e não em português
+ *
+ * `contagem(d.pendentes, "pending", "pending")` repetia a mesma palavra nas
+ * duas formas, porque em inglês "pending" não flexiona. Em português flexiona:
+ * "pendente" e "pendentes". É exatamente o tipo de diferença que a `contagem`
+ * existe para deixar o chamador resolver.
+ */
+export const ESTATISTICAS_PT: Molde<typeof ESTATISTICAS> = {
+  selo: "Análise",
+
+  escopo: (p: Periodo): Trecho[] => [
+    p.agregado
+      ? "Distribuição de resultados, odd média e lucro por esporte e por casa ao longo de "
+      : "Distribuição de resultados, odd média e lucro por esporte e por casa em ",
+    { forte: p.nome },
+    ".",
+  ],
+  distribuicao: {
+    titulo: (aba: string) => `Distribuição de resultados (${aba})`,
+
+    descricao: (temAnuladas: boolean) =>
+      temAnuladas
+        ? "Proporção de Green, Red, Void e pendentes"
+        : "Proporção de Green, Red e pendentes",
+
+    aria: (d: {
+      greens: string;
+      reds: string;
+      anuladas: number;
+      pendentes: number;
+      total: number;
+    }) =>
+      `${d.greens} green, ${d.reds} red, ` +
+      `${contagem(d.anuladas, "anulada", "anuladas")}, ` +
+      `${contagem(d.pendentes, "pendente", "pendentes")}, ` +
+      `de ${contagem(d.total, "aposta", "apostas")}`,
+
+    total: "Apostas",
+
+    legenda: {
+      green: "Green (ganhas)",
+      red: "Red (perdidas)",
+      void: "Anulada",
+      pendente: "Pendentes",
+    },
+
+    linha: (n: string, porcento: number) => `${n} (${porcento}%)`,
+  },
+  odds: {
+    titulo: (aba: string) => `Odd média (${aba})`,
+    descricao: "Comparação entre apostas ganhas e perdidas",
+
+    green: "Apostas com GREEN",
+    greenSub: (n: number) => contagem(n, "tip ganha", "tips ganhas"),
+    red: "Apostas com RED",
+    redSub: (n: number) => contagem(n, "tip perdida", "tips perdidas"),
+    geral: "Média geral",
+    geralSub: (n: number) => contagem(n, "tip no total", "tips no total"),
+
+    semValor: "—",
+  },
+  esportes: {
+    aria: "Ver todos os esportes em detalhe",
+    titulo: "Principais esportes",
+    descricao: (p: Periodo) =>
+      p.agregado
+        ? "Lucratividade por esporte ao longo de todos os meses"
+        : `Lucratividade por esporte em ${p.nome}`,
+    vazio: "Nenhum dado de categoria neste período.",
+    roi: (roi: string) => `ROI ${roi}`,
+  },
+  casas: {
+    aria: "Ver todas as casas em detalhe",
+    titulo: "Principais casas",
+    descricao: "Lucro e ROI por casa — a barra mostra o volume",
+    vazio: "Nenhum dado de casa neste período.",
+    linha: (d: { apostas: number; roi: string }) =>
+      `${contagem(d.apostas, "aposta", "apostas")} · ROI ${d.roi}`,
+  },
+
+  tabela: {
+    apostasCurto: "Tips",
+    apostas: "Apostas",
+    roi: "ROI",
+    resultado: "Resultado",
+    fechar: "Fechar",
+  },
+  detalheDosEsportes: {
+    rotulo: (p: Periodo) =>
+      p.agregado
+        ? "Todos os esportes ao longo de todos os meses"
+        : `Todos os esportes em ${p.nome}`,
+    titulo: "Todos os esportes",
+    resumo: (n: number, p: Periodo) =>
+      p.agregado
+        ? `${contagem(n, "esporte", "esportes")} ao longo de todos os meses`
+        : `${contagem(n, "esporte", "esportes")} em ${p.nome}`,
+    esporte: "Esporte",
+    acerto: "Taxa de acerto",
+  },
+  detalheDasCasas: {
+    rotulo: (p: Periodo) =>
+      p.agregado
+        ? "Todas as casas ao longo de todos os meses"
+        : `Todas as casas em ${p.nome}`,
+    titulo: "Todas as casas",
+    resumo: (n: number, p: Periodo) =>
+      p.agregado
+        ? `${contagem(n, "casa", "casas")} ao longo de todos os meses`
+        : `${contagem(n, "casa", "casas")} em ${p.nome}`,
+    casa: "Casa",
+    apostado: "Apostado",
+  },
+};
+
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDasEstatisticas(idioma: Idioma) {
   return ESTATISTICAS_POR_IDIOMA[idioma];
