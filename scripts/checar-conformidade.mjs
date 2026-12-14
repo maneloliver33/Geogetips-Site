@@ -78,21 +78,78 @@ const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
  * tela.
  */
 const EXIGIDO = [
-  { assunto: "o selo de idade", site: "18+" },
-  { assunto: "a proibição para menores", site: "Prohibited for anyone under 18." },
-  { assunto: "o aviso de risco", site: "Betting involves a risk of financial loss." },
-  { assunto: "o conselho de não perseguir prejuízo", site: "never to recover losses" },
+  { assunto: "o selo de idade", en: "18+", pt: "18+" },
+  {
+    assunto: "a proibição para menores",
+    en: "Prohibited for anyone under 18.",
+    pt: "Proibido para menores de 18 anos.",
+  },
+  {
+    assunto: "o aviso de risco",
+    en: "Betting involves a risk of financial loss.",
+    pt: "Apostar envolve risco de perda financeira.",
+  },
+  {
+    assunto: "o conselho de não perseguir prejuízo",
+    en: "never to recover losses",
+    pt: "nunca para recuperar prejuízo",
+  },
   {
     assunto: "o que o GeogeTips não é",
-    site: "We are not a bookmaker, we do not broker bets and we do not guarantee returns.",
+    en: "We are not a bookmaker, we do not broker bets and we do not guarantee returns.",
+    pt: "Não somos casa de apostas, não intermediamos apostas e não garantimos retorno.",
   },
   {
     assunto: "o aviso sobre desempenho passado",
-    site: "Past performance does not indicate future results.",
+    en: "Past performance does not indicate future results.",
+    pt: "Desempenho passado não indica resultado futuro.",
   },
-  { assunto: "o canal de apoio", site: "BeGambleAware" },
-  { assunto: "a linha de apoio em crise", site: "Samaritans 116 123" },
+  { assunto: "o canal de apoio", en: "BeGambleAware", pt: "BeGambleAware" },
+  {
+    assunto: "a linha de apoio em crise",
+    en: "Samaritans 116 123",
+    pt: "Samaritans 116 123",
+  },
 ];
+
+/**
+ * Os idiomas que esta conferência sabe cobrar.
+ *
+ * Datilografada, e conferida contra o que os arquivos têm: é o par que impede a
+ * conferência de ficar verde sem conferir nada. Ver `idiomasPreparados` abaixo.
+ */
+const IDIOMAS_COBRADOS = ["en", "pt"];
+
+/**
+ * Os idiomas que os arquivos lidos de fato trazem.
+ *
+ * Lê os irmãos em preparo pelo sufixo `_PT` (#465). Enquanto não houver nenhum,
+ * só o inglês é cobrado — que é o estado de antes da #467 e continua certo.
+ *
+ * ## Por que não bastava acrescentar o português à lista
+ *
+ * Porque uma lista datilografada sozinha deixa os dois erros possíveis passarem
+ * calados, cada um por um lado:
+ *
+ * - **traduzir e não avisar.** Alguém escreve `MOLDURA_PT` sem pôr as frases
+ *   portuguesas em `EXIGIDO`, e a conferência segue cobrando só o inglês. O
+ *   site vai ao ar com uma tela de apostas em português **sem aviso de risco**,
+ *   e o CI verde. É o padrão que a #448 e a #463 já nomearam neste projeto:
+ *   verde dizendo a coisa errada.
+ * - **avisar e não traduzir.** Alguém põe o português em `EXIGIDO` antes de
+ *   existir dicionário português, e a conferência passa a cobrar frase que não
+ *   tem onde estar — vermelho eterno, que se "conserta" afrouxando.
+ *
+ * Então o idioma entra na conferência quando o dicionário dele aparece, e não
+ * quando alguém se lembra.
+ */
+function idiomasPreparados(textoDosArquivos) {
+  const achados = new Set(["en"]);
+  for (const [, sufixo] of textoDosArquivos.matchAll(/\bconst \w+_(PT|ES)\b/g)) {
+    achados.add(sufixo.toLowerCase());
+  }
+  return [...achados];
+}
 
 /**
  * Espaço em branco vira um espaço só.
@@ -154,14 +211,31 @@ const moldura = umEspaco(
 );
 
 const problemas = [];
+const idiomas = idiomasPreparados(moldura);
 
-for (const item of EXIGIDO) {
-  if (!moldura.includes(umEspaco(item.site))) {
+// Primeiro a honestidade da própria conferência: um idioma preparado que esta
+// lista não sabe cobrar é pior do que um idioma faltando, porque passa calado.
+for (const idioma of idiomas) {
+  if (!IDIOMAS_COBRADOS.includes(idioma)) {
     problemas.push(
-      `src/texto/{${ARQUIVOS_DO_SITE.join(",")}}: falta ${item.assunto} — "${item.site}"\n` +
-        "      se a redação mudou de propósito, mude o par em " +
-        "scripts/checar-conformidade.mjs junto"
+      `há dicionário em ${idioma.toUpperCase()} nos arquivos lidos, e esta conferência não sabe cobrar esse idioma\n` +
+        "      acrescente as frases dele em EXIGIDO e o código em IDIOMAS_COBRADOS, " +
+        "em scripts/checar-conformidade.mjs"
     );
+  }
+}
+
+for (const idioma of idiomas) {
+  if (!IDIOMAS_COBRADOS.includes(idioma)) continue;
+  for (const item of EXIGIDO) {
+    const frase = item[idioma];
+    if (!moldura.includes(umEspaco(frase))) {
+      problemas.push(
+        `src/texto/{${ARQUIVOS_DO_SITE.join(",")}}: falta ${item.assunto} em ${idioma.toUpperCase()} — "${frase}"\n` +
+          "      se a redação mudou de propósito, mude o par em " +
+          "scripts/checar-conformidade.mjs junto"
+      );
+    }
   }
 }
 
@@ -171,4 +245,7 @@ if (problemas.length) {
   process.exit(1);
 }
 
-console.log(`Conformidade conferida: ${EXIGIDO.length} assuntos no site.`);
+console.log(
+  `Conformidade conferida: ${EXIGIDO.length} assuntos em ${idiomas.length} idioma(s) — ` +
+    idiomas.map((i) => i.toUpperCase()).join(", ")
+);
