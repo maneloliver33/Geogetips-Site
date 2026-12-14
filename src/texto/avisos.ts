@@ -1,4 +1,5 @@
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 import type { CausaDeFalha } from "@/lib/falhaDeLeitura";
 import { mesDaAbaPorExtenso, type Trecho } from "./forma";
 
@@ -132,7 +133,7 @@ const AVISOS = {
 } as const;
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const AVISOS_POR_IDIOMA = { en: AVISOS } satisfies Record<Idioma, typeof AVISOS>;
+const AVISOS_POR_IDIOMA = { en: AVISOS } satisfies Record<Idioma, Molde<typeof AVISOS>>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosAvisos(idioma: Idioma) {

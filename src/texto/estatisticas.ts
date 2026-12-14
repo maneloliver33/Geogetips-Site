@@ -1,4 +1,5 @@
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 import { contagem, type Periodo, type Trecho } from "./forma";
 
 /**
@@ -205,7 +206,7 @@ const ESTATISTICAS = {
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const ESTATISTICAS_POR_IDIOMA = { en: ESTATISTICAS } satisfies Record<
   Idioma,
-  typeof ESTATISTICAS
+  Molde<typeof ESTATISTICAS>
 >;
 
 /** O acessador: entrega o dicionário do idioma pedido. */

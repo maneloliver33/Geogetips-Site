@@ -39,6 +39,7 @@
  */
 
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 
 const COMPARTILHAMENTO = {
   /**
@@ -63,7 +64,7 @@ const COMPARTILHAMENTO = {
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const COMPARTILHAMENTO_POR_IDIOMA = { en: COMPARTILHAMENTO } satisfies Record<
   Idioma,
-  typeof COMPARTILHAMENTO
+  Molde<typeof COMPARTILHAMENTO>
 >;
 
 /** O acessador: entrega o dicionário do idioma pedido. */

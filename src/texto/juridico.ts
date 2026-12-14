@@ -1,4 +1,5 @@
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 import type { ChaveGuardada, Destino } from "@/lib/juridico";
 import { AVISO } from "./conformidade";
 
@@ -566,7 +567,10 @@ const JURIDICO = {
  * sobre lei e sobre canal de ajuda, e isso tem issue própria. A tabela abaixo
  * aceita o idioma; o que ela devolve para todos eles é o mesmo documento.
  */
-const JURIDICO_POR_IDIOMA = { en: JURIDICO } satisfies Record<Idioma, typeof JURIDICO>;
+const JURIDICO_POR_IDIOMA = { en: JURIDICO } satisfies Record<
+  Idioma,
+  Molde<typeof JURIDICO>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoJuridico(idioma: Idioma) {

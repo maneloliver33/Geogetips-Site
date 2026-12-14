@@ -439,7 +439,7 @@ e devolvia o único dicionário que existia. O idioma era implícito: havia um s
 Desde a #444, **todos os vinte acessadores pedem o idioma**:
 
 ```ts
-const PAINEL_POR_IDIOMA = { en: PAINEL } satisfies Record<Idioma, typeof PAINEL>;
+const PAINEL_POR_IDIOMA = { en: PAINEL } satisfies Record<Idioma, Molde<typeof PAINEL>>;
 
 export function textoDoPainel(idioma: Idioma) {
   return PAINEL_POR_IDIOMA[idioma];
@@ -452,6 +452,20 @@ dia em que `IDIOMAS` de `src/lib/caminhos.ts` ganhar o segundo idioma, o tipo
 reprova os vinte, um por um, com o nome do dicionário que falta. Sem o
 `satisfies`, o segundo idioma entraria devolvendo `undefined` em tempo de
 execução, e a tela quebraria no navegador do visitante em vez de na bateria.
+
+**Por que `Molde<…>` e não `typeof` direto (#465).** Porque era `typeof`, e
+assim a trava não valia o que parecia valer. Os dicionários são `as const`,
+então `typeof PAINEL` carrega os **literais ingleses** — e a tabela passava a
+exigir que todo idioma tivesse exatamente o texto inglês:
+
+```
+Type '"Algo deu errado"' is not assignable to type '"Something went wrong"'.
+```
+
+Ela travava a existência da chave, e não a existência da tradução. `Molde` troca
+literal por tipo sem soltar o resto: chave faltando continua `TS2741`, chave a
+mais continua erro, função com outra assinatura continua reprovando. Ver
+`src/texto/molde.ts`.
 
 **Por que a tabela e não um `if`.** Mesma forma que a #128 já tinha fixado em
 `caminhos.ts` para `textoEm(idioma)` → `TEXTO_EM[idioma]`: uma tabela por

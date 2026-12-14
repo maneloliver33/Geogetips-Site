@@ -1,4 +1,5 @@
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 import type { FracaoDeKelly } from "@/lib/calculadora";
 import { EXEMPLO_DE_MILHAR, escreverUnidade } from "@/lib/format";
 import { AVISO } from "./conformidade";
@@ -516,7 +517,7 @@ const CALCULADORA = {
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const CALCULADORA_POR_IDIOMA = { en: CALCULADORA } satisfies Record<
   Idioma,
-  typeof CALCULADORA
+  Molde<typeof CALCULADORA>
 >;
 
 /** O acessador: entrega o dicionário do idioma pedido. */

@@ -1,4 +1,5 @@
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 import { formatarInteiro, formatarUnidades } from "@/lib/format";
 import { contagem } from "./forma";
 
@@ -151,7 +152,10 @@ const HISTORICO = {
 } as const;
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const HISTORICO_POR_IDIOMA = { en: HISTORICO } satisfies Record<Idioma, typeof HISTORICO>;
+const HISTORICO_POR_IDIOMA = { en: HISTORICO } satisfies Record<
+  Idioma,
+  Molde<typeof HISTORICO>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDoHistorico(idioma: Idioma) {

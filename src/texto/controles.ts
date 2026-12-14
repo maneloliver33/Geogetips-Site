@@ -1,4 +1,5 @@
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 import { contagem, type Trecho } from "./forma";
 
 /**
@@ -282,7 +283,10 @@ const CONTROLES = {
 } as const;
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const CONTROLES_POR_IDIOMA = { en: CONTROLES } satisfies Record<Idioma, typeof CONTROLES>;
+const CONTROLES_POR_IDIOMA = { en: CONTROLES } satisfies Record<
+  Idioma,
+  Molde<typeof CONTROLES>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosControles(idioma: Idioma) {
