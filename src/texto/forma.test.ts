@@ -308,13 +308,73 @@ describe("mesDaAbaPorExtenso", () => {
     }
   });
 
-  it("nenhum dos doze deixa o nome da aba na tela", () => {
+  it("nenhum dos doze deixa o nome da aba na tela, e a prova é de origem", () => {
     // A lista acima prende o que eu escrevi; esta varredura prende o que eu
     // esqueceria de escrever. Sem ela, um mês a menos na lista passa calado.
-    for (const mes of MESES_DA_PLANILHA) {
+    //
+    // ## Por que a asserção mudou de forma (#463)
+    //
+    // Era `expect(escrito).not.toContain(mes)`, e isso provava **aparência**:
+    // a aba chama-se "Agosto26", a tela escreve "August 2026", as palavras
+    // diferem. Funcionava por o inglês e o português não coincidirem.
+    //
+    // Em português a tela escreve "Agosto 2026", e a asserção antiga ficaria
+    // vermelha com o código certo. Pior: quem a "consertasse" tirando o `not`
+    // deixaria de distinguir as duas coisas que ela existe para separar —
+    // traduziu pelo dicionário, ou passou a aba direto.
+    //
+    // O defeito que ela guarda é o segundo ramo de `mesDaAbaPorExtenso`:
+    //
+    //     return mes ? mesEAno(mes) : nome;   // <- `nome` é a aba crua
+    //
+    // Isso é **origem**. Então a asserção compara o rótulo com o que o
+    // caminho do dicionário produz para aquele mês, montado aqui a partir do
+    // índice da lista. Vale em qualquer idioma, inclusive naquele em que os
+    // dois textos coincidem, e é mais forte do que a antiga: pega também um
+    // mês traduzido para o mês errado, que o `not.toContain` deixava passar.
+    for (const [i, mes] of MESES_DA_PLANILHA.entries()) {
       const escrito = mesDaAbaPorExtenso(`${mes}26`);
-      expect(escrito).not.toContain(mes);
-      expect(escrito).toMatch(/^[A-Z][a-z]+ \d{4}$/);
+      expect(escrito, `${mes}26 não saiu pelo dicionário`).toBe(
+        mesEAno({ ano: 2026, mes: i + 1 })
+      );
+      // A forma, com `\p{Lu}`/`\p{Ll}` em vez de `[A-Z]`/`[a-z]`: "Março" tem
+      // `ç`, que não está no alfabeto de 26 letras. Continua cobrando inicial
+      // maiúscula, resto minúsculo e quatro dígitos — só deixou de confundir
+      // "letra" com "letra inglesa".
+      expect(escrito, `${escrito} não tem a forma de mês e ano`).toMatch(
+        /^\p{Lu}\p{Ll}+ \d{4}$/u
+      );
+    }
+  });
+
+  it("a forma de mês e ano aceita acento sem aceitar qualquer coisa", () => {
+    // A regex da varredura acima, medida nos dois sentidos. Trocar `[A-Z][a-z]+`
+    // por `\p{Lu}\p{Ll}+` resolve o `ç` de "Março", e a pergunta seguinte é se
+    // resolveu afrouxando — por isso os quatro contra-exemplos.
+    const FORMA = /^\p{Lu}\p{Ll}+ \d{4}$/u;
+
+    for (const bom of ["August 2026", "Março 2026", "Setembro 2026", "Añejo 2026"]) {
+      expect(bom, `${bom} devia passar`).toMatch(FORMA);
+    }
+    for (const mau of [
+      "março 2026", // sem maiúscula
+      "Março 26", // ano de dois dígitos
+      "MARÇO 2026", // tudo maiúsculo
+      "Março", // sem ano
+      "Março 2026 ", // espaço sobrando
+      "Agosto26", // o identificador da planilha, que é o que não pode sair
+    ]) {
+      expect(mau, `${mau} devia reprovar`).not.toMatch(FORMA);
+    }
+  });
+
+  it("aba que o parser não reconhece sai crua, e isso é deliberado", () => {
+    // O outro ramo da mesma função, agora escrito em vez de implícito. Sair
+    // cru é melhor do que sair "undefined 2026" — está no docblock dela —, e
+    // é justamente por existir este ramo que a prova de origem acima importa:
+    // ela é o que impede o ramo de ser alcançado sem querer.
+    for (const estranha of ["Blurgh26", "Agost26", "26", ""]) {
+      expect(mesDaAbaPorExtenso(estranha), estranha).toBe(estranha);
     }
   });
 
@@ -413,10 +473,15 @@ describe("periodoDaAba", () => {
     // o que vai à planilha, e segue intacto no `value` do seletor e no
     // endereço; o que sai daqui é o que uma pessoa lê, e quem lê em inglês
     // não lê "Agosto26".
-    for (const mes of MESES_DA_PLANILHA) {
+    // Pela mesma razão da varredura de `mesDaAbaPorExtenso` acima, a asserção
+    // é de origem e não de aparência (#463): em português o nome da aba e o
+    // rótulo coincidem, e `not.toContain` deixaria de saber o que prova.
+    for (const [i, mes] of MESES_DA_PLANILHA.entries()) {
       const p = periodoDaAba({ tipo: "mes", nome: `${mes}26` });
       expect(p.agregado).toBe(false);
-      expect(p.nome).not.toContain(mes);
+      expect(p.nome, `${mes}26 não saiu pelo dicionário`).toBe(
+        mesEAno({ ano: 2026, mes: i + 1 })
+      );
     }
   });
 
