@@ -563,10 +563,17 @@ const semComentario = (fonte: string) =>
     .replace(/(^|[^:])\/\/.*$/gm, "$1");
 
 /**
- * Os arquivos de código do site: o mesmo conjunto que a varredura percorre.
+ * Os arquivos de código do site: todo `.ts`/`.tsx` versionado em `src`, menos os
+ * de teste.
  *
- * Separado dela porque a prova do segundo argumento (#501) precisa da mesma
- * lista com outro critério, e duas listas seria a divergência de sempre.
+ * A varredura de `PENDENTES` parte daqui e tira `FORA_DA_VARREDURA`; a prova do
+ * segundo argumento (#501) usa o conjunto inteiro, porque aquela exceção desculpa
+ * arquivo na conta de **aridade**, e não na de escrever o padrão à mão — a
+ * definição de `caminho()` está nas duas listas, cada uma com a sua razão.
+ *
+ * Uma função só, e não duas, porque duas divergem: a primeira versão desta
+ * prova repetia o `git ls-files` com o filtro ligeiramente diferente, e o
+ * docblock dizia que era "o mesmo conjunto" sem que fosse.
  */
 function arquivosDoSite(): string[] {
   return execFileSync("git", ["ls-files", "src"], { encoding: "utf8" })
@@ -588,12 +595,8 @@ const IDIOMA_A_MAO_DE_PROPOSITO: Record<string, string> = {
 };
 
 function arquivosQueUsamOPadrao(): string[] {
-  return execFileSync("git", ["ls-files", "src"], { encoding: "utf8" })
-    .split("\n")
-    .filter(
-      (f) =>
-        /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && !FORA_DA_VARREDURA.includes(f)
-    )
+  return arquivosDoSite()
+    .filter((f) => !FORA_DA_VARREDURA.includes(f))
     .filter((f) => {
       const fonte = semComentario(readFileSync(f, "utf8"));
       return (

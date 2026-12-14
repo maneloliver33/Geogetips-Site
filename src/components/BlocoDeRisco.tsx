@@ -89,12 +89,11 @@ function Medida({
  *
  * ## O endereço passou a seguir o idioma (#501)
  *
- * Durante três issues este docblock dizia que `caminho("apostas")` continuava
- * com um argumento — isto é, `IDIOMA_PADRAO` — e que resolver o endereço era
- * assunto da trava `PENDENTES`, não deste arquivo. Deixou de ser: a prop já
- * estava aqui, usada na linha seguinte por `textoDaForma(idioma)`, e faltava o
- * segundo argumento seis linhas abaixo. O texto seguia o idioma e o endereço
- * não, na mesma função.
+ * Da #473 até a #501 este docblock dizia que `caminho("apostas")` continuava com
+ * um argumento — isto é, `IDIOMA_PADRAO` — e que resolver o endereço era assunto
+ * da trava `PENDENTES`, não deste arquivo. Deixou de ser: a prop já estava aqui,
+ * usada logo abaixo por `textoDaForma(idioma)`, e faltava o segundo argumento
+ * dentro do `href`. O texto seguia o idioma e o endereço não, na mesma função.
  *
  * Foi uma das vinte chamadas nessa condição — idioma em escopo, argumento não
  * passado — que a #501 fechou de uma vez.
