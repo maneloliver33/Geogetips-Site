@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 // que `texto-invisivel.spec.ts` varre pela escala e pela moeda (#251), e duas
 // cópias dele deixariam uma das duas perguntas para trás.
 import { SELETOR_DE_EIXOS } from "./ajudantes";
-import { ROTA } from "./rotas";
+import { IDIOMAS_DA_SUITE, ROTA, ROTAS } from "./rotas";
 
 /**
  * O que a tela diz para quem não a enxerga, e o tamanho do que se toca.
@@ -18,41 +18,116 @@ import { ROTA } from "./rotas";
  *
  * Em português vão acentuadas de propósito — "não" e "você" não acontecem por
  * acaso num texto em inglês. Em inglês, "the" é o artigo mais comum da língua
- * e quase não aparece em português fora de nome de marca.
+ * e quase não aparece em português fora de nome de marca. Em espanhol, "para"
+ * e "con" são preposições que o inglês não tem e o português escreve igual a
+ * uma delas — por isso "los" e "más", que nenhum dos dois produz.
  */
 const MARCAS_DE_LINGUA: Record<string, RegExp> = {
   pt: /\b(não|você|são|histórico)\b/,
   en: /\b(the|your|month|bets)\b/,
+  es: /\b(los|más|cuenta|apuestas)\b/,
 };
 
-test("o idioma declarado é o idioma do texto", async ({ page }) => {
-  await page.goto(ROTA.home);
-  const lang = await page.locator("html").getAttribute("lang");
-  const texto = (await page.locator("main").innerText()).toLowerCase();
+/**
+ * O idioma declarado e o idioma do texto, em **toda** rota de **todo** idioma.
+ *
+ * ## O que mudou na #448, e por quê
+ *
+ * Antes isto visitava uma tela — a home — e era o bastante enquanto o site
+ * tinha um idioma: vazamento de dicionário costuma ser geral. Com mais de um
+ * idioma deixa de ser: a tradução entra tela a tela, e uma página que ficou
+ * para trás é exatamente o que ninguém vê, porque quem revisa lê no idioma que
+ * já sabe.
+ *
+ * ## Por que esta prova roda em todos os idiomas, e as outras não
+ *
+ * Porque é a única que **só** se pode conferir visitando cada idioma. Tema,
+ * alvo de toque, enquadramento e código de resposta não mudam com a língua, e
+ * multiplicá-los custaria o tempo da suíte sem comprar afirmação nenhuma — a
+ * decisão está escrita em `IDIOMA_DA_SUITE`, em `rotas.ts`.
+ *
+ * ## O que ela não afirma, de propósito
+ *
+ * Não afirma **qual** idioma a página devia estar: lê o `lang` que o documento
+ * declara e cobra que o texto concorde com ele. Afirmar "esta rota é inglesa"
+ * aqui ficaria verde justamente no caso que importa — a página que mudou de
+ * idioma sem querer declararia o novo e seria conferida contra ele.
+ *
+ * O que amarra o `lang` ao endereço é outra prova, logo abaixo.
+ */
+for (const idioma of IDIOMAS_DA_SUITE) {
+  for (const [chave, endereco] of Object.entries(ROTAS[idioma])) {
+    test(`o idioma declarado é o idioma do texto: ${idioma} ${chave}`, async ({
+      page,
+    }) => {
+      // Estas provas passaram a ser as primeiras do primeiro arquivo da suíte
+      // em ordem alfabética, e por isso são elas que absorvem a partida fria
+      // do servidor — a #133, medida em duas entregas antes desta: a primeira
+      // navegação de uma rodada fria passa de 30 s e as seguintes voltam para
+      // a casa dos 400-800 ms.
+      //
+      // `test.slow()` triplica o limite em vez de mascarar: página realmente
+      // quebrada continua reprovando, só que depois de 90 s. Tirar isto quando
+      // a #133 fechar.
+      test.slow();
+      await page.goto(endereco);
+      const lang = await page.locator("html").getAttribute("lang");
+      const texto = (await page.locator("main").innerText()).toLowerCase();
 
-  // Nada na suíte prendia o `lang` antes desta guarda, e era o pior buraco
-  // possível para a virada de idioma (#128): a bateria inteira ficaria verde
-  // com a página em inglês se anunciando como portuguesa. Ninguém veria —
-  // mas o leitor de tela leria inglês com fonética portuguesa, e o buscador
-  // indexaria a página na língua errada.
-  //
-  // A guarda não afirma QUAL é o idioma, e é de propósito: afirmar "pt-BR"
-  // aqui ficaria verde justamente no caso que importa. Ela afirma que os dois
-  // concordam, então continua valendo depois da virada, pelo outro ramo.
-  const base = (lang ?? "").split("-")[0];
-  const marca = MARCAS_DE_LINGUA[base];
-  expect(
-    marca,
-    `o <html> declara "${lang}", e esta guarda não sabe conferir esse idioma — acrescente a marca dele em MARCAS_DE_LINGUA`
-  ).toBeDefined();
-  expect(texto).toMatch(marca);
+      // Nada na suíte prendia o `lang` antes desta guarda, e era o pior buraco
+      // possível para a virada de idioma (#128): a bateria inteira ficaria
+      // verde com a página em inglês se anunciando como portuguesa. Ninguém
+      // veria — mas o leitor de tela leria inglês com fonética portuguesa, e o
+      // buscador indexaria a página na língua errada.
+      const base = (lang ?? "").split("-")[0];
+      const marca = MARCAS_DE_LINGUA[base];
+      expect(
+        marca,
+        `${endereco}: o <html> declara "${lang}", e esta guarda não sabe conferir esse idioma — acrescente a marca dele em MARCAS_DE_LINGUA`
+      ).toBeDefined();
+      expect(texto, `${endereco} declara ${lang} e o texto não parece ${base}`).toMatch(
+        marca
+      );
 
-  // E o texto não pode casar com a marca da OUTRA língua: sem isto, uma página
-  // meio traduzida passaria pelos dois lados.
-  for (const [outra, marca] of Object.entries(MARCAS_DE_LINGUA)) {
-    if (outra !== base) expect(texto).not.toMatch(marca);
+      // E o texto não pode casar com a marca da OUTRA língua: sem isto, uma
+      // página meio traduzida passaria pelos dois lados.
+      for (const [outra, marcaAlheia] of Object.entries(MARCAS_DE_LINGUA)) {
+        if (outra !== base) {
+          expect(
+            texto,
+            `${endereco} declara ${lang} e tem texto em ${outra}`
+          ).not.toMatch(marcaAlheia);
+        }
+      }
+    });
   }
-});
+}
+
+/**
+ * E o `lang` declarado é o do **segmento do endereço**, não outro qualquer.
+ *
+ * A prova acima confere texto contra `lang`; esta confere `lang` contra a URL.
+ * Juntas elas fecham o triângulo — endereço, declaração e texto —, e separadas
+ * cada uma tem um buraco: sozinha, a de cima aceita `/pt/dashboard` servindo
+ * inglês bem declarado, e esta aceita `lang="pt"` numa página inglesa.
+ *
+ * O segmento é lido do endereço datilografado em `rotas.ts`, e não de
+ * `caminhos.ts`: a cerca de não importar `src/` é o que faz a suíte valer como
+ * afirmação independente.
+ */
+for (const idioma of IDIOMAS_DA_SUITE) {
+  test(`o <html lang> concorda com o segmento do endereço: ${idioma}`, async ({
+    page,
+  }) => {
+    for (const endereco of Object.values(ROTAS[idioma])) {
+      await page.goto(endereco);
+      const lang = await page.locator("html").getAttribute("lang");
+      expect((lang ?? "").split("-")[0], `${endereco} declara lang="${lang}"`).toBe(
+        endereco.split("/")[1]
+      );
+    }
+  });
+}
 
 test("os números animados se leem como número, e não dígito a dígito", async ({
   page,

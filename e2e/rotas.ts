@@ -35,18 +35,72 @@
  *   marca e o resto é slug de aba, nenhum dos dois é rota.
  */
 
-export const ROTA = {
-  home: "/en",
-  painel: "/en/dashboard",
-  apostas: "/en/bets",
-  historico: "/en/history",
-  adms: "/en/tipsters",
-  estatisticas: "/en/stats",
-  perguntas: "/en/faq",
-  calculadora: "/en/calculator",
-  termos: "/en/terms",
-  privacidade: "/en/privacy",
+/**
+ * Os endereços **por idioma**, datilografados (#448).
+ *
+ * ## Por que uma dimensão a mais, com um idioma só
+ *
+ * Porque a prova de língua precisa visitar a mesma rota em cada idioma, e sem
+ * esta dimensão não há como escrever isso — só como escrever `/pt/dashboard` em
+ * literal, espalhado, que é o que este arquivo existe para não acontecer.
+ *
+ * Os valores continuam **datilografados**, e a cerca de não importar `src/`
+ * continua de pé: o dia em que o português entrar, é aqui que se escreve a
+ * segunda coluna, à mão, e é isso que a faz valer como afirmação independente.
+ * Um `caminho("painel", "pt")` aqui deixaria a suíte concordar com o site.
+ *
+ * ## Por que `ROTA` continua existindo
+ *
+ * Porque 229 asserções da suíte a usam, e quase nenhuma delas mede texto: medem
+ * tema, alvo de toque, enquadramento, resposta 200. Essas não ganham nada
+ * rodando três vezes — ganham tempo de espera, que é o risco que a #448 nomeia.
+ * `ROTA` é o atalho para o idioma em que elas rodam, e quem precisa de idioma
+ * pede `ROTAS` explicitamente.
+ */
+export const ROTAS = {
+  en: {
+    home: "/en",
+    painel: "/en/dashboard",
+    apostas: "/en/bets",
+    historico: "/en/history",
+    adms: "/en/tipsters",
+    estatisticas: "/en/stats",
+    perguntas: "/en/faq",
+    calculadora: "/en/calculator",
+    termos: "/en/terms",
+    privacidade: "/en/privacy",
+  },
 } as const;
+
+/**
+ * O idioma em que roda tudo o que **não** mede texto.
+ *
+ * A decisão da #448, com o motivo: tema, alvo de toque, enquadramento e código
+ * de resposta não mudam com o idioma, e multiplicá-los por três custaria o
+ * tempo da suíte sem comprar afirmação nenhuma. O que roda em todos os idiomas
+ * é a prova de língua de `acessibilidade.spec.ts`, porque é a única coisa que
+ * só se pode conferir visitando cada idioma.
+ *
+ * Fica datilografado, e não `Object.keys(ROTAS)[0]`: o dia em que o português
+ * entrar, esta linha é uma escolha a tomar — rodar o enquadramento no idioma de
+ * texto mais comprido, por exemplo — e não um acidente de ordem de chave.
+ *
+ * Não é exportada: quem precisa dela usa `ROTA`, que é ela aplicada. Exportar
+ * sem consumidor faz o `npm run morto` acusar, com razão.
+ */
+const IDIOMA_DA_SUITE = "en";
+
+/** Os idiomas que a suíte conhece, para quem precisa percorrer todos. */
+export const IDIOMAS_DA_SUITE = Object.keys(ROTAS) as (keyof typeof ROTAS)[];
+
+/**
+ * O mapa do idioma padrão da suíte — o que 229 asserções já usam.
+ *
+ * Mantido como atalho de propósito: trocar os 229 sítios por `ROTAS.en.painel`
+ * seria um diff ilegível para não mudar afirmação nenhuma, e este arquivo
+ * existe exatamente para que renomear rota seja uma linha e não dezenas.
+ */
+export const ROTA = ROTAS[IDIOMA_DA_SUITE];
 
 export type Chave = keyof typeof ROTA;
 
