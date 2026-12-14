@@ -195,6 +195,63 @@ export const FORA_DO_IDIOMA = ["api", "_next", "icon", "opengraph-image"] as con
 export const ROTAS_DE_BANDEIRA = ["produtos"] as const satisfies readonly ChaveDeRota[];
 
 /**
+ * De que rota é este caminho — a volta de `caminho()`.
+ *
+ * `caminho("painel", "en")` dá `/en/dashboard`; esta devolve
+ * `{ chave: "painel", idioma: "en" }` a partir dele, e `null` para endereço que
+ * não é de rota conhecida.
+ *
+ * ## Por que o seletor de idioma precisa disto (#445)
+ *
+ * Para trocar de idioma **sem tirar a pessoa da página em que ela está**. Sem a
+ * volta, o seletor só sabe mandar todo mundo para a home do idioma escolhido, e
+ * perder a página é a forma mais rápida de alguém desistir de trocar.
+ *
+ * ## As três decisões do desenho
+ *
+ * **Compara contra o caminho montado**, e não contra o slug datilografado: com
+ * o segundo idioma, `/fr/produits` entra sozinho nesta conta, sem ninguém vir
+ * editar uma tabela aqui.
+ *
+ * **Devolve o idioma junto**, e não só a chave. O motivo é o da #396, escrito
+ * no docblock de `rotaDeBandeira` abaixo: quem usa o resultado tem de dizer o
+ * que faz com o idioma, senão endereço de outro idioma cai na home inglesa sem
+ * ninguém perceber.
+ *
+ * **Casa o caminho inteiro, não o começo dele.** `/en/products/extra` e
+ * `/en/productsx` dão `null`, e isso é decidido, não acidente: hoje nenhuma
+ * rota do `SLUG` tem rota filha, e inventar que `/en/bets/123` "é a rota
+ * apostas" faria o seletor prometer uma página que o site não tem. No dia em
+ * que existir rota filha, é aqui que a decisão muda — e as provas de
+ * `caminhos.test.ts` que fixam os dois casos acima vão acusar.
+ *
+ * ## O que ela não precisa filtrar
+ *
+ * Nada de `FORA_DO_IDIOMA` (`/api`, `/_next`, `/icon`, `/opengraph-image`) nem
+ * endereço com ponto, que `destinoDoIdioma` trata na ida. Aqui a igualdade
+ * exata já os exclui: todo caminho de rota é `/<idioma>` mais um slug sem
+ * ponto, então `/api/bets` não casa com nenhum. Guarda explícita para eles
+ * seria linha que nenhuma entrada alcança — e a prova
+ * "não vê rota no que está fora do idioma" é que mantém isto verdadeiro.
+ */
+export function rotaDoCaminho(
+  pathname: string
+): { chave: ChaveDeRota; idioma: Idioma } | null {
+  // A barra no fim é recortada para quem chama esta função **direto** — os
+  // testes e a sonda do middleware. O pedido que vem da internet não chega
+  // assim: o Next normaliza com 308 antes do middleware rodar, e isso está
+  // medido na #402. A prosa anterior dizia que sem o recorte "a página
+  // renderizaria", e isso era falso.
+  const limpo = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  for (const chave of CHAVES_DE_ROTA) {
+    for (const idioma of IDIOMAS) {
+      if (limpo === caminho(chave, idioma)) return { chave, idioma };
+    }
+  }
+  return null;
+}
+
+/**
  * A chave da rota de bandeira que este caminho pede, ou `null`.
  *
  * ## Por que o `middleware` precisa disto
@@ -212,28 +269,24 @@ export const ROTAS_DE_BANDEIRA = ["produtos"] as const satisfies readonly ChaveD
 export function rotaDeBandeira(
   pathname: string
 ): { chave: ChaveDeRota; idioma: Idioma } | null {
-  // Compara contra o caminho montado, e não contra o slug datilografado: com o
-  // segundo idioma, `/fr/produits` entra sozinho nesta conta.
+  // Escrita em cima de `rotaDoCaminho`, e não com laço próprio: eram o mesmo
+  // laço, e duas cópias é a próxima divergência — conserto numa, esquecimento
+  // na outra, e ninguém acusa. O que esta função acrescenta é só o filtro de
+  // escopo, porque a pergunta do `middleware` não é "de que rota é este
+  // caminho", é "este caminho é de rota atrás de bandeira".
   //
-  // A barra no fim é recortada para quem chama esta função **direto** — os
-  // testes e a sonda do middleware. O pedido que vem da internet não chega
-  // assim: o Next normaliza com 308 antes do middleware rodar, e isso está
-  // medido na #402. A prosa anterior dizia que sem o recorte "a página
-  // renderizaria", e isso era falso.
-  const limpo = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  for (const chave of ROTAS_DE_BANDEIRA) {
-    for (const idioma of IDIOMAS) {
-      // Devolve **qual** idioma casou, e não só a chave (#396). A primeira
-      // versão devolvia a chave sozinha, e o `middleware` então redirecionava
-      // com `caminho("home")` — o idioma padrão. O laço acima já se preparava
-      // para o segundo idioma; três linhas depois a informação era jogada
-      // fora, e `/fr/products` com a bandeira desligada iria para a home
-      // **inglesa**. O tipo é o que impede isso de voltar: quem usar o
-      // resultado tem de dizer o que faz com o idioma.
-      if (limpo === caminho(chave, idioma)) return { chave, idioma };
-    }
-  }
-  return null;
+  // Devolve **qual** idioma casou, e não só a chave (#396). A primeira versão
+  // devolvia a chave sozinha, e o `middleware` então redirecionava com
+  // `caminho("home")` — o idioma padrão. O laço já se preparava para o segundo
+  // idioma; três linhas depois a informação era jogada fora, e `/fr/products`
+  // com a bandeira desligada iria para a home **inglesa**. O tipo é o que
+  // impede isso de voltar: quem usar o resultado tem de dizer o que faz com o
+  // idioma.
+  const achada = rotaDoCaminho(pathname);
+  if (!achada) return null;
+  return (ROTAS_DE_BANDEIRA as readonly ChaveDeRota[]).includes(achada.chave)
+    ? achada
+    : null;
 }
 
 export function destinoDoIdioma(pathname: string): string | null {
