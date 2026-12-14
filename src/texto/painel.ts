@@ -177,6 +177,65 @@ const SELOS_DO_EIXO: Record<
   zero: (emUnidade, prefixo) => (emUnidade ? "0u" : `${prefixo}0`),
 };
 
+/**
+ * O topo do eixo inteiro, a partir de um número só.
+ *
+ * ## Por que mora aqui fora, com `SELOS_DO_EIXO` (#482)
+ *
+ * Porque não tem texto nenhum lá dentro. É escala, casas decimais e um índice —
+ * o que a pessoa lê sai todo de `SELOS_DO_EIXO`, que já estava fora pelo mesmo
+ * motivo. Enquanto morava dentro do dicionário, o português teve de levar uma
+ * cópia do corpo, e duas cópias de uma função pura são duas chances de
+ * divergirem sem que uma frase mude.
+ *
+ * A sonda de `preparo.test.ts` apanhou isto: a regra da referência partilhada
+ * absolveu os cinco selos do eixo, que os dois idiomas espalham do mesmo objeto,
+ * e deixou `rotulo` a pedir motivo escrito para ".00u" — a única parte do eixo
+ * que estava duplicada em vez de partilhada.
+ *
+ * ## Por que é função, e não um ternário na tela
+ *
+ * O ternário estava no `.tsx`, e o defeito da #235 nasceu ali: comparava o
+ * `yMax` numa escala e imprimia noutra, e com 1u = R$ 100.000 escrevia "0.0k u".
+ * Recebendo **um** número e devolvendo a frase pronta, escolher um degrau e
+ * imprimir outra escala deixa de ser possível — não há duas expressões para
+ * discordarem. E, de quebra, a composição ganhou teste de unidade: enquanto
+ * morava no componente, só a suíte de tela a alcançava, porque `vitest` não
+ * importa `.tsx`.
+ *
+ * ## As casas
+ *
+ * Abreviado escreve uma casa — é o que faz "5.0M" caber onde "R$5018.8k" não
+ * cabia. Exato escreve duas em unidade.
+ *
+ * Em dinheiro escreve **nenhuma**, que é o que faz "R$316" não sair "R$316.00"
+ * — **menos abaixo de 1**, onde zero casas apagavam o número inteiro: com 1u no
+ * piso do campo, um topo real de R$ 0,05 saía "R$0", a mesma coisa que a linha
+ * de base escreve. O eixo ficava com dois rótulos idênticos e a curva sem como
+ * dizer que subiu (#280).
+ *
+ * Abaixo de 1 as casas são as **da moeda**, como os cartões já fazem, e não um
+ * dois datilografado: em iene não há centavo, e "¥0.05" afirmaria uma fração que
+ * a moeda não representa. Por isso `casasDoDinheiro` entra como argumento — e
+ * **obrigatório**, pelo motivo da #242: com valor padrão, um chamador novo
+ * escreveria centavo em iene sem escrever uma linha errada.
+ *
+ * Zero segue com zero casas. Ali o topo e a base dizem a mesma coisa porque
+ * **são** a mesma coisa, e "R$0.00" ao lado de "R$0" seria duas grafias do
+ * mesmo número.
+ */
+const ROTULO_DO_EIXO = (
+  valorNaTela: number,
+  emUnidade: boolean,
+  prefixo: string,
+  casasDoDinheiro: number
+): string => {
+  const miudo = !ehZero(valorNaTela, casasDoDinheiro) && Math.abs(valorNaTela) < 1;
+  const casasDoExato = emUnidade ? 2 : miudo ? casasDoDinheiro : 0;
+  const { degrau, valor, casas } = degrauDoEixo(valorNaTela, casasDoExato);
+  return SELOS_DO_EIXO[degrau](formatarDecimal(valor, casas), emUnidade, prefixo);
+};
+
 const PAINEL = {
   /** O selo que só aparece quando a leitura veio mesmo da planilha. */
   selo: {
@@ -394,17 +453,7 @@ const PAINEL = {
        * porque **são** a mesma coisa, e "R$0.00" ao lado de "R$0" seria duas
        * grafias do mesmo número.
        */
-      rotulo: (
-        valorNaTela: number,
-        emUnidade: boolean,
-        prefixo: string,
-        casasDoDinheiro: number
-      ): string => {
-        const miudo = !ehZero(valorNaTela, casasDoDinheiro) && Math.abs(valorNaTela) < 1;
-        const casasDoExato = emUnidade ? 2 : miudo ? casasDoDinheiro : 0;
-        const { degrau, valor, casas } = degrauDoEixo(valorNaTela, casasDoExato);
-        return SELOS_DO_EIXO[degrau](formatarDecimal(valor, casas), emUnidade, prefixo);
-      },
+      rotulo: ROTULO_DO_EIXO,
     },
 
     /**
@@ -683,6 +732,324 @@ const PAINEL = {
     unidades: "Units",
   },
 } as const;
+
+const DIA_DE_HOJE_PT = ", hoje";
+const FORA_DO_PERIODO_PT = ", fora do período escolhido";
+
+/**
+ * O painel em português, a quarta área da #449 (#482).
+ *
+ * ## As quatro grafias de "maior queda" continuam quatro
+ *
+ * O docblock do bloco Risk avisa que `max drawdown` aparece em quatro formas de
+ * propósito — minúscula no selo da curva, frase inteira no `title`, com
+ * dois-pontos no `aria-label`, e rótulo de cartão que o CSS imprime em caixa
+ * alta. "Quem uniformizar muda a saída de pelo menos uma, e mexe em
+ * `e2e/risco.spec.ts`, que acha o selo pelo `title`."
+ *
+ * Em português são "maior queda", "Maior queda de um pico até o vale seguinte,
+ * dentro da janela mostrada", "Maior queda: " e "Maior queda". O termo é o do
+ * `GLOSSARIO.md` (`maior queda ↔ max drawdown`), e as quatro continuam
+ * distintas pelo mesmo motivo que em inglês.
+ *
+ * ## "no verde" não é o `green` do canal
+ *
+ * `risco.green.rotulo` é "Maior green" — a aposta ganha, no estrangeirismo que o
+ * canal usa. Mas `risco.dias.rotulo` é "Dias no verde", e aí a cor é a do
+ * dinheiro, não a do resultado da aposta: o inglês também troca de registro ali
+ * ("Biggest green" contra "Days in the green"), e o português tem a mesma figura
+ * pronta. Trocar uma pela outra diria que o dia foi uma aposta.
+ *
+ * ## "em" contra "ao longo de"
+ *
+ * Mesma decisão da #478. O inglês distingue `in` de `over`, e traduzir os dois
+ * por "em" colapsaria os ternários em código morto. O agregado leva "ao longo
+ * de todos os meses"; o mês único leva "em agosto de 2026".
+ *
+ * Isto obedece a decisão que o `GLOSSARIO.md` registra só para este arquivo:
+ * **a preposição da aba é da frase, escrita nos dois casos.** Ela não se cola ao
+ * nome da aba por concatenação — cada ramo escreve a sua, que é o que permite
+ * "em" num e "ao longo de" no outro.
+ *
+ * ## "recorte", e não "seleção"
+ *
+ * `view` volta a ser "recorte", que é a palavra que o `GLOSSARIO.md` prende a
+ * este arquivo. "Seleção" é a perna de uma múltipla, e mora em
+ * `calculadora.ts` — a tradução de antes da #218 colapsava as duas.
+ *
+ * ## Os dois títulos que mudam acompanhados
+ *
+ * `esportes.titulo` e `casas.titulo` dizem o mesmo que `estatisticas.ts`, e a
+ * cerca da #479 passa a cobrar isso **em português** a partir deste dicionário.
+ * Mudar um dos dois sozinho fica vermelho.
+ */
+export const PAINEL_PT: Molde<typeof PAINEL> = {
+  selo: {
+    rotulo: "Atualizado",
+    desde: (decorrido: TempoDecorrido) =>
+      decorrido.degrau === "agora"
+        ? " · agora mesmo"
+        : ` · há ${decorrido.quanto} ${UNIDADE_DECORRIDA[decorrido.degrau]}`,
+    titulo: (data: string) => `Planilha lida às ${data}`,
+  },
+
+  escopo: (r: Recorte): Trecho[] => [
+    r.aba.agregado
+      ? "Métricas consolidadas, a curva real da banca e a atividade ao longo de "
+      : "Métricas consolidadas, a curva real da banca e a atividade em ",
+    { forte: r.aba.nome },
+    ...(r.comIntervalo
+      ? ([" (", { forte: r.intervalo, papel: "recorte" }, ")"] as Trecho[])
+      : []),
+    ".",
+  ],
+
+  indicadores: {
+    aria: "Indicadores do período",
+
+    lucro: {
+      titulo: (r: Recorte) => (r.comIntervalo ? "Lucro do período" : "Lucro acumulado"),
+      rodape: (r: Recorte) =>
+        r.comIntervalo
+          ? `Resultado ${r.intervalo}`
+          : r.todasAsAbas
+            ? "Resultado de todos os meses"
+            : `Resultado total em ${r.aba.nome}`,
+    },
+
+    roi: {
+      titulo: "ROI",
+      rodape: "Lucro sobre o valor apostado finalizado",
+    },
+
+    apostas: {
+      titulo: "Total de apostas",
+      rodape: (d: { greens: string; reds: string; voids: string; temVoids: boolean }) =>
+        `${d.greens} Green · ${d.reds} Red${d.temVoids ? ` · ${d.voids} anuladas` : ""}`,
+    },
+
+    acerto: {
+      titulo: "Taxa de acerto",
+      rodape: "Das apostas finalizadas",
+    },
+
+    pendentes: {
+      titulo: "Apostas pendentes",
+      rodape: (tem: boolean) =>
+        tem ? "À espera do resultado oficial" : "Todos os resultados chegaram",
+    },
+  },
+
+  grafico: {
+    titulo: (r: Recorte) => `Curva da banca (${r.rotulo})`,
+
+    seloDaJanela: (janela: string) => ` (${janela})`,
+
+    queda: (valor: string) => `maior queda ${valor}`,
+    tituloDaQueda:
+      "Maior queda de um pico até o vale seguinte, dentro da janela mostrada",
+
+    ponto: (d: {
+      dia: string;
+      acumulado: string;
+      noDia: string;
+      apostas: number;
+    }): Trecho[] => [
+      "Dia ",
+      { forte: d.dia },
+      ": acumulado ",
+      { forte: d.acumulado, papel: "valor" },
+      ` (${d.noDia} no dia · ${contagem(d.apostas, "aposta", "apostas")})`,
+    ],
+
+    semPonto: "Curva real, calculada a partir de cada aposta registrada",
+
+    vazio: "Sem apostas com data neste período.",
+
+    aria: (d: {
+      aba: Periodo;
+      primeiroDia: string;
+      ultimoDia: string;
+      resultado: string;
+      queda: string;
+    }) =>
+      (d.aba.agregado
+        ? "Curva da banca ao longo de todos os meses"
+        : `Curva da banca em ${d.aba.nome}`) +
+      `, de ${d.primeiroDia} a ${d.ultimoDia}. ` +
+      `Resultado do período: ${d.resultado}. Maior queda: ${d.queda}.`,
+
+    eixo: {
+      ...SELOS_DO_EIXO,
+
+      rotulo: ROTULO_DO_EIXO,
+    },
+
+    janelas: {
+      "7D": "7D",
+      "30D": "30D",
+      "90D": "90D",
+      "120D": "120D",
+      Tudo: "Tudo",
+    },
+  },
+
+  risco: {
+    titulo: "Risco",
+
+    recorte: (r: Recorte) =>
+      r.comIntervalo ? `${r.aba.nome} (${r.intervalo})` : r.aba.nome,
+
+    descricao: (recorte: string) =>
+      `Como a banca se comportou em ${recorte}: o tamanho das sequências boas e ` +
+      "ruins; não só onde o grupo parou.",
+
+    vazio: "Sem apostas finalizadas neste recorte.",
+
+    nenhuma: "Nenhuma",
+
+    fase: {
+      entre: (d: { valor: string; de: string; ate: string }) =>
+        `${d.valor}, de ${d.de} a ${d.ate}`,
+      doInicio: (d: { valor: string; ate: string }) =>
+        `${d.valor}, do começo até ${d.ate}`,
+    },
+
+    queda: { rotulo: "Maior queda", vazio: "A curva não caiu neste recorte" },
+    alta: { rotulo: "Maior alta", vazio: "A curva não subiu neste recorte" },
+
+    piorDia: "Pior dia",
+    melhorDia: "Melhor dia",
+    apostasDoDia: (apostas: number) => ` · ${contagem(apostas, "aposta", "apostas")}`,
+
+    red: { rotulo: "Maior red", vazio: "Nenhum red neste recorte" },
+    green: { rotulo: "Maior green", vazio: "Nenhum green neste recorte" },
+    umaAposta: "numa aposta só",
+
+    dias: {
+      rotulo: "Dias no verde",
+      valor: (d: { verde: string; total: string }) => `${d.verde} de ${d.total}`,
+      vermelho: (dias: string) => `${dias} no vermelho`,
+      zero: (dias: string) => `, ${dias} zerados`,
+    },
+
+    porDia: {
+      rotulo: "Apostas por dia",
+      media: (dias: number) => `média em ${contagem(dias, "dia", "dias")} com apostas`,
+    },
+  },
+
+  calendario: {
+    titulo: "Lucro por dia",
+    descricao:
+      "Cada dia do mês, com os ruins à vista. Toque num dia para ver as " +
+      "apostas dele.",
+    vazio: "Sem apostas com data neste período.",
+
+    anterior: "Mês anterior",
+    proximo: "Próximo mês",
+
+    legenda: (mes: string) => `Lucro por dia em ${mes}`,
+
+    semana: [
+      { curto: "Dom", nome: "domingo" },
+      { curto: "Seg", nome: "segunda-feira" },
+      { curto: "Ter", nome: "terça-feira" },
+      { curto: "Qua", nome: "quarta-feira" },
+      { curto: "Qui", nome: "quinta-feira" },
+      { curto: "Sex", nome: "sexta-feira" },
+      { curto: "Sáb", nome: "sábado" },
+    ],
+
+    unidades: (valor: string) => `(${valor})`,
+
+    apostas: (apostas: number) => contagem(apostas, "aposta", "apostas"),
+
+    hoje: DIA_DE_HOJE_PT,
+    fora: FORA_DO_PERIODO_PT,
+
+    dia: (d: {
+      data: string;
+      valor: string;
+      unidades: string;
+      apostas: number;
+      hoje: boolean;
+      fora: boolean;
+    }) =>
+      `${d.data}: ${[d.valor, d.unidades].filter(Boolean).join(" ")} de ` +
+      `${contagem(d.apostas, "aposta", "apostas")}` +
+      `${d.hoje ? DIA_DE_HOJE_PT : ""}${d.fora ? FORA_DO_PERIODO_PT : ""}`,
+
+    total: (d: {
+      mes: string;
+      valor: string;
+      unidades: string;
+      apostas: number;
+      dias: number;
+      comIntervalo: boolean;
+    }): Trecho[] => [
+      `Total de ${d.mes}: `,
+      { forte: d.valor },
+      `${d.unidades ? ` ${d.unidades}` : ""} · ${contagem(d.apostas, "aposta", "apostas")} ao longo de ` +
+        `${contagem(d.dias, "dia", "dias")}`,
+      d.comIntervalo ? ". Dias fora do período escolhido aparecem sem cor" : "",
+      ".",
+    ],
+  },
+
+  esportes: {
+    titulo: "Principais esportes",
+    link: "Detalhes",
+    descricao: (r: Recorte) =>
+      r.comIntervalo ? `Desempenho ${r.intervalo}` : "Desempenho por esporte registrado",
+    vazio: "Nenhum esporte neste período.",
+    linha: (d: { apostas: number; acerto: string }) =>
+      `${contagem(d.apostas, "aposta", "apostas")} · taxa de acerto de ${d.acerto}`,
+  },
+
+  casas: {
+    titulo: "Principais casas",
+    link: "Ver todas",
+    descricao: (r: Recorte) =>
+      r.comIntervalo
+        ? `Mais usadas ${r.intervalo}`
+        : r.aba.agregado
+          ? "Mais usadas ao longo de todos os meses"
+          : `Mais usadas em ${r.aba.nome}`,
+    vazio: "Nenhuma casa neste período.",
+    linha: (d: { apostas: number; roi: string }) =>
+      `${contagem(d.apostas, "aposta", "apostas")} · ROI ${d.roi}`,
+  },
+
+  ultimas: {
+    titulo: "Últimas apostas registradas",
+    link: "Ver todas",
+    descricao: (r: Recorte) =>
+      r.comIntervalo
+        ? `Apostas registradas ${r.intervalo}`
+        : r.aba.agregado
+          ? "As tips mais recentes ao longo de todos os meses"
+          : `As tips mais recentes em ${r.aba.nome}`,
+    vazio: (r: Recorte) =>
+      r.comIntervalo ? `Nenhuma aposta ${r.intervalo}.` : "Nenhuma aposta neste período.",
+    semLucro: "—",
+  },
+
+  ranking: {
+    titulo: (r: Recorte) => `Ranking de tipsters (${r.rotulo})`,
+    link: "Detalhes",
+    descricao: (r: Recorte) =>
+      r.comIntervalo
+        ? `Quem gerou mais retorno ${r.intervalo}`
+        : r.aba.agregado
+          ? "Quem gerou mais retorno ao longo de todos os meses"
+          : `Quem gerou mais retorno em ${r.aba.nome}`,
+    vazio: "Nenhum tipster neste período.",
+    linha: (d: { apostas: number; acerto: string }) =>
+      `${contagem(d.apostas, "aposta", "apostas")} · taxa de acerto de ${d.acerto}`,
+    unidades: "Unidades",
+  },
+};
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const PAINEL_POR_IDIOMA = { en: PAINEL } satisfies Record<Idioma, Molde<typeof PAINEL>>;

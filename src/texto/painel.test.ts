@@ -1,7 +1,7 @@
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { casasDaMoeda, formatarReais, prefixoDeMoeda } from "@/lib/format";
-import { textoDoPainel } from "./painel";
+import { PAINEL_PT, textoDoPainel } from "./painel";
 import type { Trecho } from "./forma";
 
 /**
@@ -284,6 +284,30 @@ describe("texto do painel", () => {
     expect(T.selo.titulo("26 Nov 2026, 23:10:00")).toBe(
       "Spreadsheet read at 26 Nov 2026, 23:10:00"
     );
+  });
+
+  it("o selo diz o mesmo em português, com o \u00abhá\u00bb na outra ponta", () => {
+    // Esta prova existe porque a sonda de `preparo.test.ts` **não consegue**
+    // chamar `selo.desde`: a frase sai de um ramo sobre `degrau`, que é união
+    // discriminada, e molde de argumento genérico nenhum acerta um membro dela.
+    // Sem isto aqui, as quatro frases portuguesas do selo não seriam lidas por
+    // prova nenhuma — e `SONDADOS_POR_OUTRA_PROVA` aponta para cá a dizer isso.
+    //
+    // A emenda muda de ponta, como o comentário acima já registrava: o inglês
+    // põe "ago" no fim, o português põe "há" na frente.
+    expect(PAINEL_PT.selo.desde({ degrau: "agora" })).toBe(" · agora mesmo");
+    expect(PAINEL_PT.selo.desde({ degrau: "minutos", quanto: 5 })).toBe(" · há 5 min");
+    expect(PAINEL_PT.selo.desde({ degrau: "horas", quanto: 3 })).toBe(" · há 3 h");
+    expect(PAINEL_PT.selo.desde({ degrau: "dias", quanto: 2 })).toBe(" · há 2 d");
+    expect(PAINEL_PT.selo.titulo("26 nov 2026, 23:10:00")).toBe(
+      "Planilha lida às 26 nov 2026, 23:10:00"
+    );
+
+    // O espaço da frente é emenda de propósito nos dois idiomas — a tela
+    // escreve `{T.selo.rotulo}{T.selo.desde(...)}` —, e é por isso que a
+    // varredura de espaço sobrando não olha funções.
+    for (const desde of [T.selo.desde, PAINEL_PT.selo.desde])
+      expect(desde({ degrau: "agora" }).startsWith(" · ")).toBe(true);
   });
 
   it("o eixo do gráfico escreve o k só acima de mil", () => {
