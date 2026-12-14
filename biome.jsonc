@@ -41,6 +41,17 @@
       "recommended": true,
 
       "correctness": {
+        // Importação morta é rastro de refatoração pela metade, e o aviso
+        // padrão não reprova — por isso passou calada por cinco entregas
+        // seguidas em Navigation.tsx, desde que a #446 trocou a prop tipada
+        // por useIdioma() e deixou o `type Idioma` para trás. Foi encontrada
+        // por acaso, ao investigar outra queixa no mesmo bloco de saída.
+        //
+        // Subir para `error` custou **zero** avisos existentes: medido com
+        // `npx biome check src scripts` depois do conserto. É a diferença
+        // entre amarelo que ninguém lê e vermelho que para a entrega.
+        "noUnusedImports": "error",
+
         "useExhaustiveDependencies": {
           "level": "error",
           "options": {
