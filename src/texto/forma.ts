@@ -202,6 +202,12 @@ type PalavrasDaForma = {
   meses: Record<MesDoAno, string>;
   mesesCurtos: Record<MesDoAno, string>;
   campoVazio: { partida: string; tip: string; casa: string; tipster: string };
+  junta: {
+    dataPorExtenso: (dia: string, mes: string, ano: string) => string;
+    diaEMes: (dia: string, mes: string) => string;
+    dataEHora: (data: string, hora: string) => string;
+    mesEAno: (mes: string, ano: string) => string;
+  };
   intervalo: {
     dia: (data: string) => string;
     deAte: (de: string, ate: string) => string;
@@ -211,7 +217,7 @@ type PalavrasDaForma = {
   aba: { todas: string; rotuloDeTodas: string };
 };
 
-const PALAVRAS = {
+export const PALAVRAS_DA_FORMA = {
   /**
    * O nome de cada mês: mapa de **número para rótulo**, indexado pelo 1-12 que o
    * `lib` usa. Eram duas cópias idênticas, em `lib/periodo.ts` e
@@ -345,6 +351,28 @@ const PALAVRAS = {
     12: "Dec",
   },
   /**
+   * Como as partes de uma data se juntam — e por que isto é dado, e não código.
+   *
+   * ## O que a #473 deixou passar
+   *
+   * Ela tirou as **palavras** de dentro das funções e esqueceu as **junções**:
+   * `${mes} ${ano}` continuava escrito na fábrica. Em inglês está certo —
+   * "August 2026" —, mas o português escreve "agosto **de** 2026", e a data por
+   * extenso escreve "03 **de** set **de** 2026". A palavra que falta é a
+   * preposição, e ela não cabe em nenhuma das tabelas de doze: cabe aqui.
+   *
+   * Junção é ordem de palavras, e ordem de palavras é idioma. Deixá-la no
+   * código faria o dicionário português parecer completo — doze meses, doze
+   * abreviaturas, tudo traduzido — e ainda assim imprimir "agosto 2026".
+   */
+  junta: {
+    dataPorExtenso: (dia: string, mes: string, ano: string) => `${dia} ${mes} ${ano}`,
+    diaEMes: (dia: string, mes: string) => `${dia} ${mes}`,
+    dataEHora: (data: string, hora: string) => `${data}, ${hora}`,
+    mesEAno: (mes: string, ano: string) => `${mes} ${ano}`,
+  },
+
+  /**
    * As quatro preposições de intervalo, cada uma com a data já escrita dentro.
    * O porquê de serem montadores, e não prefixos, está no docblock do tipo.
    */
@@ -387,7 +415,7 @@ const PALAVRAS = {
  * `useIdioma()` — nunca ao lado do `const T`, que em três telas nasce depois
  * dos `useMemo` e poria `F` na zona morta de um `const`.
  */
-function montar(p: Molde<typeof PALAVRAS>) {
+function montar(p: Molde<typeof PALAVRAS_DA_FORMA>) {
   /**
    * A data de uma aposta, como a tela a escreve: "24/08/2026" → "24 Aug 2026".
    *
@@ -428,7 +456,7 @@ function montar(p: Molde<typeof PALAVRAS>) {
     if (!iso) return data;
     const [ano, mes, dia] = iso.split("-");
     const nome = p.mesesCurtos[Number(mes) as MesDoAno];
-    return nome ? `${dia} ${nome} ${ano}` : data;
+    return nome ? p.junta.dataPorExtenso(dia, nome, ano) : data;
   }
 
   /**
@@ -447,7 +475,7 @@ function montar(p: Molde<typeof PALAVRAS>) {
     if (!iso) return data;
     const [, mes, dia] = iso.split("-");
     const nome = p.mesesCurtos[Number(mes) as MesDoAno];
-    return nome ? `${dia} ${nome}` : data;
+    return nome ? p.junta.diaEMes(dia, nome) : data;
   }
 
   /**
@@ -475,18 +503,20 @@ function montar(p: Molde<typeof PALAVRAS>) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
     const doisDigitos = (n: number) => String(n).padStart(2, "0");
-    const data = `${doisDigitos(d.getDate())} ${
-      p.mesesCurtos[(d.getMonth() + 1) as MesDoAno]
-    } ${d.getFullYear()}`;
+    const data = p.junta.dataPorExtenso(
+      doisDigitos(d.getDate()),
+      p.mesesCurtos[(d.getMonth() + 1) as MesDoAno],
+      String(d.getFullYear())
+    );
     const hora = [d.getHours(), d.getMinutes(), d.getSeconds()]
       .map(doisDigitos)
       .join(":");
-    return `${data}, ${hora}`;
+    return p.junta.dataEHora(data, hora);
   }
 
   /** `{ ano: 2026, mes: 9 }` → "September 2026". Era `nomeDoMes`, no `lib`. */
   function mesEAno({ ano, mes }: MesEAno): string {
-    return `${p.meses[mes as MesDoAno]} ${ano}`;
+    return p.junta.mesEAno(p.meses[mes as MesDoAno], String(ano));
   }
 
   /**
@@ -736,7 +766,126 @@ export type Forma = ReturnType<typeof montar>;
  * uma leitura de tabela e não uma construção de nove closures a cada chamada —
  * e os componentes a chamam uma vez por desenho.
  */
-const FORMA_POR_IDIOMA = { en: montar(PALAVRAS) } satisfies Record<Idioma, Forma>;
+const FORMA_POR_IDIOMA = { en: montar(PALAVRAS_DA_FORMA) } satisfies Record<
+  Idioma,
+  Forma
+>;
+
+/**
+ * As 34 palavras da forma em português, à espera do segundo idioma.
+ *
+ * Não está na tabela por idioma porque `IDIOMAS` ainda só tem `en`: pô-la lá
+ * exigiria alargar a união, e o segmento `/pt` iria ao ar antes de a moldura e
+ * o conteúdo estarem prontos. Enquanto isso, `preparo.test.ts` lê-a como dado —
+ * é essa prova que a impede de ir ao ar meio escrita.
+ *
+ * ## Minúscula, por decisão de 14/12/2026
+ *
+ * Em inglês o mês é nome próprio e vai com maiúscula mesmo no meio de frase. Em
+ * português não é, e cinco dos seis sítios que escrevem o mês por extenso o
+ * põem dentro de uma frase: "desde agosto de 2026", "Não há aba de agosto de
+ * 2026 ainda". A maiúscula ali seria deslize de estilo em todos eles.
+ *
+ * O sexto é a opção do seletor de aba, que é um `<option>` de `<select>`
+ * nativo — onde `first-letter:uppercase` não pega. Então a lista do seletor sai
+ * em minúscula, e é o preço escolhido: um rótulo solto em minúscula em vez de
+ * cinco frases com maiúscula a meio. O cabeçalho do calendário continua a
+ * parecer capitalizado, porque lá a maiúscula vem do CSS — o
+ * `first-letter:uppercase` de `CalendarioDeLucro.tsx` volta a ter efeito.
+ *
+ * ## As abreviaturas deixaram de coincidir
+ *
+ * Com maiúscula, cinco seriam idênticas ao inglês — Jan, Mar, Jun, Jul, Nov — e
+ * cada uma precisaria de uma linha em `IGUAIS_DE_PROPOSITO`, que é a lista onde
+ * um "não traduzi" se disfarça de "não se traduz". Em minúscula nenhuma
+ * coincide, e a prova de frase em inglês cobre as doze sem exceção nenhuma.
+ */
+export const PALAVRAS_DA_FORMA_PT = {
+  meses: {
+    1: "janeiro",
+    2: "fevereiro",
+    3: "março",
+    4: "abril",
+    5: "maio",
+    6: "junho",
+    7: "julho",
+    8: "agosto",
+    9: "setembro",
+    10: "outubro",
+    11: "novembro",
+    12: "dezembro",
+  },
+
+  mesesCurtos: {
+    1: "jan",
+    2: "fev",
+    3: "mar",
+    4: "abr",
+    5: "mai",
+    6: "jun",
+    7: "jul",
+    8: "ago",
+    9: "set",
+    10: "out",
+    11: "nov",
+    12: "dez",
+  },
+
+  /**
+   * O que a tela escreve onde a planilha não preencheu a célula.
+   *
+   * "Sem casa" e "Sem tipster" dizem a ausência em duas palavras, que é o que
+   * cabe num selo. Partida e mercado levam a frase inteira porque ocupam uma
+   * linha de tabela, onde "Sem partida" soaria a filtro vazio em vez de a dado
+   * que falta.
+   */
+  campoVazio: {
+    partida: "Partida não registrada",
+    tip: "Mercado não registrado",
+    casa: "Sem casa",
+    tipster: "Sem tipster",
+  },
+
+  /**
+   * As cinco junções — e é aqui que mora a diferença que mais se esquece.
+   *
+   * O inglês justapõe: "03 Sep 2026", "August 2026". O português liga com
+   * preposição: "03 de set de 2026", "agosto de 2026". Sem isto o dicionário
+   * pareceria completo e ainda assim imprimiria "agosto 2026".
+   */
+  junta: {
+    dataPorExtenso: (dia: string, mes: string, ano: string) =>
+      `${dia} de ${mes} de ${ano}`,
+    diaEMes: (dia: string, mes: string) => `${dia} de ${mes}`,
+    dataEHora: (data: string, hora: string) => `${data}, ${hora}`,
+    mesEAno: (mes: string, ano: string) => `${mes} de ${ano}`,
+  },
+
+  /**
+   * As quatro preposições de intervalo.
+   *
+   * Saem dentro de um parêntese, depois do nome do período: "Feed cronológico
+   * em todos os meses (de 03 de set de 2026 a 10 de set de 2026)". Por isso
+   * `deAte` leva "de" antes da primeira data — o inglês não leva nada ali, e é
+   * exatamente a razão de estas quatro serem montadores e não prefixos.
+   */
+  intervalo: {
+    dia: (data: string) => `em ${data}`,
+    deAte: (de: string, ate: string) => `de ${de} a ${ate}`,
+    desde: (de: string) => `a partir de ${de}`,
+    ate: (ate: string) => `até ${ate}`,
+  },
+
+  /**
+   * Os dois rótulos da aba agregada.
+   *
+   * `rotuloDeTodas` é "Geral", que é a palavra que o site usava antes da #218 —
+   * e é também a palavra que `ADM_GERAL` valia, no lado dos dados, até a #226 a
+   * apagar. As duas nunca mais podem voltar a coexistir: a prova de colisão em
+   * `forma.test.ts` fica vermelha se alguém trouxer a sentinela de volta.
+   */
+  aba: { todas: "todos os meses", rotuloDeTodas: "Geral" },
+} as const satisfies Molde<typeof PALAVRAS_DA_FORMA>;
 
 /** O acessador: entrega a forma do idioma pedido. */
 export function textoDaForma(idioma: Idioma): Forma {
