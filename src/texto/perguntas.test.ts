@@ -1,7 +1,7 @@
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { TELEGRAM_URL } from "@/lib/constants";
-import { METODO, ORDEM_DO_FAQ, PERGUNTAS, valoresDaUnidade } from "@/lib/perguntas";
+import { METODO, ORDEM_DO_FAQ, perguntasDe, valoresDaUnidade } from "@/lib/perguntas";
 import { textoDosControles } from "./controles";
 import { textoDoPainel } from "./painel";
 import { textoDasPerguntas } from "./perguntas";
@@ -92,7 +92,9 @@ describe("os rótulos dos links de resposta", () => {
   });
 
   it("há um rótulo para cada ação que o catálogo usa, e nenhum sobrando", () => {
-    const usadas = PERGUNTAS.map((p) => p.acao?.id).filter((id) => id !== undefined);
+    const usadas = perguntasDe()
+      .map((p) => p.acao?.id)
+      .filter((id) => id !== undefined);
     expect(Object.keys(T.acoes).sort()).toEqual([...new Set(usadas)].sort());
   });
 
@@ -108,7 +110,7 @@ describe("os rótulos dos links de resposta", () => {
     // E funcionou: na #307 o par trocou de "Jogadores Anônimos" →
     // `jogadoresanonimos.com.br` para o do Reino Unido, e foi este teste, mais
     // outros cinco, que obrigaram os dois lados a andarem juntos.
-    const ajuda = PERGUNTAS.find((p) => p.acao?.id === "ajuda");
+    const ajuda = perguntasDe().find((p) => p.acao?.id === "ajuda");
     expect(T.acoes.ajuda).toBe("BeGambleAware");
     expect(ajuda?.acao?.href).toBe("https://www.begambleaware.org");
   });

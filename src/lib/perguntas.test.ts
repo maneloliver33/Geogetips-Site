@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Idioma } from "./caminhos";
 import { VALOR_UNIDADE } from "./constants";
 import { formatarDecimal, formatarReais } from "./format";
 import {
@@ -7,7 +8,7 @@ import {
   jsonParaScript,
   METODO,
   ORDEM_DO_FAQ,
-  PERGUNTAS,
+  perguntasDe,
   type TextoDaPergunta,
   valoresDaUnidade,
 } from "./perguntas";
@@ -35,9 +36,9 @@ describe("perguntas", () => {
   });
 
   it("a ordem do FAQ é o método e depois o grupo, sem perder ninguém", () => {
-    expect(ORDEM_DO_FAQ).toHaveLength(METODO.length + PERGUNTAS.length);
+    expect(ORDEM_DO_FAQ).toHaveLength(METODO.length + perguntasDe().length);
     expect(ORDEM_DO_FAQ.slice(0, METODO.length)).toEqual(METODO);
-    expect(ORDEM_DO_FAQ.slice(METODO.length)).toEqual(PERGUNTAS.map((p) => p.id));
+    expect(ORDEM_DO_FAQ.slice(METODO.length)).toEqual(perguntasDe().map((p) => p.id));
   });
 });
 
@@ -131,13 +132,15 @@ describe("a fronteira com a camada de texto", () => {
   });
 
   it("cada pergunta guarda só a âncora e, quando tem link, a ação", () => {
-    for (const p of PERGUNTAS) {
+    for (const p of perguntasDe()) {
       expect(Object.keys(p).sort()).toEqual(p.acao ? ["acao", "id"] : ["id"]);
     }
   });
 
   it("nenhuma ação guarda rótulo: só chave e destino", () => {
-    const acoes = PERGUNTAS.map((p) => p.acao).filter((a) => a !== undefined);
+    const acoes = perguntasDe()
+      .map((p) => p.acao)
+      .filter((a) => a !== undefined);
     expect(acoes).toHaveLength(5);
     for (const acao of acoes) {
       expect(Object.keys(acao).sort()).toEqual(["href", "id"]);
@@ -145,15 +148,54 @@ describe("a fronteira com a camada de texto", () => {
   });
 
   it("os cinco destinos continuam aqui, e são destino e não palavra", () => {
-    const porId = Object.fromEntries(
-      PERGUNTAS.map((p) => p.acao)
-        .filter((a) => a !== undefined)
-        .map((a) => [a.id, a.href])
-    );
-    expect(porId.feed).toBe("/en/bets");
-    expect(porId.adms).toBe("/en/tipsters");
-    expect(porId.ajuda).toBe("https://www.begambleaware.org");
-    expect(porId.telegram).toContain("t.me/");
-    expect(porId.planilha).toContain("docs.google.com");
+    const porId = (idioma?: Idioma) =>
+      Object.fromEntries(
+        perguntasDe(idioma)
+          .map((p) => p.acao)
+          .filter((a) => a !== undefined)
+          .map((a) => [a.id, a.href])
+      );
+
+    const en = porId("en");
+    expect(en.feed).toBe("/en/bets");
+    expect(en.adms).toBe("/en/tipsters");
+    expect(en.ajuda).toBe("https://www.begambleaware.org");
+    expect(en.telegram).toContain("t.me/");
+    expect(en.planilha).toContain("docs.google.com");
+
+    // O idioma padrão dá o mesmo: nenhuma mudança de saída no que está no ar.
+    expect(porId()).toEqual(en);
+  });
+
+  it("os destinos internos seguem o idioma pedido, e os externos não (#493)", () => {
+    // Esta é a prova que faltava. A versão anterior prendia `"/en/bets"` à mão
+    // e, com um idioma só publicado, **confirmava** o congelamento em vez de o
+    // acusar: `caminho(chave, idioma = IDIOMA_PADRAO)` deixa o idioma cair no
+    // padrão quando ninguém o passa, e era isso que acontecia.
+    //
+    // A conversão de `"pt"` é a mesma coisa que os dicionários `_PT` fazem:
+    // exercitar o idioma que espera, antes de `IDIOMAS` o publicar. Sem ela,
+    // esta prova só conseguiria falar do idioma padrão — que é precisamente o
+    // problema.
+    const porId = (idioma: Idioma) =>
+      Object.fromEntries(
+        perguntasDe(idioma)
+          .map((p) => p.acao)
+          .filter((a) => a !== undefined)
+          .map((a) => [a.id, a.href])
+      );
+
+    const pt = porId("pt" as Idioma);
+    expect(pt.feed, "o feed não seguiu o idioma").toBe("/pt/bets");
+    expect(pt.adms, "os adms não seguiram o idioma").toBe("/pt/tipsters");
+
+    // E a ajuda troca de serviço, não de tradução: o `116 123` do Samaritans
+    // não disca do Brasil, e por isso o par rótulo→destino muda junto (#474).
+    expect(pt.ajuda).toBe("https://jogadoresanonimos.com.br");
+
+    // Os dois sem idioma ficam iguais: é a mesma planilha e o mesmo canal.
+    const en = porId("en");
+    expect(pt.telegram).toBe(en.telegram);
+    expect(pt.planilha).toBe(en.planilha);
   });
 });

@@ -14,7 +14,7 @@ import {
   dadosEstruturados,
   jsonParaScript,
   METODO,
-  PERGUNTAS,
+  perguntasDe,
   valoresDaUnidade,
 } from "@/lib/perguntas";
 
@@ -123,7 +123,7 @@ export default async function PerguntasPage({ params }: ParamsDeIdioma) {
         </h2>
 
         <div className="bg-[var(--bg-card)] border border-tinta/[0.07] rounded-2xl shadow-sm divide-y divide-tinta/[0.06]">
-          {PERGUNTAS.map((p) => (
+          {perguntasDe(idioma).map((p) => (
             <details key={p.id} id={p.id} className="group scroll-mt-24">
               <summary className="flex items-center justify-between gap-4 px-5 py-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-sm font-bold text-[var(--text)] hover:text-[var(--accent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] rounded-2xl transition-colors">
                 {CONTEUDO[p.id].pergunta}

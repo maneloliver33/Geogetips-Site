@@ -105,6 +105,18 @@ export const CONTATO_EMAIL = "contact@geogetips.com";
 export const BEGAMBLEAWARE_URL = "https://www.begambleaware.org";
 
 /**
+ * O serviço de apoio que atende quem lê em português (#493).
+ *
+ * É o par do `BEGAMBLEAWARE_URL` acima, e o mesmo serviço que o rodapé em
+ * português nomeia desde a #474. Não substitui nenhum dos dois: cada idioma
+ * aponta para quem de facto atende quem o lê — o `116 123` do Samaritans não
+ * disca do Brasil, e o 188 do CVV não disca de Londres.
+ *
+ * Conferido por `curl` em 14/12/2026: responde 200, como os outros dois.
+ */
+export const JOGADORES_ANONIMOS_URL = "https://jogadoresanonimos.com.br";
+
+/**
  * O ID da planilha do grupo — **em um lugar só dentro de `src/`**.
  *
  * Era datilografado em quatro arquivos, e a #320 mostrou o que isso custava: o

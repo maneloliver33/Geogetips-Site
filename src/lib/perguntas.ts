@@ -1,6 +1,7 @@
-import { caminho } from "./caminhos";
+import { type Idioma, IDIOMA_PADRAO, caminho } from "./caminhos";
 import {
   BEGAMBLEAWARE_URL,
+  JOGADORES_ANONIMOS_URL,
   PLANILHA_URL,
   TELEGRAM_URL,
   VALOR_UNIDADE,
@@ -180,6 +181,23 @@ export function valoresDaUnidade(): ValoresDaUnidade {
 const PLANILHA: Acao = { id: "planilha", href: PLANILHA_URL };
 
 /**
+ * Para onde o link de ajuda aponta, por idioma (#493).
+ *
+ * A interseção é o que separa as duas linhas: `en` é cobrada pela lista de
+ * `IDIOMAS`, e `pt` é a que **espera** — a mesma convenção de dicionário em
+ * preparo que `src/texto` usa. Com `IDIOMAS` a crescer, o tipo continua válido
+ * sem ninguém vir mexer aqui.
+ *
+ * Os dois não são traduções um do outro: são serviços diferentes, cada um a
+ * atender quem lê naquele idioma. O docblock de `Acao`, acima, manda rótulo e
+ * destino mudarem juntos, e é isto que dá ao rótulo para onde mudar.
+ */
+const AJUDA: Record<Idioma, string> & { pt: string } = {
+  en: BEGAMBLEAWARE_URL,
+  pt: JOGADORES_ANONIMOS_URL,
+};
+
+/**
  * Os seis termos do método, na ordem dos cartões.
  *
  * Só as âncoras: nenhum dos seis oferece link, e o nome curto e a resposta
@@ -194,20 +212,37 @@ export const METODO: IdDoTermo[] = [
   "void-e-pendente",
 ];
 
-/** As onze perguntas gerais, na ordem da sanfona. */
-export const PERGUNTAS: Pergunta[] = [
-  { id: "de-onde-vem", acao: PLANILHA },
-  { id: "atualizacao" },
-  { id: "conferir", acao: { id: "feed", href: caminho("apostas") } },
-  { id: "adm", acao: { id: "adms", href: caminho("adms") } },
-  { id: "travas" },
-  { id: "como-entrar", acao: { id: "telegram", href: TELEGRAM_URL } },
-  { id: "pago" },
-  { id: "banca" },
-  { id: "garantia" },
-  { id: "casa-de-apostas" },
-  { id: "ajuda", acao: { id: "ajuda", href: BEGAMBLEAWARE_URL } },
-];
+/**
+ * As onze perguntas gerais, na ordem da sanfona, **com os destinos do idioma
+ * pedido** (#493).
+ *
+ * Era um array de módulo, avaliado uma vez na carga, e três dos cinco destinos
+ * saíam congelados no idioma padrão: `caminho(chave, idioma = IDIOMA_PADRAO)`
+ * tem o idioma como argumento opcional, e `caminho("apostas")` dá `/en/bets`
+ * para sempre — inclusive dentro de um `/pt/faq`. O link funcionava; só levava
+ * ao idioma errado, que é defeito que não se vê numa revisão de tela.
+ *
+ * Não aparecia porque `IDIOMAS` tem um idioma só, e a prova de então prendia
+ * `"/en/bets"` à mão: ela **confirmava** o congelamento em vez de o acusar.
+ *
+ * `planilha` e `telegram` não têm idioma — são a mesma planilha e o mesmo canal
+ * para toda a gente —, e por isso continuam constantes.
+ */
+export function perguntasDe(idioma: Idioma = IDIOMA_PADRAO): Pergunta[] {
+  return [
+    { id: "de-onde-vem", acao: PLANILHA },
+    { id: "atualizacao" },
+    { id: "conferir", acao: { id: "feed", href: caminho("apostas", idioma) } },
+    { id: "adm", acao: { id: "adms", href: caminho("adms", idioma) } },
+    { id: "travas" },
+    { id: "como-entrar", acao: { id: "telegram", href: TELEGRAM_URL } },
+    { id: "pago" },
+    { id: "banca" },
+    { id: "garantia" },
+    { id: "casa-de-apostas" },
+    { id: "ajuda", acao: { id: "ajuda", href: AJUDA[idioma] } },
+  ];
+}
 
 /**
  * A ordem em que o FAQ sai, nas duas saídas: o método primeiro, o grupo depois.
@@ -215,7 +250,13 @@ export const PERGUNTAS: Pergunta[] = [
  * A tela percorre as duas listas separadamente, porque desenha cada seção de um
  * jeito. O JSON-LD percorre esta, porque para o buscador é uma lista só.
  */
-export const ORDEM_DO_FAQ: IdDoFaq[] = [...METODO, ...PERGUNTAS.map((p) => p.id)];
+export const ORDEM_DO_FAQ: IdDoFaq[] = [
+  ...METODO,
+  // Âncora não tem idioma: `/en/faq#roi` e `/pt/faq#roi` apontam para a mesma
+  // pergunta. Qualquer idioma serve para colher os `id`, e o padrão é o que
+  // deixa a lista continuar a ser constante de módulo.
+  ...perguntasDe(IDIOMA_PADRAO).map((p) => p.id),
+];
 
 /**
  * Os dados estruturados da página, no formato `FAQPage` do schema.org.
