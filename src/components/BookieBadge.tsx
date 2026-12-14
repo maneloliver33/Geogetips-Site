@@ -1,10 +1,26 @@
 import type React from "react";
 import { chaveDeCasa } from "@/lib/texto";
-import { CAMPO_VAZIO } from "@/texto/forma";
+import type { Idioma } from "@/lib/caminhos";
+import { textoDaForma } from "@/texto/forma";
 
 interface BookieBadgeProps {
   bookie?: string;
   className?: string;
+  /**
+   * O idioma do rótulo, **por pedido e não por hook** (#467).
+   *
+   * Obrigatório de propósito: o componente escreve `campoVazio.casa` quando a
+   * planilha não informou a casa, e essa palavra muda com o idioma. Um valor
+   * padrão aqui faria oito sítios continuarem a compilar verdes imprimindo
+   * inglês dentro de página de outro idioma — que é exatamente a classe de
+   * defeito que a #467 saiu para matar.
+   *
+   * Por pedido e não por hook pela mesma razão escrita em `SportBadge`: a
+   * leitura acontece **depois** do `return` antecipado da casa não informada, e
+   * um `useIdioma()` ali viola `useHookAtTopLevel`. Propriedade também deixa o
+   * selo servir tela de servidor sem a empurrar para cliente.
+   */
+  idioma: Idioma;
 }
 
 interface Casa {
@@ -961,7 +977,8 @@ function dimensoesDaLogo(ratio: number): { width: number; height: number } {
   return { width, height };
 }
 
-export function BookieBadge({ bookie = "", className = "" }: BookieBadgeProps) {
+export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadgeProps) {
+  const F = textoDaForma(idioma);
   const nomeCru = bookie.trim();
 
   /*
@@ -990,7 +1007,7 @@ export function BookieBadge({ bookie = "", className = "" }: BookieBadgeProps) {
       <span
         className={`text-[10.5px] font-bold tracking-tight text-[var(--text-2)] whitespace-nowrap ${className}`}
       >
-        {CAMPO_VAZIO.casa}
+        {F.campoVazio.casa}
       </span>
     );
   }

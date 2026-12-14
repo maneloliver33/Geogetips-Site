@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
+import { IDIOMAS } from "@/lib/caminhos";
 import { paraISO } from "@/lib/date";
-import {
-  contagem,
+import { ESPORTE_PADRAO, OUTROS_ESPORTES, SEM_DATA } from "@/lib/padroes";
+import { contagem, textoDaForma } from "./forma";
+
+/**
+ * As nove funções do idioma publicado, desembrulhadas uma vez (#467).
+ *
+ * Elas deixaram de ser exportadas soltas: agora vêm atadas às palavras de um
+ * idioma, por `textoDaForma`. A prova pede o inglês pelo acessador em vez de
+ * datilografar a tabela, que é a mesma regra dos outros dicionários — medir o
+ * que a tela recebe, e não uma cópia dele.
+ */
+const {
   dataCurta,
   dataEHoraDaLeitura,
   dataPorExtenso,
@@ -12,7 +23,7 @@ import {
   mesEAno,
   periodoDaAba,
   rotuloDaAba,
-} from "./forma";
+} = textoDaForma("en");
 
 /**
  * A trava dos primitivos da camada de texto.
@@ -550,12 +561,50 @@ describe("a cerca da camada de texto", () => {
     expect(codigo).not.toMatch(/from ["'].*padroes["']/);
   });
 
-  it("o rótulo da aba agregada é o da tela, e não sobrou palavra de sentinela", () => {
+  it("o rótulo da aba agregada é o da tela", () => {
     expect(rotuloDaAba({ tipo: "todas" })).toBe("Overall");
-    // A palavra que era o homógrafo não existe mais em lugar nenhum da camada
-    // de texto: se alguém a trouxer de volta como rótulo, é porque trouxe de
-    // volta a sentinela junto.
-    expect(codigoSemComentario("src/texto/forma.ts")).not.toContain('"Geral"');
+  });
+
+  it("nenhum rótulo de tela colide com sentinela de `padroes.ts`", () => {
+    // ## Por que esta prova mudou de forma (#467)
+    //
+    // Era `expect(codigoSemComentario("src/texto/forma.ts")).not.toContain('"Geral"')`,
+    // e provava **aparência**: a palavra proibida não podia aparecer no
+    // arquivo. Funcionava porque o rótulo inglês é "Overall".
+    //
+    // O defeito que ela guarda é real e está mapeado na #151: `ADM_GERAL`
+    // valia "Geral", vinha do lado dos dados, e Apostas comparava contra ele
+    // para esconder o selo do adm. Rótulo de tela e sentinela com a mesma
+    // palavra em papéis sem relação — unificá-los fazia o selo aparecer
+    // sempre, sem erro.
+    //
+    // Mas em português o rótulo da aba agregada **é** "Geral" — o próprio
+    // docblock de `rotuloDaAba` escreve que era assim antes da #218. A prova
+    // antiga reprovaria a tradução certa, que é o mesmo acidente de alfabeto
+    // da #463: prova de aparência quebra no idioma em que as palavras
+    // coincidem.
+    //
+    // Então ela passa a medir a **colisão**, que é o defeito de verdade: um
+    // rótulo de tela não pode ser igual a um valor que `padroes.ts` publica,
+    // em idioma nenhum. É mais forte do que a antiga por dois lados — vale
+    // para as três sentinelas e não só para uma palavra, e cresce sozinha com
+    // o idioma. A #226 apagou `ADM_GERAL`; se alguém a trouxer de volta
+    // enquanto o português disser "Geral", esta prova fica vermelha.
+    const sentinelas = [SEM_DATA, ESPORTE_PADRAO, OUTROS_ESPORTES];
+    for (const idioma of IDIOMAS) {
+      const F = textoDaForma(idioma);
+      const rotulos = [
+        F.rotuloDaAba({ tipo: "todas" }),
+        F.periodoDaAba({ tipo: "todas" }).nome,
+        ...Object.values(F.campoVazio),
+      ];
+      for (const rotulo of rotulos) {
+        expect(
+          sentinelas,
+          `"${rotulo}" (${idioma}) é rótulo de tela e sentinela de padroes.ts ao mesmo tempo — foi assim que o selo do adm aparecia sempre (#151)`
+        ).not.toContain(rotulo);
+      }
+    }
   });
 });
 

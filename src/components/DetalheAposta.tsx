@@ -7,7 +7,7 @@ import type { BetItem } from "@/lib/types";
 import { SportBadge } from "@/components/SportBadge";
 import { BookieBadge } from "@/components/BookieBadge";
 import { textoDasApostas } from "@/texto/apostas";
-import { CAMPO_VAZIO, dataPorExtenso } from "@/texto/forma";
+import { textoDaForma } from "@/texto/forma";
 import { corDoValor, formatarOddExata, formatarUnidadesSemSinal } from "@/lib/format";
 
 interface DetalheApostaProps {
@@ -45,10 +45,11 @@ export function DetalheAposta({
   formatarValorComSinal,
 }: DetalheApostaProps) {
   const idioma = useIdioma();
+  const F = textoDaForma(idioma);
   const T = textoDasApostas(idioma).detalhe;
 
   return (
-    <Dialogo rotulo={T.rotulo(bet.partida || CAMPO_VAZIO.partida)} onFechar={onFechar}>
+    <Dialogo rotulo={T.rotulo(bet.partida || F.campoVazio.partida)} onFechar={onFechar}>
       <div className="flex items-center justify-between pb-3 border-b border-tinta/[0.06]">
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -88,7 +89,7 @@ export function DetalheAposta({
             id="titulo-detalhe-aposta"
             className="text-base font-bold text-[var(--text)] mt-0.5"
           >
-            {bet.partida || CAMPO_VAZIO.partida}
+            {bet.partida || F.campoVazio.partida}
           </h2>
         </div>
 
@@ -97,7 +98,7 @@ export function DetalheAposta({
             {T.tip}
           </div>
           <p className="text-sm font-medium text-[var(--text-2)] mt-0.5 bg-[var(--bg-soft)] p-3 rounded-xl border border-tinta/[0.04]">
-            {bet.tip || CAMPO_VAZIO.tip}
+            {bet.tip || F.campoVazio.tip}
           </p>
         </div>
 
@@ -157,17 +158,17 @@ export function DetalheAposta({
           </div>
           <div className="flex items-center gap-2">
             <span>{T.casa}</span>
-            <BookieBadge bookie={bet.casa} />
+            <BookieBadge idioma={idioma} bookie={bet.casa} />
           </div>
           <span>
             {T.adm}{" "}
             <strong className="text-[var(--text)]">
-              {bet.tipster || CAMPO_VAZIO.tipster}
+              {bet.tipster || F.campoVazio.tipster}
             </strong>
           </span>
           <span>
             {T.data}{" "}
-            <strong className="text-[var(--text)]">{dataPorExtenso(bet.data)}</strong>
+            <strong className="text-[var(--text)]">{F.dataPorExtenso(bet.data)}</strong>
           </span>
         </div>
       </div>

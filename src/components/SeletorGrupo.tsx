@@ -5,7 +5,7 @@ import { Clock3 } from "lucide-react";
 import { doISO, isoDoTimestamp } from "@/lib/date";
 import { type Grupo, grupoDoId, type IdGrupo, ultimoDiaVisivel } from "@/lib/grupos";
 import { textoDosControles } from "@/texto/controles";
-import { dataPorExtenso } from "@/texto/forma";
+import { textoDaForma } from "@/texto/forma";
 import { textoDosGrupos } from "@/texto/grupos";
 
 /**
@@ -61,6 +61,7 @@ export function SeletorGrupo({
 export function AvisoAtraso({ grupo }: { grupo: IdGrupo }) {
   const { atrasoDias } = grupoDoId(grupo);
   const idioma = useIdioma();
+  const F = textoDaForma(idioma);
   const nome = textoDosGrupos(idioma)[grupo].nome;
   if (atrasoDias <= 0) return null;
 
@@ -90,7 +91,7 @@ export function AvisoAtraso({ grupo }: { grupo: IdGrupo }) {
           .grupo.atraso({
             grupo: nome,
             dias: atrasoDias,
-            ate: dataPorExtenso(doISO(iso)),
+            ate: F.dataPorExtenso(doISO(iso)),
           })
           .map((parte, i) =>
             typeof parte === "string" ? (

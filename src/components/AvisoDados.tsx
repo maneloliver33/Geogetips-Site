@@ -2,11 +2,13 @@ import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { AlertTriangle, FlaskConical } from "lucide-react";
 import type { CausaDeFalha } from "@/lib/falhaDeLeitura";
 import { textoDosAvisos } from "@/texto/avisos";
+import { textoDaForma } from "@/texto/forma";
 
 // Lido no idioma padrão: a casca da raiz não vê parâmetro de segmento, e
 // `headers()` aqui tornaria todas as páginas dinâmicas. Está preso pela lista
 // `PENDENTES` de `src/lib/caminhos.test.ts`, que acusa no segundo idioma.
 const T = textoDosAvisos(IDIOMA_PADRAO);
+const F = textoDaForma(IDIOMA_PADRAO);
 
 /**
  * Falha de leitura da planilha. Substitui o comportamento antigo, em que
@@ -36,7 +38,7 @@ export function AvisoErro({
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold text-[var(--red)]">{T.erro.titulo}</p>
         <p className="text-[13px] text-[var(--text-2)] mt-0.5 break-words">
-          {T.erro.mensagem(causa)}
+          {T.erro.mensagem(causa, F.mesDaAbaPorExtenso)}
         </p>
       </div>
       {onTentarNovamente && (

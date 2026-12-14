@@ -31,11 +31,12 @@ import { classificarAba } from "@/lib/constants";
 import { abaDoEndereco, abaParaEndereco } from "@/lib/endereco";
 import type { RecorteDoAdm } from "@/lib/types";
 import { textoDosAdms } from "@/texto/adms";
-import { CAMPO_VAZIO, periodoDaAba } from "@/texto/forma";
+import { textoDaForma } from "@/texto/forma";
 import { textoDasRotas } from "@/texto/rotas";
 
 export default function AdmsPage() {
   const idioma = useIdioma();
+  const F = textoDaForma(idioma);
   const {
     stats,
     tabs,
@@ -70,7 +71,7 @@ export default function AdmsPage() {
   /** Adm cujo detalhe está aberto, se algum. */
   const [aberto, setAberto] = useState<string | null>(null);
   const detalhe = adms.find((a) => a.nome === aberto) ?? null;
-  const trecho = periodoDaAba(classificarAba(activeTab));
+  const trecho = F.periodoDaAba(classificarAba(activeTab));
 
   const T = textoDosAdms(idioma);
 
@@ -180,14 +181,14 @@ export default function AdmsPage() {
                 <button
                   type="button"
                   onClick={() => setAberto(adm.nome)}
-                  aria-label={T.cartao.aria(adm.nome || CAMPO_VAZIO.tipster)}
+                  aria-label={T.cartao.aria(adm.nome || F.campoVazio.tipster)}
                   className="w-full h-full text-left bg-[var(--bg-card)] border border-tinta/[0.07] rounded-2xl p-6 shadow-sm space-y-5 flex flex-col justify-between cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent)] hover:-translate-y-1 hover:shadow-card active:translate-y-0 transition-[transform,box-shadow] duration-150"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="text-base font-bold text-[var(--text)] tracking-tight">
-                          {adm.nome || CAMPO_VAZIO.tipster}
+                          {adm.nome || F.campoVazio.tipster}
                         </span>
                         {/* Primeiro da lista não basta: num mês em que todos
                             perderam, o selo verde ia para quem perdeu menos. */}
@@ -286,7 +287,7 @@ export default function AdmsPage() {
                       className="h-2 bg-[var(--bg-tinted)] rounded-full overflow-hidden flex origin-left animate-surgir-x"
                       role="img"
                       aria-label={T.cartao.ariaDaBarra({
-                        adm: adm.nome || CAMPO_VAZIO.tipster,
+                        adm: adm.nome || F.campoVazio.tipster,
                         greens: formatarInteiro(adm.greens),
                         reds: formatarInteiro(adm.reds),
                         anuladas: adm.voids,
@@ -325,13 +326,13 @@ export default function AdmsPage() {
       {detalhe && (
         <Dialogo
           key="detalhe-adm"
-          rotulo={T.detalhe.rotulo(detalhe.nome || CAMPO_VAZIO.tipster)}
+          rotulo={T.detalhe.rotulo(detalhe.nome || F.campoVazio.tipster)}
           onFechar={() => setAberto(null)}
           largura="max-w-2xl"
         >
           <div className="pb-3 border-b border-tinta/[0.06]">
             <h2 className="text-base font-bold text-[var(--text)] tracking-tight">
-              {detalhe.nome || CAMPO_VAZIO.tipster}
+              {detalhe.nome || F.campoVazio.tipster}
             </h2>
             <p className="text-xs text-[var(--text-3)]">
               {T.detalhe.resumo({
@@ -412,7 +413,7 @@ function Recorte({
                     ausência. Esporte não cai nesse caso — `porEsporte` agrupa
                     sob o `OUTROS_ESPORTES`. */}
                 {casa ? (
-                  <BookieBadge bookie={i.nome} />
+                  <BookieBadge idioma={idioma} bookie={i.nome} />
                 ) : (
                   <SportBadge idioma={idioma} sport={i.nome} />
                 )}

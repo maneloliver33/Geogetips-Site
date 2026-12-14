@@ -2,6 +2,7 @@ import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { CAUSAS_DE_FALHA } from "@/lib/falhaDeLeitura";
 import { textoDosAvisos } from "./avisos";
+import { textoDaForma } from "./forma";
 import type { Trecho } from "./forma";
 
 /**
@@ -18,6 +19,15 @@ const T = textoDosAvisos(IDIOMA_PADRAO);
 
 const corrido = (partes: readonly Trecho[]) =>
   partes.map((p) => (typeof p === "string" ? p : p.forte)).join("");
+
+/**
+ * O escritor de mês que a mensagem recebe (#467).
+ *
+ * Vem do acessador, e não datilografado: a frase da causa `mes-ausente` tem de
+ * trazer o mês como a tela o escreve, e é essa a única coisa que o dicionário
+ * não decide sozinho.
+ */
+const MES_POR_EXTENSO = textoDaForma("en").mesDaAbaPorExtenso;
 
 describe("texto dos avisos de dados", () => {
   it("a barra de progresso tem nome para quem não a vê", () => {
@@ -75,7 +85,8 @@ describe("a frase de falha, por causa", () => {
   it("tem frase para cada uma das sete causas, e nenhuma vazia", () => {
     for (const causa of CAUSAS_DE_FALHA) {
       const frase = T.erro.mensagem(
-        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa }
+        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa },
+        MES_POR_EXTENSO
       );
       expect(frase.length, `a causa "${causa}" saiu sem frase`).toBeGreaterThan(10);
       expect(frase.trim()).toBe(frase);
@@ -90,7 +101,8 @@ describe("a frase de falha, por causa", () => {
     // dizia a mesma coisa.
     for (const causa of CAUSAS_DE_FALHA) {
       const frase = T.erro.mensagem(
-        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa }
+        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa },
+        MES_POR_EXTENSO
       );
       expect(frase, `a causa "${causa}" repete o título`).not.toBe(T.erro.titulo);
     }
@@ -101,14 +113,17 @@ describe("a frase de falha, por causa", () => {
     // que acuse a configuração: não há nada que quem visita possa apurar sobre
     // o JSON da credencial do servidor, e o nome da variável de ambiente não
     // pode sair de lá.
-    expect(T.erro.mensagem({ causa: "configuracao" })).toBe(
-      T.erro.mensagem({ causa: "instavel" })
+    expect(T.erro.mensagem({ causa: "configuracao" }, MES_POR_EXTENSO)).toBe(
+      T.erro.mensagem({ causa: "instavel" }, MES_POR_EXTENSO)
     );
   });
 
   it("escreve o mês por extenso e em inglês, nunca o nome cru da aba", () => {
     // `Janeiro25` é identificador da planilha. Quem visita lê "January 2025".
-    const frase = T.erro.mensagem({ causa: "mes-ausente", aba: "Janeiro25" });
+    const frase = T.erro.mensagem(
+      { causa: "mes-ausente", aba: "Janeiro25" },
+      MES_POR_EXTENSO
+    );
     expect(frase).toContain("January 2025");
     expect(frase).not.toContain("Janeiro");
   });
@@ -118,7 +133,8 @@ describe("a frase de falha, por causa", () => {
     // site em inglês. Esta é a varredura que impede a volta pela porta nova.
     for (const causa of CAUSAS_DE_FALHA) {
       const frase = T.erro.mensagem(
-        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa }
+        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa },
+        MES_POR_EXTENSO
       );
       expect(frase, `a causa "${causa}" tem acento`).not.toMatch(/[À-ÿ]/);
     }

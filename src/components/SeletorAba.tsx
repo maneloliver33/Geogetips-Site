@@ -4,7 +4,7 @@ import { useIdioma } from "@/hooks/useIdioma";
 import { RefreshCw } from "lucide-react";
 import { ABA_TODOS, ordemDaAba } from "@/lib/constants";
 import { textoDosControles } from "@/texto/controles";
-import { mesDaAbaPorExtenso } from "@/texto/forma";
+import { textoDaForma } from "@/texto/forma";
 
 interface SeletorAbaProps {
   tabs: string[];
@@ -25,6 +25,7 @@ export function SeletorAba({
   id = "seletor-aba",
 }: SeletorAbaProps) {
   const idioma = useIdioma();
+  const F = textoDaForma(idioma);
   const T = textoDosControles(idioma).aba;
 
   return (
@@ -45,7 +46,7 @@ export function SeletorAba({
             // O `value` é o nome da aba, que é o que a planilha entende; o
             // texto é o mês em inglês, que é o que a pessoa lê (#292).
             <option key={tab} value={tab}>
-              {mesDaAbaPorExtenso(tab)}
+              {F.mesDaAbaPorExtenso(tab)}
             </option>
           ))}
       </select>
