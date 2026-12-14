@@ -14,7 +14,7 @@ import { textoDoTelegram } from "@/texto/telegram";
 import { BotaoTema } from "@/components/BotaoTema";
 import { MarcaG } from "@/components/MarcaG";
 import { MOSTRAR_PRODUTOS } from "@/lib/bandeiras";
-import { caminho, type Idioma } from "@/lib/caminhos";
+import { caminho } from "@/lib/caminhos";
 import { TELEGRAM_URL } from "@/lib/constants";
 import { textoDaMoldura } from "@/texto/moldura";
 
