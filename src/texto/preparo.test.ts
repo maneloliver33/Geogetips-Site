@@ -6,6 +6,7 @@ import { CALCULADORA_PT, textoDaCalculadora } from "./calculadora";
 import { ERRO_PT, textoDoErro } from "./erro";
 import { MOLDURA_PT, textoDaMoldura } from "./moldura";
 import { PALAVRAS_DA_FORMA, PALAVRAS_DA_FORMA_PT } from "./forma";
+import { ADMS_PT, textoDosAdms } from "./adms";
 import { APOSTAS_PT, textoDasApostas } from "./apostas";
 import { AVISOS_PT, textoDosAvisos } from "./avisos";
 import { CONTROLES_PT, textoDosControles } from "./controles";
@@ -19,6 +20,7 @@ import { NAO_ENCONTRADA_PT, textoDaPaginaNaoEncontrada } from "./naoEncontrada";
 import { PRODUTOS_PT, textoDosProdutos } from "./produtos";
 import { TELEGRAM_PT, textoDoTelegram } from "./telegram";
 import { ROTAS_PT, textoDasRotas } from "./rotas";
+import { SELOS_PT, textoDosSelos } from "./selos";
 
 /**
  * Os dicionários já traduzidos e ainda não ligados, ao lado do inglês irmão.
@@ -36,6 +38,7 @@ const EM_PREPARO = {
   CALCULADORA_PT: { pt: CALCULADORA_PT, en: textoDaCalculadora("en") },
   ERRO_PT: { pt: ERRO_PT, en: textoDoErro("en") },
   MOLDURA_PT: { pt: MOLDURA_PT, en: textoDaMoldura("en") },
+  ADMS_PT: { pt: ADMS_PT, en: textoDosAdms("en") },
   APOSTAS_PT: { pt: APOSTAS_PT, en: textoDasApostas("en") },
   AVISOS_PT: { pt: AVISOS_PT, en: textoDosAvisos("en") },
   CONTROLES_PT: { pt: CONTROLES_PT, en: textoDosControles("en") },
@@ -50,6 +53,7 @@ const EM_PREPARO = {
   PRODUTOS_PT: { pt: PRODUTOS_PT, en: textoDosProdutos("en") },
   TELEGRAM_PT: { pt: TELEGRAM_PT, en: textoDoTelegram("en") },
   ROTAS_PT: { pt: ROTAS_PT, en: textoDasRotas("en") },
+  SELOS_PT: { pt: SELOS_PT, en: textoDosSelos("en") },
 } as const;
 
 /**
@@ -83,6 +87,27 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
   ],
   ["FAQ", "sigla usada em português tal como em inglês"],
   ["Menu", "a mesma palavra nos dois idiomas"],
+  ["Volume", "a mesma palavra nos dois idiomas"],
+  ["Ranking", "a mesma palavra nos dois idiomas, e a que o canal usa"],
+  [
+    "Top #1",
+    "o selo de quem lidera o ranking. `Top` é a palavra da comunidade de apostas em português, e a cerquilha é notação",
+  ],
+  [
+    "green",
+    'o rótulo do selo da fatia, em minúscula. É o mesmo "green" que já tem entrada em caixa alta acima — tem linha própria porque o que a sonda mede é o rótulo como o selo o escreve',
+  ],
+  ["red", "o mesmo, do outro lado"],
+  [
+    "NFL",
+    "a sigla da liga, que é nome próprio. `NHL` e `MLB` ficam pelo mesmo motivo, e o glossário já registra em prosa que as siglas de liga não se traduzem",
+  ],
+  ["NHL", "a liga de hóquei, pelo motivo de cima"],
+  ["MLB", "a liga de beisebol, pelo motivo de cima"],
+  [
+    "eSports",
+    'o nome da modalidade, com a grafia que ela tem nos dois idiomas. Traduzir daria "esportes eletrônicos", que não cabe num selo e não é o que se diz',
+  ],
   [
     "Terms of Use",
     "o texto jurídico fica em inglês por decisão de 13/12/2026 (#451); título português sobre corpo inglês faria a página anunciar um idioma e escrever outro",
@@ -212,6 +237,12 @@ const SONDADOS_POR_OUTRA_PROVA: ReadonlyArray<{
     caminho: "selo.desde",
     porque:
       "`painel.test.ts` prende as quatro frases do selo nos dois idiomas desde a #482 — a frase sai de um ramo sobre `degrau`, que é união discriminada",
+  },
+  {
+    dicionario: "ADMS_PT",
+    caminho: "detalhe.resumo",
+    porque:
+      "chama `formatarUnidades`, e com a procuração da sonda o número sai `NaN` — o montador entrega-se como ilegível, e com razão. `adms.test.ts` mede-o em português nos dois ramos do período e no singular, ao lado da cobertura inglesa que já existia",
   },
   {
     dicionario: "AVISOS_PT",
