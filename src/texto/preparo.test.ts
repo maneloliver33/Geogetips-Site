@@ -8,7 +8,7 @@ import { PALAVRAS_DA_FORMA, PALAVRAS_DA_FORMA_PT } from "./forma";
 import { AVISOS_PT, textoDosAvisos } from "./avisos";
 import { COMPARTILHAMENTO_PT, textoDoCompartilhamento } from "./compartilhamento";
 import { ESTATISTICAS_PT, textoDasEstatisticas } from "./estatisticas";
-import { textoDoPainel } from "./painel";
+import { PAINEL_PT, textoDoPainel } from "./painel";
 import { HISTORICO_PT, textoDoHistorico } from "./historico";
 import { GRUPOS_PT, textoDosGrupos } from "./grupos";
 import { HOME_PT, textoDaHome } from "./home";
@@ -39,6 +39,7 @@ const EM_PREPARO = {
   GRUPOS_PT: { pt: GRUPOS_PT, en: textoDosGrupos("en") },
   HOME_PT: { pt: HOME_PT, en: textoDaHome("en") },
   NAO_ENCONTRADA_PT: { pt: NAO_ENCONTRADA_PT, en: textoDaPaginaNaoEncontrada("en") },
+  PAINEL_PT: { pt: PAINEL_PT, en: textoDoPainel("en") },
   PALAVRAS_DA_FORMA_PT: { pt: PALAVRAS_DA_FORMA_PT, en: PALAVRAS_DA_FORMA },
   PRODUTOS_PT: { pt: PRODUTOS_PT, en: textoDosProdutos("en") },
   TELEGRAM_PT: { pt: TELEGRAM_PT, en: textoDoTelegram("en") },
@@ -76,6 +77,13 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
     "ROI",
     'sigla que quem aposta no Brasil usa em inglês. "Retorno sobre investimento" é a tradução certa e a palavra errada: ninguém no canal fala assim',
   ],
+  [
+    "7D",
+    "o rótulo da janela de sete dias, e `D` abrevia tanto `days` como `dias`. As quatro janelas ficam idênticas pelo mesmo motivo, e trocar por `7d` em português daria uma letra diferente para a mesma ideia em botões que ficam lado a lado",
+  ],
+  ["30D", "a janela de trinta dias, pelo motivo da de cima"],
+  ["90D", "a de noventa"],
+  ["120D", "a de cento e vinte"],
   [
     "Green",
     "o resultado de uma aposta ganha, na palavra que o canal usa e que a planilha registra. Aparece em rótulo de coluna, em legenda e em caixa alta no cartão de odds, e as três ficam",
@@ -171,6 +179,12 @@ const SONDADOS_POR_OUTRA_PROVA: ReadonlyArray<{
   caminho: string;
   porque: string;
 }> = [
+  {
+    dicionario: "PAINEL_PT",
+    caminho: "selo.desde",
+    porque:
+      "`painel.test.ts` prende as quatro frases do selo nos dois idiomas desde a #482 — a frase sai de um ramo sobre `degrau`, que é união discriminada",
+  },
   {
     dicionario: "AVISOS_PT",
     caminho: "erro.mensagem",
@@ -296,6 +310,36 @@ const semNumero = (n: number) => (texto: string) =>
 const procuracao = (valor: (chave: string) => unknown) =>
   new Proxy({}, { get: (_alvo, chave) => valor(String(chave)) });
 
+/**
+ * Procuração **funda**: devolve outra procuração em cada nível, e só vira texto
+ * quando alguém a interpola.
+ *
+ * A procuração rasa acima entrega o valor na primeira leitura, e por isso morre
+ * num argumento com objeto dentro: `risco.recorte` faz `r.aba.nome`, e com
+ * procuração rasa `r.aba` já é a marca — ler `.nome` de um texto devolve
+ * `undefined`, o rasto condena a combinação, e o montador ia parar na lista dos
+ * que a sonda não lê.
+ *
+ * Esta devolve procuração a cada `.`, e só colapsa em marca no
+ * `Symbol.toPrimitive`. Então `r.aba.nome` chega a texto, e `r.aba.agregado` é
+ * objeto — **verdadeiro** —, o que escolhe o ramo do agregado. O outro ramo fica
+ * para as outras combinações: a rasa já o alcança onde não há aninhamento.
+ *
+ * Não substitui as numéricas. Procuração, funda ou rasa, nunca é `=== 1`, então
+ * `contagem` cai sempre no plural com ela; quem lê o singular é
+ * `procuracao(() => 1)`.
+ */
+const procuracaoFunda = (nome: string): unknown =>
+  new Proxy(
+    {},
+    {
+      get: (_alvo, chave) =>
+        chave === Symbol.toPrimitive || chave === "toString"
+          ? () => `«${nome}»`
+          : procuracaoFunda(String(chave)),
+    }
+  );
+
 const MOLDES_DE_ARGUMENTO: ReadonlyArray<{
   arg: (i: number) => unknown;
   limpa: (texto: string) => string;
@@ -305,6 +349,7 @@ const MOLDES_DE_ARGUMENTO: ReadonlyArray<{
   { arg: () => 1, limpa: semNumero(1) },
   { arg: () => 2, limpa: semNumero(2) },
   { arg: (i) => procuracao((c) => `«a${i}.${c}»`), limpa: SEM_MARCA },
+  { arg: (i) => procuracaoFunda(`f${i}`), limpa: SEM_MARCA },
   { arg: () => procuracao(() => 0), limpa: semNumero(0) },
   { arg: () => procuracao(() => 1), limpa: semNumero(1) },
   { arg: () => procuracao(() => 2), limpa: semNumero(2) },
@@ -378,9 +423,46 @@ function combinacoesDeMolde(aridade: number): number[][] {
  */
 const TEM_LETRA = /\p{L}/u;
 
-function frases(valor: unknown, naoSondados: string[] = [], caminho = ""): string[] {
+/**
+ * As funções que os dois dicionários partilham **por referência** (#482).
+ *
+ * `grafico.eixo` recebe `...SELOS_DO_EIXO`, uma constante de módulo que fica
+ * fora do objeto `PAINEL` porque `eixo.rotulo` precisa de a chamar e um literal
+ * não se referencia por dentro. Os dois idiomas espalham a **mesma** constante,
+ * então `PAINEL_PT.grafico.eixo.milhar` e `PAINEL.grafico.eixo.milhar` não são
+ * duas traduções parecidas: são a mesma função.
+ *
+ * A sonda chamava-as nos dois e encontrava, com razão, saída idêntica — "1.3k u"
+ * é "1.3k u" em qualquer língua. Mas pedir motivo escrito para isso seria pedir
+ * justificação a uma igualdade que o tipo garante: `k`, `M`, `B` e `u` são
+ * neutros, e nem sequer há dois lugares onde pudessem divergir.
+ *
+ * Então a regra, em vez da lista: **referência partilhada não é falha de
+ * tradução.** Quem quiser que o eixo fale línguas diferentes tira a constante do
+ * módulo e põe uma em cada dicionário — e nesse dia há duas referências, a sonda
+ * volta a lê-las, e a prova volta a cobrar.
+ *
+ * Só vale para função. Texto igual nos dois dicionários continua a precisar de
+ * motivo escrito, mesmo que a mesma constante o tenha escrito nos dois: ali a
+ * igualdade é escolha de quem traduz, não consequência do tipo.
+ */
+function funcoesPartilhadas(a: unknown, b: unknown, achadas = new Set<unknown>()) {
+  if (typeof a === "function" && a === b) achadas.add(a);
+  else if (a && b && typeof a === "object" && typeof b === "object")
+    for (const [k, v] of Object.entries(a))
+      funcoesPartilhadas(v, (b as Record<string, unknown>)[k], achadas);
+  return achadas;
+}
+
+function frases(
+  valor: unknown,
+  naoSondados: string[] = [],
+  caminho = "",
+  partilhadas: ReadonlySet<unknown> = new Set()
+): string[] {
   if (typeof valor === "string") return TEM_LETRA.test(valor) ? [valor] : [];
   if (typeof valor === "function") {
+    if (partilhadas.has(valor)) return [];
     const montador = valor as (...args: unknown[]) => unknown;
     const lidas: string[] = [];
     let algumaPassou = false;
@@ -391,7 +473,7 @@ function frases(valor: unknown, naoSondados: string[] = [], caminho = ""): strin
         // A saída não é sempre texto: `rodape.ajuda` devolve `Trecho[]`, que já
         // é estrutura que este mesmo varredor percorre. Então desce nela em vez
         // de desistir — desistir é só para montador que a sonda não chama.
-        const saiu = frases(montador(...args), naoSondados, caminho)
+        const saiu = frases(montador(...args), naoSondados, caminho, partilhadas)
           // Cada molde tira o que ele próprio injetou, e só os desta combinação.
           .map((t) => combo.reduce((x, i) => MOLDES_DE_ARGUMENTO[i].limpa(x), t));
 
@@ -427,10 +509,22 @@ function frases(valor: unknown, naoSondados: string[] = [], caminho = ""): strin
     return [...new Set(lidas)];
   }
   if (Array.isArray(valor))
-    return valor.flatMap((v, i) => frases(v, naoSondados, `${caminho}[${i}]`));
+    return valor.flatMap((v, i) =>
+      frases(v, naoSondados, `${caminho}[${i}]`, partilhadas)
+    );
   if (valor && typeof valor === "object")
-    return Object.entries(valor).flatMap(([k, v]) =>
-      frases(v, naoSondados, caminho ? `${caminho}.${k}` : k)
+    return (
+      Object.entries(valor)
+        // `papel` é o discriminador de `Trecho`, não palavra de ninguém: união
+        // fechada de quatro — `recorte`, `valor`, `perda`, `aviso` — que a tela
+        // lê para escolher como desenha o destaque. Traduzir "recorte" ali faria
+        // o `switch` do componente cair no ramo nenhum, e o tipo não deixaria
+        // compilar — mas a sonda lia-o como frase idêntica à inglesa e pedia
+        // motivo escrito para código. É a mesma natureza da chave de rota.
+        .filter(([k]) => k !== "papel")
+        .flatMap(([k, v]) =>
+          frases(v, naoSondados, caminho ? `${caminho}.${k}` : k, partilhadas)
+        )
     );
   return [];
 }
@@ -618,13 +712,15 @@ describe("dicionários em preparo", () => {
 
   for (const [nome, { pt, en }] of Object.entries(EM_PREPARO)) {
     describe(nome, () => {
+      const comuns = funcoesPartilhadas(pt, en);
+
       it("não deixou frase em inglês", () => {
         // O tipo cobra a chave; não cobra que a frase mudou de idioma.
         // `{ selo: "Something went wrong" }` passa no molde sem reclamar.
         const desculpas = new Set(
           [...IGUAIS_DE_PROPOSITO, ...NAO_SAO_FRASE].map(([f]) => chaveDeExcecao(f))
         );
-        for (const frase of frases(pt).filter((f) => TEM_LETRA.test(f))) {
+        for (const frase of frases(pt, [], "", comuns).filter((f) => TEM_LETRA.test(f))) {
           // Uma frase que a lista de exceções já justifica não é conferida
           // aqui: as duas descrições jurídicas ficaram em inglês de propósito
           // (#451), e é a lista que carrega o motivo.
@@ -644,7 +740,7 @@ describe("dicionários em preparo", () => {
         // Junta todas em vez de parar na primeira: um dicionário com seis
         // frases por traduzir dava seis rodadas da bateria, uma por frase. É o
         // mesmo `culpados` que as cercas de `padroes.test.ts` usam.
-        const iguais = frases(pt).filter(
+        const iguais = frases(pt, [], "", comuns).filter(
           (frase) =>
             TEM_LETRA.test(frase) &&
             !desculpas.has(chaveDeExcecao(frase)) &&
@@ -667,7 +763,7 @@ describe("dicionários em preparo", () => {
         // que um montador precisar de argumento que não é texto, esta prova
         // fica vermelha e obriga a escrever como se confere a frase dele.
         const naoSondados: string[] = [];
-        frases(pt, naoSondados);
+        frases(pt, naoSondados, "", comuns);
         const declarados = declaradosDe(nome);
         const semDono = naoSondados.filter((c) => !declarados.includes(c));
         expect(
@@ -681,7 +777,7 @@ describe("dicionários em preparo", () => {
         // pior do que declaração nenhuma: diz que outra prova cobre uma frase
         // que esta aqui já cobria, e no dia em que a outra sair ninguém nota.
         const naoSondados: string[] = [];
-        frases(pt, naoSondados);
+        frases(pt, naoSondados, "", comuns);
         const sobrando = declaradosDe(nome).filter((c) => !naoSondados.includes(c));
         expect(
           sobrando,
@@ -723,7 +819,7 @@ describe("dicionários em preparo", () => {
         // O molde já cobra as chaves. Esta conta as FRASES, que é outra coisa:
         // uma tradução que emendou duas frases numa só, ou que deixou um item
         // de lista para trás, passa no tipo e morre aqui.
-        expect(frases(pt).length).toBe(frases(en).length);
+        expect(frases(pt, [], "", comuns).length).toBe(frases(en, [], "", comuns).length);
       });
     });
   }
