@@ -39,6 +39,29 @@
  * compilador não tem como ver.
  */
 
+/**
+ * ## O retorno do montador também se alarga (#476)
+ *
+ * A primeira versão parava na assinatura: `(...args: A) => R`, com `R` intacto.
+ * Para `(data: string) => string` dá no mesmo, e foi por isso que passou — os
+ * quatro dicionários traduzidos até então só tinham montadores assim.
+ *
+ * O primeiro montador com **ramo** denunciou o buraco. `numeros.dias` é
+ * `(dias: number) => (dias === 1 ? "betting day" : "betting days")`, e debaixo
+ * de `as const` o retorno é a união dos dois literais. Com `R` intacto, o
+ * português não compilava:
+ *
+ * ```
+ * error TS2322: Type '"dia de aposta" | "dias de aposta"' is not assignable to
+ * type '"betting day" | "betting days"'.
+ * ```
+ *
+ * É exatamente o defeito que a #466 saiu para matar, um nível mais fundo: lá
+ * era o literal do campo, aqui é o literal que o montador devolve. A trava que
+ * importa continua onde estava — o `as const satisfies` da tabela inglesa cobra
+ * as chaves e as formas; o que `Molde` faz é dizer que a **palavra** pode ser
+ * outra, e palavra devolvida por função é palavra na mesma.
+ */
 /** Troca o literal pelo tipo, atravessando função, lista e objeto aninhado. */
 type Alargado<V> = V extends string
   ? string
@@ -47,7 +70,7 @@ type Alargado<V> = V extends string
     : V extends boolean
       ? boolean
       : V extends (...args: infer A) => infer R
-        ? (...args: A) => R
+        ? (...args: A) => Alargado<R>
         : V extends readonly (infer E)[]
           ? readonly Alargado<E>[]
           : V extends object
