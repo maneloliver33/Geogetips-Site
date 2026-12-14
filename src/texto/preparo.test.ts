@@ -5,6 +5,12 @@ import { AVISO, AVISO_PT } from "./conformidade";
 import { ERRO_PT, textoDoErro } from "./erro";
 import { MOLDURA_PT, textoDaMoldura } from "./moldura";
 import { PALAVRAS_DA_FORMA, PALAVRAS_DA_FORMA_PT } from "./forma";
+import { COMPARTILHAMENTO_PT, textoDoCompartilhamento } from "./compartilhamento";
+import { GRUPOS_PT, textoDosGrupos } from "./grupos";
+import { HOME_PT, textoDaHome } from "./home";
+import { NAO_ENCONTRADA_PT, textoDaPaginaNaoEncontrada } from "./naoEncontrada";
+import { PRODUTOS_PT, textoDosProdutos } from "./produtos";
+import { TELEGRAM_PT, textoDoTelegram } from "./telegram";
 import { ROTAS_PT, textoDasRotas } from "./rotas";
 
 /**
@@ -22,7 +28,13 @@ const EM_PREPARO = {
   AVISO_PT: { pt: AVISO_PT, en: AVISO },
   ERRO_PT: { pt: ERRO_PT, en: textoDoErro("en") },
   MOLDURA_PT: { pt: MOLDURA_PT, en: textoDaMoldura("en") },
+  COMPARTILHAMENTO_PT: { pt: COMPARTILHAMENTO_PT, en: textoDoCompartilhamento("en") },
+  GRUPOS_PT: { pt: GRUPOS_PT, en: textoDosGrupos("en") },
+  HOME_PT: { pt: HOME_PT, en: textoDaHome("en") },
+  NAO_ENCONTRADA_PT: { pt: NAO_ENCONTRADA_PT, en: textoDaPaginaNaoEncontrada("en") },
   PALAVRAS_DA_FORMA_PT: { pt: PALAVRAS_DA_FORMA_PT, en: PALAVRAS_DA_FORMA },
+  PRODUTOS_PT: { pt: PRODUTOS_PT, en: textoDosProdutos("en") },
+  TELEGRAM_PT: { pt: TELEGRAM_PT, en: textoDoTelegram("en") },
   ROTAS_PT: { pt: ROTAS_PT, en: textoDasRotas("en") },
 } as const;
 
@@ -49,6 +61,19 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
   ],
   ["Privacy Policy", "mesma razão de /terms (#451)"],
   [
+    "GeogeTips - Sigma",
+    "nome próprio de canal do Telegram: traduzir é renomear o produto. O docblock de `grupos.ts` separa os dois papéis — `gratis` é descrição e sai de interface, `sigma` é marca",
+  ],
+  ["Sigma", "a forma curta da mesma marca"],
+  [
+    "ROI",
+    'sigla que quem aposta no Brasil usa em inglês. "Retorno sobre investimento" é a tradução certa e a palavra errada: ninguém no canal fala assim',
+  ],
+  [
+    " green ·  red",
+    '"green" e "red" são o vocabulário de quem aposta no Brasil, não anglicismo por preguiça. Trocar por "ganhou" e "perdeu" faria o site falar uma língua que o canal não fala',
+  ],
+  [
     ", ",
     'a vírgula que separa data de hora: os dois idiomas escrevem "03 de set de 2026, 14:32" com a mesma pontuação. Está aqui porque a sonda de montador lê o que fica entre os argumentos, e entre eles não há palavra nenhuma',
   ],
@@ -62,16 +87,97 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
   ],
 ];
 
+/**
+ * Valores que um dicionário guarda e que **não são frase** (#476).
+ *
+ * Diferente de `IGUAIS_DE_PROPOSITO`: aquela lista é para frase que sai igual
+ * em português por uma razão de língua — marca, sigla, palavra que a comunidade
+ * de apostas usa em inglês. Esta é para valor que nunca foi texto de tela:
+ * chave de rota, endereço, número, pontuação.
+ *
+ * ## Por que duas listas, e não uma maior
+ *
+ * Porque a de exceções diz, no próprio docblock, que é curta de propósito — ela
+ * é o lugar onde um "não traduzi" se disfarça de "não se traduz", e por isso
+ * cada entrada tem de se justificar sozinha. Dos dez valores que a porta de
+ * entrada trouxe, **seis não eram frase**: duas chaves de rota, um endereço, um
+ * número, um travessão e uma barra. Enfiá-los lá faria a lista triplicar com
+ * entradas que não têm nada que justificar, e quem a lesse a seguir deixaria de
+ * distinguir decisão de língua de ruído de estrutura.
+ *
+ * Quem acrescentar aqui tem de poder dizer **por que o valor não é texto**. Se
+ * o motivo for sobre língua, a entrada é da outra lista.
+ */
+const NAO_SAO_FRASE: ReadonlyArray<readonly [string, string]> = [
+  ["painel", "chave de rota: `destino` de um cartão de produto, lida por `caminho()`"],
+  ["telegram", "chave de rota, como acima"],
+  [
+    "/en/dashboard",
+    'endereço, não frase: é `caminho("painel")` na prévia da home. Sai no idioma padrão porque o idioma dos endereços é a trava `PENDENTES`, de `caminhos.test.ts`, onde a entrada da home já está',
+  ],
+  ["24/7", "um número com uma barra"],
+  ["—", "um travessão: o que a prévia mostra onde ainda não há valor"],
+  [" / ", "a barra que separa a página atual do total, no carrossel"],
+];
+
 /** Marcas de língua inglesa, parentes das de `e2e/acessibilidade.spec.ts`. */
 const MARCA_INGLESA = /\b(the|your|and|with|this|that|from|will|was|were)\b/i;
 
 /**
- * A marca que entra no lugar de um argumento ao sondar um montador.
+ * Os quatro moldes de argumento com que a sonda chama cada montador.
  *
- * Em guilhemés porque nenhuma frase do site as usa, e porque sobrevive ao
- * `String()` de qualquer montador — se saísse na frase medida, saía visível.
+ * ## Por que quatro, e não um (#476)
+ *
+ * Porque um só deixava dois buracos, e esta área tem seis montadores que caem
+ * neles:
+ *
+ * - **argumento que é objeto.** `previa.acerto.placar` recebe
+ *   `{ greens, reds }`. Com texto no lugar do objeto, `d.greens` sai
+ *   `undefined`, e a frase medida vira "undefined green · undefined red" — não
+ *   estoura, não vai para `naoSondados`, e mede a coisa errada em silêncio. O
+ *   molde de procuração devolve marca para qualquer propriedade pedida.
+ * - **montador com ramo singular e plural.** `numeros.dias` escolhe entre "dia
+ *   de aposta" e "dias de aposta" por `=== 1`. Com texto no argumento a
+ *   comparação é sempre falsa, e **metade das formas nunca era lida**. Os
+ *   moldes `1` e `2` abrem os dois ramos.
+ *
+ * Os quatro são tentados, e o que o montador não aceita estoura e é descartado.
+ * Só vai para `naoSondados` o montador que **nenhum** dos quatro consegue
+ * chamar — buraco visível não é buraco.
+ *
+ * A marca vai em guilhemés porque nenhuma frase do site as usa, e sai depois
+ * por padrão (`«…»`) e não por valor exato, que é o que permite à
+ * procuração inventar marca para propriedade que a sonda não conhecia.
+ *
+ * ## Cada molde limpa o que ele próprio injetou
+ *
+ * A primeira versão deixava o número na frase medida: `junta.dataEHora(1, 1)`
+ * saía "1, 1", que é **idêntico ao inglês** — e a prova de frase idêntica
+ * reprovou, com razão, porque identidade é precisamente o que ela caça. O ruído
+ * não era inofensivo; era falso vermelho à espera.
+ *
+ * Então o molde de texto e o de procuração tiram as marcas por padrão, e os
+ * numéricos tiram **o seu próprio número**, com `(?<!\d)n(?!\d)` para não
+ * comer dígito que é conteúdo: "1, 1" vira ", ", e "18+" fica inteiro.
  */
-const marca = (i: number) => `«arg${i}»`;
+const SEM_MARCA = (texto: string) => texto.replace(/\u00ab[^\u00bb]*\u00bb/g, "");
+
+/** Tira o número que o molde injetou, e só ele: "1, 1" vira ", ", "18+" fica. */
+const semNumero = (n: number) => (texto: string) =>
+  SEM_MARCA(texto.replace(new RegExp(`(?<!\\d)${n}(?!\\d)`, "g"), ""));
+
+const MOLDES_DE_ARGUMENTO: ReadonlyArray<{
+  arg: (i: number) => unknown;
+  limpa: (texto: string) => string;
+}> = [
+  { arg: (i) => `«a${i}»`, limpa: SEM_MARCA },
+  { arg: () => 1, limpa: semNumero(1) },
+  { arg: () => 2, limpa: semNumero(2) },
+  {
+    arg: (i) => new Proxy({}, { get: (_a, c) => `«a${i}.${String(c)}»` }),
+    limpa: SEM_MARCA,
+  },
+];
 
 /**
  * Todo texto de um dicionário, incluindo o que está dentro de lista, objeto e
@@ -102,18 +208,39 @@ function frases(valor: unknown, naoSondados: string[] = [], caminho = ""): strin
   if (typeof valor === "string") return [valor];
   if (typeof valor === "function") {
     const montador = valor as (...args: unknown[]) => unknown;
-    const args = Array.from({ length: montador.length }, (_, i) => marca(i));
-    const semMarcas = (texto: string) =>
-      args.reduce((t, a) => t.split(a).join(""), texto);
-    try {
-      // A saída não é sempre texto: `rodape.ajuda` devolve `Trecho[]`, que já é
-      // estrutura que este mesmo varredor percorre. Então desce nela em vez de
-      // desistir — desistir é só para montador que a sonda não consegue chamar.
-      return frases(montador(...args), naoSondados, caminho).map(semMarcas);
-    } catch {
+    const lidas: string[] = [];
+    let algumaPassou = false;
+
+    for (const molde of MOLDES_DE_ARGUMENTO) {
+      const args = Array.from({ length: montador.length }, (_, i) => molde.arg(i));
+      try {
+        // A saída não é sempre texto: `rodape.ajuda` devolve `Trecho[]`, que já
+        // é estrutura que este mesmo varredor percorre. Então desce nela em vez
+        // de desistir — desistir é só para montador que a sonda não chama.
+        const saiu = frases(montador(...args), naoSondados, caminho)
+          .map(molde.limpa)
+          // Molde que não servia ao montador deixa rasto: com texto no lugar de
+          // um objeto, `d.greens` sai `undefined` e a frase medida vira
+          // "undefined green · undefined red". Nenhum texto do site diz
+          // "undefined", então a palavra é assinatura de molde errado — e a
+          // saída inteira se descarta, porque o molde da procuração mede a
+          // mesma frase sem rasto nenhum.
+          .filter((frase) => !frase.includes("undefined"));
+        if (saiu.length) {
+          lidas.push(...saiu);
+          algumaPassou = true;
+        }
+      } catch {
+        // Molde que este montador não aceita. Só conta como buraco se nenhum
+        // dos quatro passar.
+      }
+    }
+
+    if (!algumaPassou) {
       naoSondados.push(caminho);
       return [];
     }
+    return [...new Set(lidas)];
   }
   if (Array.isArray(valor))
     return valor.flatMap((v, i) => frases(v, naoSondados, `${caminho}[${i}]`));
@@ -145,7 +272,10 @@ describe("dicionários em preparo", () => {
       it("não deixou frase em inglês", () => {
         // O tipo cobra a chave; não cobra que a frase mudou de idioma.
         // `{ selo: "Something went wrong" }` passa no molde sem reclamar.
-        const desculpas = new Set(IGUAIS_DE_PROPOSITO.map(([f]) => f));
+        const desculpas = new Set([
+          ...IGUAIS_DE_PROPOSITO.map(([f]) => f),
+          ...NAO_SAO_FRASE.map(([f]) => f),
+        ]);
         for (const frase of frases(pt)) {
           // Uma frase que a lista de exceções já justifica não é conferida
           // aqui: as duas descrições jurídicas ficaram em inglês de propósito
@@ -159,15 +289,21 @@ describe("dicionários em preparo", () => {
         // A marca de língua acima não pega rótulo curto — "Try again" não tem
         // artigo nenhum, e passaria. Esta pega, comparando com o irmão inglês.
         const inglesas = new Set(frases(en));
-        const desculpas = new Set(IGUAIS_DE_PROPOSITO.map(([f]) => f));
+        const desculpas = new Set([
+          ...IGUAIS_DE_PROPOSITO.map(([f]) => f),
+          ...NAO_SAO_FRASE.map(([f]) => f),
+        ]);
 
-        for (const frase of frases(pt)) {
-          if (desculpas.has(frase)) continue;
-          expect(
-            inglesas.has(frase),
-            `"${frase}" está igual no dicionário inglês — traduza, ou escreva o motivo em IGUAIS_DE_PROPOSITO`
-          ).toBe(false);
-        }
+        // Junta todas em vez de parar na primeira: um dicionário com seis
+        // frases por traduzir dava seis rodadas da bateria, uma por frase. É o
+        // mesmo `culpados` que as cercas de `padroes.test.ts` usam.
+        const iguais = frases(pt).filter(
+          (frase) => !desculpas.has(frase) && inglesas.has(frase)
+        );
+        expect(
+          iguais,
+          `frase igual à inglesa sem motivo escrito — traduza, ou escreva o porquê em IGUAIS_DE_PROPOSITO:\n- ${iguais.join("\n- ")}`
+        ).toEqual([]);
       });
 
       it("não tem montador que a sonda não consiga ler", () => {

@@ -104,6 +104,46 @@ const PRODUTOS_POR_IDIOMA = { en: PRODUTOS } satisfies Record<
   Molde<typeof PRODUTOS>
 >;
 
+/**
+ * A página de produtos em português.
+ *
+ * A `regua` é a frase que prende o resto: diz que afirmação sem número no
+ * painel não é afirmação. Traduzi-la de leve esvaziaria a página inteira, que
+ * existe precisamente para dizer que ainda não há nada à venda.
+ */
+export const PRODUTOS_PT: Molde<typeof PRODUTOS> = {
+  selo: "Em breve",
+
+  cabecalho: "Coisa nova vem aí.",
+
+  texto:
+    "Ainda não há nada à venda aqui. Esta página existe antes dos produtos: " +
+    "conforme cada um for construído, aparece aqui, com o preço e o que inclui " +
+    "escritos sem rodeio.",
+  hoje: {
+    titulo: "O que existe hoje",
+    itens: [
+      {
+        destino: "painel",
+        nome: "O registro público",
+        texto:
+          "Cada aposta na planilha, com ROI, taxa de acerto e banca ao longo do " +
+          "tempo. Gratuito, e sem conta para abrir.",
+      },
+      {
+        destino: "telegram",
+        nome: "O grupo gratuito do Telegram",
+        texto: "Onde as entradas são postadas, conforme são enviadas. Entrada gratuita.",
+      },
+    ],
+  },
+
+  regua:
+    "O que acabar nesta página vai ser defendido com os mesmos números que você " +
+    "já pode conferir sozinho. Se uma afirmação daqui não está no painel, não é " +
+    "afirmação.",
+};
+
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosProdutos(idioma: Idioma) {
   return PRODUTOS_POR_IDIOMA[idioma];

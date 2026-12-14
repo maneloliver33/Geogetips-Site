@@ -67,6 +67,25 @@ const COMPARTILHAMENTO_POR_IDIOMA = { en: COMPARTILHAMENTO } satisfies Record<
   Molde<typeof COMPARTILHAMENTO>
 >;
 
+/**
+ * O cartão de prévia em português.
+ *
+ * As três métricas vão em caixa alta como no inglês, porque é a forma do
+ * cartão, não ortografia: são rótulos curtos debaixo de números grandes.
+ * "ACERTO" em vez de "TAXA DE ACERTO" pela mesma razão — largura.
+ */
+export const COMPARTILHAMENTO_PT: Molde<typeof COMPARTILHAMENTO> = {
+  alt: "GeogeTips — análise e resultados de apostas esportivas",
+
+  rodape: "Registro, análise e controle de banca — com dado, não com palpite.",
+
+  metricas: {
+    apostas: "APOSTAS",
+    acerto: "ACERTO",
+    resultado: "RESULTADO",
+  },
+};
+
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDoCompartilhamento(idioma: Idioma) {
   return COMPARTILHAMENTO_POR_IDIOMA[idioma];
