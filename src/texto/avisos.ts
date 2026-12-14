@@ -1,7 +1,7 @@
 import type { Idioma } from "@/lib/caminhos";
 import type { Molde } from "./molde";
 import type { CausaDeFalha } from "@/lib/falhaDeLeitura";
-import { mesDaAbaPorExtenso, type Trecho } from "./forma";
+import type { Trecho } from "./forma";
 
 /**
  * O que o site diz sobre o **estado dos dados**.
@@ -96,8 +96,19 @@ const AVISOS = {
      * `src/lib/falhaDeLeitura.ts` deixa esta função sem retorno em todos os
      * caminhos, e o `tsc` reprova **aqui** — que é onde a decisão de como
      * contá-la pertence.
+     *
+     * ## Por que o mês entra por argumento (#467)
+     *
+     * Porque `mesDaAbaPorExtenso` passou a pedir idioma, e um dicionário é
+     * dado: não tem hook nem `params` para o obter. A alternativa seria o
+     * ponto de chamada escrever a frase do mês, e para isso ele teria de
+     * repetir o discriminante `causa === "mes-ausente"` — desfazendo
+     * exatamente a exaustividade que o parágrafo acima defende.
+     *
+     * Entra o **formatador**, não a palavra pronta: assim o `switch` continua
+     * sendo o único lugar que sabe qual causa carrega mês.
      */
-    mensagem: (causa: CausaDeFalha): string => {
+    mensagem: (causa: CausaDeFalha, mesPorExtenso: (aba: string) => string): string => {
       switch (causa.causa) {
         // As duas dividem a frase de propósito — ver a seção do docblock.
         case "instavel":
@@ -110,7 +121,7 @@ const AVISOS = {
         // O mês sai por extenso e em inglês: o nome cru da aba é identificador
         // da planilha, e nunca vai à tela.
         case "mes-ausente":
-          return `There is no sheet for ${mesDaAbaPorExtenso(causa.aba)} in it yet.`;
+          return `There is no sheet for ${mesPorExtenso(causa.aba)} in it yet.`;
         case "mes-desconhecido":
           return "That is not a month the spreadsheet keeps.";
         case "semServidor":

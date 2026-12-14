@@ -31,7 +31,7 @@ import {
 import { BotaoTelegram, SecaoTelegram } from "@/components/Telegram";
 import { TextoQueCai, Revelar, EntradaSequencial } from "@/components/animacoes";
 import { CarrosselProfundidade } from "@/components/CarrosselProfundidade";
-import { mesEAno } from "@/texto/forma";
+import { textoDaForma } from "@/texto/forma";
 import type { ParamsDeIdioma } from "@/lib/metadados";
 import { textoDaHome } from "@/texto/home";
 
@@ -119,6 +119,7 @@ const passos = (T: Texto) => [T.passos.entrada, T.passos.registro, T.passos.conf
 
 export default async function HomePage({ params }: ParamsDeIdioma) {
   const idioma = await idiomaDaRota(params);
+  const F = textoDaForma(idioma);
   const T = textoDaHome(idioma);
   const FUNCIONALIDADES = funcionalidades(T);
   const PASSOS = passos(T);
@@ -185,7 +186,7 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
             {periodo
               ? T.numeros.apostas({
                   quantas: stats.totalBets,
-                  desde: mesEAno(periodo.desde),
+                  desde: F.mesEAno(periodo.desde),
                 })
               : T.numeros.apostasSemPeriodo(stats.totalBets)}
           </div>

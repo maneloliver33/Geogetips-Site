@@ -17,7 +17,8 @@ import {
   formatarDecimal,
 } from "@/lib/format";
 import { calcularRisco, type DiaFechado } from "@/lib/risco";
-import { dataCurta, dataPorExtenso } from "@/texto/forma";
+import type { Idioma } from "@/lib/caminhos";
+import { textoDaForma } from "@/texto/forma";
 import { textoDoPainel } from "@/texto/painel";
 import type { BetItem } from "@/lib/types";
 
@@ -79,15 +80,33 @@ function Medida({
 }
 
 /** A data de um dia, levando ao feed de Apostas filtrado nele, no mesmo grupo. */
+/**
+ * O link para um dia, com o idioma **por pedido e não por hook** (#467).
+ *
+ * Mesma razão escrita no docblock de `SportBadge`: o componente é de escopo de
+ * módulo, e um `useIdioma()` aqui não teria onde ficar sem cair em guarda.
+ *
+ * ## O texto segue o idioma, o endereço ainda não
+ *
+ * `caminho("apostas")`, seis linhas abaixo, continua com um argumento — ou
+ * seja, `IDIOMA_PADRAO`. Não é esquecimento: a entrada
+ * "src/components/BlocoDeRisco.tsx — o link para o dia" está em `PENDENTES`,
+ * em `src/lib/caminhos.test.ts`, que é a trava que fica vermelha no dia do
+ * segundo idioma e lista os treze sítios um por um. Resolver o endereço é
+ * assunto daquela trava (#445), não deste arquivo.
+ */
 function LinkDoDia({
   dia,
   aba,
   grupo,
+  idioma,
 }: {
   dia: DiaFechado;
   aba: string;
   grupo: IdGrupo;
+  idioma: Idioma;
 }) {
+  const F = textoDaForma(idioma);
   const iso = paraISO(dia.data);
   return (
     <Link
@@ -101,7 +120,7 @@ function LinkDoDia({
     >
       {/* O texto vai por extenso; o `de`/`ate` do endereço acima sai de
           `paraISO(dia.data)`, que é contrato e não muda (#224). */}
-      {dataPorExtenso(dia.data)}
+      {F.dataPorExtenso(dia.data)}
     </Link>
   );
 }
@@ -148,6 +167,7 @@ export function BlocoDeRisco({
   carregando: boolean;
 }) {
   const idioma = useIdioma();
+  const F = textoDaForma(idioma);
   const risco = useMemo(() => calcularRisco(bets), [bets]);
   const { maiorQueda: queda, maiorAlta: alta } = risco;
   const T = textoDoPainel(idioma).risco;
@@ -159,8 +179,8 @@ export function BlocoDeRisco({
     if (valor <= 0 || !ate) return vazio;
     const medida = unidades(valor);
     return de
-      ? T.fase.entre({ valor: medida, de: dataCurta(de), ate: dataCurta(ate) })
-      : T.fase.doInicio({ valor: medida, ate: dataCurta(ate) });
+      ? T.fase.entre({ valor: medida, de: F.dataCurta(de), ate: F.dataCurta(ate) })
+      : T.fase.doInicio({ valor: medida, ate: F.dataCurta(ate) });
   };
 
   return (
@@ -225,7 +245,7 @@ export function BlocoDeRisco({
               valor={formatarValorComSinal(risco.piorDia.lucro)}
               tom={tomDoValor(naEscalaDaTela(risco.piorDia.lucro))}
             >
-              <LinkDoDia dia={risco.piorDia} aba={aba} grupo={grupo} />
+              <LinkDoDia idioma={idioma} dia={risco.piorDia} aba={aba} grupo={grupo} />
               {T.apostasDoDia(risco.piorDia.apostas)}
             </Medida>
           )}
@@ -236,7 +256,7 @@ export function BlocoDeRisco({
               valor={formatarValorComSinal(risco.melhorDia.lucro)}
               tom={tomDoValor(naEscalaDaTela(risco.melhorDia.lucro))}
             >
-              <LinkDoDia dia={risco.melhorDia} aba={aba} grupo={grupo} />
+              <LinkDoDia idioma={idioma} dia={risco.melhorDia} aba={aba} grupo={grupo} />
               {T.apostasDoDia(risco.melhorDia.apostas)}
             </Medida>
           )}

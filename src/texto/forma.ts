@@ -1,7 +1,9 @@
 import { mesDaAba } from "@/lib/calendario";
 import type { Aba } from "@/lib/constants";
 import { type Intervalo, paraISO } from "@/lib/date";
+import type { Idioma } from "@/lib/caminhos";
 import { formatarInteiro } from "@/lib/format";
+import type { Molde } from "./molde";
 
 /**
  * Os primitivos da camada de texto (#127).
@@ -172,453 +174,571 @@ type MesEAno = { ano: number; mes: number };
 type MesDoAno = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 
 /**
- * O nome de cada mês: mapa de **número para rótulo**, indexado pelo 1-12 que o
- * `lib` usa. Eram duas cópias idênticas, em `lib/periodo.ts` e
- * `lib/calendario.ts`, e vieram para cá na #151.
+ * Tudo o que este arquivo escreve e que muda com o idioma — o 15º dicionário.
  *
- * ## Capitalizado, e em português era o contrário
+ * ## Por que os dados saíram de perto das funções (#467)
  *
- * Em inglês o mês é nome próprio: vai com maiúscula mesmo no meio de frase —
- * "since April 2026", "Total for August 2026". Em português o nome ia em
- * minúscula, e o cabeçalho do calendário só **parecia** capitalizado, porque
- * quem punha a maiúscula lá é o CSS, com `first-letter:uppercase`. Esse
- * `first-letter` continua no lugar e agora não tem efeito nenhum — ele não
- * duplica maiúscula, só repete a que já está aqui.
+ * Porque até aqui eles **eram** as funções: `MESES`, `MESES_CURTOS` e
+ * `CAMPO_VAZIO` moravam em escopo de módulo, e as nove funções liam-nos
+ * diretamente. Com um idioma só isso nunca errou; com dois, nenhuma delas tinha
+ * como saber qual tabela ler — e acrescentar um argumento a cada uma deixaria
+ * as **chamadas internas** sem ninguém olhando: `intervaloEmPalavras` chama
+ * `dataPorExtenso` quatro vezes, `periodoDaAba` e `rotuloDaAba` chamam
+ * `mesDaAbaPorExtenso`, e esta chama `mesEAno`. Seis chamadas que compilariam
+ * verdes imprimindo inglês dentro de página de outro idioma.
  *
- * ## Os doze de `lib/constants.ts` não são estes
+ * Separando os dados, essa classe de defeito deixa de ser **possível** em vez
+ * de passar a ser evitada: dentro de `montar` não existe tabela em escopo de
+ * módulo para função nenhuma ler por engano.
  *
- * Lá eles montam o nome da aba da planilha — "Agosto26" — e `ordemDaAba` os lê
- * de volta. Eram as mesmas doze palavras em dois papéis sem relação; depois da
- * #218 nem as palavras coincidem, e a fronteira ficou visível no próprio texto.
- * Traduzir os de lá faz o site pedir "August26" a uma planilha que só tem
- * "Agosto26", a leitura cai no caminho de reserva, a ordenação zera e **nada
- * fica vermelho**. É a mesma fronteira que `selos.ts` descreve para "Futebol" e
- * que `lib/padroes.ts` registra do outro lado.
+ * ## Por que as quatro preposições são montadores, e não prefixos
  *
- * As duas aparecem na mesma tela, e desde a #292 em papéis separados: o
- * `value` do `<option>` do seletor é "Agosto26", montado pelos doze de lá,
- * e tudo o que se **lê** — a opção, o título do gráfico, o calendário — diz
- * "August 2026", montado pelos doze daqui. Antes da #292 o seletor imprimia o
- * identificador, e as duas listas apareciam lado a lado na tela como se fossem
- * a mesma coisa.
- *
- * ## Por que o índice leva um `as`, e por que ele não é dívida nova
- *
- * O `satisfies` cobra as doze chaves: mês sem nome não compila, e nome que
- * sobrou de uma chave apagada também não. O preço é que `MesEAno["mes"]` é
- * `number`, e indexar um registro de doze chaves com `number` não passa.
- *
- * Estreitar `mes` para a união empurraria três conversões para dentro de
- * `src/lib` — `ordem % 100`, `c % 100` e o `split("/")` do primeiro dia —, que
- * é pior. E a exposição é exatamente a que `NOMES[mes - 1]` já tinha antes
- * desta mudança: `MesEAno` só nasce de data lida, nunca de número digitado.
+ * Porque prefixo mais concatenação trava a ordem das palavras. O inglês escreve
+ * `${de} to ${ate}`, sem palavra antes da primeira data; o português precisa de
+ * "de" ali. É o mesmo motivo que fez o `prefixo` de `Periodo` sair na #172, e o
+ * mesmo que fez `Trecho` existir.
  */
-const MESES = {
-  1: "January",
-  2: "February",
-  3: "March",
-  4: "April",
-  5: "May",
-  6: "June",
-  7: "July",
-  8: "August",
-  9: "September",
-  10: "October",
-  11: "November",
-  12: "December",
-} as const satisfies Record<MesDoAno, string>;
+type PalavrasDaForma = {
+  meses: Record<MesDoAno, string>;
+  mesesCurtos: Record<MesDoAno, string>;
+  campoVazio: { partida: string; tip: string; casa: string; tipster: string };
+  intervalo: {
+    dia: (data: string) => string;
+    deAte: (de: string, ate: string) => string;
+    desde: (de: string) => string;
+    ate: (ate: string) => string;
+  };
+  aba: { todas: string; rotuloDeTodas: string };
+};
+
+const PALAVRAS = {
+  /**
+   * O nome de cada mês: mapa de **número para rótulo**, indexado pelo 1-12 que o
+   * `lib` usa. Eram duas cópias idênticas, em `lib/periodo.ts` e
+   * `lib/calendario.ts`, e vieram para cá na #151.
+   *
+   * ## Capitalizado, e em português era o contrário
+   *
+   * Em inglês o mês é nome próprio: vai com maiúscula mesmo no meio de frase —
+   * "since April 2026", "Total for August 2026". Em português o nome ia em
+   * minúscula, e o cabeçalho do calendário só **parecia** capitalizado, porque
+   * quem punha a maiúscula lá é o CSS, com `first-letter:uppercase`. Esse
+   * `first-letter` continua no lugar e agora não tem efeito nenhum — ele não
+   * duplica maiúscula, só repete a que já está aqui.
+   *
+   * ## Os doze de `lib/constants.ts` não são estes
+   *
+   * Lá eles montam o nome da aba da planilha — "Agosto26" — e `ordemDaAba` os lê
+   * de volta. Eram as mesmas doze palavras em dois papéis sem relação; depois da
+   * #218 nem as palavras coincidem, e a fronteira ficou visível no próprio texto.
+   * Traduzir os de lá faz o site pedir "August26" a uma planilha que só tem
+   * "Agosto26", a leitura cai no caminho de reserva, a ordenação zera e **nada
+   * fica vermelho**. É a mesma fronteira que `selos.ts` descreve para "Futebol" e
+   * que `lib/padroes.ts` registra do outro lado.
+   *
+   * As duas aparecem na mesma tela, e desde a #292 em papéis separados: o
+   * `value` do `<option>` do seletor é "Agosto26", montado pelos doze de lá,
+   * e tudo o que se **lê** — a opção, o título do gráfico, o calendário — diz
+   * "August 2026", montado pelos doze daqui. Antes da #292 o seletor imprimia o
+   * identificador, e as duas listas apareciam lado a lado na tela como se fossem
+   * a mesma coisa.
+   *
+   * ## Por que o índice leva um `as`, e por que ele não é dívida nova
+   *
+   * O `satisfies` cobra as doze chaves: mês sem nome não compila, e nome que
+   * sobrou de uma chave apagada também não. O preço é que `MesEAno["mes"]` é
+   * `number`, e indexar um registro de doze chaves com `number` não passa.
+   *
+   * Estreitar `mes` para a união empurraria três conversões para dentro de
+   * `src/lib` — `ordem % 100`, `c % 100` e o `split("/")` do primeiro dia —, que
+   * é pior. E a exposição é exatamente a que `NOMES[mes - 1]` já tinha antes
+   * desta mudança: `MesEAno` só nasce de data lida, nunca de número digitado.
+   */
+  meses: {
+    1: "January",
+    2: "February",
+    3: "March",
+    4: "April",
+    5: "May",
+    6: "June",
+    7: "July",
+    8: "August",
+    9: "September",
+    10: "October",
+    11: "November",
+    12: "December",
+  },
+
+  /**
+   * O que a tela escreve onde a planilha não preencheu a célula.
+   *
+   * Estas duas frases eram `"Aposta Registrada"` e `"Aposta"`, datilografadas em
+   * `lib/linhas.ts` — camada de dados escrevendo texto de tela, que é o defeito
+   * que a #226 veio desfazer. Hoje o campo vazio chega **vazio**, e quem o nomeia
+   * é esta constante.
+   *
+   * Moram aqui, e não em `apostas.ts`, porque três telas escrevem o mesmo campo:
+   * o feed, a lista do Painel e o diálogo de detalhe. É a regra do topo deste
+   * arquivo — sobe para cá o que mais de uma seção precisa, e só depois de haver
+   * mais de uma.
+   *
+   * A voz é a da casa: o site já escreve "No bets in this period.", "No value" e
+   * "No surebet". Não dizem "aposta não registrada", que contradiria a promessa
+   * do canal — a aposta **está** registrada; o que falta é o campo.
+   *
+   * ## Onde a ausência ganha nome, e onde ela fica calada
+   *
+   * Não é "sempre que o campo estiver vazio". A regra, achada conferindo as
+   * telas, é a de **quem anuncia o campo**:
+   *
+   * - tem rótulo escrito ao lado (`Bookmaker:`, `Tipster:`, no diálogo de
+   *   detalhe) ou cabeçalho de coluna em cima (a visão de tabela do feed) →
+   *   **nomeia**. Rótulo com nada depois não se lê como "não informado", se lê
+   *   como tela quebrada — e célula em branco numa coluna, idem;
+   * - é pílula solta numa linha de cartão, sem rótulo → **fica calada**, e a
+   *   ausência da pílula já diz. É o caso do selo de adm no feed
+   *   (`bet.tipster && …`) e da linha compacta do /dashboard
+   *   (`bet.casa && …`): as duas guardas são anteriores à #226, nunca
+   *   disparavam porque a camada de dados preenchia o campo, e hoje fazem o que
+   *   quem as escreveu queria.
+   *
+   * O selo de casa no cartão do feed sai nomeado por tabela: quem decide é o
+   * próprio `BookieBadge`, num lugar só, e ele também serve a tabela e o
+   * detalhe. Trocar isso por três guardas nas chamadas devolveria a decisão para
+   * três arquivos.
+   *
+   * ## O CSV não recebe nenhuma destas palavras
+   *
+   * `lib/csv.ts` exporta o campo cru, e continua assim de propósito: célula
+   * vazia numa planilha quer dizer "sem dado", e pôr frase de tela num arquivo
+   * de dados seria refazer, do lado de fora, exatamente a inversão que a #226
+   * desfez por dentro.
+   */
+  campoVazio: {
+    partida: "No match recorded",
+    tip: "No market recorded",
+    /** O balde de quem não tem casa, na decomposição por casa de um adm. */
+    casa: "No bookmaker",
+    /** O balde de quem não tem adm, no ranking de adms. */
+    tipster: "No tipster",
+  },
+
+  /**
+   * Os doze meses abreviados, para a data de uma linha.
+   *
+   * Segunda lista, e de propósito: a de cima escreve o cabeçalho de um mês
+   * inteiro ("September 2026") e esta escreve a data de uma aposta
+   * ("03 Sep 2026"), onde o nome por extenso não caberia numa célula de tabela.
+   */
+  mesesCurtos: {
+    1: "Jan",
+    2: "Feb",
+    3: "Mar",
+    4: "Apr",
+    5: "May",
+    6: "Jun",
+    7: "Jul",
+    8: "Aug",
+    9: "Sep",
+    10: "Oct",
+    11: "Nov",
+    12: "Dec",
+  },
+  /**
+   * As quatro preposições de intervalo, cada uma com a data já escrita dentro.
+   * O porquê de serem montadores, e não prefixos, está no docblock do tipo.
+   */
+  intervalo: {
+    dia: (data: string) => `on ${data}`,
+    deAte: (de: string, ate: string) => `${de} to ${ate}`,
+    desde: (de: string) => `from ${de}`,
+    ate: (ate: string) => `until ${ate}`,
+  },
+
+  /**
+   * Os dois rótulos da aba agregada, lado a lado de propósito.
+   *
+   * `todas` entra em frase montada ("over all months") e `rotuloDeTodas` é o
+   * rótulo solto da aba. São diferentes porque um é complemento e o outro é
+   * título — e `controles.ts` ainda tem um terceiro, "All Months (Overall)",
+   * para a opção do seletor. Os três estão presos por provas dos respectivos
+   * dicionários; unificá-los por parecerem a mesma coisa quebra as três.
+   */
+  aba: { todas: "all months", rotuloDeTodas: "Overall" },
+} as const satisfies PalavrasDaForma;
 
 /**
- * O que a tela escreve onde a planilha não preencheu a célula.
+ * As nove funções, atadas às palavras de um idioma.
  *
- * Estas duas frases eram `"Aposta Registrada"` e `"Aposta"`, datilografadas em
- * `lib/linhas.ts` — camada de dados escrevendo texto de tela, que é o defeito
- * que a #226 veio desfazer. Hoje o campo vazio chega **vazio**, e quem o nomeia
- * é esta constante.
+ * ## Por que uma fábrica, e não um argumento a mais em cada função
  *
- * Moram aqui, e não em `apostas.ts`, porque três telas escrevem o mesmo campo:
- * o feed, a lista do Painel e o diálogo de detalhe. É a regra do topo deste
- * arquivo — sobe para cá o que mais de uma seção precisa, e só depois de haver
- * mais de uma.
+ * Porque seis das chamadas são **internas** — `intervaloEmPalavras` chama
+ * `dataPorExtenso` quatro vezes, `periodoDaAba` e `rotuloDaAba` chamam
+ * `mesDaAbaPorExtenso`, e esta chama `mesEAno`. Com argumento a mais, esquecer
+ * de repassá-lo numa delas compila verde e imprime inglês dentro de página de
+ * outro idioma, sem teste nenhum para acusar.
  *
- * A voz é a da casa: o site já escreve "No bets in this period.", "No value" e
- * "No surebet". Não dizem "aposta não registrada", que contradiria a promessa
- * do canal — a aposta **está** registrada; o que falta é o campo.
+ * Aqui não há como esquecer: as nove fecham sobre `p`, e não existe tabela em
+ * escopo de módulo para elas lerem por engano.
  *
- * ## Onde a ausência ganha nome, e onde ela fica calada
+ * ## Como se usa
  *
- * Não é "sempre que o campo estiver vazio". A regra, achada conferindo as
- * telas, é a de **quem anuncia o campo**:
- *
- * - tem rótulo escrito ao lado (`Bookmaker:`, `Tipster:`, no diálogo de
- *   detalhe) ou cabeçalho de coluna em cima (a visão de tabela do feed) →
- *   **nomeia**. Rótulo com nada depois não se lê como "não informado", se lê
- *   como tela quebrada — e célula em branco numa coluna, idem;
- * - é pílula solta numa linha de cartão, sem rótulo → **fica calada**, e a
- *   ausência da pílula já diz. É o caso do selo de adm no feed
- *   (`bet.tipster && …`) e da linha compacta do /dashboard
- *   (`bet.casa && …`): as duas guardas são anteriores à #226, nunca
- *   disparavam porque a camada de dados preenchia o campo, e hoje fazem o que
- *   quem as escreveu queria.
- *
- * O selo de casa no cartão do feed sai nomeado por tabela: quem decide é o
- * próprio `BookieBadge`, num lugar só, e ele também serve a tabela e o
- * detalhe. Trocar isso por três guardas nas chamadas devolveria a decisão para
- * três arquivos.
- *
- * ## O CSV não recebe nenhuma destas palavras
- *
- * `lib/csv.ts` exporta o campo cru, e continua assim de propósito: célula
- * vazia numa planilha quer dizer "sem dado", e pôr frase de tela num arquivo
- * de dados seria refazer, do lado de fora, exatamente a inversão que a #226
- * desfez por dentro.
+ * `const F = textoDaForma(idioma)`, escrito **na linha logo abaixo** do
+ * `useIdioma()` — nunca ao lado do `const T`, que em três telas nasce depois
+ * dos `useMemo` e poria `F` na zona morta de um `const`.
  */
-export const CAMPO_VAZIO = {
-  partida: "No match recorded",
-  tip: "No market recorded",
-  /** O balde de quem não tem casa, na decomposição por casa de um adm. */
-  casa: "No bookmaker",
-  /** O balde de quem não tem adm, no ranking de adms. */
-  tipster: "No tipster",
-} as const;
-
-/**
- * Os doze meses abreviados, para a data de uma linha.
- *
- * Segunda lista, e de propósito: a de cima escreve o cabeçalho de um mês
- * inteiro ("September 2026") e esta escreve a data de uma aposta
- * ("03 Sep 2026"), onde o nome por extenso não caberia numa célula de tabela.
- */
-const MESES_CURTOS = {
-  1: "Jan",
-  2: "Feb",
-  3: "Mar",
-  4: "Apr",
-  5: "May",
-  6: "Jun",
-  7: "Jul",
-  8: "Aug",
-  9: "Sep",
-  10: "Oct",
-  11: "Nov",
-  12: "Dec",
-} as const satisfies Record<MesDoAno, string>;
-
-/**
- * A data de uma aposta, como a tela a escreve: "24/08/2026" → "24 Aug 2026".
- *
- * ## Por que o mês vai por nome, e não por número
- *
- * `08/09/2026` é 8 de setembro para um britânico e 9 de agosto para um
- * americano, e o site vai ser lido pelos dois. A leitura errada é **silenciosa**
- * — não há nada na tela que denuncie —, e por isso o formato de número puro
- * saiu em vez de virar `MM/DD/YYYY` (#224).
- *
- * ## Por que aqui, e não em `lib/date.ts`
- *
- * Porque "Aug" é **palavra**, e o docblock de `lib/date.ts` escreveu a régua
- * antes de ela ser necessária: "símbolo em volta de número que o código
- * calculou é da biblioteca; palavra que a pessoa lê é da camada de texto".
- * `date.ts` também está na cerca de `padroes.test.ts`, que o proíbe de importar
- * `@/texto` — e pedir a ele que escreva doze abreviações em inglês seria criar
- * a terceira lista de meses do repositório, longe das outras duas.
- *
- * ## Por que à mão, e não `Intl`
- *
- * Medido antes de confiar, e os dois locales candidatos falham:
- * `en-US` com `month: "short"` devolve **"Aug 24, 2026"** (ordem americana),
- * e `en-GB` devolve "24 Aug 2026" em agosto mas **"01 Sept 2026"** em setembro
- * — o CLDR abrevia setembro com quatro letras. Seria certo no mês em que
- * alguém conferisse e errado no seguinte, que é a classe de defeito que esta
- * issue existe para matar.
- *
- * ## O que não é data passa intacto
- *
- * Entra o que a planilha escreveu, e ela nem sempre escreve data: o
- * `SEM_DATA = "—"` chega aqui como cabeçalho de dia. `paraISO` devolve `""`
- * para ele e para qualquer coisa ilegível, e aí a entrada volta como veio —
- * o travessão continua travessão, em vez de virar lixo.
- */
-export function dataPorExtenso(data: string): string {
-  const iso = paraISO(data);
-  if (!iso) return data;
-  const [ano, mes, dia] = iso.split("-");
-  const nome = MESES_CURTOS[Number(mes) as MesDoAno];
-  return nome ? `${dia} ${nome} ${ano}` : data;
-}
-
-/**
- * A mesma data sem o ano: "24/08/2026" → "24 Aug".
- *
- * Para onde o ano é redundante porque o recorte já o diz, e a largura importa:
- * o cartão de risco e os rótulos do eixo do gráfico.
- *
- * Era `data.slice(0, 5)`, escrito dentro do `BlocoDeRisco`, e funcionava só
- * porque `DD/MM/YYYY` tem largura fixa. Com "03 Sep 2026" o mesmo corte
- * devolveria **"03 Se"** — sem erro, sem teste vermelho e sem nada na tela que
- * denunciasse. Cortar texto por posição é o que deixou de ser possível aqui.
- */
-export function dataCurta(data: string): string {
-  const iso = paraISO(data);
-  if (!iso) return data;
-  const [, mes, dia] = iso.split("-");
-  const nome = MESES_CURTOS[Number(mes) as MesDoAno];
-  return nome ? `${dia} ${nome}` : data;
-}
-
-/**
- * O instante da última leitura da planilha: "24 Aug 2026, 14:32:10".
- *
- * Entra o ISO 8601 que a rota carimba (`new Date().toISOString()`), e sai no
- * **relógio de quem lê** — como já era. Isso é de propósito, e é a única data
- * do site que não segue a convenção de meia-noite em São Paulo do
- * `lib/date.ts`: aquela convenção existe para decidir a que DIA DO GRUPO uma
- * aposta pertence, e aqui a pergunta é outra — "há quanto tempo esta página
- * está velha", que é sobre o instante, não sobre o dia.
- *
- * Era `new Date(lidoEm).toLocaleString("pt-BR")`, escrito dentro do
- * /dashboard: o único nome de locale literal da camada de tela, e a única data
- * que a #224 não teria alcançado pelo `format.ts` nem pelo `date.ts`. O site
- * passaria a escrever "24 Aug 2026" em toda parte e "05/12/2026, 14:32:10"
- * aqui.
- *
- * A hora fica em 24 horas, sem `Intl`: é o que o selo já mostrava, e o
- * glossário fixou inglês britânico, onde 24 horas é o normal. Pôr `Intl` aqui
- * traria o "2:32:10 PM" americano junto do `en-US` de `LOCALE_DOS_NUMEROS`,
- * que é decisão de **número**, não de relógio.
- */
-export function dataEHoraDaLeitura(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const doisDigitos = (n: number) => String(n).padStart(2, "0");
-  const data = `${doisDigitos(d.getDate())} ${
-    MESES_CURTOS[(d.getMonth() + 1) as MesDoAno]
-  } ${d.getFullYear()}`;
-  const hora = [d.getHours(), d.getMinutes(), d.getSeconds()].map(doisDigitos).join(":");
-  return `${data}, ${hora}`;
-}
-
-/** `{ ano: 2026, mes: 9 }` → "September 2026". Era `nomeDoMes`, no `lib`. */
-export function mesEAno({ ano, mes }: MesEAno): string {
-  return `${MESES[mes as MesDoAno]} ${ano}`;
-}
-
-/**
- * O mês de uma aba da planilha, como a tela o escreve: "Dezembro26" →
- * "December 2026".
- *
- * ## O identificador continua em português, e tem de continuar
- *
- * "Dezembro26" é o nome da aba **na planilha**, montado pelos doze
- * capitalizados de `lib/constants.ts`, e `ordemDaAba` o lê de volta. Esse nome
- * não se traduz: traduzido, o site pediria "December26" a uma planilha que só
- * tem "Dezembro26", a ordenação zeraria e nada ficaria vermelho.
- *
- * ## O que a #292 separou
- *
- * Até ela, `periodoDaAba` e `rotuloDaAba` devolviam o nome como veio, e o
- * `<option>` do seletor o imprimia. Num site publicado só em inglês, quem
- * visitava lia "Dezembro26" em dezessete posições do Painel.
- *
- * O teste que prendia aquele comportamento se justificava dizendo que traduzir
- * faria o site pedir uma aba inexistente — e confundia duas coisas. O que vai
- * à planilha é o `value` do `<option>`, o `?aba=` do endereço e o estado da
- * tela, e nenhum deles passa por aqui. O que passa por aqui é só palavra, e
- * palavra é justamente o que este arquivo existe para escrever.
- *
- * ## Por que sobre `mesDaAba`, e não com uma lista nova
- *
- * `mesDaAba`, em `lib/calendario.ts`, já lê a aba e devolve `{ ano, mes }`: é a
- * mesma leitura que o calendário faz, e assim não há segunda régua para a
- * mesma conversão. Daí para a palavra é `mesEAno`, logo acima. O repositório
- * segue com duas listas de meses — a da planilha em `lib/constants.ts` e a da
- * tela aqui — e esta função é a ponte entre elas, não uma terceira.
- *
- * ## O que não é mês da planilha passa intacto
- *
- * Mesma política de `dataPorExtenso`: `mesDaAba` devolve `null` para o que não
- * siga mês+ano, e aí a entrada volta como veio. Aba renomeada, aba nova, ou um
- * resumo que alguem criou na planilha aparecem com o nome que têm, em vez de
- * virarem "undefined 2026" na tela.
- */
-export function mesDaAbaPorExtenso(nome: string): string {
-  const mes = mesDaAba(nome);
-  return mes ? mesEAno(mes) : nome;
-}
-
-/**
- * O mês da aba abreviado, para caber em célula estreita: "Dezembro26" → "Dec/26".
- *
- * É a irmã curta de `mesDaAbaPorExtenso`, e as duas se leem juntas: uma escreve
- * o cabeçalho de um mês ("December 2026"), a outra o rótulo que entra numa
- * célula de tabela e debaixo de uma barra de gráfico.
- *
- * ## Por que ela mudou de camada, e não só de idioma (#293)
- *
- * Isto era `abaCurta`, em `lib/constants.ts`, e cortava as três primeiras
- * letras do nome da aba: "Dezembro26" virava "dez/26". Duas coisas erradas, e
- * não uma.
- *
- * A palavra estava em português, num site publicado só em inglês — **sete das
- * doze** abreviações divergem (`fev`, `abr`, `mai`, `ago`, `set`, `out`,
- * `dez`), e cinco coincidem por acaso.
- *
- * E a função devolvia palavra de tela morando em `lib/`. Consertar só o idioma
- * criaria uma **terceira** lista de meses dentro da biblioteca, ao lado de
- * `MESES` e `MESES_CURTOS` que já moram aqui. Por isso ela mudou de lugar: símbolo
- * em volta de número que o código calculou é da biblioteca; palavra que a pessoa
- * lê é da camada de texto.
- *
- * ## A forma, decidida com medida
- *
- * `Dec/26`: capitalizada, barra, ano de dois dígitos. Mantém o desenho que já
- * estava escolhido e muda só o idioma, que é o assunto.
- *
- * Largura não entrou na decisão, porque não separa as candidatas: medido em
- * 10/12/2026 na tela de 375, o rótulo da barra usa JetBrains Mono, e ali
- * "Dec/26", "dec/26" e "Dec 26" ocupam os **mesmos 37,79 px** — seis
- * caracteres em fonte monoespaçada —, exatamente o que "dez/26" ocupava. Na
- * célula da tabela a pior das três pede 48,7 px numa coluna de 76.
- *
- * O que separou foi a leitura. `Dec 26`, com espaço, se lê como **26 de
- * dezembro** em inglês, e esta tela é cheia de número e de data. E a minúscula
- * `dec/26` obrigaria esta função a reescrever a caixa que `MESES_CURTOS` já
- * decidiu, que é ter a mesma decisão em dois lugares.
- *
- * ## O que não é mês passa intacto
- *
- * Mesma política de `mesDaAbaPorExtenso` e da `abaCurta` que ela substitui:
- * `descobrirAbas` devolve o título de **toda** aba da planilha, então uma aba
- * de resumo pode chegar aqui, e ela volta como veio.
- */
-export function mesDaAbaCurto(nome: string): string {
-  const mes = mesDaAba(nome);
-  if (!mes) return nome;
-  return `${MESES_CURTOS[mes.mes as MesDoAno]}/${String(mes.ano).slice(-2)}`;
-}
-
-/**
- * O intervalo de datas em palavras: "on 24 Aug 2026", "24 Aug 2026 to
- * 26 Aug 2026", "from 24 Aug 2026", "until 26 Aug 2026".
- *
- * Eram as quatro preposições de `rotuloDoPeriodo`, em `lib/date.ts`, que
- * devolvia a frase pronta. Vieram para cá na #151, e a biblioteca passou a
- * devolver qual dos quatro casos é — `intervaloDeDatas`.
- *
- * A data em si também passou para cá, na #224: `lib/date.ts` segue entregando
- * `"24/08/2026"`, e é o `dataPorExtenso` acima que a escreve. A frase inteira
- * — preposição e data — virou de um lado só, e `doISO` continuou sendo o
- * inverso exato de `paraISO`, que é o que a demonstração do grupo pago
- * (`lib/data.ts`) depende para montar as datas dela.
- *
- * ## Por que aqui, e não no dicionário de uma tela
- *
- * Porque duas precisam das mesmas palavras, em três lugares: o subtítulo do
- * Painel, o selo da janela do gráfico dele, e o subtítulo de Apostas. É a
- * regra escrita no topo deste arquivo, a mesma que trouxe os doze meses.
- *
- * ## Vazio quando não há intervalo, e isso é contrato
- *
- * `rotuloDoPeriodo` devolvia `""` nesse caso, e o `Recorte` de `painel.ts` tem
- * docblock que se apoia nisso para explicar por que `comIntervalo` vem separado
- * de `intervalo`. Devolver `""` aqui mantém aquela afirmação verdadeira.
- *
- * ## Por que o tipo é importado, ao contrário de `MesEAno` e `Periodo`
- *
- * Aqueles dois são registros de campos simples: a tipagem estrutural casa os
- * dois lados e declarar à mão não custa garantia nenhuma. `Intervalo` é união
- * discriminada, e aí importar **compra** uma: o `switch` abaixo cobre a união
- * inteira, então um quinto caso em `lib/date.ts` deixa esta função sem retorno
- * em todos os caminhos e o `tsc` vermelho **aqui**, onde o conserto mora. Uma
- * cópia escrita à mão só ficaria vermelha no ponto de chamada.
- */
-export function intervaloEmPalavras(intervalo: Intervalo | null): string {
-  if (!intervalo) return "";
-  switch (intervalo.tipo) {
-    case "dia":
-      return `on ${dataPorExtenso(intervalo.dia)}`;
-    case "deAte":
-      return `${dataPorExtenso(intervalo.de)} to ${dataPorExtenso(intervalo.ate)}`;
-    case "desde":
-      return `from ${dataPorExtenso(intervalo.de)}`;
-    case "ate":
-      return `until ${dataPorExtenso(intervalo.ate)}`;
+function montar(p: Molde<typeof PALAVRAS>) {
+  /**
+   * A data de uma aposta, como a tela a escreve: "24/08/2026" → "24 Aug 2026".
+   *
+   * ## Por que o mês vai por nome, e não por número
+   *
+   * `08/09/2026` é 8 de setembro para um britânico e 9 de agosto para um
+   * americano, e o site vai ser lido pelos dois. A leitura errada é **silenciosa**
+   * — não há nada na tela que denuncie —, e por isso o formato de número puro
+   * saiu em vez de virar `MM/DD/YYYY` (#224).
+   *
+   * ## Por que aqui, e não em `lib/date.ts`
+   *
+   * Porque "Aug" é **palavra**, e o docblock de `lib/date.ts` escreveu a régua
+   * antes de ela ser necessária: "símbolo em volta de número que o código
+   * calculou é da biblioteca; palavra que a pessoa lê é da camada de texto".
+   * `date.ts` também está na cerca de `padroes.test.ts`, que o proíbe de importar
+   * `@/texto` — e pedir a ele que escreva doze abreviações em inglês seria criar
+   * a terceira lista de meses do repositório, longe das outras duas.
+   *
+   * ## Por que à mão, e não `Intl`
+   *
+   * Medido antes de confiar, e os dois locales candidatos falham:
+   * `en-US` com `month: "short"` devolve **"Aug 24, 2026"** (ordem americana),
+   * e `en-GB` devolve "24 Aug 2026" em agosto mas **"01 Sept 2026"** em setembro
+   * — o CLDR abrevia setembro com quatro letras. Seria certo no mês em que
+   * alguém conferisse e errado no seguinte, que é a classe de defeito que esta
+   * issue existe para matar.
+   *
+   * ## O que não é data passa intacto
+   *
+   * Entra o que a planilha escreveu, e ela nem sempre escreve data: o
+   * `SEM_DATA = "—"` chega aqui como cabeçalho de dia. `paraISO` devolve `""`
+   * para ele e para qualquer coisa ilegível, e aí a entrada volta como veio —
+   * o travessão continua travessão, em vez de virar lixo.
+   */
+  function dataPorExtenso(data: string): string {
+    const iso = paraISO(data);
+    if (!iso) return data;
+    const [ano, mes, dia] = iso.split("-");
+    const nome = p.mesesCurtos[Number(mes) as MesDoAno];
+    return nome ? `${dia} ${nome} ${ano}` : data;
   }
+
+  /**
+   * A mesma data sem o ano: "24/08/2026" → "24 Aug".
+   *
+   * Para onde o ano é redundante porque o recorte já o diz, e a largura importa:
+   * o cartão de risco e os rótulos do eixo do gráfico.
+   *
+   * Era `data.slice(0, 5)`, escrito dentro do `BlocoDeRisco`, e funcionava só
+   * porque `DD/MM/YYYY` tem largura fixa. Com "03 Sep 2026" o mesmo corte
+   * devolveria **"03 Se"** — sem erro, sem teste vermelho e sem nada na tela que
+   * denunciasse. Cortar texto por posição é o que deixou de ser possível aqui.
+   */
+  function dataCurta(data: string): string {
+    const iso = paraISO(data);
+    if (!iso) return data;
+    const [, mes, dia] = iso.split("-");
+    const nome = p.mesesCurtos[Number(mes) as MesDoAno];
+    return nome ? `${dia} ${nome}` : data;
+  }
+
+  /**
+   * O instante da última leitura da planilha: "24 Aug 2026, 14:32:10".
+   *
+   * Entra o ISO 8601 que a rota carimba (`new Date().toISOString()`), e sai no
+   * **relógio de quem lê** — como já era. Isso é de propósito, e é a única data
+   * do site que não segue a convenção de meia-noite em São Paulo do
+   * `lib/date.ts`: aquela convenção existe para decidir a que DIA DO GRUPO uma
+   * aposta pertence, e aqui a pergunta é outra — "há quanto tempo esta página
+   * está velha", que é sobre o instante, não sobre o dia.
+   *
+   * Era `new Date(lidoEm).toLocaleString("pt-BR")`, escrito dentro do
+   * /dashboard: o único nome de locale literal da camada de tela, e a única data
+   * que a #224 não teria alcançado pelo `format.ts` nem pelo `date.ts`. O site
+   * passaria a escrever "24 Aug 2026" em toda parte e "05/12/2026, 14:32:10"
+   * aqui.
+   *
+   * A hora fica em 24 horas, sem `Intl`: é o que o selo já mostrava, e o
+   * glossário fixou inglês britânico, onde 24 horas é o normal. Pôr `Intl` aqui
+   * traria o "2:32:10 PM" americano junto do `en-US` de `LOCALE_DOS_NUMEROS`,
+   * que é decisão de **número**, não de relógio.
+   */
+  function dataEHoraDaLeitura(iso: string): string {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const doisDigitos = (n: number) => String(n).padStart(2, "0");
+    const data = `${doisDigitos(d.getDate())} ${
+      p.mesesCurtos[(d.getMonth() + 1) as MesDoAno]
+    } ${d.getFullYear()}`;
+    const hora = [d.getHours(), d.getMinutes(), d.getSeconds()]
+      .map(doisDigitos)
+      .join(":");
+    return `${data}, ${hora}`;
+  }
+
+  /** `{ ano: 2026, mes: 9 }` → "September 2026". Era `nomeDoMes`, no `lib`. */
+  function mesEAno({ ano, mes }: MesEAno): string {
+    return `${p.meses[mes as MesDoAno]} ${ano}`;
+  }
+
+  /**
+   * O mês de uma aba da planilha, como a tela o escreve: "Dezembro26" →
+   * "December 2026".
+   *
+   * ## O identificador continua em português, e tem de continuar
+   *
+   * "Dezembro26" é o nome da aba **na planilha**, montado pelos doze
+   * capitalizados de `lib/constants.ts`, e `ordemDaAba` o lê de volta. Esse nome
+   * não se traduz: traduzido, o site pediria "December26" a uma planilha que só
+   * tem "Dezembro26", a ordenação zeraria e nada ficaria vermelho.
+   *
+   * ## O que a #292 separou
+   *
+   * Até ela, `periodoDaAba` e `rotuloDaAba` devolviam o nome como veio, e o
+   * `<option>` do seletor o imprimia. Num site publicado só em inglês, quem
+   * visitava lia "Dezembro26" em dezessete posições do Painel.
+   *
+   * O teste que prendia aquele comportamento se justificava dizendo que traduzir
+   * faria o site pedir uma aba inexistente — e confundia duas coisas. O que vai
+   * à planilha é o `value` do `<option>`, o `?aba=` do endereço e o estado da
+   * tela, e nenhum deles passa por aqui. O que passa por aqui é só palavra, e
+   * palavra é justamente o que este arquivo existe para escrever.
+   *
+   * ## Por que sobre `mesDaAba`, e não com uma lista nova
+   *
+   * `mesDaAba`, em `lib/calendario.ts`, já lê a aba e devolve `{ ano, mes }`: é a
+   * mesma leitura que o calendário faz, e assim não há segunda régua para a
+   * mesma conversão. Daí para a palavra é `mesEAno`, logo acima. O repositório
+   * segue com duas listas de meses — a da planilha em `lib/constants.ts` e a da
+   * tela aqui — e esta função é a ponte entre elas, não uma terceira.
+   *
+   * ## O que não é mês da planilha passa intacto
+   *
+   * Mesma política de `dataPorExtenso`: `mesDaAba` devolve `null` para o que não
+   * siga mês+ano, e aí a entrada volta como veio. Aba renomeada, aba nova, ou um
+   * resumo que alguem criou na planilha aparecem com o nome que têm, em vez de
+   * virarem "undefined 2026" na tela.
+   */
+  function mesDaAbaPorExtenso(nome: string): string {
+    const mes = mesDaAba(nome);
+    return mes ? mesEAno(mes) : nome;
+  }
+
+  /**
+   * O mês da aba abreviado, para caber em célula estreita: "Dezembro26" → "Dec/26".
+   *
+   * É a irmã curta de `mesDaAbaPorExtenso`, e as duas se leem juntas: uma escreve
+   * o cabeçalho de um mês ("December 2026"), a outra o rótulo que entra numa
+   * célula de tabela e debaixo de uma barra de gráfico.
+   *
+   * ## Por que ela mudou de camada, e não só de idioma (#293)
+   *
+   * Isto era `abaCurta`, em `lib/constants.ts`, e cortava as três primeiras
+   * letras do nome da aba: "Dezembro26" virava "dez/26". Duas coisas erradas, e
+   * não uma.
+   *
+   * A palavra estava em português, num site publicado só em inglês — **sete das
+   * doze** abreviações divergem (`fev`, `abr`, `mai`, `ago`, `set`, `out`,
+   * `dez`), e cinco coincidem por acaso.
+   *
+   * E a função devolvia palavra de tela morando em `lib/`. Consertar só o idioma
+   * criaria uma **terceira** lista de meses dentro da biblioteca, ao lado de
+   * `MESES` e `MESES_CURTOS` que já moram aqui. Por isso ela mudou de lugar: símbolo
+   * em volta de número que o código calculou é da biblioteca; palavra que a pessoa
+   * lê é da camada de texto.
+   *
+   * ## A forma, decidida com medida
+   *
+   * `Dec/26`: capitalizada, barra, ano de dois dígitos. Mantém o desenho que já
+   * estava escolhido e muda só o idioma, que é o assunto.
+   *
+   * Largura não entrou na decisão, porque não separa as candidatas: medido em
+   * 10/12/2026 na tela de 375, o rótulo da barra usa JetBrains Mono, e ali
+   * "Dec/26", "dec/26" e "Dec 26" ocupam os **mesmos 37,79 px** — seis
+   * caracteres em fonte monoespaçada —, exatamente o que "dez/26" ocupava. Na
+   * célula da tabela a pior das três pede 48,7 px numa coluna de 76.
+   *
+   * O que separou foi a leitura. `Dec 26`, com espaço, se lê como **26 de
+   * dezembro** em inglês, e esta tela é cheia de número e de data. E a minúscula
+   * `dec/26` obrigaria esta função a reescrever a caixa que `MESES_CURTOS` já
+   * decidiu, que é ter a mesma decisão em dois lugares.
+   *
+   * ## O que não é mês passa intacto
+   *
+   * Mesma política de `mesDaAbaPorExtenso` e da `abaCurta` que ela substitui:
+   * `descobrirAbas` devolve o título de **toda** aba da planilha, então uma aba
+   * de resumo pode chegar aqui, e ela volta como veio.
+   */
+  function mesDaAbaCurto(nome: string): string {
+    const mes = mesDaAba(nome);
+    if (!mes) return nome;
+    return `${p.mesesCurtos[mes.mes as MesDoAno]}/${String(mes.ano).slice(-2)}`;
+  }
+
+  /**
+   * O intervalo de datas em palavras: "on 24 Aug 2026", "24 Aug 2026 to
+   * 26 Aug 2026", "from 24 Aug 2026", "until 26 Aug 2026".
+   *
+   * Eram as quatro preposições de `rotuloDoPeriodo`, em `lib/date.ts`, que
+   * devolvia a frase pronta. Vieram para cá na #151, e a biblioteca passou a
+   * devolver qual dos quatro casos é — `intervaloDeDatas`.
+   *
+   * A data em si também passou para cá, na #224: `lib/date.ts` segue entregando
+   * `"24/08/2026"`, e é o `dataPorExtenso` acima que a escreve. A frase inteira
+   * — preposição e data — virou de um lado só, e `doISO` continuou sendo o
+   * inverso exato de `paraISO`, que é o que a demonstração do grupo pago
+   * (`lib/data.ts`) depende para montar as datas dela.
+   *
+   * ## Por que aqui, e não no dicionário de uma tela
+   *
+   * Porque duas precisam das mesmas palavras, em três lugares: o subtítulo do
+   * Painel, o selo da janela do gráfico dele, e o subtítulo de Apostas. É a
+   * regra escrita no topo deste arquivo, a mesma que trouxe os doze meses.
+   *
+   * ## Vazio quando não há intervalo, e isso é contrato
+   *
+   * `rotuloDoPeriodo` devolvia `""` nesse caso, e o `Recorte` de `painel.ts` tem
+   * docblock que se apoia nisso para explicar por que `comIntervalo` vem separado
+   * de `intervalo`. Devolver `""` aqui mantém aquela afirmação verdadeira.
+   *
+   * ## Por que o tipo é importado, ao contrário de `MesEAno` e `Periodo`
+   *
+   * Aqueles dois são registros de campos simples: a tipagem estrutural casa os
+   * dois lados e declarar à mão não custa garantia nenhuma. `Intervalo` é união
+   * discriminada, e aí importar **compra** uma: o `switch` abaixo cobre a união
+   * inteira, então um quinto caso em `lib/date.ts` deixa esta função sem retorno
+   * em todos os caminhos e o `tsc` vermelho **aqui**, onde o conserto mora. Uma
+   * cópia escrita à mão só ficaria vermelha no ponto de chamada.
+   */
+  function intervaloEmPalavras(intervalo: Intervalo | null): string {
+    if (!intervalo) return "";
+    switch (intervalo.tipo) {
+      case "dia":
+        return p.intervalo.dia(dataPorExtenso(intervalo.dia));
+      case "deAte":
+        return p.intervalo.deAte(
+          dataPorExtenso(intervalo.de),
+          dataPorExtenso(intervalo.ate)
+        );
+      case "desde":
+        return p.intervalo.desde(dataPorExtenso(intervalo.de));
+      case "ate":
+        return p.intervalo.ate(dataPorExtenso(intervalo.ate));
+    }
+  }
+
+  /**
+   * O período em palavras, a partir da aba: "over all months" ou
+   * "in August 2026",
+   * já partido nas duas partes que o `Periodo` tem.
+   *
+   * As duas palavras — a preposição e o `"all months"` — eram de `trechoDaAba`,
+   * em `lib/constants.ts`, e vieram para cá na #151. A biblioteca passou a
+   * devolver qual aba é, e não a frase.
+   *
+   * ## Por que aqui, e não no dicionário de uma tela
+   *
+   * Porque **quatro** telas chamam isto: Painel, Apostas, Estatísticas e
+   * Adms. É a regra escrita no topo deste arquivo, e `Periodo` já tinha subido
+   * para cá pelo mesmo motivo.
+   *
+   * ## O nome da aba entra, e a palavra da tela sai
+   *
+   * No caso `mes` entra o nome da aba — "Agosto26" — e sai o mês escrito em
+   * inglês, por `mesDaAbaPorExtenso`. Até a #292 o nome saia como veio, e era o
+   * identificador da planilha que o visitante lia.
+   *
+   * O identificador em si continua sem tradução nenhuma: ele não chega aqui pela
+   * frase, chega pelo `value` do seletor e pelo `?aba=` do endereço, e é por eles
+   * que a planilha é pedida. A fronteira dos doze meses capitalizados de
+   * `lib/constants.ts` segue de pé — o docblock de `MESES` a descreve do outro
+   * lado.
+   *
+   * ## O `prefixo` saiu na #172
+   *
+   * Esta função devolvia três campos, e o terceiro era a preposição. O porquê de
+   * ele ter saído está no docblock de `Periodo`, junto da forma nova.
+   *
+   * Uma palavra continua saindo daqui, e é nome, não gramática: "all months".
+   * Ela é o rótulo do caso agregado, e se traduz como qualquer outro rótulo.
+   */
+  function periodoDaAba(aba: Aba): Periodo {
+    return aba.tipo === "todas"
+      ? { agregado: true, nome: p.aba.todas }
+      : { agregado: false, nome: mesDaAbaPorExtenso(aba.nome) };
+  }
+
+  /**
+   * O rótulo curto da aba, para título entre parênteses: "Overall" ou
+   * "August 2026".
+   *
+   * Era `rotuloDaAba`, em `lib/constants.ts`, e veio para cá na #151 — a última
+   * palavra de tela que aquele arquivo guardava.
+   *
+   * ## "Geral" era homógrafo de uma sentinela, e hoje a sentinela não existe
+   *
+   * `ADM_GERAL`, em `lib/padroes.ts`, valia "Geral": era o adm que a planilha não
+   * informou, e Apostas **comparava** contra ele para esconder o selo. Era a
+   * mesma palavra deste rótulo, em papéis sem relação nenhuma.
+   *
+   * Esta aqui se traduziu, e virou "Overall"; aquela ficou "Geral", porque é
+   * valor lido da planilha e não texto de tela. Unificar as duas por parecerem
+   * iguais fazia o selo do adm aparecer sempre, sem erro — é o pior defeito
+   * pequeno que a #151 mapeou, e hoje as duas palavras nem coincidem mais. A
+   * cerca continua pelo mesmo motivo: este arquivo não importa nada de
+   * `padroes.ts`, e há teste que confere isso.
+   *
+   * ## E não é mais o nome do arquivo baixado
+   *
+   * Até a #151, `csv.ts` fazia `rotuloDaAba(aba).toLowerCase()` e emendava o
+   * resultado no nome do CSV. Um rótulo de tela decidia nome de arquivo: bastava
+   * traduzir para "Resumo Geral" ou "Résumé" para o nome sair com espaço ou
+   * acento, e o e2e peneira com `/^geogetips-[a-z0-9]+-green\.csv$/`.
+   *
+   * Agora o arquivo tem fatia própria, em `csv.ts`, que é slug e não rótulo. A
+   * #218 as fez divergir — este rótulo virou "Overall" e a fatia continua
+   * "geral" — e nada quebrou: o arquivo baixado é aberto pelo Excel de quem
+   * baixou, não pela página.
+   */
+  function rotuloDaAba(aba: Aba): string {
+    return aba.tipo === "todas" ? p.aba.rotuloDeTodas : mesDaAbaPorExtenso(aba.nome);
+  }
+  return {
+    /** As quatro palavras de campo não preenchido, do idioma pedido. */
+    campoVazio: p.campoVazio,
+    dataPorExtenso,
+    dataCurta,
+    dataEHoraDaLeitura,
+    mesEAno,
+    mesDaAbaPorExtenso,
+    mesDaAbaCurto,
+    intervaloEmPalavras,
+    periodoDaAba,
+    rotuloDaAba,
+  };
 }
 
-/**
- * O período em palavras, a partir da aba: "over all months" ou
- * "in August 2026",
- * já partido nas duas partes que o `Periodo` tem.
- *
- * As duas palavras — a preposição e o `"all months"` — eram de `trechoDaAba`,
- * em `lib/constants.ts`, e vieram para cá na #151. A biblioteca passou a
- * devolver qual aba é, e não a frase.
- *
- * ## Por que aqui, e não no dicionário de uma tela
- *
- * Porque **quatro** telas chamam isto: Painel, Apostas, Estatísticas e
- * Adms. É a regra escrita no topo deste arquivo, e `Periodo` já tinha subido
- * para cá pelo mesmo motivo.
- *
- * ## O nome da aba entra, e a palavra da tela sai
- *
- * No caso `mes` entra o nome da aba — "Agosto26" — e sai o mês escrito em
- * inglês, por `mesDaAbaPorExtenso`. Até a #292 o nome saia como veio, e era o
- * identificador da planilha que o visitante lia.
- *
- * O identificador em si continua sem tradução nenhuma: ele não chega aqui pela
- * frase, chega pelo `value` do seletor e pelo `?aba=` do endereço, e é por eles
- * que a planilha é pedida. A fronteira dos doze meses capitalizados de
- * `lib/constants.ts` segue de pé — o docblock de `MESES` a descreve do outro
- * lado.
- *
- * ## O `prefixo` saiu na #172
- *
- * Esta função devolvia três campos, e o terceiro era a preposição. O porquê de
- * ele ter saído está no docblock de `Periodo`, junto da forma nova.
- *
- * Uma palavra continua saindo daqui, e é nome, não gramática: "all months".
- * Ela é o rótulo do caso agregado, e se traduz como qualquer outro rótulo.
- */
-export function periodoDaAba(aba: Aba): Periodo {
-  return aba.tipo === "todas"
-    ? { agregado: true, nome: "all months" }
-    : { agregado: false, nome: mesDaAbaPorExtenso(aba.nome) };
-}
+/** A forma de um idioma: as nove funções mais as quatro palavras. */
+export type Forma = ReturnType<typeof montar>;
 
 /**
- * O rótulo curto da aba, para título entre parênteses: "Overall" ou
- * "August 2026".
+ * A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`.
  *
- * Era `rotuloDaAba`, em `lib/constants.ts`, e veio para cá na #151 — a última
- * palavra de tela que aquele arquivo guardava.
- *
- * ## "Geral" era homógrafo de uma sentinela, e hoje a sentinela não existe
- *
- * `ADM_GERAL`, em `lib/padroes.ts`, valia "Geral": era o adm que a planilha não
- * informou, e Apostas **comparava** contra ele para esconder o selo. Era a
- * mesma palavra deste rótulo, em papéis sem relação nenhuma.
- *
- * Esta aqui se traduziu, e virou "Overall"; aquela ficou "Geral", porque é
- * valor lido da planilha e não texto de tela. Unificar as duas por parecerem
- * iguais fazia o selo do adm aparecer sempre, sem erro — é o pior defeito
- * pequeno que a #151 mapeou, e hoje as duas palavras nem coincidem mais. A
- * cerca continua pelo mesmo motivo: este arquivo não importa nada de
- * `padroes.ts`, e há teste que confere isso.
- *
- * ## E não é mais o nome do arquivo baixado
- *
- * Até a #151, `csv.ts` fazia `rotuloDaAba(aba).toLowerCase()` e emendava o
- * resultado no nome do CSV. Um rótulo de tela decidia nome de arquivo: bastava
- * traduzir para "Resumo Geral" ou "Résumé" para o nome sair com espaço ou
- * acento, e o e2e peneira com `/^geogetips-[a-z0-9]+-green\.csv$/`.
- *
- * Agora o arquivo tem fatia própria, em `csv.ts`, que é slug e não rótulo. A
- * #218 as fez divergir — este rótulo virou "Overall" e a fatia continua
- * "geral" — e nada quebrou: o arquivo baixado é aberto pelo Excel de quem
- * baixou, não pela página.
+ * Ela guarda a forma **montada**, e não as palavras: assim `textoDaForma` é
+ * uma leitura de tabela e não uma construção de nove closures a cada chamada —
+ * e os componentes a chamam uma vez por desenho.
  */
-export function rotuloDaAba(aba: Aba): string {
-  return aba.tipo === "todas" ? "Overall" : mesDaAbaPorExtenso(aba.nome);
+const FORMA_POR_IDIOMA = { en: montar(PALAVRAS) } satisfies Record<Idioma, Forma>;
+
+/** O acessador: entrega a forma do idioma pedido. */
+export function textoDaForma(idioma: Idioma): Forma {
+  return FORMA_POR_IDIOMA[idioma];
 }

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CAMPO_VAZIO } from "@/texto/forma";
+import { IDIOMAS } from "@/lib/caminhos";
+import { textoDaForma } from "@/texto/forma";
 import { ESPORTE_PADRAO, OUTROS_ESPORTES, SEM_DATA } from "./padroes";
 
 /**
@@ -189,11 +190,26 @@ describe("sentinelas", () => {
     // Quem tiver de preencher campo vazio tem dois caminhos, e os dois passam
     // pela tela: ou a tela escreve `campo || CAMPO_VAZIO.x`, ou a palavra nova
     // entra em `src/texto/forma.ts` ao lado destas.
+    //
+    // ## Por que varre TODOS os idiomas, e não só o publicado (#467)
+    //
+    // Porque `CAMPO_VAZIO` virou `textoDaForma(idioma).campoVazio`, e a
+    // tradução óbvia desta linha — `textoDaForma("en").campoVazio` — deixaria
+    // a cerca valendo só para o inglês. No dia do segundo idioma, a palavra
+    // nova datilografada em `src/lib` passaria verde: é a mesma forma de
+    // defeito que a #448 e a #463 nomearam neste projeto, uma guarda que fica
+    // verde dizendo a coisa errada.
+    //
+    // Percorrer `IDIOMAS` faz a cerca crescer sozinha com o idioma. Enquanto
+    // houver um só, o laço roda uma vez e o resultado é o mesmo de antes.
     const culpados: string[] = [];
+    const palavras = IDIOMAS.flatMap((idioma) =>
+      Object.values(textoDaForma(idioma).campoVazio).map((valor) => ({ idioma, valor }))
+    );
     for (const caminho of fontesDeLib()) {
       const codigo = codigoSemComentario(caminho);
-      for (const valor of Object.values(CAMPO_VAZIO)) {
-        if (codigo.includes(valor)) culpados.push(`${caminho}: "${valor}"`);
+      for (const { idioma, valor } of palavras) {
+        if (codigo.includes(valor)) culpados.push(`${caminho}: "${valor}" (${idioma})`);
       }
     }
 

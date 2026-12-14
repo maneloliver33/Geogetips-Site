@@ -68,15 +68,7 @@ import {
   Minus,
 } from "lucide-react";
 import Link from "next/link";
-import {
-  CAMPO_VAZIO,
-  dataCurta,
-  dataEHoraDaLeitura,
-  dataPorExtenso,
-  intervaloEmPalavras,
-  periodoDaAba,
-  rotuloDaAba,
-} from "@/texto/forma";
+import { textoDaForma } from "@/texto/forma";
 import { textoDoPainel } from "@/texto/painel";
 import { textoDasRotas } from "@/texto/rotas";
 import { SEM_DATA } from "@/lib/padroes";
@@ -102,6 +94,7 @@ const DIAS_DO_PERIODO = {
 
 export default function PainelPage() {
   const idioma = useIdioma();
+  const F = textoDaForma(idioma);
   const {
     bets: allBets,
     stats,
@@ -163,7 +156,7 @@ export default function PainelPage() {
   }, [activeTab]);
 
   const periodoAtivo = de !== "" || ate !== "";
-  const periodo = intervaloEmPalavras(intervaloDeDatas(de, ate));
+  const periodo = F.intervaloEmPalavras(intervaloDeDatas(de, ate));
 
   // Extract unique available days for the current tab
   const availableDays = useMemo(() => {
@@ -578,14 +571,14 @@ export default function PainelPage() {
   const casas = (statsDoRecorte?.bookies ?? stats?.bookies ?? []).slice(0, 8);
   const recentBets = scopedBets.slice(0, 6);
   const aba = classificarAba(activeTab);
-  const trecho = periodoDaAba(aba);
+  const trecho = F.periodoDaAba(aba);
 
   const T = textoDoPainel(idioma);
   // O recorte que a tela inteira está olhando, montado uma vez: nove frases
   // mudam com ele, e antes cada uma repetia o mesmo ternário no JSX.
   const recorte = {
     aba: trecho,
-    rotulo: rotuloDaAba(aba),
+    rotulo: F.rotuloDaAba(aba),
     todasAsAbas: activeTab === ABA_TODOS,
     comIntervalo: periodoAtivo,
     intervalo: periodo,
@@ -614,7 +607,7 @@ export default function PainelPage() {
             {!falha && !isMock && !loading && (
               <span
                 className="px-2.5 py-0.5 bg-[var(--green-soft)] text-[var(--green)] text-xs font-bold rounded-full"
-                title={lidoEm ? T.selo.titulo(dataEHoraDaLeitura(lidoEm)) : undefined}
+                title={lidoEm ? T.selo.titulo(F.dataEHoraDaLeitura(lidoEm)) : undefined}
               >
                 {T.selo.rotulo}
                 {lidoEm ? T.selo.desde(tempoDecorrido(lidoEm, agora)) : ""}
@@ -899,7 +892,7 @@ export default function PainelPage() {
                   <span className="text-[var(--text)] font-medium">
                     {T.grafico
                       .ponto({
-                        dia: dataPorExtenso(hoveredPoint.date),
+                        dia: F.dataPorExtenso(hoveredPoint.date),
                         acumulado: formatarValorComSinal(hoveredPoint.cumProfit),
                         noDia: formatarValorComSinal(hoveredPoint.dayProfit),
                         apostas: hoveredPoint.total,
@@ -973,8 +966,8 @@ export default function PainelPage() {
                 role="img"
                 aria-label={T.grafico.aria({
                   aba: trecho,
-                  primeiroDia: dataPorExtenso(chartPoints[0]?.date ?? ""),
-                  ultimoDia: dataPorExtenso(
+                  primeiroDia: F.dataPorExtenso(chartPoints[0]?.date ?? ""),
+                  ultimoDia: F.dataPorExtenso(
                     chartPoints[chartPoints.length - 1]?.date ?? ""
                   ),
                   // Os dois números pelo contexto e crus, exatamente como os
@@ -1167,7 +1160,7 @@ export default function PainelPage() {
                       {/* Sem o ano nos três rótulos do eixo: o recorte já o diz
                           no cabeçalho, e "24 Aug 2026" é largo demais para três
                           marcas num eixo de celular. */}
-                      {dataCurta(chartData.points[0].date)}
+                      {F.dataCurta(chartData.points[0].date)}
                     </text>
 
                     {chartData.points.length > 2 && (
@@ -1177,7 +1170,7 @@ export default function PainelPage() {
                         textAnchor="middle"
                         className="text-[10px] font-mono fill-[var(--text-3)]"
                       >
-                        {dataCurta(
+                        {F.dataCurta(
                           chartData.points[Math.floor(chartData.points.length / 2)].date
                         )}
                       </text>
@@ -1190,7 +1183,7 @@ export default function PainelPage() {
                         textAnchor="end"
                         className="text-[10px] font-mono fill-[var(--text-3)]"
                       >
-                        {dataCurta(chartData.points[chartData.points.length - 1].date)}
+                        {F.dataCurta(chartData.points[chartData.points.length - 1].date)}
                       </text>
                     )}
                   </>
@@ -1387,7 +1380,7 @@ export default function PainelPage() {
                 className="py-2.5 flex items-center justify-between gap-3 border-b border-tinta/[0.05]"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <BookieBadge bookie={b.casa} />
+                  <BookieBadge idioma={idioma} bookie={b.casa} />
                   <span className="text-[11px] text-[var(--text-3)] whitespace-nowrap">
                     {T.casas.linha({
                       apostas: b.apostas,
@@ -1475,7 +1468,7 @@ export default function PainelPage() {
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
                       <SportBadge idioma={idioma} sport={bet.esporte} />
                       <span className="font-bold text-[var(--text)] truncate">
-                        {bet.partida || CAMPO_VAZIO.partida}
+                        {bet.partida || F.campoVazio.partida}
                       </span>
                     </div>
 
@@ -1514,13 +1507,14 @@ export default function PainelPage() {
                         filhos sem reticências. Por isso só o texto da tip
                         encolhe; odd e escudo não cedem espaço. */}
                     <div className="w-full text-[11px] text-[var(--text-2)] flex items-center gap-1.5 min-w-0">
-                      <span className="truncate">{bet.tip || CAMPO_VAZIO.tip}</span>
+                      <span className="truncate">{bet.tip || F.campoVazio.tip}</span>
                       <span className="shrink-0">·</span>
                       <strong className="font-mono shrink-0">
                         @{formatarOddExata(bet.odd)}
                       </strong>
                       {bet.casa && (
                         <BookieBadge
+                          idioma={idioma}
                           bookie={bet.casa}
                           className="scale-90 origin-left shrink-0"
                         />

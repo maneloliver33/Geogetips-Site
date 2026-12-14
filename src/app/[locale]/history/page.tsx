@@ -27,7 +27,7 @@ import Link from "next/link";
 import { abaDoMesAtual } from "@/lib/constants";
 import { caminho } from "@/lib/caminhos";
 import { comAba } from "@/lib/endereco";
-import { mesDaAbaCurto } from "@/texto/forma";
+import { textoDaForma } from "@/texto/forma";
 import { textoDoHistorico } from "@/texto/historico";
 import { textoDasRotas } from "@/texto/rotas";
 import {
@@ -45,6 +45,7 @@ import {
 
 export default function HistoricoPage() {
   const idioma = useIdioma();
+  const F = textoDaForma(idioma);
   const {
     meses,
     consolidado,
@@ -89,10 +90,14 @@ export default function HistoricoPage() {
     () =>
       cronologico.map((m) => ({
         ...m,
-        mesCurto: mesDaAbaCurto(m.aba),
+        mesCurto: F.mesDaAbaCurto(m.aba),
         valor: formatarUnidades(m.unidades),
       })),
-    [cronologico]
+    // `F.mesDaAbaCurto` nas dependências (#467): o rótulo da barra é texto, e
+    // muda com o idioma. O memo é refeito quando o cronológico muda, nunca
+    // quando o idioma muda — então sem esta dependência o gráfico ficaria com
+    // os meses do idioma anterior depois de trocar de língua.
+    [cronologico, F.mesDaAbaCurto]
   );
 
   const mesesNegativos = meses.filter((m) => m.lucro < 0).length;
@@ -210,7 +215,7 @@ export default function HistoricoPage() {
                   {emAndamento && (
                     <span className="text-[var(--amber)]">
                       {" "}
-                      {T.consolidado.emAndamento(mesDaAbaCurto(emAndamento.aba))}
+                      {T.consolidado.emAndamento(F.mesDaAbaCurto(emAndamento.aba))}
                     </span>
                   )}
                 </div>
@@ -436,9 +441,9 @@ export default function HistoricoPage() {
                         <Link
                           href={comAba(caminho("painel"), m.aba, grupo)}
                           className="inline-flex items-center gap-1.5 py-[5px] -my-[5px] hover:text-[var(--accent)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded"
-                          title={T.tabela.irParaPainel(mesDaAbaCurto(m.aba))}
+                          title={T.tabela.irParaPainel(F.mesDaAbaCurto(m.aba))}
                         >
-                          {mesDaAbaCurto(m.aba)}
+                          {F.mesDaAbaCurto(m.aba)}
                         </Link>
                         {m.aba === mesAtual && (
                           <span className="ml-2 px-1.5 py-0.5 rounded-full bg-[var(--amber-soft)] text-[var(--amber)] text-[10px] font-semibold align-middle">

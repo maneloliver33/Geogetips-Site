@@ -31,7 +31,7 @@ import {
 import { classificarAba } from "@/lib/constants";
 import { abaDoEndereco, abaParaEndereco } from "@/lib/endereco";
 import { textoDasEstatisticas } from "@/texto/estatisticas";
-import { periodoDaAba, rotuloDaAba } from "@/texto/forma";
+import { textoDaForma } from "@/texto/forma";
 import { textoDasRotas } from "@/texto/rotas";
 
 const RAIO = 48;
@@ -39,6 +39,7 @@ const CIRCUNFERENCIA = 2 * Math.PI * RAIO;
 
 export default function EstatisticasPage() {
   const idioma = useIdioma();
+  const F = textoDaForma(idioma);
   const {
     stats,
     tabs,
@@ -97,7 +98,7 @@ export default function EstatisticasPage() {
   const casas = stats?.bookies ?? [];
   const bookies = casas.slice(0, 8);
   const aba = classificarAba(activeTab);
-  const trecho = periodoDaAba(aba);
+  const trecho = F.periodoDaAba(aba);
 
   const T = textoDasEstatisticas(idioma);
 
@@ -202,7 +203,7 @@ export default function EstatisticasPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-bold text-[var(--text)] tracking-tight">
-                    {T.distribuicao.titulo(rotuloDaAba(aba))}
+                    {T.distribuicao.titulo(F.rotuloDaAba(aba))}
                   </h2>
                   <p className="text-xs text-[var(--text-3)]">
                     {T.distribuicao.descricao(voids > 0)}
@@ -333,7 +334,7 @@ export default function EstatisticasPage() {
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-bold text-[var(--text)] tracking-tight">
-                    {T.odds.titulo(rotuloDaAba(aba))}
+                    {T.odds.titulo(F.rotuloDaAba(aba))}
                   </h2>
                   <p className="text-xs text-[var(--text-3)]">{T.odds.descricao}</p>
                 </div>
@@ -509,7 +510,7 @@ export default function EstatisticasPage() {
                   bookies.map((b) => (
                     <div key={b.casa} className="space-y-1.5">
                       <div className="flex justify-between items-center text-xs font-semibold gap-3">
-                        <BookieBadge bookie={b.casa} />
+                        <BookieBadge idioma={idioma} bookie={b.casa} />
                         <span className="font-mono flex flex-wrap items-baseline justify-end gap-x-2 text-right">
                           <span className={corDoValor(naEscalaDaTela(b.lucro))}>
                             {formatarValorComSinal(b.lucro)}
@@ -673,7 +674,7 @@ export default function EstatisticasPage() {
                 {casas.map((b) => (
                   <tr key={b.casa}>
                     <td className="py-2.5 pr-1.5 sm:pr-3">
-                      <BookieBadge bookie={b.casa} />
+                      <BookieBadge idioma={idioma} bookie={b.casa} />
                     </td>
                     <td className="py-2.5 px-1.5 sm:px-3 text-right font-mono text-[var(--text-2)]">
                       {formatarInteiro(b.apostas)}
