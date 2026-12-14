@@ -190,7 +190,7 @@ export const ROTAS_PT: Molde<typeof ROTAS> = {
   perguntas: {
     titulo: "Perguntas Frequentes",
     descricao:
-      "Como o lucro, o ROI, a taxa de acerto e o drawdown máximo do GeogeTips são calculados, e o que as pessoas perguntam antes de entrar no grupo.",
+      "Como o lucro, o ROI, a taxa de acerto e a maior queda do GeogeTips são calculados, e o que as pessoas perguntam antes de entrar no grupo.",
   },
   calculadora: {
     titulo: "Calculadora de Valor Esperado",

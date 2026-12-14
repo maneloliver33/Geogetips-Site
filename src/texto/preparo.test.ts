@@ -13,6 +13,7 @@ import { CONTROLES_PT, textoDosControles } from "./controles";
 import { COMPARTILHAMENTO_PT, textoDoCompartilhamento } from "./compartilhamento";
 import { ESTATISTICAS_PT, textoDasEstatisticas } from "./estatisticas";
 import { PAINEL_PT, textoDoPainel } from "./painel";
+import { PERGUNTAS_PT, textoDasPerguntas } from "./perguntas";
 import { HISTORICO_PT, textoDoHistorico } from "./historico";
 import { GRUPOS_PT, textoDosGrupos } from "./grupos";
 import { HOME_PT, textoDaHome } from "./home";
@@ -49,6 +50,7 @@ const EM_PREPARO = {
   HOME_PT: { pt: HOME_PT, en: textoDaHome("en") },
   NAO_ENCONTRADA_PT: { pt: NAO_ENCONTRADA_PT, en: textoDaPaginaNaoEncontrada("en") },
   PAINEL_PT: { pt: PAINEL_PT, en: textoDoPainel("en") },
+  PERGUNTAS_PT: { pt: PERGUNTAS_PT, en: textoDasPerguntas("en") },
   PALAVRAS_DA_FORMA_PT: { pt: PALAVRAS_DA_FORMA_PT, en: PALAVRAS_DA_FORMA },
   PRODUTOS_PT: { pt: PRODUTOS_PT, en: textoDosProdutos("en") },
   TELEGRAM_PT: { pt: TELEGRAM_PT, en: textoDoTelegram("en") },
