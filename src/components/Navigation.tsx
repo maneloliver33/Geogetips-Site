@@ -1,5 +1,6 @@
 "use client";
 
+import { SeletorIdioma } from "@/components/SeletorIdioma";
 import { useIdioma } from "@/hooks/useIdioma";
 import { useEffect, useRef, useState } from "react";
 import { useLinkStatus } from "next/link";
@@ -197,6 +198,10 @@ function Navigation() {
             {/* Fora do menu do celular de propósito: trocar de tema é coisa de
                 um toque, e esconder atrás do menu dobraria o caminho. */}
             <BotaoTema />
+            {/* Pelo mesmo motivo do tema, e no mesmo lugar: é onde se procura.
+                Com um idioma só ele não desenha nada — a conta é sobre
+                `IDIOMAS`, e está no docblock dele. */}
+            <SeletorIdioma variante="compacto" />
             {/* Some de 768 a 1023 px: ali o menu do computador já aparece, e
                 com os itens dele o botão passava da borda da tela. Eram sete
                 quando isto foi medido; com a bandeira de produtos ligada são

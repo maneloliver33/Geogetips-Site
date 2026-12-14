@@ -70,7 +70,7 @@ const DECLARADO: [string, unknown, number][] = [
   ["erro", textoDoErro(IDIOMA_PADRAO), 5],
   ["estatisticas", textoDasEstatisticas(IDIOMA_PADRAO), 45],
   ["home", textoDaHome(IDIOMA_PADRAO), 46],
-  ["moldura", textoDaMoldura(IDIOMA_PADRAO), 25],
+  ["moldura", textoDaMoldura(IDIOMA_PADRAO), 28],
   ["painel", textoDoPainel(IDIOMA_PADRAO), 93],
   ["perguntas", textoDasPerguntas(IDIOMA_PADRAO), 16],
   ["selos", textoDosSelos(IDIOMA_PADRAO), 12],
