@@ -1,6 +1,6 @@
 import type { Idioma } from "@/lib/caminhos";
 import type { Molde } from "./molde";
-import { AVISO } from "./conformidade";
+import { AVISO, AVISO_PT } from "./conformidade";
 import type { Trecho } from "./forma";
 
 /**
@@ -223,6 +223,97 @@ const MOLDURA = {
     assinatura: "GeogeTips — maths that wins. Built on data, not hunches.",
   },
 } as const;
+
+/**
+ * A moldura em português, **em preparo**: traduzida e conferida, não ligada.
+ *
+ * ## As decisões que não são tradução, e por que estão escritas
+ *
+ * **"Tipsters", "FAQ", "Menu" e "18+" ficam como estão.** Os três primeiros são
+ * o que se diz em português do Brasil — "tipster" é a palavra da comunidade de
+ * apostas, não um anglicismo por preguiça —, e "18+" é um número com um sinal.
+ * As quatro estão em `IGUAIS_DE_PROPOSITO`, em `preparo.test.ts`, com o motivo,
+ * porque a prova de lá reprova frase idêntica à inglesa por omissão.
+ *
+ * **"Estatísticas" por extenso, e não "Dados".** O docblock dos nomes curtos
+ * acima encurta o que quebraria a fila do telefone **sozinho** — era o caso de
+ * "Products & Services" e "Privacy Policy". "Estatísticas" tem três letras a
+ * mais que "Histórico", que já está na fila; encurtar aqui trocaria a palavra
+ * certa por uma aproximada sem nada em troca.
+ *
+ * **Os dois canais de apoio continuam britânicos, sem tradução.** BeGambleAware
+ * e Samaritans são nome de entidade e número de telefone, e o docblock de
+ * `ajuda` já diz que o par não se traduz: ele se **troca**, quando a jurisdição
+ * muda. Traduzi-los inventaria um serviço que não existe.
+ *
+ * ## O aviso vem de `AVISO_PT`, e isso é a razão de esta tradução esperar
+ *
+ * `responsavel` e `naoSomos` embutem frases de `conformidade.ts`. Enquanto o
+ * irmão português de lá não existisse, esta moldura sairia com a frase do meio
+ * em inglês — por isso os dois arquivos andam no mesmo PR (#467).
+ */
+export const MOLDURA_PT: Molde<typeof MOLDURA> = {
+  rotas: {
+    home: "Início",
+    painel: "Painel",
+    apostas: "Apostas",
+    historico: "Histórico",
+    adms: "Tipsters",
+    estatisticas: "Estatísticas",
+    perguntas: "FAQ",
+    termos: "Termos",
+    privacidade: "Privacidade",
+    produtos: "Produtos",
+  },
+
+  navegacao: {
+    principal: "Navegação principal",
+    menu: "Menu",
+    abrir: "Abrir menu",
+    fechar: "Fechar menu",
+  },
+
+  pularParaConteudo: "Pular para o conteúdo",
+
+  tema: {
+    rotulo: "Tema escuro",
+    titulo: "Alternar entre tema claro e escuro",
+  },
+
+  idioma: {
+    rotulo: "Mudar de idioma",
+    titulo: "Leia esta página em outro idioma",
+    rodape: "Idioma",
+  },
+
+  planilha: "Confira linha a linha na planilha",
+
+  rodape: {
+    aria: "Rodapé",
+
+    planilha: "Planilha pública",
+
+    selo18: "18+",
+
+    responsavel: (): Trecho[] => [
+      { forte: "Proibido para menores de 18 anos." },
+      ` ${AVISO_PT.risco} ${AVISO_PT.naoPersiga}`,
+    ],
+
+    naoSomos:
+      "O GeogeTips é uma ferramenta para registrar e analisar resultados. " +
+      `${AVISO_PT.naoSomos} ` +
+      "Desempenho passado não indica resultado futuro.",
+
+    ajuda: (): Trecho[] => [
+      "Se apostar deixou de ser diversão, procure ajuda: ",
+      { forte: "BeGambleAware" },
+      " · Samaritans 116 123.",
+    ],
+
+    assinatura: "GeogeTips — a matemática que ganha. Feito com dados, não com palpite.",
+  },
+};
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const MOLDURA_POR_IDIOMA = { en: MOLDURA } satisfies Record<

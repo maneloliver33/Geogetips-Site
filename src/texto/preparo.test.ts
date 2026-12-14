@@ -1,7 +1,10 @@
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { AVISO, AVISO_PT } from "./conformidade";
 import { ERRO_PT, textoDoErro } from "./erro";
+import { MOLDURA_PT, textoDaMoldura } from "./moldura";
+import { ROTAS_PT, textoDasRotas } from "./rotas";
 
 /**
  * Os dicionários já traduzidos e ainda não ligados, ao lado do inglês irmão.
@@ -15,7 +18,10 @@ import { ERRO_PT, textoDoErro } from "./erro";
  * confundir o irmão português com o inglês por estarem no mesmo arquivo.
  */
 const EM_PREPARO = {
+  AVISO_PT: { pt: AVISO_PT, en: AVISO },
   ERRO_PT: { pt: ERRO_PT, en: textoDoErro("en") },
+  MOLDURA_PT: { pt: MOLDURA_PT, en: textoDaMoldura("en") },
+  ROTAS_PT: { pt: ROTAS_PT, en: textoDasRotas("en") },
 } as const;
 
 /**
@@ -26,7 +32,24 @@ const EM_PREPARO = {
  * tem de se justificar sozinha.
  */
 const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
-  // nenhuma ainda — `erro.ts` não tem sigla nem nome próprio.
+  ["Tipsters", "é a palavra da comunidade de apostas em português do Brasil"],
+  ["FAQ", "sigla usada em português tal como em inglês"],
+  ["Menu", "a mesma palavra nos dois idiomas"],
+  ["18+", "um número com um sinal, não uma frase"],
+  ["BeGambleAware", "nome de entidade: se troca com a jurisdição, não se traduz"],
+  [
+    "Terms of Use",
+    "o texto jurídico fica em inglês por decisão de 13/12/2026 (#451); título português sobre corpo inglês faria a página anunciar um idioma e escrever outro",
+  ],
+  [
+    "What GeogeTips is and is not: a public record of betting results, not a bookmaker. The age limit, the limits of the numbers, and where to get help.",
+    "mesma razão do título de /terms acima",
+  ],
+  ["Privacy Policy", "mesma razão de /terms (#451)"],
+  [
+    "No account, no cookies and no trackers. The five settings your browser keeps, what our host records, and your rights under UK data protection law.",
+    "mesma razão de /terms (#451)",
+  ],
 ];
 
 /** Marcas de língua inglesa, parentes das de `e2e/acessibilidade.spec.ts`. */
@@ -62,7 +85,12 @@ describe("dicionários em preparo", () => {
       it("não deixou frase em inglês", () => {
         // O tipo cobra a chave; não cobra que a frase mudou de idioma.
         // `{ selo: "Something went wrong" }` passa no molde sem reclamar.
+        const desculpas = new Set(IGUAIS_DE_PROPOSITO.map(([f]) => f));
         for (const frase of frases(pt)) {
+          // Uma frase que a lista de exceções já justifica não é conferida
+          // aqui: as duas descrições jurídicas ficaram em inglês de propósito
+          // (#451), e é a lista que carrega o motivo.
+          if (desculpas.has(frase)) continue;
           expect(frase, `"${frase}" parece inglês`).not.toMatch(MARCA_INGLESA);
         }
       });

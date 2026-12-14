@@ -125,6 +125,98 @@ const ROTAS = {
 } as const;
 
 /**
+ * Os títulos e descrições em português, **em preparo**: não ligados.
+ *
+ * ## Dois ficam em inglês, e é decisão e não esquecimento
+ *
+ * `termos` e `privacidade`. O dono decidiu em 13/12/2026 que o texto jurídico
+ * fica em inglês por enquanto, com issue própria (#451) — e um título
+ * português sobre um corpo inglês faria a página **anunciar um idioma e
+ * escrever outro**, que é exatamente o defeito que a trava de
+ * `e2e/acessibilidade.spec.ts` passou a pegar em toda rota desde a #448.
+ *
+ * Os dois estão em `IGUAIS_DE_PROPOSITO`, em `preparo.test.ts`, com o motivo:
+ * a prova de lá reprova frase idêntica à inglesa por omissão, e tem de reprovar
+ * mesmo — é a única coisa que separa "não se traduz" de "não traduzi".
+ *
+ * O que fazer com `/pt/terms` no dia em que `pt` for publicado — não existir,
+ * redirecionar, ou existir em inglês declarando `lang="en"` — é da #451, e
+ * trava a publicação.
+ *
+ * ## O que a descrição é, e o que ela não é
+ *
+ * É o que o buscador mostra abaixo do título, e por isso ela vende a página em
+ * vez de a resumir. Traduzir ao pé da letra daria frase correta e morta: o
+ * inglês escreve "An open record of sports bets", e o português que funciona
+ * aqui é "O registro aberto de apostas esportivas" — artigo definido, porque em
+ * português "um registro aberto" soa a um entre vários.
+ *
+ * O que **não** muda: cada descrição continua dizendo o número que a tela
+ * mostra — ROI, taxa de acerto, banca —, porque é isso que faz a pessoa clicar
+ * no resultado certo.
+ */
+export const ROTAS_PT: Molde<typeof ROTAS> = {
+  home: {
+    titulo: "GeogeTips — A matemática que ganha",
+    descricao:
+      "O registro aberto de apostas esportivas: cada uma na planilha, com ROI, " +
+      "taxa de acerto e banca ao longo do tempo. Grupo gratuito no Telegram.",
+  },
+  painel: {
+    titulo: "Painel de Desempenho",
+    descricao:
+      "Lucro, ROI, taxa de acerto e banca ao longo do tempo do GeogeTips, tudo calculado a partir da planilha pública de apostas.",
+  },
+  apostas: {
+    titulo: "Fluxo de Apostas",
+    descricao:
+      "Cada aposta do GeogeTips em ordem cronológica, com odd, casa, stake e resultado. Filtre por data, esporte, casa e faixa de odd.",
+  },
+  historico: {
+    titulo: "Histórico Mês a Mês",
+    descricao:
+      "Resultado, ROI e taxa de acerto de cada mês do GeogeTips lado a lado, inclusive os negativos.",
+  },
+  adms: {
+    titulo: "Desempenho dos Tipsters",
+    descricao:
+      "Taxa de acerto, volume, ROI e lucro em unidades de cada tipster do GeogeTips.",
+  },
+  estatisticas: {
+    titulo: "Estatísticas e Padrões",
+    descricao:
+      "Distribuição de resultados, odd média e lucro por esporte e por casa de apostas no GeogeTips.",
+  },
+  perguntas: {
+    titulo: "Perguntas Frequentes",
+    descricao:
+      "Como o lucro, o ROI, a taxa de acerto e o drawdown máximo do GeogeTips são calculados, e o que as pessoas perguntam antes de entrar no grupo.",
+  },
+  calculadora: {
+    titulo: "Calculadora de Valor Esperado",
+    descricao:
+      "Odd justa, margem, surebet e múltiplas: descubra se uma odd paga mais do que a probabilidade real justifica, e quanto apostar nela pelo critério de Kelly.",
+  },
+  termos: {
+    titulo: "Terms of Use",
+    descricao:
+      "What GeogeTips is and is not: a public record of betting results, not a bookmaker. The age limit, the limits of the numbers, and where to get help.",
+  },
+  privacidade: {
+    titulo: "Privacy Policy",
+    descricao:
+      "No account, no cookies and no trackers. The five settings your browser keeps, what our host records, and your rights under UK data protection law.",
+  },
+
+  produtos: {
+    titulo: "Produtos e Serviços",
+    descricao:
+      "O que o GeogeTips oferece além do registro gratuito de resultados. Nada está à " +
+      "venda ainda: cada produto aparece aqui quando existir, com preço e o que inclui.",
+  },
+};
+
+/**
  * O acessador.
  *
  * A fronteira valeu: o conteúdo desta seção não mudou quando o idioma entrou, e

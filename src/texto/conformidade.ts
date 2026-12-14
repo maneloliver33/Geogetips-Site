@@ -45,6 +45,9 @@
  * canal de apoio. O que ela não precisa mais fazer é caçar as cópias: a partir
  * daqui, cada uma destas frases se troca num lugar, e as três telas seguem.
  */
+
+import type { Molde } from "./molde";
+
 export const AVISO = {
   /** O risco, na forma que o `checar-conformidade.mjs` cobra. */
   risco: "Betting involves a risk of financial loss.",
@@ -61,3 +64,32 @@ export const AVISO = {
   naoSomos:
     "We are not a bookmaker, we do not broker bets and we do not guarantee returns.",
 } as const;
+
+/**
+ * O mesmo em português, **em preparo**: traduzido e conferido, ainda não ligado.
+ *
+ * ## Por que este arquivo é o primeiro a ser traduzido (#467)
+ *
+ * Porque quatro dicionários **embutem** o texto dele dentro das próprias
+ * frases — `moldura`, `calculadora`, `juridico` e `perguntas`, em 10 usos. Um
+ * `MOLDURA_PT` escrito antes deste sairia com a frase do meio em inglês, e não
+ * haveria conserto possível dentro de `moldura.ts`.
+ *
+ * ## O que não mudou, e é de propósito
+ *
+ * A **semântica regulada**. Cada uma das três diz exatamente o que a inglesa
+ * diz: o risco de perda, o conselho de não perseguir prejuízo com as duas
+ * orações juntas, e o que o GeogeTips não é. Tradução de texto regulado não é
+ * lugar para melhorar a redação — é lugar para dizer o mesmo.
+ *
+ * `scripts/checar-conformidade.mjs` passou a cobrar estas três em português,
+ * pelo mesmo mecanismo com que cobra as inglesas.
+ */
+export const AVISO_PT: Molde<typeof AVISO> = {
+  risco: "Apostar envolve risco de perda financeira.",
+
+  naoPersiga: "Aposte só o que você pode perder, e nunca para recuperar prejuízo.",
+
+  naoSomos:
+    "Não somos casa de apostas, não intermediamos apostas e não garantimos retorno.",
+};
