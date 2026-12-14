@@ -29,10 +29,21 @@ import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
  *   Racing" —, e é lido.
  *
  * Só a segunda metade é texto. A planilha escreve `NBA` e o cartão desenha
- * "Basketball": traduzir o padrão junto com o rótulo faria o selo parar de casar
- * e cair no caminho de reserva, que escreve o valor cru da planilha. Sem erro,
- * sem teste vermelho, e com a tela parecendo quase certa. `src/lib/padroes.ts`
- * registra essa mesma fronteira do outro lado.
+ * "Basketball": traduzir o padrão junto com o rótulo faz o selo parar de casar e
+ * cair no caminho de reserva, que escreve o valor cru da planilha, sem erro
+ * nenhum e com a tela a parecer quase certa. `src/lib/padroes.ts` registra essa
+ * mesma fronteira do outro lado.
+ *
+ * **Mas não passa calado, e esta linha dizia que passava.** Ela prometia "sem
+ * teste vermelho", e a #491 foi medir: os **61 padrões** de `src/lib/esportes.ts`
+ * estão todos presos por `esportes.test.ts`. Tirar `"futebol"` da regra do
+ * futebol dá oito reprovas, `"corrida de cavalo"` dá cinco, e mesmo os mais
+ * obscuros — `"cfb"`, `"counter"` — dão uma cada. Aqui o código era melhor do
+ * que a prosa que o descrevia, o que é o lado raro do mesmo defeito: docblock que
+ * assusta a mais ensina a desconfiar da suíte que de facto cobre.
+ *
+ * A fronteira continua de pé, e é por isso que ela fica escrita: padrão é entrada
+ * e rótulo é saída. O que mudou é só a conta do que custa errá-la.
  *
  * **A ordem das regras também é busca, não texto.** Em `src/lib/esportes.ts`,
  * "corrida de cavalo" precisa vir antes de "corrida", que identifica a Fórmula
@@ -106,6 +117,54 @@ const SELOS = {
     formula1: "Formula 1",
   } as const satisfies Record<ChaveDeEsporte, string>,
 } as const;
+
+/**
+ * Os selos em português, **em preparo**: traduzidos e conferidos, não ligados.
+ *
+ * Onze dos doze rótulos não foram escritos: foram **recuperados** do commit
+ * anterior ao `345ffec`, que é o que os traduziu para inglês. Palpite sobre o
+ * que o site dizia sai mais caro do que ler o que ele dizia.
+ *
+ * `ncaaf` é o único sem antepassado — a regra entrou na #247, depois da virada —,
+ * e o rótulo dele foi escrito agora. Fica dito, para quem o questionar não ir
+ * procurar no histórico uma decisão que nunca esteve lá.
+ *
+ * ## Só o rótulo é texto
+ *
+ * O padrão que casa o valor da planilha — "nba", "corrida de cavalo", "futebol" —
+ * mora em `src/lib/esportes.ts` e **não se traduz**. Traduzi-lo junto faz o selo
+ * parar de casar e cair no caminho de reserva, que escreve o valor cru da
+ * planilha, sem erro nenhum. Mas dá teste vermelho: ver o topo do arquivo, onde a
+ * conta dos 61 padrões presos ficou medida em vez de suposta.
+ *
+ * As chaves deste mapa também são código, e já são portuguesas por acaso de
+ * origem (`turfe`, `basquete`, `volei`): indexam `ChaveDeEsporte` e as cores de
+ * `SportBadge.tsx`, e renomeá-las não compila.
+ *
+ * ## "Futebol" tem dois papéis, e este é só um deles
+ *
+ * `ESPORTE_PADRAO`, em `src/lib/padroes.ts`, também vale "Futebol" — e é
+ * sentinela de planilha, não rótulo. Antes da #218 os dois eram a mesma palavra
+ * ao mesmo tempo e o site funcionava; volta a ser assim, com a diferença de que
+ * agora está escrito que é coincidência de grafia e não ligação.
+ */
+export const SELOS_PT: Molde<typeof SELOS> = {
+  esportes: {
+    turfe: "Turfe",
+    // O único escrito agora, e não recuperado: a regra é da #247.
+    ncaaf: "Futebol americano universitário",
+    nfl: "NFL",
+    futebol: "Futebol",
+    basquete: "Basquete",
+    tenis: "Tênis",
+    esports: "eSports",
+    luta: "MMA / Luta",
+    volei: "Vôlei",
+    nhl: "NHL",
+    mlb: "MLB",
+    formula1: "Fórmula 1",
+  },
+};
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const SELOS_POR_IDIOMA = { en: SELOS } satisfies Record<Idioma, Molde<typeof SELOS>>;

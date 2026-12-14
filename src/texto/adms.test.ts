@@ -1,6 +1,6 @@
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
-import { textoDosAdms } from "./adms";
+import { ADMS_PT, textoDosAdms } from "./adms";
 
 /**
  * A trava da tela de Adms (#127).
@@ -73,6 +73,91 @@ describe("texto dos adms", () => {
     expect(T.detalhe.resumo({ apostas: 1, periodo: PERIODO, unidades: 0 })).toContain(
       "1 bet over"
     );
+  });
+
+  it("o resumo e a barra em português dizem o que a sonda não consegue ler", () => {
+    // `detalhe.resumo` chama `formatarUnidades`, e a sonda de `preparo.test.ts`
+    // dá-lhe uma procuração: sai `NaN` e o montador entrega-se como ilegível. A
+    // cobertura inglesa acima mede-o em três pontos — e **só** em inglês, porque
+    // `T` é o lado inglês. Esta é a outra metade, e está declarada em
+    // `SONDADOS_POR_OUTRA_PROVA`.
+    const PERIODO_PT = { agregado: true, nome: "todos os meses" };
+    const MES_PT = { agregado: false, nome: "setembro de 2026" };
+
+    expect(
+      ADMS_PT.detalhe.resumo({ apostas: 11, periodo: PERIODO_PT, unidades: 4.61 })
+    ).toBe("11 apostas ao longo de todos os meses · +4.61u");
+    expect(ADMS_PT.detalhe.resumo({ apostas: 11, periodo: MES_PT, unidades: 4.61 })).toBe(
+      "11 apostas em setembro de 2026 · +4.61u"
+    );
+
+    // O singular, que é o que a #180 consertou: aqui ele tem de concordar nos
+    // dois sítios, como na versão inglesa.
+    expect(ADMS_PT.cartao.apostas(1)).toBe("1 aposta");
+    expect(ADMS_PT.cartao.apostas(11)).toBe("11 apostas");
+    expect(
+      ADMS_PT.detalhe.resumo({ apostas: 1, periodo: PERIODO_PT, unidades: 0 })
+    ).toContain("1 aposta ao longo");
+  });
+
+  it("em português, a barra falada e o selo dizem a mesma palavra para anulada", () => {
+    // A divergência "anuladas" × "void" morreu com a virada, e a versão inglesa
+    // prende as duas pontas ao mesmo tempo. Esta prende-as do lado português,
+    // onde a palavra voltou a ser "anulada" por ser o par do glossário: descasar
+    // as duas é o defeito a voltar, e tem de ficar vermelho.
+    const falada = ADMS_PT.cartao.ariaDaBarra({
+      adm: "LucasPicks",
+      greens: "5",
+      reds: "3",
+      anuladas: 2,
+      pendentes: 2,
+      total: 12,
+    });
+    expect(falada).toBe(
+      "LucasPicks: 5 green, 3 red, 2 anuladas, 2 pendentes, de 12 apostas"
+    );
+    expect(falada).toContain(`${2} ${ADMS_PT.cartao.fatias.void}s`);
+
+    // E o adjetivo flexiona, que em inglês não flexionava: a frase que dizia
+    // "1 pendentes" antes da #180 não volta por esta porta.
+    const uma = ADMS_PT.cartao.ariaDaBarra({
+      adm: "DiegoNBA",
+      greens: "1",
+      reds: "0",
+      anuladas: 1,
+      pendentes: 1,
+      total: 3,
+    });
+    expect(uma).toContain("1 anulada,");
+    expect(uma).toContain("1 pendente,");
+    expect(uma).not.toContain("1 anuladas");
+    expect(uma).not.toContain("1 pendentes");
+  });
+
+  it('o "s" colado do plural serve aos quatro rótulos portugueses', () => {
+    // O docblock inglês previu que o "s" colado "quebra na primeira língua que
+    // pluralize de outro jeito". O português é a primeira a testar a previsão, e
+    // esta prova é a resposta: os quatro pluralizam com o mesmo "s", e o rótulo
+    // da quarta fatia encurtou — em inglês teve de ser "pending bet" porque
+    // "pendings" não existe.
+    for (const [rotulo, plural] of [
+      ["green", "greens"],
+      ["red", "reds"],
+      ["anulada", "anuladas"],
+      ["pendente", "pendentes"],
+    ] as const) {
+      expect(ADMS_PT.cartao.fatia(1, rotulo)).toBe(`1 ${rotulo}`);
+      expect(ADMS_PT.cartao.fatia(3, rotulo)).toBe(`3 ${plural}`);
+    }
+
+    // E os quatro rótulos do dicionário são exactamente esses quatro: a prova
+    // acima seria verdadeira sobre palavras que o site não escreve.
+    expect(Object.values(ADMS_PT.cartao.fatias)).toEqual([
+      "green",
+      "red",
+      "anulada",
+      "pendente",
+    ]);
   });
 
   it("a barra falada monta os cinco números numa frase só", () => {

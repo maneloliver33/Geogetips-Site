@@ -125,6 +125,118 @@ const ADMS = {
   },
 } as const;
 
+/**
+ * Os adms em português, **em preparo**: traduzidos e conferidos, não ligados.
+ *
+ * As 32 frases das 25 entradas.
+ *
+ * ## A previsão do "s" colado foi testada, e o "s" serve
+ *
+ * O docblock inglês avisa que o plural de um rótulo de selo é um "s" colado
+ * (`contagem(n, rotulo, \`${rotulo}s\`)`) e que isso "quebra na primeira língua
+ * que pluralize de outro jeito". O português é a primeira a testar a previsão, e
+ * a resposta é: **não quebra, e ainda encurta um rótulo.**
+ *
+ * "green" vira "greens", "red" vira "reds", "anulada" vira "anuladas" e
+ * "pendente" vira "pendentes" — os quatro com o mesmo "s". E o rótulo da quarta
+ * fatia volta a ser uma palavra só: em inglês ele teve de virar "pending bet"
+ * porque "pendings" não existe, e em português "pendentes" existe e é o que se
+ * diz. O substantivo que o inglês precisou de pôr, aqui sai.
+ *
+ * O que **falta** continua a faltar, e a previsão continua de pé para a próxima
+ * língua: nada liga o "s" colado ao idioma, e a primeira língua a pluralizar por
+ * outro caminho vai encontrar a mesma armadilha com uma prova a menos, porque
+ * passou por duas sem a disparar.
+ *
+ * ## As duas pontas de "void" continuam casadas
+ *
+ * A barra falada diz `contagem(d.anuladas, "anulada", "anuladas")` e o selo diz
+ * `fatias.void: "anulada"`: a mesma palavra nos dois sítios, que é o que a
+ * virada para inglês uniformizou sem ninguém decidir. `adms.test.ts` prende as
+ * duas pontas ao mesmo tempo em inglês, e passa a prendê-las em português.
+ *
+ * ## O adjetivo volta a flexionar
+ *
+ * Em inglês as duas formas de `contagem(d.pendentes, ...)` são a mesma palavra,
+ * porque "pending" não flexiona. Em português flexionam — é o mesmo que
+ * `estatisticas.ts:236` registra —, e a frase que dizia "1 pendentes" na suíte de
+ * tela antes da #180 não pode voltar por esta porta.
+ *
+ * ## O que não se traduz
+ *
+ * "green" e "red" são o vocabulário de quem aposta no Brasil, e entram em
+ * `ariaDaBarra` já formatados, sem passar por `contagem`: o site escreve
+ * "5 green, 3 red" e o estrangeirismo fica no singular, como em inglês.
+ */
+export const ADMS_PT: Molde<typeof ADMS> = {
+  selo: "Ranking",
+
+  escopo: (p: Periodo): Trecho[] => [
+    p.agregado
+      ? "Taxa de acerto e lucro por unidade ao longo de "
+      : "Taxa de acerto e lucro por unidade em ",
+    { forte: p.nome },
+    ". A taxa conta só as apostas finalizadas.",
+  ],
+
+  vazio: (p: Periodo) =>
+    p.agregado
+      ? "Nenhum tipster com dados ao longo de todos os meses."
+      : `Nenhum tipster com dados em ${p.nome}.`,
+
+  cartao: {
+    aria: (adm: string) => `Ver o desempenho de ${adm} por casa e por esporte`,
+    topo: "Top #1",
+    lucro: "Lucro líquido",
+    acerto: "Taxa de acerto",
+    volume: "Volume",
+    roi: "ROI",
+    apostas: (n: number) => contagem(n, "aposta", "apostas"),
+    composicao: "Composição das tips",
+    oddMedia: (odd: string) => `odd média ${odd}`,
+
+    ariaDaBarra: (d: {
+      adm: string;
+      greens: string;
+      reds: string;
+      anuladas: number;
+      pendentes: number;
+      total: number;
+    }) =>
+      `${d.adm}: ${d.greens} green, ${d.reds} red, ` +
+      `${contagem(d.anuladas, "anulada", "anuladas")}, ` +
+      `${contagem(d.pendentes, "pendente", "pendentes")}, ` +
+      `de ${contagem(d.total, "aposta", "apostas")}`,
+
+    fatias: {
+      green: "green",
+      red: "red",
+      void: "anulada",
+      pendente: "pendente",
+    },
+
+    // O mesmo "s" colado, e por isso a mesma função: ver o topo deste bloco e a
+    // #489, que trata dos montadores que copiam o corpo em vez de apontar.
+    fatia: ADMS.cartao.fatia,
+  },
+
+  detalhe: {
+    rotulo: (adm: string) => `Desempenho de ${adm} por casa e por esporte`,
+    resumo: (d: { apostas: number; periodo: Periodo; unidades: number }) =>
+      d.periodo.agregado
+        ? `${contagem(d.apostas, "aposta", "apostas")} ao longo de todos os meses · ` +
+          `${formatarUnidades(d.unidades)}`
+        : `${contagem(d.apostas, "aposta", "apostas")} em ${d.periodo.nome} · ` +
+          `${formatarUnidades(d.unidades)}`,
+    porCasa: "Por casa",
+    porEsporte: "Por esporte",
+    vazio: "Nada neste período.",
+    linha: (d: { apostas: number; acerto: string; roi: string }) =>
+      `${contagem(d.apostas, "aposta", "apostas")} · ${d.acerto} de acerto · ROI ${d.roi}`,
+    fechar: "Fechar",
+  },
+};
+
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const ADMS_POR_IDIOMA = { en: ADMS } satisfies Record<Idioma, Molde<typeof ADMS>>;
 
