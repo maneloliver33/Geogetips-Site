@@ -59,8 +59,6 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
   ["Tipsters", "é a palavra da comunidade de apostas em português do Brasil"],
   ["FAQ", "sigla usada em português tal como em inglês"],
   ["Menu", "a mesma palavra nos dois idiomas"],
-  ["18+", "um número com um sinal, não uma frase"],
-  ["BeGambleAware", "nome de entidade: se troca com a jurisdição, não se traduz"],
   [
     "Terms of Use",
     "o texto jurídico fica em inglês por decisão de 13/12/2026 (#451); título português sobre corpo inglês faria a página anunciar um idioma e escrever outro",
@@ -112,10 +110,6 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
   ],
   ["Red", "o mesmo, do outro lado"],
   [
-    "Void",
-    'aposta anulada, na palavra do canal. A frase do leitor de tela diz "anulada" porque ali é prosa, e não rótulo',
-  ],
-  [
     "Tips",
     'a forma curta de "apostas" no cabeçalho estreito da tabela, e a palavra que o canal usa. O português também diz "tips"',
   ],
@@ -124,18 +118,9 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
     "Green · Red",
     "a legenda do cartão de apostas, montada com as duas palavras acima e um ponto médio. Tem entrada própria porque o que a sonda mede é a frase montada, não as peças",
   ],
-  ["Green · Red · Void", "a mesma legenda quando há anuladas"],
   [
     " green ·  red",
     '"green" e "red" são o vocabulário de quem aposta no Brasil, não anglicismo por preguiça. Trocar por "ganhou" e "perdeu" faria o site falar uma língua que o canal não fala',
-  ],
-  [
-    ", ",
-    'a vírgula que separa data de hora: os dois idiomas escrevem "03 de set de 2026, 14:32" com a mesma pontuação. Está aqui porque a sonda de montador lê o que fica entre os argumentos, e entre eles não há palavra nenhuma',
-  ],
-  [
-    " · Samaritans 116 123.",
-    "serviço britânico mantido enquanto a jurisdição da página em português não estiver decidida (#474); a entrada sai quando a decisão entrar, e bloqueia publicar /pt",
   ],
   [
     "No account, no cookies and no trackers. The five settings your browser keeps, what our host records, and your rights under UK data protection law.",
@@ -171,9 +156,6 @@ const NAO_SAO_FRASE: ReadonlyArray<readonly [string, string]> = [
     "/en/dashboard",
     'endereço, não frase: é `caminho("painel")` na prévia da home. Sai no idioma padrão porque o idioma dos endereços é a trava `PENDENTES`, de `caminhos.test.ts`, onde a entrada da home já está',
   ],
-  ["24/7", "um número com uma barra"],
-  ["—", "um travessão: o que a prévia mostra onde ainda não há valor"],
-  [" / ", "a barra que separa a página atual do total, no carrossel"],
 ];
 
 /**
@@ -743,6 +725,45 @@ describe("dicionários em preparo", () => {
       .sort();
 
     expect(noDiretorio).toEqual(Object.keys(EM_PREPARO).sort());
+  });
+
+  it("não guarda desculpa que já não desculpa nada", () => {
+    // As duas listas de exceção são o outro lado de `SONDADOS_POR_OUTRA_PROVA`,
+    // que já é cobrado dos dois lados desde a #478. Estas não eram, e o buraco
+    // apareceu no mesmo dia em que se tapou o primeiro: a #474 trocou o serviço
+    // de ajuda do rodapé em português, e as duas entradas que o seguravam —
+    // "BeGambleAware" e " · Samaritans 116 123." — ficaram a justificar frase
+    // que o site já não escreve. **A bateria inteira continuou verde.**
+    //
+    // Desculpa obsoleta é pior do que desculpa nenhuma. A linha diz que uma
+    // igualdade foi decidida, e quem lê a lista acredita; no dia em que a frase
+    // voltar por outro caminho, ela passa sem ninguém reparar que a decisão era
+    // de outro tempo e de outro texto.
+    //
+    // O critério é o das duas provas que consomem as listas: uma entrada é
+    // precisa quando algum dicionário em preparo escreve aquela frase **e** ela
+    // seria apanhada sem a desculpa — por ser idêntica à inglesa, ou por ter
+    // marca de língua inglesa. Nenhuma das duas, e a linha não está a segurar
+    // coisa nenhuma.
+    const precisam = new Set<string>();
+    for (const { pt, en } of Object.values(EM_PREPARO)) {
+      const comuns = funcoesPartilhadas(pt, en);
+      const inglesas = new Set(frases(en));
+      for (const frase of frases(pt, [], "", comuns)) {
+        if (!TEM_LETRA.test(frase)) continue;
+        if (inglesas.has(frase) || MARCA_INGLESA.test(frase))
+          precisam.add(chaveDeExcecao(frase));
+      }
+    }
+
+    const obsoletas = [...IGUAIS_DE_PROPOSITO, ...NAO_SAO_FRASE]
+      .map(([frase]) => frase)
+      .filter((frase) => !precisam.has(chaveDeExcecao(frase)));
+
+    expect(
+      obsoletas,
+      `desculpa que já não desculpa nada — a frase saiu do site, ou deixou de ser idêntica à inglesa:\n- ${obsoletas.map((f) => JSON.stringify(f)).join("\n- ")}`
+    ).toEqual([]);
   });
 
   for (const [nome, { pt, en }] of Object.entries(EM_PREPARO)) {

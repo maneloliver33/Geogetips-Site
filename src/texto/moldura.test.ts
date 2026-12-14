@@ -1,7 +1,6 @@
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
-import { textoDaMoldura } from "./moldura";
-import type { Trecho } from "./forma";
+import { MOLDURA_PT, textoDaMoldura } from "./moldura";
 
 /**
  * A trava da moldura (#127).
@@ -12,7 +11,16 @@ import type { Trecho } from "./forma";
 
 const T = textoDaMoldura(IDIOMA_PADRAO);
 
-const corrido = (partes: readonly Trecho[]) =>
+/**
+ * O `Trecho[]` do jeito que a tela o lê em voz alta: só o texto, em ordem.
+ *
+ * O parâmetro pede o que a função **usa** — `forte` —, e não `Trecho` inteiro,
+ * porque `Molde<Trecho>` não é `Trecho`: o alargamento de `molde.ts` abre o
+ * `papel` de união fechada para `string`, e por isso `MOLDURA_PT.rodape.ajuda()`
+ * não entra onde `MOLDURA.rodape.ajuda()` entra. Isso é furo de tipo e tem issue
+ * própria; aqui a assinatura só deixou de pedir mais do que precisa.
+ */
+const corrido = (partes: readonly (string | { forte: string })[]) =>
   partes.map((p) => (typeof p === "string" ? p : p.forte)).join("");
 
 describe("texto da moldura", () => {
@@ -108,6 +116,41 @@ describe("texto da moldura", () => {
     );
   });
 
+  it("o rodapé em português manda ligar para quem atende do Brasil", () => {
+    // A auditoria da #474 trocou `188` por `180` e **nada ficou vermelho**: o
+    // inglês estava preso letra por letra desde a #127, e o português não estava
+    // preso por nada. Número de linha de apoio é a última coisa que pode ficar
+    // sem trava — errado, ele manda quem está em apuros discar para o vazio.
+    //
+    // O `188` foi conferido contra os relatórios do próprio CVV em 14/12/2026:
+    // nacional, 24 horas, sem custo de ligação, por acordo com o Ministério da
+    // Saúde em vigor desde 2015.
+    expect(corrido(MOLDURA_PT.rodape.ajuda())).toBe(
+      "Se apostar deixou de ser diversão, procure ajuda: Jogadores Anônimos · CVV 188."
+    );
+
+    // Os dígitos ganham asserção própria, além da frase inteira. A frase inteira
+    // reprova por qualquer letra trocada e não diz qual; esta diz que o que
+    // mudou foi o número, que é a parte que não se corrige por bom senso ao ler.
+    expect(corrido(MOLDURA_PT.rodape.ajuda())).toContain("CVV 188");
+
+    // E nunca os serviços britânicos: o `116 123` não atende do Brasil, e é
+    // justamente o que esta issue veio desandar. `juridico.ts` continua a
+    // citá-los, em inglês, pela #451 — por isso a guarda é desta frase, e não
+    // do arquivo todo.
+    expect(corrido(MOLDURA_PT.rodape.ajuda())).not.toContain("116 123");
+    expect(corrido(MOLDURA_PT.rodape.ajuda())).not.toContain("Samaritans");
+
+    expect(corrido(MOLDURA_PT.rodape.responsavel())).toBe(
+      "Proibido para menores de 18 anos. Apostar envolve risco de perda " +
+        "financeira. Aposte só o que você pode perder, e nunca para recuperar " +
+        "prejuízo."
+    );
+
+    // O selo de idade fica `18+` nos dois idiomas, por decisão da #130.
+    expect(MOLDURA_PT.rodape.selo18).toBe("18+");
+  });
+
   it("a frase que separa o site de uma casa de apostas continua inteira", () => {
     // É o enquadramento legal do site. Perder qualquer das três negações
     // muda o que ele afirma ser.
@@ -122,7 +165,7 @@ describe("texto da moldura", () => {
   });
 
   it("o trecho marcado de cada frase do rodapé é o que a tela desenha à parte", () => {
-    const marcado = (partes: readonly Trecho[]) =>
+    const marcado = (partes: readonly (string | { forte: string })[]) =>
       partes
         .filter((p) => typeof p !== "string")
         .map((p) => (p as { forte: string }).forte);
@@ -130,6 +173,13 @@ describe("texto da moldura", () => {
     // Este vira o link da entidade, e vem no meio da frase de propósito:
     // noutro idioma o telefone pode vir antes do nome.
     expect(marcado(T.rodape.ajuda())).toEqual(["BeGambleAware"]);
+
+    // Em português o nome muda, e o destaque continua a ser um só: o telefone
+    // vem depois do nome nos dois idiomas, mas a frase que o cerca é outra.
+    expect(marcado(MOLDURA_PT.rodape.ajuda())).toEqual(["Jogadores Anônimos"]);
+    expect(marcado(MOLDURA_PT.rodape.responsavel())).toEqual([
+      "Proibido para menores de 18 anos.",
+    ]);
   });
 
   it("a assinatura fecha a página", () => {
