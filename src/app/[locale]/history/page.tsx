@@ -439,7 +439,7 @@ export default function HistoricoPage() {
                             daquele mês, que é a pergunta natural depois de ver
                             a linha: o que aconteceu nele? */}
                         <Link
-                          href={comAba(caminho("painel"), m.aba, grupo)}
+                          href={comAba(caminho("painel", idioma), m.aba, grupo)}
                           className="inline-flex items-center gap-1.5 py-[5px] -my-[5px] hover:text-[var(--accent)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded"
                           title={T.tabela.irParaPainel(F.mesDaAbaCurto(m.aba))}
                         >

@@ -14,7 +14,7 @@ import { textoDoTelegram } from "@/texto/telegram";
 import { BotaoTema } from "@/components/BotaoTema";
 import { MarcaG } from "@/components/MarcaG";
 import { MOSTRAR_PRODUTOS } from "@/lib/bandeiras";
-import { caminho } from "@/lib/caminhos";
+import { type Idioma, caminho } from "@/lib/caminhos";
 import { TELEGRAM_URL } from "@/lib/constants";
 import { textoDaMoldura } from "@/texto/moldura";
 
@@ -33,18 +33,31 @@ type Moldura = ReturnType<typeof textoDaMoldura>;
  * trava de `src/components/Footer.test.ts`, que compara as entradas do menu
  * com as do rodapé e com o sitemap. Mudar a forma pede mudar o abridor lá.
  *
- * O `href` continua em `IDIOMA_PADRAO`: `caminho()` aqui é chamado com um
- * argumento só, e é por isso que este arquivo está na lista `PENDENTES` de
- * `src/lib/caminhos.test.ts` desde antes desta issue.
+ * ## O `href` passou a seguir o idioma (#501)
+ *
+ * Era `caminho()` com um argumento só — isto é, `IDIOMA_PADRAO` —, e era por
+ * isso que este arquivo estava na lista `PENDENTES` de
+ * `src/lib/caminhos.test.ts`. O rótulo já vinha no idioma da tela e o endereço
+ * não, na mesma entrada da mesma lista.
+ *
+ * Por isso a função passou a receber **os dois**: o dicionário, que ela já
+ * recebia para a tela ler uma vez e entregar, e o idioma, que a tela também já
+ * tem (`useIdioma()`, logo abaixo). Receber o idioma e derivar o dicionário
+ * aqui dentro seria lê-lo duas vezes — uma por chamada —, que é justamente o
+ * que o parágrafo acima evitou.
+ *
+ * **A assinatura é lida como texto** pela trava de `Footer.test.ts`, no campo
+ * `abridor`: mudá-la pede mudar a string de lá, e foi o que a #501 fez. O
+ * classificador de lá também passou a aceitar a chamada com dois argumentos.
  */
-const itensDoMenu = (T: Moldura) => [
-  { label: T.rotas.home, href: caminho("home") },
-  { label: T.rotas.painel, href: caminho("painel") },
-  { label: T.rotas.apostas, href: caminho("apostas") },
-  { label: T.rotas.historico, href: caminho("historico") },
-  { label: T.rotas.adms, href: caminho("adms") },
-  { label: T.rotas.estatisticas, href: caminho("estatisticas") },
-  { label: T.rotas.perguntas, href: caminho("perguntas") },
+const itensDoMenu = (T: Moldura, idioma: Idioma) => [
+  { label: T.rotas.home, href: caminho("home", idioma) },
+  { label: T.rotas.painel, href: caminho("painel", idioma) },
+  { label: T.rotas.apostas, href: caminho("apostas", idioma) },
+  { label: T.rotas.historico, href: caminho("historico", idioma) },
+  { label: T.rotas.adms, href: caminho("adms", idioma) },
+  { label: T.rotas.estatisticas, href: caminho("estatisticas", idioma) },
+  { label: T.rotas.perguntas, href: caminho("perguntas", idioma) },
   // A tela da #13, e o único item do site que pode não estar aqui.
   //
   // Espalhado por condição, e não desenhado com `&&` no JSX lá embaixo, porque
@@ -55,7 +68,9 @@ const itensDoMenu = (T: Moldura) => [
   // `MOSTRAR_PRODUTOS` é constante de compilação (`NEXT_PUBLIC_`), então com a
   // bandeira desligada o item não fica escondido por CSS nem filtrado em tempo
   // de execução: ele não entra no pacote.
-  ...(MOSTRAR_PRODUTOS ? [{ label: T.rotas.produtos, href: caminho("produtos") }] : []),
+  ...(MOSTRAR_PRODUTOS
+    ? [{ label: T.rotas.produtos, href: caminho("produtos", idioma) }]
+    : []),
 ];
 
 /**
@@ -94,7 +109,7 @@ function Pendente({ className = "" }: { className?: string }) {
 function Navigation() {
   const idioma = useIdioma();
   const T = textoDaMoldura(idioma);
-  const navItems = itensDoMenu(T);
+  const navItems = itensDoMenu(T, idioma);
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
   const botaoMenu = useRef<HTMLButtonElement>(null);
@@ -154,7 +169,7 @@ function Navigation() {
           {/* Fecha o menu como os outros links: na home o caminho não muda,
               e ele ficava aberto com a página travada sem rolagem. */}
           <LinkInterno
-            href={caminho("home")}
+            href={caminho("home", idioma)}
             onClick={() => setAberto(false)}
             className="flex items-center gap-2.5 group"
           >

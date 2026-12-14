@@ -111,6 +111,38 @@ const SINAL_DE_ENTRADA = /label:|href:|^\s*\.\.\./;
  * do leitor de arquivo, e só fabricação à mão no `Footer.tsx` a alcançava —
  * então o buraco que ela tinha não podia ser provado por teste.
  */
+/**
+ * As entradas de uma lista, uma por item — e não uma por linha.
+ *
+ * O classificador abaixo lia linha. Deu certo enquanto toda entrada coube numa,
+ * e parou de dar na #501: acrescentar o segundo argumento a `caminho()` passou
+ * do limite de largura, e o Biome quebrou a entrada condicional do menu em três
+ * linhas. A marca `...`, que diz que a entrada vive atrás de bandeira, ficou
+ * numa linha; a chave da rota, noutra. O menu passou a declarar `produtos` como
+ * entrada fixa, e a lista de condicionais saiu vazia — três provas vermelhas de
+ * uma vez, o que é o comportamento certo de uma trava que lê fonte como texto.
+ *
+ * A junção usa **recuo**, que é o que o formatador de facto mexe: a entrada fica
+ * no recuo mínimo do corpo, e tudo mais fundo é continuação dela. Vale para
+ * qualquer aninhamento, porque o mínimo é medido no próprio corpo em vez de ser
+ * constante — a razão pela qual o `trimStart` do classificador já existia.
+ *
+ * Comentário solto fica como entrada própria, que é o que se quer: ele não casa
+ * com `caminho()` nem deve engolir a entrada seguinte.
+ */
+const porEntrada = (corpo: string) => {
+  const linhas = corpo.split("\n").filter((l) => l.trim());
+  if (!linhas.length) return [];
+  const recuoDe = (l: string) => l.length - l.trimStart().length;
+  const recuo = Math.min(...linhas.map(recuoDe));
+  const entradas: string[] = [];
+  for (const linha of linhas) {
+    if (recuoDe(linha) === recuo || !entradas.length) entradas.push(linha);
+    else entradas[entradas.length - 1] += ` ${linha.trim()}`;
+  }
+  return entradas;
+};
+
 function classificarEntradas(fonte: string, abridor: string, onde: string) {
   const inicio = fonte.indexOf(abridor);
   if (inicio < 0)
@@ -125,8 +157,17 @@ function classificarEntradas(fonte: string, abridor: string, onde: string) {
   const chaves: string[] = [];
   const condicionais: string[] = [];
   const naoLidos: string[] = [];
-  for (const linha of corpo.split("\n")) {
-    const achado = linha.match(/caminho\("([^"]+)"\)/);
+  for (const linha of porEntrada(corpo)) {
+    // O segundo argumento é opcional na regex porque é opcional no código: o
+    // menu passou a escrever `caminho(chave, idioma)` na #501, e o rodapé ainda
+    // escreve `caminho(chave)` — ele é componente de servidor desenhado pelo
+    // `layout.tsx`, que fica fora do segmento `[locale]`, e por isso continua em
+    // `PENDENTES`. Quando ele também passar, a regex não precisa de voltar aqui.
+    //
+    // Sem o grupo opcional, a linha do menu deixava de casar e caía em
+    // `naoLidos` pelo `SINAL_DE_ENTRADA` — que é falha alta, e não silêncio. Foi
+    // assim que a #501 soube que tinha de mexer aqui.
+    const achado = linha.match(/caminho\("([^"]+)"(?:,\s*\w+)?\)/);
     if (achado) {
       // `...` no início da entrada é a marca de que ela só existe com a
       // bandeira ligada. `trimStart` porque o recuo varia com o aninhamento.
@@ -182,6 +223,35 @@ describe("o classificador de entradas, com entrada fabricada", () => {
     );
     expect(r.condicionais).toEqual(["produtos"]);
     expect(r.chaves).toEqual([]);
+  });
+
+  it("entrada que o formatador quebrou em três continua sendo uma (#501)", () => {
+    // A quebra real, copiada do `Navigation.tsx` depois de a #501 acrescentar o
+    // segundo argumento: o `...` numa linha, a chave noutra. Lido por linha, o
+    // menu declarava `produtos` como entrada fixa e a lista de condicionais
+    // saía vazia.
+    const r = classificarEntradas(
+      lista(
+        "  ...(MOSTRAR_PRODUTOS",
+        '    ? [{ label: T.rotas.produtos, href: caminho("produtos", idioma) }]',
+        "    : []),"
+      ),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(r.condicionais, "a marca `...` não alcançou a chave").toEqual(["produtos"]);
+    expect(r.chaves, "condicional contada como fixa").toEqual([]);
+    expect(r.naoLidos).toEqual([]);
+  });
+
+  it("chamada com idioma entrega a mesma chave que sem ele (#501)", () => {
+    const com = classificarEntradas(
+      lista('  { label: T.rotas.painel, href: caminho("painel", idioma) },'),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(com.chaves).toEqual(["painel"]);
+    expect(com.naoLidos).toEqual([]);
   });
 
   it("entrada espalhada de constante nomeada NÃO soma a zero: cai em naoLidos", () => {
@@ -251,7 +321,7 @@ const MOLDURAS = [
   {
     onde: "menu",
     arquivo: "src/components/Navigation.tsx",
-    abridor: "const itensDoMenu = (T: Moldura) => [",
+    abridor: "const itensDoMenu = (T: Moldura, idioma: Idioma) => [",
     condicionaisEsperadas: ["produtos"],
   },
 ];

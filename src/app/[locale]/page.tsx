@@ -158,7 +158,7 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
           <div className="flex flex-wrap items-center justify-center gap-3">
             <BotaoTelegram />
             <Link
-              href={caminho("painel")}
+              href={caminho("painel", idioma)}
               className="px-7 py-3 bg-transparent text-[var(--text)] text-sm font-semibold border border-tinta/15 rounded-full hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-[0.98] transition-all inline-flex items-center gap-2"
             >
               <span>{T.verResultados}</span>
@@ -397,7 +397,7 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
 
           <Revelar atraso={0.12}>
             <Link
-              href={caminho("perguntas")}
+              href={caminho("perguntas", idioma)}
               className="inline-flex items-center gap-2 mt-12 text-sm font-semibold text-[var(--text)] hover:text-[var(--accent)] transition-colors"
             >
               <span>{T.passos.link}</span>

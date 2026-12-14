@@ -456,16 +456,9 @@ describe("destinoDoIdioma", () => {
  * completa.
  */
 const PENDENTES = [
-  "src/components/Navigation.tsx — os sete links do menu e a marca",
   "src/components/Footer.tsx — os nove links do rodapé, e o dicionário da moldura",
   "src/app/not-found.tsx — os seis atalhos, o botão de voltar, e dois dicionários",
   "src/app/layout.tsx — o `lang` do <html>, e os dicionários de moldura e de rotas",
-  "src/app/[locale]/error.tsx — o botão de voltar ao início",
-  "src/app/[locale]/page.tsx — os dois links da home",
-  "src/app/[locale]/dashboard/page.tsx — os quatro links do painel",
-  "src/app/[locale]/history/page.tsx — o link para o painel",
-  "src/components/BlocoDeRisco.tsx — o link para o dia",
-  "src/components/CalendarioDeLucro.tsx — o link para o dia",
   "src/texto/home.ts — a barra de endereço falsa da prévia",
   // As que a #444 trouxe: lugares onde o dicionário é lido no idioma padrão
   // porque não há pedido de onde tirar o idioma, ou porque tirá-lo é reforma.
@@ -540,7 +533,7 @@ const FORA_DA_VARREDURA = ["src/lib/caminhos.ts"];
  * inverso porque ele continuava entre os medidos. Cerca que recebe medida errada
  * não é cerca, é carimbo.
  *
- * Medido na mesma data: dos dezesseis arquivos acusados, três casavam só ou
+ * Medido na #498: dos dezesseis arquivos acusados então, três casavam só ou
  * também dentro de comentário — `src/lib/perguntas.ts` (1 de 1),
  * `src/texto/home.ts` (2 de 3) e `src/components/BlocoDeRisco.tsx` (1 de 2).
  *
@@ -568,6 +561,31 @@ const semComentario = (fonte: string) =>
     })
     .join("\n")
     .replace(/(^|[^:])\/\/.*$/gm, "$1");
+
+/**
+ * Os arquivos de código do site: o mesmo conjunto que a varredura percorre.
+ *
+ * Separado dela porque a prova do segundo argumento (#501) precisa da mesma
+ * lista com outro critério, e duas listas seria a divergência de sempre.
+ */
+function arquivosDoSite(): string[] {
+  return execFileSync("git", ["ls-files", "src"], { encoding: "utf8" })
+    .split("\n")
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+}
+
+/**
+ * Onde `IDIOMA_PADRAO` aparece dentro de uma chamada de `caminho()` de
+ * propósito, e por quê. Cobrada nos dois sentidos pelas provas da #501.
+ */
+const IDIOMA_A_MAO_DE_PROPOSITO: Record<string, string> = {
+  "src/lib/caminhos.ts":
+    "é a definição de `caminho()`: ali `IDIOMA_PADRAO` é o valor padrão do " +
+    "parâmetro, que é justamente o que faz a chamada de um argumento existir",
+  "src/lib/metadados.ts":
+    "o `x-default` do hreflang aponta para o idioma padrão por definição — é o " +
+    "destino de quem não casa com nenhum idioma declarado, e não uma tela",
+};
 
 function arquivosQueUsamOPadrao(): string[] {
   return execFileSync("git", ["ls-files", "src"], { encoding: "utf8" })
@@ -606,6 +624,46 @@ describe("o que o segundo idioma vai cobrar", () => {
       foraDaLista,
       "estes lugares escolhem o idioma pelo padrão e não estão na lista acima. " +
         "Acrescente cada um com o que ele precisa passar a escolher por pedido:"
+    ).toEqual([]);
+  });
+
+  it("ninguém cala a varredura escrevendo o padrão no segundo argumento (#501)", () => {
+    // O buraco que a varredura vizinha tem por construção: ela casa
+    // `caminho("x")` — um argumento — e por isso mede **aridade**, não valor.
+    // `caminho("x", IDIOMA_PADRAO)` tem dois argumentos, sai da varredura, sai
+    // da lista, e devolve `/en/...` em toda tela. Seria o jeito mais curto de
+    // pôr verde um arquivo sem consertar nada.
+    //
+    // Medido na #501: em código de produção há duas escritas à mão, as duas de
+    // propósito, e estão nomeadas abaixo com a razão.
+    const acusados = arquivosDoSite().filter((f) =>
+      /caminho\([^)]*IDIOMA_PADRAO/.test(semComentario(readFileSync(f, "utf8")))
+    );
+
+    // Controle positivo: se a varredura parar de ler, ela não acha nem as duas
+    // de propósito, e aí passaria calada — que é como esta família falha.
+    expect(
+      acusados.length,
+      "a varredura não achou nem as escritas de propósito"
+    ).toBeGreaterThan(0);
+
+    expect(
+      acusados.filter((f) => !(f in IDIOMA_A_MAO_DE_PROPOSITO)),
+      "estes escrevem o idioma padrão à mão na chamada. Ou passam o idioma da " +
+        "tela, ou entram em IDIOMA_A_MAO_DE_PROPOSITO com a razão escrita:"
+    ).toEqual([]);
+  });
+
+  it("não guarda razão que já não dá razão a nada (#501)", () => {
+    // Pelo modelo da #487: desculpa que sobrevive ao caso que ela desculpava
+    // vira texto a falar de um limite que o projeto já venceu.
+    const acusados = arquivosDoSite().filter((f) =>
+      /caminho\([^)]*IDIOMA_PADRAO/.test(semComentario(readFileSync(f, "utf8")))
+    );
+
+    expect(
+      Object.keys(IDIOMA_A_MAO_DE_PROPOSITO).filter((f) => !acusados.includes(f)),
+      "estes já não escrevem o idioma padrão à mão: a razão sai daqui"
     ).toEqual([]);
   });
 

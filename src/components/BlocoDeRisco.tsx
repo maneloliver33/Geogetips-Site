@@ -84,16 +84,20 @@ function Medida({
  * O link para um dia, com o idioma **por pedido e não por hook** (#467).
  *
  * Mesma razão escrita no docblock de `SportBadge`: o componente é de escopo de
- * módulo, e um `useIdioma()` aqui não teria onde ficar sem cair em guarda.
+ * módulo, e um `useIdioma()` aqui não teria onde ficar sem cair em guarda. O
+ * `idioma` chega como prop, e é o mesmo para o texto e para o endereço.
  *
- * ## O texto segue o idioma, o endereço ainda não
+ * ## O endereço passou a seguir o idioma (#501)
  *
- * `caminho("apostas")`, seis linhas abaixo, continua com um argumento — ou
- * seja, `IDIOMA_PADRAO`. Não é esquecimento: a entrada
- * "src/components/BlocoDeRisco.tsx — o link para o dia" está em `PENDENTES`,
- * em `src/lib/caminhos.test.ts`, que é a trava que fica vermelha no dia do
- * segundo idioma e lista os treze sítios um por um. Resolver o endereço é
- * assunto daquela trava (#445), não deste arquivo.
+ * Durante três issues este docblock dizia que `caminho("apostas")` continuava
+ * com um argumento — isto é, `IDIOMA_PADRAO` — e que resolver o endereço era
+ * assunto da trava `PENDENTES`, não deste arquivo. Deixou de ser: a prop já
+ * estava aqui, usada na linha seguinte por `textoDaForma(idioma)`, e faltava o
+ * segundo argumento seis linhas abaixo. O texto seguia o idioma e o endereço
+ * não, na mesma função.
+ *
+ * Foi uma das vinte chamadas nessa condição — idioma em escopo, argumento não
+ * passado — que a #501 fechou de uma vez.
  */
 function LinkDoDia({
   dia,
@@ -110,7 +114,7 @@ function LinkDoDia({
   const iso = paraISO(dia.data);
   return (
     <Link
-      href={`${caminho("apostas")}${escreverConsulta({
+      href={`${caminho("apostas", idioma)}${escreverConsulta({
         aba: abaParaEndereco(aba),
         grupo: grupoParaEndereco(grupo),
         de: iso,
