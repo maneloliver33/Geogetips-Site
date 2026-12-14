@@ -18,6 +18,8 @@
  * destino e só existe nela.
  */
 
+import type { Idioma } from "@/lib/caminhos";
+
 const NAO_ENCONTRADA = {
   /** O `metadata.title`. O e2e cobra por `toHaveTitle`. */
   titulo: "Page not found",
@@ -40,7 +42,13 @@ const NAO_ENCONTRADA = {
   voltar: "Back to home",
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDaPaginaNaoEncontrada() {
-  return NAO_ENCONTRADA;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const NAO_ENCONTRADA_POR_IDIOMA = { en: NAO_ENCONTRADA } satisfies Record<
+  Idioma,
+  typeof NAO_ENCONTRADA
+>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDaPaginaNaoEncontrada(idioma: Idioma) {
+  return NAO_ENCONTRADA_POR_IDIOMA[idioma];
 }

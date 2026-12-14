@@ -35,7 +35,10 @@ const jetbrainsMono = JetBrains_Mono({
   variable: "--font-mono",
 });
 
-const { titulo: TITULO, descricao: DESCRICAO } = textoDasRotas().home;
+// Lido no idioma padrão: a casca da raiz não vê parâmetro de segmento, e
+// `headers()` aqui tornaria todas as páginas dinâmicas. Está preso pela lista
+// `PENDENTES` de `src/lib/caminhos.test.ts`, que acusa no segundo idioma.
+const { titulo: TITULO, descricao: DESCRICAO } = textoDasRotas(IDIOMA_PADRAO).home;
 
 /**
  * O layout raiz: quem desenha `<html>`, `<body>` e a moldura do site.
@@ -167,7 +170,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="#conteudo"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[var(--text)] focus:text-[var(--bg)] focus:rounded-full focus:text-xs focus:font-bold"
         >
-          {textoDaMoldura().pularParaConteudo}
+          {textoDaMoldura(IDIOMA_PADRAO).pularParaConteudo}
         </a>
         <ProvedorDeMovimento>
           <UnidadeProvider>

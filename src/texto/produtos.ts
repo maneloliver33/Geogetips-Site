@@ -45,6 +45,8 @@
  * dicionário: aqui entra só o que a pessoa lê.
  */
 
+import type { Idioma } from "@/lib/caminhos";
+
 const PRODUTOS = {
   /** O rótulo acima do `<h1>`, no lugar onde o 404 escreve "Error 404". */
   selo: "Coming soon",
@@ -95,7 +97,10 @@ const PRODUTOS = {
 /** Uma chave de destino de `hoje.itens`, para a tela traduzir em endereço. */
 export type DestinoDeProduto = (typeof PRODUTOS.hoje.itens)[number]["destino"];
 
-/** O acessador, como o das outras seções. */
-export function textoDosProdutos() {
-  return PRODUTOS;
+/** A tabela por idioma, como a das outras seções: ver `GLOSSARIO.md`. */
+const PRODUTOS_POR_IDIOMA = { en: PRODUTOS } satisfies Record<Idioma, typeof PRODUTOS>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDosProdutos(idioma: Idioma) {
+  return PRODUTOS_POR_IDIOMA[idioma];
 }

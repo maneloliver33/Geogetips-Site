@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import { formatarInteiro } from "@/lib/format";
 import type { FiltroDeResultado } from "@/lib/types";
 import { contagem, type Periodo, type Trecho } from "./forma";
@@ -411,7 +412,10 @@ const APOSTAS = {
   },
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDasApostas() {
-  return APOSTAS;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const APOSTAS_POR_IDIOMA = { en: APOSTAS } satisfies Record<Idioma, typeof APOSTAS>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDasApostas(idioma: Idioma) {
+  return APOSTAS_POR_IDIOMA[idioma];
 }

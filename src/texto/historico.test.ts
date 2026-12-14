@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { formatarUnidades } from "@/lib/format";
 import { contagem } from "./forma";
@@ -12,7 +13,7 @@ import { textoDoHistorico } from "./historico";
  * existem no áudio, onde conferência visual não cobre nada.
  */
 
-const T = textoDoHistorico();
+const T = textoDoHistorico(IDIOMA_PADRAO);
 
 describe("texto do histórico", () => {
   it("as frases montadas saem como o JSX escrevia", () => {

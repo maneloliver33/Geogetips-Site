@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { Clock3 } from "lucide-react";
 import { doISO, isoDoTimestamp } from "@/lib/date";
 import { type Grupo, grupoDoId, type IdGrupo, ultimoDiaVisivel } from "@/lib/grupos";
@@ -22,12 +23,13 @@ export function SeletorGrupo({
   grupo: IdGrupo;
   onChange: (grupo: IdGrupo) => void;
 }) {
+  const idioma = useIdioma();
   if (grupos.length < 2) return null;
   return (
     // biome-ignore lint/a11y/useSemanticElements: o que a regra pede no lugar é <fieldset>, que traz borda, margem e padding do navegador; aqui é uma barra de botões, como a de visualização ao lado.
     <div
       role="group"
-      aria-label={textoDosControles().grupo.aria}
+      aria-label={textoDosControles(idioma).grupo.aria}
       className="inline-flex items-center bg-[var(--bg-card)] border border-tinta/[0.12] rounded-full p-0.5 shadow-sm"
     >
       {grupos.map((g) => (
@@ -35,7 +37,7 @@ export function SeletorGrupo({
           key={g.id}
           type="button"
           aria-pressed={grupo === g.id}
-          title={textoDosGrupos()[g.id].nome}
+          title={textoDosGrupos(idioma)[g.id].nome}
           onClick={() => onChange(g.id)}
           className={`px-3 py-1.5 min-h-[28px] rounded-full text-xs font-bold transition-colors ${
             grupo === g.id
@@ -43,7 +45,7 @@ export function SeletorGrupo({
               : "text-[var(--text-2)] hover:text-[var(--accent)]"
           }`}
         >
-          {textoDosGrupos()[g.id].curto}
+          {textoDosGrupos(idioma)[g.id].curto}
         </button>
       ))}
     </div>
@@ -58,7 +60,8 @@ export function SeletorGrupo({
  */
 export function AvisoAtraso({ grupo }: { grupo: IdGrupo }) {
   const { atrasoDias } = grupoDoId(grupo);
-  const nome = textoDosGrupos()[grupo].nome;
+  const idioma = useIdioma();
+  const nome = textoDosGrupos(idioma)[grupo].nome;
   if (atrasoDias <= 0) return null;
 
   // `isoDoTimestamp` e não acessor local: `ultimoDiaVisivel` devolve meia-noite
@@ -79,7 +82,7 @@ export function AvisoAtraso({ grupo }: { grupo: IdGrupo }) {
           dicionário diz quais trechos são fortes, e esta tela os desenha
           igual. */}
       <p className="text-[13px] text-[var(--text-2)] leading-relaxed">
-        {textoDosControles()
+        {textoDosControles(idioma)
           // A data do aviso passa pela camada de texto, como as outras seis da
           // tela: `doISO` devolve "24/08/2026", que é formato do meio, e quem
           // escreve "24 Aug 2026" é `dataPorExtenso` (#224). Era o último

@@ -1,10 +1,11 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CHAVES_GUARDADAS } from "@/lib/juridico";
 import { AVISO } from "./conformidade";
 import { type Bloco, type Secao, textoJuridico } from "./juridico";
 
-const T = textoJuridico();
+const T = textoJuridico(IDIOMA_PADRAO);
 
 /**
  * O texto das duas páginas jurídicas (#312).

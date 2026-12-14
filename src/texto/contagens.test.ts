@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 
 import { textoDosAdms } from "./adms";
@@ -60,20 +61,20 @@ function contar(valor: unknown): number {
 
 /** O que cada dicionário declara no docblock, medido em 13/12/2026. */
 const DECLARADO: [string, unknown, number][] = [
-  ["adms", textoDosAdms(), 25],
-  ["apostas", textoDasApostas(), 68],
-  ["avisos", textoDosAvisos(), 6],
-  ["calculadora", textoDaCalculadora(), 110],
-  ["compartilhamento", textoDoCompartilhamento(), 5],
-  ["controles", textoDosControles(), 26],
-  ["erro", textoDoErro(), 5],
-  ["estatisticas", textoDasEstatisticas(), 45],
-  ["home", textoDaHome(), 46],
-  ["moldura", textoDaMoldura(), 25],
-  ["painel", textoDoPainel(), 93],
-  ["perguntas", textoDasPerguntas(), 16],
-  ["selos", textoDosSelos(), 12],
-  ["telegram", textoDoTelegram(), 10],
+  ["adms", textoDosAdms(IDIOMA_PADRAO), 25],
+  ["apostas", textoDasApostas(IDIOMA_PADRAO), 68],
+  ["avisos", textoDosAvisos(IDIOMA_PADRAO), 6],
+  ["calculadora", textoDaCalculadora(IDIOMA_PADRAO), 110],
+  ["compartilhamento", textoDoCompartilhamento(IDIOMA_PADRAO), 5],
+  ["controles", textoDosControles(IDIOMA_PADRAO), 26],
+  ["erro", textoDoErro(IDIOMA_PADRAO), 5],
+  ["estatisticas", textoDasEstatisticas(IDIOMA_PADRAO), 45],
+  ["home", textoDaHome(IDIOMA_PADRAO), 46],
+  ["moldura", textoDaMoldura(IDIOMA_PADRAO), 25],
+  ["painel", textoDoPainel(IDIOMA_PADRAO), 93],
+  ["perguntas", textoDasPerguntas(IDIOMA_PADRAO), 16],
+  ["selos", textoDosSelos(IDIOMA_PADRAO), 12],
+  ["telegram", textoDoTelegram(IDIOMA_PADRAO), 10],
 ];
 
 describe("as contagens dos dicionários", () => {

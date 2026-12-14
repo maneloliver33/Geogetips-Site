@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { ArrowLeftRight, X } from "lucide-react";
 import { textoDosControles } from "@/texto/controles";
 
@@ -38,9 +39,10 @@ export function FiltroPeriodo({
   max,
   className = "",
 }: FiltroPeriodoProps) {
+  const idioma = useIdioma();
   const ativo = de !== "" || ate !== "";
   const invertido = de !== "" && ate !== "" && de > ate;
-  const T = textoDosControles().periodo;
+  const T = textoDosControles(idioma).periodo;
 
   return (
     <div className={`flex flex-wrap items-center gap-1.5 ${className}`}>

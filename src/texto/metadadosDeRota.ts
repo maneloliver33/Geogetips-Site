@@ -1,5 +1,6 @@
 import type { Metadata, ResolvingMetadata } from "next";
-import type { ChaveDeRota } from "@/lib/caminhos";
+import { notFound } from "next/navigation";
+import { type ChaveDeRota, idiomaPublicado } from "@/lib/caminhos";
 import { metadadosDaRota } from "@/lib/metadados";
 import { textoDasRotas } from "./rotas";
 
@@ -50,10 +51,16 @@ import { textoDasRotas } from "./rotas";
  * `src/app/[locale]/calculator/page.tsx`. Ficam fora de propósito, e a #348
  * registra o caso.
  */
-export function metadadosDeRota(
+export async function metadadosDeRota(
   rota: ChaveDeRota,
   params: Promise<{ locale: string }>,
   pai: ResolvingMetadata
 ): Promise<Metadata> {
-  return metadadosDaRota(rota, textoDasRotas()[rota], params, pai);
+  // O idioma é preciso **aqui**, antes de chamar, porque é o dicionário que o
+  // pede. `metadadosDaRota` refaz a mesma conferência logo em seguida, e isso
+  // não é descuido: ela também é chamada direto, por quem não passa por esta
+  // função, e cada porta confere a sua.
+  const { locale } = await params;
+  if (!idiomaPublicado(locale)) notFound();
+  return metadadosDaRota(rota, textoDasRotas(locale)[rota], params, pai);
 }

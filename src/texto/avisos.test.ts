@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { CAUSAS_DE_FALHA } from "@/lib/falhaDeLeitura";
 import { textoDosAvisos } from "./avisos";
@@ -13,7 +14,7 @@ import type { Trecho } from "./forma";
  * por letra contra o componente de antes.
  */
 
-const T = textoDosAvisos();
+const T = textoDosAvisos(IDIOMA_PADRAO);
 
 const corrido = (partes: readonly Trecho[]) =>
   partes.map((p) => (typeof p === "string" ? p : p.forte)).join("");
@@ -69,7 +70,7 @@ describe("texto dos avisos de dados", () => {
  * repetindo o título, e a igualdade que é decisão, não descuido.
  */
 describe("a frase de falha, por causa", () => {
-  const T = textoDosAvisos();
+  const T = textoDosAvisos(IDIOMA_PADRAO);
 
   it("tem frase para cada uma das sete causas, e nenhuma vazia", () => {
     for (const causa of CAUSAS_DE_FALHA) {

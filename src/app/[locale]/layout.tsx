@@ -4,8 +4,6 @@ import { textoDasRotas } from "@/texto/rotas";
 import type { Metadata, ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
 
-const { titulo: TITULO, descricao: DESCRICAO } = textoDasRotas().home;
-
 /** As páginas que o Next gera: uma árvore por idioma publicado. */
 export function generateStaticParams(): { locale: Idioma }[] {
   return IDIOMAS.map((locale) => ({ locale }));
@@ -49,6 +47,7 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const { locale } = await params;
   if (!idiomaPublicado(locale)) notFound();
+  const { titulo: TITULO, descricao: DESCRICAO } = textoDasRotas(locale).home;
   const url = caminho("home", locale);
   const herdado = await pai;
 

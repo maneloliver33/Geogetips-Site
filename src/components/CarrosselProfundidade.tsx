@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useRef } from "react";
 import { textoDaHome } from "@/texto/home";
 import {
@@ -73,6 +74,7 @@ interface CardProps {
 }
 
 function Card({ item, indice, total, progresso }: CardProps) {
+  const idioma = useIdioma();
   // Cada card tem um "centro" na linha do tempo da rolagem. Ele chega do fundo,
   // passa nítido pelo centro e volta para o fundo — sem nunca deslizar de lado.
   const centro = (indice + 0.5) / total;
@@ -133,7 +135,7 @@ function Card({ item, indice, total, progresso }: CardProps) {
         {item.texto}
       </p>
       <div className="mt-6 pt-4 border-t border-tinta/[0.06] font-mono text-[11px] text-[var(--text-3)]">
-        {textoDaHome().carrossel.contador({
+        {textoDaHome(idioma).carrossel.contador({
           atual: String(indice + 1).padStart(2, "0"),
           total: String(total).padStart(2, "0"),
         })}

@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import {
   type DegrauAbreviado,
   degrauDoEixo,
@@ -682,7 +683,10 @@ const PAINEL = {
   },
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDoPainel() {
-  return PAINEL;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const PAINEL_POR_IDIOMA = { en: PAINEL } satisfies Record<Idioma, typeof PAINEL>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDoPainel(idioma: Idioma) {
+  return PAINEL_POR_IDIOMA[idioma];
 }

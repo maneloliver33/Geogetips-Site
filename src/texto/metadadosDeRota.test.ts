@@ -221,7 +221,7 @@ const FIACAO_A_MAO: Readonly<
   "src/app/not-found.tsx": {
     chave: null,
     motivo:
-      "não é rota: o texto sai de textoDaPaginaNaoEncontrada(), e não há chave nem canônico para conferir",
+      "não é rota: o texto sai de textoDaPaginaNaoEncontrada(IDIOMA_PADRAO), e não há chave nem canônico para conferir",
   },
 };
 
@@ -284,20 +284,25 @@ describe("os sítios que montam o metadado à mão leem o dicionário pela chave
 
   it("cada sítio à mão lê a chave da própria rota, e nenhuma outra", () => {
     const erradas: string[] = [];
-    const texto = textoDasRotas();
+    const texto = textoDasRotas(IDIOMA_PADRAO);
 
     for (const [arquivo, { chave }] of Object.entries(FIACAO_A_MAO)) {
       if (chave === null || !existsSync(arquivo)) continue;
       const corpo = semComentario(readFileSync(arquivo, "utf8"));
 
-      if (!new RegExp(`textoDasRotas\\(\\)\\.${chave}\\b`).test(corpo)) {
-        erradas.push(`${arquivo} não lê textoDasRotas().${chave}`);
+      // O argumento é qualquer um: desde a #444 o dicionário pede o idioma, e
+      // cada sítio passa o que tem à mão — `locale`, `idioma` ou o padrão. O
+      // que esta prova mede é a **chave**, não de onde vem o idioma.
+      const leitura = (c: string) => new RegExp(`textoDasRotas\\([^)]*\\)\\.${c}\\b`);
+
+      if (!leitura(chave).test(corpo)) {
+        erradas.push(`${arquivo} não lê textoDasRotas(...).${chave}`);
       }
       for (const outra of Object.keys(texto)) {
         if (outra === chave) continue;
-        if (new RegExp(`textoDasRotas\\(\\)\\.${outra}\\b`).test(corpo)) {
+        if (leitura(outra).test(corpo)) {
           erradas.push(
-            `${arquivo} lê textoDasRotas().${outra}, e a rota dele é ${chave}`
+            `${arquivo} lê textoDasRotas(...).${outra}, e a rota dele é ${chave}`
           );
         }
       }
@@ -314,7 +319,7 @@ describe("os sítios que montam o metadado à mão leem o dicionário pela chave
     // chave. Compila, sai certo hoje, e congela — mudar o dicionário deixa de
     // mudar a página, em silêncio.
     const doDicionario = new Set(
-      Object.values(textoDasRotas()).flatMap((r) => [r.titulo, r.descricao])
+      Object.values(textoDasRotas(IDIOMA_PADRAO)).flatMap((r) => [r.titulo, r.descricao])
     );
     const copiados: string[] = [];
 

@@ -66,7 +66,7 @@
  * decidir isso.
  */
 
-import { caminho } from "@/lib/caminhos";
+import { caminho, type Idioma } from "@/lib/caminhos";
 
 const HOME = {
   /**
@@ -276,7 +276,10 @@ const HOME = {
   },
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDaHome() {
-  return HOME;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const HOME_POR_IDIOMA = { en: HOME } satisfies Record<Idioma, typeof HOME>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDaHome(idioma: Idioma) {
+  return HOME_POR_IDIOMA[idioma];
 }

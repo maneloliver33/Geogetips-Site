@@ -65,8 +65,8 @@ export async function generateMetadata({ params }: ParamsDeIdioma): Promise<Meta
   if (!MOSTRAR_PRODUTOS) redirect(caminho("home", locale));
 
   return {
-    title: textoDasRotas().produtos.titulo,
-    description: textoDasRotas().produtos.descricao,
+    title: textoDasRotas(locale).produtos.titulo,
+    description: textoDasRotas(locale).produtos.descricao,
     alternates: { canonical: caminho("produtos", locale) },
     robots: { index: false, follow: false },
   };
@@ -122,7 +122,7 @@ export default async function ProdutosPage({ params }: ParamsDeIdioma) {
   if (!idiomaPublicado(locale)) notFound();
   if (!MOSTRAR_PRODUTOS) redirect(caminho("home", locale));
 
-  const T = textoDosProdutos();
+  const T = textoDosProdutos(locale);
   const DESTINO = destinosDoIdioma(locale);
 
   return (
@@ -132,7 +132,7 @@ export default async function ProdutosPage({ params }: ParamsDeIdioma) {
           {T.selo}
         </p>
         <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight mt-2">
-          {textoDasRotas().produtos.titulo}
+          {textoDasRotas(locale).produtos.titulo}
         </h1>
         <p className="font-serif text-xl sm:text-2xl text-[var(--text)] mt-5 leading-snug">
           {T.cabecalho}

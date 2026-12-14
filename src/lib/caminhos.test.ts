@@ -257,6 +257,12 @@ const PENDENTES = [
   "src/components/CalendarioDeLucro.tsx — o link para o dia",
   "src/lib/perguntas.ts — as duas ações de resposta",
   "src/texto/home.ts — a barra de endereço falsa da prévia",
+  // As que a #444 trouxe: lugares onde o dicionário é lido no idioma padrão
+  // porque não há pedido de onde tirar o idioma, ou porque tirá-lo é reforma.
+  "src/app/opengraph-image.tsx — o cartão de prévia, que fica fora do segmento",
+  "src/components/AvisoDados.tsx — os sete avisos de falha de leitura",
+  "src/components/Telegram.tsx — o rótulo do botão e a seção da lista de espera",
+  "src/components/CalculadoraEV.tsx — as vinte seções que leem o dicionário desta tela, uma delas num parâmetro padrão",
 ];
 
 /**
@@ -270,8 +276,17 @@ const PENDENTES = [
 const FORA_DA_VARREDURA = ["src/lib/caminhos.ts"];
 
 /**
- * Os arquivos que chamam `caminho()` com **um** argumento — que é, por
- * definição, "usa `IDIOMA_PADRAO`".
+ * Os arquivos que escolhem o idioma pelo padrão, nas **duas** formas que isso
+ * tem hoje:
+ *
+ * - `caminho()` com **um** argumento, que é por definição `IDIOMA_PADRAO`;
+ * - dicionário lido com `IDIOMA_PADRAO` escrito, que a #444 passou a exigir
+ *   que fosse escrito em vez de ficar implícito.
+ *
+ * A segunda forma entrou na #444 justamente para esta varredura alcançá-la. O
+ * comentário do `it` logo abaixo lamentava que a trava só cobria o que ela vê;
+ * agora ela vê mais, e o que sobra de fora está escrito em
+ * `ALCANCE_FORA_DA_VARREDURA`.
  *
  * Lê o índice do git, e não o disco, pelo mesmo motivo das outras varreduras
  * daqui: sobra de build e arquivo não rastreado não contam. O preço é que
@@ -285,7 +300,13 @@ function arquivosQueUsamOPadrao(): string[] {
       (f) =>
         /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f) && !FORA_DA_VARREDURA.includes(f)
     )
-    .filter((f) => /caminho\("[^"]+"\)/.test(readFileSync(f, "utf8")));
+    .filter((f) => {
+      const fonte = readFileSync(f, "utf8");
+      return (
+        /caminho\("[^"]+"\)/.test(fonte) ||
+        /texto[A-Za-zÀ-ú]+\(IDIOMA_PADRAO\)/.test(fonte)
+      );
+    });
 }
 
 describe("o que o segundo idioma vai cobrar", () => {

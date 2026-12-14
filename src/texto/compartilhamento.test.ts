@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FACES_DA_IMAGEM } from "@/lib/fontes";
@@ -13,7 +14,7 @@ import { textoDoCompartilhamento } from "./compartilhamento";
  * mesmo resumo SHA-256.
  */
 
-const T = textoDoCompartilhamento();
+const T = textoDoCompartilhamento(IDIOMA_PADRAO);
 
 describe("texto da imagem de compartilhamento", () => {
   it("o texto alternativo é o que vai ao og:image:alt", () => {

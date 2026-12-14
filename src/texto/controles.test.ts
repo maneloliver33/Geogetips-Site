@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { EXEMPLO_DE_MILHAR, escreverUnidade, lerNumeroDigitado } from "@/lib/format";
 import { nomeDaMoeda } from "@/lib/moeda";
@@ -17,7 +18,7 @@ import type { Trecho } from "./forma";
  * no modo demonstração toda aba tem apostas.
  */
 
-const T = textoDosControles();
+const T = textoDosControles(IDIOMA_PADRAO);
 
 const corrido = (partes: readonly Trecho[]) =>
   partes.map((p) => (typeof p === "string" ? p : p.forte)).join("");

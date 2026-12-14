@@ -1,8 +1,12 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { AlertTriangle, FlaskConical } from "lucide-react";
 import type { CausaDeFalha } from "@/lib/falhaDeLeitura";
 import { textoDosAvisos } from "@/texto/avisos";
 
-const T = textoDosAvisos();
+// Lido no idioma padrão: a casca da raiz não vê parâmetro de segmento, e
+// `headers()` aqui tornaria todas as páginas dinâmicas. Está preso pela lista
+// `PENDENTES` de `src/lib/caminhos.test.ts`, que acusa no segundo idioma.
+const T = textoDosAvisos(IDIOMA_PADRAO);
 
 /**
  * Falha de leitura da planilha. Substitui o comportamento antigo, em que

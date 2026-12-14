@@ -1,5 +1,7 @@
 "use client";
 
+import type { Idioma } from "@/lib/caminhos";
+import { useIdioma } from "@/hooks/useIdioma";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
@@ -29,8 +31,8 @@ import type { BetItem } from "@/lib/types";
  * planilha, e não das convertidas: a unidade do grupo não muda com a do
  * visitante.
  */
-function emUnidades(reais: number): string {
-  return textoDoPainel().calendario.unidades(
+function emUnidades(reais: number, idioma: Idioma): string {
+  return textoDoPainel(idioma).calendario.unidades(
     formatarUnidadesSemSinal(reaisParaUnidades(reais))
   );
 }
@@ -103,7 +105,8 @@ export function CalendarioDeLucro({
   emUnidade: boolean;
   carregando: boolean;
 }) {
-  const T = textoDoPainel().calendario;
+  const idioma = useIdioma();
+  const T = textoDoPainel(idioma).calendario;
   const meses = useMemo(() => mesesComAposta(bets), [bets]);
   const [escolhido, setEscolhido] = useState<Mes | null>(null);
 
@@ -261,7 +264,7 @@ export function CalendarioDeLucro({
                               </span>
                               {!emUnidade && (
                                 <span className="text-[10px] font-semibold whitespace-nowrap">
-                                  {emUnidades(dia.lucro)}
+                                  {emUnidades(dia.lucro, idioma)}
                                 </span>
                               )}
                             </span>
@@ -301,7 +304,7 @@ export function CalendarioDeLucro({
                               // lado. Quem escreve para ler é a tela (#224).
                               data: dataPorExtenso(dia.data),
                               valor: formatarValorComSinal(dia.lucro),
-                              unidades: emUnidade ? "" : emUnidades(dia.lucro),
+                              unidades: emUnidade ? "" : emUnidades(dia.lucro, idioma),
                               apostas: dia.apostas,
                               hoje: dia.hoje,
                               fora,
@@ -331,7 +334,7 @@ export function CalendarioDeLucro({
             {T.total({
               mes: mesEAno(mes),
               valor: formatarValorComSinal(mes.lucro),
-              unidades: emUnidade ? "" : emUnidades(mes.lucro),
+              unidades: emUnidade ? "" : emUnidades(mes.lucro, idioma),
               apostas: mes.apostas,
               dias: mes.diasComAposta,
               comIntervalo: Boolean(de || ate),

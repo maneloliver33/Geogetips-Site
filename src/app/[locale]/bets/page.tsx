@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { NumeroAnimado } from "@/components/NumeroAnimado";
@@ -115,6 +116,7 @@ const DetalheAposta = dynamic(
 );
 
 export default function ApostasPage() {
+  const idioma = useIdioma();
   const {
     bets,
     tabs,
@@ -260,9 +262,9 @@ export default function ApostasPage() {
   const sports = useMemo(
     () =>
       [...esportesDoFiltro.opcoes].sort((a, b) =>
-        rotuloDoEsporte(a).localeCompare(rotuloDoEsporte(b), "pt-BR")
+        rotuloDoEsporte(a, idioma).localeCompare(rotuloDoEsporte(b, idioma), "pt-BR")
       ),
-    [esportesDoFiltro]
+    [esportesDoFiltro, idioma]
   );
 
   // Uma opção por casa, e não por grafia (#290). As opções e a contagem saem
@@ -471,7 +473,7 @@ export default function ApostasPage() {
 
   const trecho = periodoDaAba(classificarAba(activeTab));
 
-  const T = textoDasApostas();
+  const T = textoDasApostas(idioma);
 
   // O feed em dias, sobre tudo o que o filtro deixa passar — e não só sobre o
   // que já está desenhado. Antes o último dia da tela podia aparecer com metade
@@ -557,7 +559,7 @@ export default function ApostasPage() {
             </div>
           )}
           <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight">
-            {textoDasRotas().apostas.titulo}
+            {textoDasRotas(idioma).apostas.titulo}
           </h1>
           {/* Um destaque só, e por isso sem `papel`: o nome do período. O
               parêntese com o intervalo sai sem destaque nenhum — é o contrário
@@ -574,7 +576,7 @@ export default function ApostasPage() {
               )
             )}
           </p>
-          <LinkPlanilha className="mt-2" />
+          <LinkPlanilha idioma={idioma} className="mt-2" />
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
@@ -807,7 +809,7 @@ export default function ApostasPage() {
                 selecionadas={sportsFilter}
                 onChange={setSportsFilter}
                 contagem={contagemPorEsporte}
-                rotuloDoValor={rotuloDoEsporte}
+                rotuloDoValor={(valor) => rotuloDoEsporte(valor, idioma)}
               />
 
               <SeletorMultiplo
@@ -1021,7 +1023,7 @@ export default function ApostasPage() {
                             <div className="p-3.5 sm:p-4 space-y-2 min-w-0">
                               {/* Linha 1 — quebra no mobile em vez de ser cortada */}
                               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                                <SportBadge sport={bet.esporte} />
+                                <SportBadge idioma={idioma} sport={bet.esporte} />
                                 <span className="text-[13.5px] font-bold text-[var(--text)] tracking-tight group-hover:text-[var(--accent)] transition-colors min-w-0 flex-1 truncate">
                                   {bet.partida || CAMPO_VAZIO.partida}
                                 </span>
@@ -1136,7 +1138,7 @@ export default function ApostasPage() {
                           {dataPorExtenso(bet.data)}
                         </td>
                         <td className="py-2.5 px-3">
-                          <SportBadge sport={bet.esporte} />
+                          <SportBadge idioma={idioma} sport={bet.esporte} />
                         </td>
                         <td className="py-2.5 px-4 max-w-xs">
                           {/* A linha inteira abre o detalhe no clique, mas <tr>

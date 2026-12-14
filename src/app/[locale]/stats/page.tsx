@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { NumeroAnimado } from "@/components/NumeroAnimado";
@@ -37,6 +38,7 @@ const RAIO = 48;
 const CIRCUNFERENCIA = 2 * Math.PI * RAIO;
 
 export default function EstatisticasPage() {
+  const idioma = useIdioma();
   const {
     stats,
     tabs,
@@ -97,7 +99,7 @@ export default function EstatisticasPage() {
   const aba = classificarAba(activeTab);
   const trecho = periodoDaAba(aba);
 
-  const T = textoDasEstatisticas();
+  const T = textoDasEstatisticas(idioma);
 
   /** Qual diálogo de detalhe está aberto, se algum. */
   const [detalhe, setDetalhe] = useState<"esportes" | "casas" | null>(null);
@@ -148,7 +150,7 @@ export default function EstatisticasPage() {
           )}
           <div className="flex items-center gap-2">
             <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight">
-              {textoDasRotas().estatisticas.titulo}
+              {textoDasRotas(idioma).estatisticas.titulo}
             </h1>
             {!falha && !isMock && !loading && (
               <span className="px-2.5 py-0.5 bg-[var(--green-soft)] text-[var(--green)] text-xs font-bold rounded-full">
@@ -171,7 +173,7 @@ export default function EstatisticasPage() {
               )
             )}
           </p>
-          <LinkPlanilha className="mt-2" />
+          <LinkPlanilha idioma={idioma} className="mt-2" />
         </div>
 
         <SeletorAba
@@ -449,7 +451,7 @@ export default function EstatisticasPage() {
                     return (
                       <div key={sport.esporte} className="space-y-1.5">
                         <div className="flex justify-between items-center text-xs font-semibold gap-3">
-                          <SportBadge sport={sport.esporte} />
+                          <SportBadge idioma={idioma} sport={sport.esporte} />
                           <span
                             className={`font-mono flex items-baseline gap-2 ${corDoValor(
                               lucroExibido
@@ -586,7 +588,7 @@ export default function EstatisticasPage() {
                 {sports.map((s) => (
                   <tr key={s.esporte}>
                     <td className="py-2.5 pr-1.5 sm:pr-3">
-                      <SportBadge sport={s.esporte} />
+                      <SportBadge idioma={idioma} sport={s.esporte} />
                     </td>
                     <td className="py-2.5 px-1.5 sm:px-3 text-right font-mono text-[var(--text-2)]">
                       {formatarInteiro(s.apostas)}

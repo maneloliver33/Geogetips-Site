@@ -27,6 +27,8 @@
  * apostas copia para a área de transferência.
  */
 
+import type { Idioma } from "@/lib/caminhos";
+
 const ERRO = {
   /** O selo de cima, em caixa alta por CSS. */
   selo: "Something went wrong",
@@ -52,7 +54,10 @@ const ERRO = {
   inicio: "Back to home",
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDoErro() {
-  return ERRO;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const ERRO_POR_IDIOMA = { en: ERRO } satisfies Record<Idioma, typeof ERRO>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDoErro(idioma: Idioma) {
+  return ERRO_POR_IDIOMA[idioma];
 }

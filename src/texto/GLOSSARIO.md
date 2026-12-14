@@ -428,3 +428,75 @@ privacidade**, que não existem — `/en/terms` e `/en/privacy` davam 404 em
 
 Traduzir sem avisar isto seria pior do que deixar em português: em português
 pelo menos fica evidente para quem lê que o aviso é de outro país.
+
+---
+
+## O dicionário pede o idioma (#444)
+
+Até a #443, cada acessador desta pasta era sem argumento — `textoDoPainel()` —
+e devolvia o único dicionário que existia. O idioma era implícito: havia um só.
+
+Desde a #444, **todos os vinte acessadores pedem o idioma**:
+
+```ts
+const PAINEL_POR_IDIOMA = { en: PAINEL } satisfies Record<Idioma, typeof PAINEL>;
+
+export function textoDoPainel(idioma: Idioma) {
+  return PAINEL_POR_IDIOMA[idioma];
+}
+```
+
+**Por que `satisfies Record<Idioma, ...>` e não um objeto solto.** É a trava. No
+dia em que `IDIOMAS` de `src/lib/caminhos.ts` ganhar o segundo idioma, o tipo
+`Idioma` cresce e estes vinte objetos passam a faltar uma chave — `npx tsc`
+reprova os vinte, um por um, com o nome do dicionário que falta. Sem o
+`satisfies`, o segundo idioma entraria devolvendo `undefined` em tempo de
+execução, e a tela quebraria no navegador do visitante em vez de na bateria.
+
+**Por que a tabela e não um `if`.** Mesma forma que a #128 já tinha fixado em
+`caminhos.ts` para `textoEm(idioma)` → `TEXTO_EM[idioma]`: uma tabela por
+idioma, indexada pelo tipo. Repetir o padrão poupa decidir de novo em cada
+dicionário, e deixa o diff do segundo idioma ser só uma chave por tabela.
+
+### De onde vem o idioma, em cada camada
+
+| camada | como pede | por quê |
+| --- | --- | --- |
+| página de servidor | `await idiomaDaRota(params)` | `src/lib/metadados.ts`; dá `notFound()` se o segmento não é idioma publicado |
+| `generateMetadata` | o `locale` que ela já estreita | o estreitamento já estava lá, para o canônico |
+| componente de cliente | `useIdioma()` | `src/hooks/useIdioma.ts`, que lê `useParams()` |
+| componente sem idioma à mão | propriedade `idioma: Idioma` | `SportBadge`, `LinkPlanilha`, `PaginaJuridica` |
+| casca da raiz | `IDIOMA_PADRAO`, escrito | ver abaixo |
+
+**Por que `useParams` e não contexto.** Contexto pede provedor, e provedor no
+layout do idioma não alcança `/_not-found`, que é desenhado pela raiz. O
+segmento `[locale]` já é a fonte da verdade, e `useParams` o lê sem encanamento
+novo. O porquê longo está no docblock de `useIdioma.ts`.
+
+**Por que propriedade em alguns componentes.** Três casos, cada um com motivo
+próprio escrito no arquivo: `SportBadge` lê o rótulo **depois** de um
+`return null` de nome vazio, e hook não pode ficar atrás de saída antecipada;
+`PaginaJuridica` e `LinkPlanilha` são desenhados por tela de servidor, e
+propriedade evita que virem cliente só para ler uma string.
+
+### O que ficou no padrão, e está preso
+
+Sete arquivos continuam escolhendo pelo `IDIOMA_PADRAO`, agora **escrito** em
+vez de implícito:
+
+- `src/app/layout.tsx`, `src/app/not-found.tsx`, `src/app/opengraph-image.tsx`,
+  `src/components/Footer.tsx` — a casca da raiz. Um layout de raiz não vê
+  parâmetro de segmento, e `headers()` ali tornaria todas as páginas dinâmicas.
+  Mover a moldura para dentro de `[locale]` tiraria cabeçalho e rodapé de
+  `/_not-found`, que hoje funciona.
+- `src/components/AvisoDados.tsx`, `src/components/Telegram.tsx` — desenhados
+  tanto por tela de idioma quanto pela casca.
+- `src/components/CalculadoraEV.tsx` — vinte seções dividem um `T` de módulo, e
+  uma delas o lê num **parâmetro padrão**, onde hook não entra. Tirar de lá é
+  reforma da tela, com issue própria.
+
+Escrever `IDIOMA_PADRAO` não é desistir: é o que faz a varredura de
+`src/lib/caminhos.test.ts` enxergá-los. Ela junta estes sete com quem chama
+`caminho()` de um argumento e compara com a lista `PENDENTES`. A lista fica
+vermelha no dia do segundo idioma, com o nome de cada arquivo que falta
+converter — e é por isso que a conversão não pode ser esquecida em silêncio.

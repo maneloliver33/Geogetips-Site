@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { NumeroAnimado } from "@/components/NumeroAnimado";
@@ -100,6 +101,7 @@ const DIAS_DO_PERIODO = {
 } as const;
 
 export default function PainelPage() {
+  const idioma = useIdioma();
   const {
     bets: allBets,
     stats,
@@ -578,7 +580,7 @@ export default function PainelPage() {
   const aba = classificarAba(activeTab);
   const trecho = periodoDaAba(aba);
 
-  const T = textoDoPainel();
+  const T = textoDoPainel(idioma);
   // O recorte que a tela inteira está olhando, montado uma vez: nove frases
   // mudam com ele, e antes cada uma repetia o mesmo ternário no JSX.
   const recorte = {
@@ -604,7 +606,7 @@ export default function PainelPage() {
           )}
           <div className="flex items-center gap-2">
             <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight">
-              {textoDasRotas().painel.titulo}
+              {textoDasRotas(idioma).painel.titulo}
             </h1>
             {/* Só afirma "ao vivo" quando a leitura realmente veio da planilha */}
             {/* Afirmar "ao vivo" sem dizer de quando é o dado era a única
@@ -638,7 +640,7 @@ export default function PainelPage() {
               )
             )}
           </p>
-          <LinkPlanilha className="mt-2" />
+          <LinkPlanilha idioma={idioma} className="mt-2" />
         </div>
 
         {/* Controles de tamanho fixo: nunca encolhem nem quebram a partir de sm.
@@ -1283,7 +1285,7 @@ export default function PainelPage() {
                     className="py-2.5 flex items-center justify-between first:pt-0 last:pb-0"
                   >
                     <div className="flex items-center gap-2.5">
-                      <SportBadge sport={sport.esporte} />
+                      <SportBadge idioma={idioma} sport={sport.esporte} />
                       <div className="text-[11px] text-[var(--text-3)]">
                         {T.esportes.linha({
                           apostas: sport.apostas,
@@ -1471,7 +1473,7 @@ export default function PainelPage() {
                         encolhe fica em cima, e a tip começa embaixo com a
                         largura do cartão. */}
                     <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <SportBadge sport={bet.esporte} />
+                      <SportBadge idioma={idioma} sport={bet.esporte} />
                       <span className="font-bold text-[var(--text)] truncate">
                         {bet.partida || CAMPO_VAZIO.partida}
                       </span>

@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { casasDaMoeda, formatarReais, prefixoDeMoeda } from "@/lib/format";
 import { textoDoPainel } from "./painel";
@@ -12,7 +13,7 @@ import type { Trecho } from "./forma";
  * acho que a frase diz — são o que ela dizia.
  */
 
-const T = textoDoPainel();
+const T = textoDoPainel(IDIOMA_PADRAO);
 
 /** O `Trecho[]` do jeito que a tela o lê em voz alta: só o texto, em ordem. */
 const corrido = (partes: readonly Trecho[]) =>

@@ -1,3 +1,4 @@
+import { idiomaDaRota } from "@/lib/metadados";
 import Link from "next/link";
 import {
   Sparkles,
@@ -31,6 +32,7 @@ import { BotaoTelegram, SecaoTelegram } from "@/components/Telegram";
 import { TextoQueCai, Revelar, EntradaSequencial } from "@/components/animacoes";
 import { CarrosselProfundidade } from "@/components/CarrosselProfundidade";
 import { mesEAno } from "@/texto/forma";
+import type { ParamsDeIdioma } from "@/lib/metadados";
 import { textoDaHome } from "@/texto/home";
 
 // Página de captação: renderizada no servidor para que os números apareçam no
@@ -67,8 +69,6 @@ async function carregarResumo(): Promise<{
   }
 }
 
-const T = textoDaHome();
-
 /**
  * Os cinco cartões: a ordem, o ícone e a cor, que são desenho.
  *
@@ -76,7 +76,16 @@ const T = textoDaHome();
  * duas metades têm donos diferentes — a cor do ícone não se traduz, e a frase
  * não se escolhe por paleta.
  */
-const FUNCIONALIDADES = [
+/**
+ * O tipo do dicionário desta tela, só para as duas montagens abaixo (#444).
+ *
+ * Elas eram constantes de módulo e liam um `T` lido também no módulo. Com o
+ * idioma no argumento isso deixou de existir, e passá-lo é mais honesto que
+ * repetir a leitura: a página lê uma vez e entrega.
+ */
+type Texto = ReturnType<typeof textoDaHome>;
+
+const funcionalidades = (T: Texto) => [
   {
     ...T.funcionalidades.registro,
     icone: <Bot className="w-6 h-6" strokeWidth={1.75} />,
@@ -106,9 +115,13 @@ const FUNCIONALIDADES = [
 ];
 
 /** Os três passos, na ordem em que a página os numera. */
-const PASSOS = [T.passos.entrada, T.passos.registro, T.passos.conferencia];
+const passos = (T: Texto) => [T.passos.entrada, T.passos.registro, T.passos.conferencia];
 
-export default async function HomePage() {
+export default async function HomePage({ params }: ParamsDeIdioma) {
+  const idioma = await idiomaDaRota(params);
+  const T = textoDaHome(idioma);
+  const FUNCIONALIDADES = funcionalidades(T);
+  const PASSOS = passos(T);
   const { stats, periodo } = await carregarResumo();
   const temNumeros = Boolean(stats && stats.totalBets > 0);
 

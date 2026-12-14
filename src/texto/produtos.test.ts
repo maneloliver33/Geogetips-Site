@@ -1,9 +1,10 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { textoDosProdutos } from "./produtos";
 
-const T = textoDosProdutos();
+const T = textoDosProdutos(IDIOMA_PADRAO);
 
 /** A tela que traduz chave de destino em endereço. Lida como texto: é `.tsx`. */
 const PAGINA = "src/app/[locale]/products/page.tsx";

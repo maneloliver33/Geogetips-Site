@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import type { CausaDeFalha } from "@/lib/falhaDeLeitura";
 import { mesDaAbaPorExtenso, type Trecho } from "./forma";
 
@@ -130,7 +131,10 @@ const AVISOS = {
   ],
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDosAvisos() {
-  return AVISOS;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const AVISOS_POR_IDIOMA = { en: AVISOS } satisfies Record<Idioma, typeof AVISOS>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDosAvisos(idioma: Idioma) {
+  return AVISOS_POR_IDIOMA[idioma];
 }

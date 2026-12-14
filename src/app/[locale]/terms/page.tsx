@@ -1,3 +1,4 @@
+import { idiomaDaRota } from "@/lib/metadados";
 import type { ResolvingMetadata } from "next";
 import { PaginaJuridica } from "@/components/PaginaJuridica";
 import type { ParamsDeIdioma } from "@/lib/metadados";
@@ -17,11 +18,13 @@ export function generateMetadata({ params }: ParamsDeIdioma, pai: ResolvingMetad
  * que não haja nada além disso aqui — dois documentos jurídicos com marcação
  * divergente é o defeito que o componente existe para impedir.
  */
-export default function TermosPage() {
-  const T = textoJuridico();
+export default async function TermosPage({ params }: ParamsDeIdioma) {
+  const idioma = await idiomaDaRota(params);
+  const T = textoJuridico(idioma);
   return (
     <PaginaJuridica
-      titulo={textoDasRotas().termos.titulo}
+      idioma={idioma}
+      titulo={textoDasRotas(idioma).termos.titulo}
       abertura={T.termos.abertura}
       secoes={T.termos.secoes}
     />

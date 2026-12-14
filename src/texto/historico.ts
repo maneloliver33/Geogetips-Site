@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import { formatarInteiro, formatarUnidades } from "@/lib/format";
 import { contagem } from "./forma";
 
@@ -149,7 +150,10 @@ const HISTORICO = {
   },
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDoHistorico() {
-  return HISTORICO;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const HISTORICO_POR_IDIOMA = { en: HISTORICO } satisfies Record<Idioma, typeof HISTORICO>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDoHistorico(idioma: Idioma) {
+  return HISTORICO_POR_IDIOMA[idioma];
 }

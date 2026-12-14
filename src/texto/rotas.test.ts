@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 // Caminho relativo, e não o alias `@/`: é como todos os testes deste
 // repositório importam. (O `vitest.config.mts` **declara** o alias hoje; a
@@ -57,8 +58,8 @@ describe("nomes de rota", () => {
     for (const caminho of caminhos) {
       const chave = CHAVE_DO_CAMINHO[caminho as keyof typeof CHAVE_DO_CAMINHO];
       expect(chave, `o sitemap tem ${caminho} e o dicionário não`).toBeDefined();
-      expect(textoDasRotas()[chave].titulo.length).toBeGreaterThan(0);
-      expect(textoDasRotas()[chave].descricao.length).toBeGreaterThan(0);
+      expect(textoDasRotas(IDIOMA_PADRAO)[chave].titulo.length).toBeGreaterThan(0);
+      expect(textoDasRotas(IDIOMA_PADRAO)[chave].descricao.length).toBeGreaterThan(0);
     }
   });
 
@@ -67,7 +68,9 @@ describe("nomes de rota", () => {
     // decide se ela é aberta ou exclusiva do canal pago, a página existe só
     // para quem tem o endereço — fora do menu, fora do sitemap, com noindex.
     // e2e/calculadora.spec.ts cobra a mesma coisa pelo outro lado.
-    expect(textoDasRotas().calculadora.titulo).toBe("Expected Value Calculator");
+    expect(textoDasRotas(IDIOMA_PADRAO).calculadora.titulo).toBe(
+      "Expected Value Calculator"
+    );
     expect(caminhosDoSitemap()).not.toContain("/en/calculator");
   });
 
@@ -75,7 +78,7 @@ describe("nomes de rota", () => {
     // A trava. Os dez títulos são decisão de marca: oito estão
     // escritos na tabela de `src/texto/GLOSSARIO.md`: divergir aqui faz o site
     // chamar a mesma tela de dois jeitos, e nada mais pega isso.
-    expect(textoDasRotas()).toEqual({
+    expect(textoDasRotas(IDIOMA_PADRAO)).toEqual({
       home: {
         titulo: "GeogeTips — Maths that wins",
         descricao:

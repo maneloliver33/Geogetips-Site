@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import { AVISO } from "./conformidade";
 import type { Trecho } from "./forma";
 
@@ -198,7 +199,10 @@ const MOLDURA = {
   },
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDaMoldura() {
-  return MOLDURA;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const MOLDURA_POR_IDIOMA = { en: MOLDURA } satisfies Record<Idioma, typeof MOLDURA>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDaMoldura(idioma: Idioma) {
+  return MOLDURA_POR_IDIOMA[idioma];
 }

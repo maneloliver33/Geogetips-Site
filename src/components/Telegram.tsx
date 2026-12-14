@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { ArrowUpRight, Table2 } from "lucide-react";
 import { TELEGRAM_URL, PLANILHA_URL } from "@/lib/constants";
 import { URL_LISTA_DE_ESPERA } from "@/lib/grupos";
@@ -39,7 +40,7 @@ const ESTILOS = {
 
 export function BotaoTelegram({
   variante = "primario",
-  rotulo = textoDoTelegram().botao,
+  rotulo = textoDoTelegram(IDIOMA_PADRAO).botao,
   className = "",
 }: BotaoTelegramProps) {
   return (
@@ -60,7 +61,10 @@ export function BotaoTelegram({
  * é o único momento do site em que pedimos algo dele.
  */
 export function SecaoTelegram() {
-  const T = textoDoTelegram();
+  // Idioma padrão: este componente é desenhado tanto por página de idioma
+  // quanto pela moldura da raiz, que não vê parâmetro de segmento. Preso pela
+  // lista `PENDENTES` de `src/lib/caminhos.test.ts`.
+  const T = textoDoTelegram(IDIOMA_PADRAO);
 
   // Escura nos dois temas: é a cor da marca, não do tema. Por isso o texto sai
   // de --sobre-marca, e não de --bg, que no escuro também é escuro. No escuro a
@@ -138,7 +142,7 @@ export function SecaoTelegram() {
             botões: a chamada desta faixa continua sendo o grupo grátis. */}
         {URL_LISTA_DE_ESPERA && (
           <p className="mt-6 text-sm text-[color:color-mix(in_srgb,var(--sobre-marca)_85%,transparent)]">
-            {T.secao.listaDeEspera(textoDosGrupos().sigma.nome)}{" "}
+            {T.secao.listaDeEspera(textoDosGrupos(IDIOMA_PADRAO).sigma.nome)}{" "}
             <a
               href={URL_LISTA_DE_ESPERA}
               target="_blank"

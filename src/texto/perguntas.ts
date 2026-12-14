@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import type {
   IdDaAcao,
   IdDoFaq,
@@ -274,7 +275,10 @@ const PERGUNTAS = {
   conteudo,
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDasPerguntas() {
-  return PERGUNTAS;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const PERGUNTAS_POR_IDIOMA = { en: PERGUNTAS } satisfies Record<Idioma, typeof PERGUNTAS>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDasPerguntas(idioma: Idioma) {
+  return PERGUNTAS_POR_IDIOMA[idioma];
 }

@@ -1,13 +1,12 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, RotateCcw } from "lucide-react";
 import { LinkPlanilha } from "@/components/LinkPlanilha";
 import { caminho } from "@/lib/caminhos";
 import { textoDoErro } from "@/texto/erro";
-
-const T = textoDoErro();
 
 /**
  * O que a pessoa vê quando uma tela quebra.
@@ -26,6 +25,8 @@ export default function Erro({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const idioma = useIdioma();
+  const T = textoDoErro(idioma);
   useEffect(() => {
     // Sem serviço de erros ligado ainda, o console é o que sobra para quem
     // for investigar; o `digest` casa com o log do servidor quando existe.
@@ -66,7 +67,7 @@ export default function Erro({
           </Link>
         </div>
 
-        <LinkPlanilha className="mt-6" />
+        <LinkPlanilha idioma={idioma} className="mt-6" />
       </div>
     </div>
   );

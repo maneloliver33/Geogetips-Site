@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Coins, RotateCcw } from "lucide-react";
 import { useUnidade } from "@/hooks/useUnidade";
@@ -24,6 +25,7 @@ const SUGESTOES = [5, 10, 25, 50, 100];
  * Sem isso, os números só falam com quem usa a mesma unidade que a gente.
  */
 export function SeletorUnidade() {
+  const idioma = useIdioma();
   const {
     unidade,
     definirUnidade,
@@ -78,7 +80,7 @@ export function SeletorUnidade() {
     definirUnidade(naMoeda);
   }
 
-  const T = textoDosControles().unidade;
+  const T = textoDosControles(idioma).unidade;
 
   return (
     <section

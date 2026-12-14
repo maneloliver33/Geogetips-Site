@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { textoDosAdms } from "./adms";
 
@@ -9,7 +10,7 @@ import { textoDosAdms } from "./adms";
  * cuja frase é a única forma de ler aqueles quatro números sem ver a barra.
  */
 
-const T = textoDosAdms();
+const T = textoDosAdms(IDIOMA_PADRAO);
 const PERIODO = { agregado: true, nome: "all months" };
 
 describe("texto dos adms", () => {
