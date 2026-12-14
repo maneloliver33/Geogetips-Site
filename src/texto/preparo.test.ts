@@ -6,7 +6,9 @@ import { CALCULADORA_PT, textoDaCalculadora } from "./calculadora";
 import { ERRO_PT, textoDoErro } from "./erro";
 import { MOLDURA_PT, textoDaMoldura } from "./moldura";
 import { PALAVRAS_DA_FORMA, PALAVRAS_DA_FORMA_PT } from "./forma";
+import { APOSTAS_PT, textoDasApostas } from "./apostas";
 import { AVISOS_PT, textoDosAvisos } from "./avisos";
+import { CONTROLES_PT, textoDosControles } from "./controles";
 import { COMPARTILHAMENTO_PT, textoDoCompartilhamento } from "./compartilhamento";
 import { ESTATISTICAS_PT, textoDasEstatisticas } from "./estatisticas";
 import { PAINEL_PT, textoDoPainel } from "./painel";
@@ -34,7 +36,9 @@ const EM_PREPARO = {
   CALCULADORA_PT: { pt: CALCULADORA_PT, en: textoDaCalculadora("en") },
   ERRO_PT: { pt: ERRO_PT, en: textoDoErro("en") },
   MOLDURA_PT: { pt: MOLDURA_PT, en: textoDaMoldura("en") },
+  APOSTAS_PT: { pt: APOSTAS_PT, en: textoDasApostas("en") },
   AVISOS_PT: { pt: AVISOS_PT, en: textoDosAvisos("en") },
+  CONTROLES_PT: { pt: CONTROLES_PT, en: textoDosControles("en") },
   COMPARTILHAMENTO_PT: { pt: COMPARTILHAMENTO_PT, en: textoDoCompartilhamento("en") },
   ESTATISTICAS_PT: { pt: ESTATISTICAS_PT, en: textoDasEstatisticas("en") },
   HISTORICO_PT: { pt: HISTORICO_PT, en: textoDoHistorico("en") },
@@ -57,6 +61,26 @@ const EM_PREPARO = {
  */
 const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
   ["Tipsters", "é a palavra da comunidade de apostas em português do Brasil"],
+  [
+    "tipsters",
+    'o substantivo que o `SeletorMultiplo` recebe pronto, e "tipster" fica em português pela decisão escrita no `GLOSSARIO.md` debaixo da linha de `adm`. Tem entrada própria, em minúscula, porque é peça de frase montada e não rótulo',
+  ],
+  [
+    "Tipster:",
+    "o rótulo do campo no diálogo de detalhe, pela mesma decisão. Os dois-pontos estão na string porque noutro idioma a pontuação pode mudar",
+  ],
+  [
+    "Green / Red",
+    'o rótulo do cartão de resumo das apostas, com a barra. É a mesma decisão de "Green" e "Red" acima, e tem entrada própria porque o que a sonda mede é o rótulo montado, não as duas palavras',
+  ],
+  [
+    "Status",
+    "a mesma palavra nos dois idiomas, e o cabeçalho da coluna que escreve o resultado cru da planilha",
+  ],
+  [
+    "Odd:",
+    'o rótulo do filtro de faixa, com os dois-pontos dentro da string de propósito. "Odd" já tem entrada própria acima, pelo mesmo motivo: é a palavra que a planilha e o canal escrevem',
+  ],
   ["FAQ", "sigla usada em português tal como em inglês"],
   ["Menu", "a mesma palavra nos dois idiomas"],
   [
@@ -216,6 +240,11 @@ const FORA_DO_GLOSSARIO: ReadonlyArray<{
   caminho: string;
   porque: string;
 }> = [
+  {
+    caminho: "filtros.adms.substantivo",
+    porque:
+      'a mesma decisão de `rotas.adms`, uma linha abaixo: "tipster" fica em português, e o `GLOSSARIO.md` manda por escrito que quem traduzir estas áreas o escreva. Esta entrada é a peça que o `SeletorMultiplo` recebe para montar "2 tipsters" e "Limpar o filtro de tipsters"',
+  },
   {
     caminho: "rotas.adms",
     porque:

@@ -19,19 +19,27 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  * ## O que esta seção **não** cobre
  *
  * A tela de apostas, essa não vem toda deste arquivo. A página monta dez
- * componentes que trazem texto próprio, e nenhum deles passa um literal pela
- * página — na árvore do JSX são tags de uma linha, então varredura por string
+ * componentes, e nove deles trazem texto que não passa por aqui — o décimo é o
+ * `DetalheAposta`, que deixou de trazer o seu quando `detalhe` entrou neste
+ * dicionário. Nenhum passa um literal pela página — na árvore do JSX são tags de uma linha, então varredura por string
  * não os encontra:
  *
  * | componente | o texto que ele traz, e que não passa por aqui |
  * |---|---|
  * | `Telegram` | o maior bloco da tela: título, parágrafo, três linhas e dois botões |
- * | `DetalheAposta` | o diálogo inteiro, que é o que o cartão existe para abrir — inclusive o "Copied!" que esta página acende pelo booleano `copied` |
  * | `FiltroPeriodo` | "Start date", "End date", "Clear date range" e a frase do intervalo invertido — hoje em `controles.ts` |
  * | `SeletorMultiplo` | "{n} {substantivo}" e "Clear {substantivo} filter", montadas com o substantivo que vem daqui — hoje em `controles.ts` |
  * | `SportBadge` | doze rótulos de esporte, que ele pede a `rotuloDoEsporte` |
  * | `BookieBadge` | o nome da casa: do catálogo quando ela está cadastrada, cru da planilha quando não está |
  * | `SeletorAba`, `SeletorGrupo`, `SeletorUnidade`, `AvisoDados` | os rótulos de cada controle |
+ *
+ * **`DetalheAposta` saiu desta tabela.** O diálogo inteiro está neste arquivo
+ * desde que `detalhe` entrou, o "Copied!" incluído, e `DetalheAposta.tsx:49` lê
+ * `textoDasApostas(idioma).detalhe`. A linha afirmava que aquele texto "não
+ * passa por aqui" enquanto o docblock de `detalhe`, no fim do arquivo, dizia que
+ * esta tabela "já o listava como pendente": os dois a descrever o mesmo arquivo
+ * de maneiras incompatíveis, e um deles errado. A contagem do topo já o conta —
+ * cinquenta e duas mais as dezesseis de lá.
  *
  * Os dois selos merecem o detalhe, porque é fácil tomá-los por dado: o valor da
  * planilha entra neles como **padrão de busca** e o que sai na tela é o rótulo
@@ -412,6 +420,198 @@ const APOSTAS = {
     fecharBotao: "Close",
   },
 } as const;
+
+/**
+ * As apostas em português, **em preparo**: traduzidas e conferidas, não ligadas.
+ *
+ * As 66 frases das 68 entradas. Sete literais não têm letra nenhuma — os três
+ * travessões, os três rótulos numéricos de faixa de odd e a arroba — e a sonda
+ * de `preparo.test.ts` não os confere, por isso não aparecem na contagem.
+ *
+ * ## A preposição distingue os dois ramos, como em `estatisticas.ts`
+ *
+ * `escopo`, `vazio.naAba` e `tabela.legenda` abrem num ternário entre a aba de
+ * um mês e a agregação de todos. O inglês separa as pontas com "over" e "in"; o
+ * português separa com **"ao longo de"** e **"em"**, exatamente pelo motivo que
+ * `estatisticas.ts:218` já escreveu: traduzir as duas por "em" funde os ramos, a
+ * contagem da sonda cai e o ternário vira código morto.
+ *
+ * ## O artigo volta a concordar, e `csv.titulo` volta a ter razão de ser
+ *
+ * O docblock do topo registra que as duas frases inteiras de `csv.titulo`
+ * existiam porque o artigo português concorda junto do substantivo — "a 1
+ * aposta" contra "as 7 apostas" — e que em inglês essa razão morreu. Em
+ * português ela está viva outra vez: `contagem` resolve o substantivo e deixa o
+ * artigo errado. As duas frases ficam, e agora com o motivo a valer.
+ *
+ * ## O que não se traduz, e por quê
+ *
+ * - **"Green" e "Red"** são o vocabulário de quem aposta no Brasil, e a planilha
+ *   escreve-os em caixa alta. "Void" vira "Anulada" porque o glossário tem o par
+ *   e o site já diz "anulada" nas legendas desde a #480.
+ * - **"tipster" fica**, pela decisão escrita no `GLOSSARIO.md` debaixo da linha
+ *   de `adm`: era gíria de canal, e a rota `/tipsters` já concorda nos dois
+ *   idiomas.
+ * - **"tip" fica** pelo mesmo motivo, e é a palavra que o canal publica.
+ * - **Os três rótulos de faixa de odd escrevem o ponto decimal**, de propósito e
+ *   sem mudar: é a decisão de `GLOSSARIO.md:402-404`. Vírgula aqui deixaria o
+ *   rótulo a discordar da odd formatada ao lado — que sai de
+ *   `LOCALE_DOS_NUMEROS`, não daqui — sem nenhuma prova a acusar, porque estes
+ *   três não têm letra e a sonda não os lê.
+ * - **"Excel" e "Google Sheets"** são nomes de produto.
+ * - **A caixa alta dos rótulos de `resumo` e dos cabeçalhos de `tabela` é CSS**,
+ *   e não está na string: escrevê-la aqui dobrava a decisão em dois lugares.
+ */
+export const APOSTAS_PT: Molde<typeof APOSTAS> = {
+  escopo: (p: Periodo, intervalo: string): Trecho[] => [
+    p.agregado ? "Lista cronológica ao longo de " : "Lista cronológica em ",
+    { forte: p.nome },
+    intervalo ? ` (${intervalo})` : "",
+    ".",
+  ],
+
+  csv: {
+    rotulo: "Baixar CSV",
+    titulo: (quantas: number) =>
+      quantas === 1
+        ? "Baixe a 1 aposta do filtro, para abrir no Excel ou no Google Sheets"
+        : `Baixe as ${formatarInteiro(quantas)} apostas do filtro, para abrir ` +
+          "no Excel ou no Google Sheets",
+  },
+
+  vista: {
+    aria: "Modo de exibição",
+    cartoes: "Ver em cartões",
+    tabela: "Ver em tabela",
+  },
+
+  resumo: {
+    lucro: "Lucro do filtro",
+    greenRed: "Green / Red",
+    acerto: "Taxa de acerto",
+    roi: "ROI do filtro",
+    voids: (voids: string) => ` · ${voids} anuladas`,
+    oddMedia: (odd: string) => `odd média ${odd}`,
+    semValor: "—",
+  },
+
+  busca: {
+    rotulo: "Buscar apostas",
+    // As quatro palavras são os quatro campos que o índice concatena, na mesma
+    // ordem: partida, tip, casa e tipster. "mercado" está no lugar de "tip"
+    // porque é isso que a pessoa digita, e é o que o inglês também faz.
+    dica: "Busque partida, mercado, casa, tipster...",
+  },
+
+  resultado: {
+    aria: "Filtrar por resultado",
+    rotulos: {
+      TODAS: "Todas",
+      GREEN: "Green",
+      RED: "Red",
+      VOID: "Anulada",
+      PENDENTE: "Pendente",
+    },
+  },
+
+  filtros: {
+    // A concordância de gênero volta a ser gramática: "Todos os Esportes"
+    // contra "Todas as Casas". É a razão pela qual as três entradas eram
+    // frases inteiras, e em português ela está viva outra vez.
+    esportes: {
+      vazio: "Todos os Esportes",
+      substantivo: "esportes",
+    },
+    casas: {
+      vazio: "Todas as Casas",
+      substantivo: "casas",
+    },
+    adms: {
+      vazio: "Todos os Tipsters",
+      substantivo: "tipsters",
+    },
+  },
+
+  odd: {
+    aria: "Filtrar por faixa de odd",
+    rotulo: "Odd:",
+    faixas: {
+      TODAS: "Todas",
+      BAIXA: "< 1.8",
+      MEDIA: "1.8 – 3.0",
+      ALTA: "> 3.0",
+    },
+  },
+
+  dias: {
+    expandir: "Abrir todos",
+    recolher: "Fechar todos",
+    contagem: (apostas: number) => `(${contagem(apostas, "aposta", "apostas")})`,
+  },
+
+  vazio: {
+    naAba: (p: Periodo) =>
+      p.agregado
+        ? "Nenhuma aposta registrada ao longo de todos os meses."
+        : `Nenhuma aposta registrada em ${p.nome}.`,
+    nosFiltros: "Nenhuma aposta corresponde aos filtros.",
+  },
+
+  linha: {
+    aria: (d: { partida: string; tip: string }) => `Ver detalhes: ${d.partida}, ${d.tip}`,
+    // A arroba e a odd, sem palavra nenhuma no meio: aponta para o inglês em
+    // vez de copiar o corpo. Ver `controles.ts`, que faz o mesmo com dois.
+    odd: APOSTAS.linha.odd,
+    semLucro: "—",
+  },
+
+  tabela: {
+    legenda: (p: Periodo) =>
+      p.agregado
+        ? "Apostas registradas ao longo de todos os meses"
+        : `Apostas registradas em ${p.nome}`,
+
+    data: "Data",
+    esporte: "Esporte",
+    partida: "Partida / Mercado",
+    casa: "Casa",
+    odd: "Odd",
+    valor: "Valor",
+    status: "Status",
+    lucro: "Lucro",
+  },
+
+  mais: {
+    rotulo: (quantas: number) => `Mostrar mais ${quantas}`,
+    quantos: (d: { exibindo: string; total: string }) =>
+      `Mostrando ${d.exibindo} de ${d.total} apostas`,
+  },
+
+  detalhe: {
+    rotulo: (partida: string) => `Detalhes da aposta: ${partida}`,
+    // `ID` é a mesma abreviatura nos dois idiomas, então a função é a mesma.
+    id: APOSTAS.detalhe.id,
+    fechar: "Fechar detalhes",
+
+    partida: "Partida / Jogo",
+    tip: "Mercado / Tip",
+
+    odd: "Odd",
+    valor: "Valor",
+    lucro: "Lucro / Perda",
+    semLucro: "—",
+
+    esporte: "Esporte:",
+    casa: "Casa:",
+    adm: "Tipster:",
+    data: "Data:",
+
+    copiar: "Copiar tip",
+    copiado: "Copiado!",
+
+    fecharBotao: "Fechar",
+  },
+};
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const APOSTAS_POR_IDIOMA = { en: APOSTAS } satisfies Record<

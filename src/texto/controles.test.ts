@@ -2,7 +2,7 @@ import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { EXEMPLO_DE_MILHAR, escreverUnidade, lerNumeroDigitado } from "@/lib/format";
 import { nomeDaMoeda } from "@/lib/moeda";
-import { textoDosControles } from "./controles";
+import { CONTROLES_PT, textoDosControles } from "./controles";
 import type { Trecho } from "./forma";
 
 /**
@@ -145,10 +145,23 @@ describe("texto dos controles", () => {
     // impede o símbolo de voltar por outra porta. As palavras ("reais") são
     // outra decisão e seguem nas frases até a #228 fechar — por isso só o
     // sinal é procurado aqui.
-    const tudo = JSON.stringify(T, (_chave, valor) =>
-      typeof valor === "function" ? valor.toString() : valor
-    );
-    expect(tudo).not.toContain("R$");
+    // E a varredura é dos **dois** dicionários, não só do inglês. A auditoria
+    // da #488 escreveu "R$" dentro de `CONTROLES_PT.unidade.titulo` e as doze
+    // provas deste arquivo continuaram verdes: `T` é só o lado inglês, e o lado
+    // português nascia fora do alcance da única prova que guarda esta decisão —
+    // justamente o lado em que escrever "R$" é a tentação natural.
+    const varrer = (dicionario: unknown) =>
+      JSON.stringify(dicionario, (_chave, valor) =>
+        typeof valor === "function" ? valor.toString() : valor
+      );
+    for (const [idioma, dicionario] of [
+      ["en", T],
+      ["pt", CONTROLES_PT],
+    ] as const) {
+      expect(varrer(dicionario), `${idioma} escreve o sinal da moeda`).not.toContain(
+        "R$"
+      );
+    }
   });
 
   it("o exemplo de milhar da recusa é um número que o campo de fato aceita", () => {
