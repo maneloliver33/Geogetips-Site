@@ -1,3 +1,4 @@
+import { idiomaDaRota } from "@/lib/metadados";
 import type { ResolvingMetadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Plus } from "lucide-react";
@@ -8,7 +9,6 @@ import { metadadosDeRota } from "@/texto/metadadosDeRota";
 import { textoDasRotas } from "@/texto/rotas";
 import { textoDasPerguntas } from "@/texto/perguntas";
 
-const T = textoDasPerguntas();
 import {
   type Acao,
   dadosEstruturados,
@@ -24,7 +24,6 @@ import {
  * Os valores em reais vêm da biblioteca, que é quem faz a conta; o dicionário
  * monta a frase. Página do servidor, sem estado: roda uma vez, no build.
  */
-const CONTEUDO = T.conteudo(valoresDaUnidade());
 
 // O `pai` é por onde as imagens do cartão chegam — ver o docblock de
 // `metadadosDaPagina` em `src/lib/metadados.ts` (#221).
@@ -33,7 +32,9 @@ export function generateMetadata({ params }: ParamsDeIdioma, pai: ResolvingMetad
 }
 
 /** Link de uma resposta: para fora do site abre em outra aba, dentro dele navega. */
-function LinkDaResposta({ acao }: { acao: Acao }) {
+type Texto = ReturnType<typeof textoDasPerguntas>;
+
+function LinkDaResposta({ acao, T }: { acao: Acao; T: Texto }) {
   const classe =
     "inline-flex items-center gap-1 py-[5px] -my-[5px] text-xs font-bold text-[var(--accent)] hover:underline focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded";
   if (acao.href.startsWith("/")) {
@@ -64,17 +65,20 @@ function LinkDaResposta({ acao }: { acao: Acao }) {
  * e fecha sem script, e a busca do navegador abre sozinha quando acha o termo
  * dentro de uma resposta fechada.
  */
-export default function PerguntasPage() {
+export default async function PerguntasPage({ params }: ParamsDeIdioma) {
+  const idioma = await idiomaDaRota(params);
+  const T = textoDasPerguntas(idioma);
+  const CONTEUDO = T.conteudo(valoresDaUnidade());
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12 animate-entrada">
       <header>
         <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight">
-          {textoDasRotas().perguntas.titulo}
+          {textoDasRotas(idioma).perguntas.titulo}
         </h1>
         <p className="text-sm text-[var(--text-2)] mt-2 leading-relaxed max-w-2xl">
           {T.descricao}
         </p>
-        <LinkPlanilha className="mt-3" />
+        <LinkPlanilha idioma={idioma} className="mt-3" />
       </header>
 
       <section aria-labelledby="titulo-metodo" className="space-y-4">
@@ -134,7 +138,7 @@ export default function PerguntasPage() {
                 ))}
                 {p.acao && (
                   <p className="pt-1">
-                    <LinkDaResposta acao={p.acao} />
+                    <LinkDaResposta T={T} acao={p.acao} />
                   </p>
                 )}
               </div>

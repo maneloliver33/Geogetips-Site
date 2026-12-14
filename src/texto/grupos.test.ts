@@ -1,8 +1,9 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { GRUPOS } from "@/lib/grupos";
 import { textoDosGrupos } from "./grupos";
 
-const T = textoDosGrupos();
+const T = textoDosGrupos(IDIOMA_PADRAO);
 
 describe("texto dos grupos", () => {
   it("a descrição do gratuito está em inglês, e a marca do Sigma não mudou", () => {

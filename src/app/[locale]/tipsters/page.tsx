@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Award } from "lucide-react";
@@ -34,6 +35,7 @@ import { CAMPO_VAZIO, periodoDaAba } from "@/texto/forma";
 import { textoDasRotas } from "@/texto/rotas";
 
 export default function AdmsPage() {
+  const idioma = useIdioma();
   const {
     stats,
     tabs,
@@ -70,7 +72,7 @@ export default function AdmsPage() {
   const detalhe = adms.find((a) => a.nome === aberto) ?? null;
   const trecho = periodoDaAba(classificarAba(activeTab));
 
-  const T = textoDosAdms();
+  const T = textoDosAdms(idioma);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -84,7 +86,7 @@ export default function AdmsPage() {
           )}
           <div className="flex items-center gap-2">
             <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight">
-              {textoDasRotas().adms.titulo}
+              {textoDasRotas(idioma).adms.titulo}
             </h1>
             {!falha && !isMock && !loading && (
               <span className="px-2.5 py-0.5 bg-[var(--green-soft)] text-[var(--green)] text-xs font-bold rounded-full">
@@ -107,7 +109,7 @@ export default function AdmsPage() {
               )
             )}
           </p>
-          <LinkPlanilha className="mt-2" />
+          <LinkPlanilha idioma={idioma} className="mt-2" />
         </div>
 
         <SeletorAba
@@ -200,6 +202,7 @@ export default function AdmsPage() {
                       <div className="flex items-center gap-1.5 flex-wrap mt-1">
                         {adm.esportes.map((sp) => (
                           <SportBadge
+                            idioma={idioma}
                             key={sp}
                             sport={sp}
                             className="scale-90 origin-left"
@@ -388,13 +391,16 @@ function Recorte({
   /** Usa a pílula da casa em vez do selo de esporte. */
   casa?: boolean;
 }) {
+  const idioma = useIdioma();
   return (
     <div className="space-y-2">
       <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-3)]">
         {titulo}
       </h3>
       {itens.length === 0 ? (
-        <p className="text-xs text-[var(--text-3)]">{textoDosAdms().detalhe.vazio}</p>
+        <p className="text-xs text-[var(--text-3)]">
+          {textoDosAdms(idioma).detalhe.vazio}
+        </p>
       ) : (
         <div className="divide-y divide-tinta/[0.05]">
           {itens.map((i) => (
@@ -405,9 +411,13 @@ function Recorte({
                     linha é o próprio `BookieBadge`, que trata nome vazio como
                     ausência. Esporte não cai nesse caso — `porEsporte` agrupa
                     sob o `OUTROS_ESPORTES`. */}
-                {casa ? <BookieBadge bookie={i.nome} /> : <SportBadge sport={i.nome} />}
+                {casa ? (
+                  <BookieBadge bookie={i.nome} />
+                ) : (
+                  <SportBadge idioma={idioma} sport={i.nome} />
+                )}
                 <div className="text-[10.5px] text-[var(--text-3)] whitespace-nowrap">
-                  {textoDosAdms().detalhe.linha({
+                  {textoDosAdms(idioma).detalhe.linha({
                     apostas: i.apostas,
                     acerto: formatarTaxa(i.taxaAcerto),
                     roi: formatarPorcentagem(i.roi),

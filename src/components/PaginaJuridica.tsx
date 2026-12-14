@@ -1,8 +1,7 @@
+import type { Idioma } from "@/lib/caminhos";
 import { DESTINOS } from "@/lib/juridico";
 import type { Bloco, Paragrafo, PedacoJuridico, Secao } from "@/texto/juridico";
 import { textoJuridico } from "@/texto/juridico";
-
-const T = textoJuridico();
 
 /**
  * O corpo das duas páginas jurídicas — termos e privacidade.
@@ -151,11 +150,14 @@ export function PaginaJuridica({
   titulo,
   abertura,
   secoes,
+  idioma,
 }: {
   titulo: string;
   abertura: Paragrafo;
   secoes: readonly Secao[];
+  idioma: Idioma;
 }) {
+  const T = textoJuridico(idioma);
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 animate-entrada">
       <header className="space-y-3">

@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { passosDaSurebet } from "@/lib/calculadora";
 import { pisoDaUnidade, prefixoDeMoeda } from "@/lib/format";
@@ -33,7 +34,7 @@ function frases(no: unknown): string[] {
   return [];
 }
 
-const T = textoDaCalculadora();
+const T = textoDaCalculadora(IDIOMA_PADRAO);
 
 /** O `Trecho[]` do jeito que a tela o lê em voz alta: só o texto, em ordem. */
 const corrido = (partes: readonly Trecho[]) =>

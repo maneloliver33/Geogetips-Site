@@ -35,6 +35,8 @@
  * do que vale.
  */
 
+import type { Idioma } from "@/lib/caminhos";
+
 const TELEGRAM = {
   /** O rótulo do botão, e o do botão grande da faixa. Ver o topo do arquivo. */
   botao: "Join the free group",
@@ -78,7 +80,10 @@ const TELEGRAM = {
   },
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDoTelegram() {
-  return TELEGRAM;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const TELEGRAM_POR_IDIOMA = { en: TELEGRAM } satisfies Record<Idioma, typeof TELEGRAM>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDoTelegram(idioma: Idioma) {
+  return TELEGRAM_POR_IDIOMA[idioma];
 }

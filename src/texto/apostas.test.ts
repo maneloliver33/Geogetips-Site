@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { textoDasApostas } from "./apostas";
 import type { Periodo, Trecho } from "./forma";
@@ -23,7 +24,7 @@ import type { Periodo, Trecho } from "./forma";
  * nenhum dos vinte recortes chegou a odd média zero.
  */
 
-const T = textoDasApostas();
+const T = textoDasApostas(IDIOMA_PADRAO);
 
 /** O `Trecho[]` do jeito que a tela o lê em voz alta: só o texto, em ordem. */
 const corrido = (partes: readonly Trecho[]) =>

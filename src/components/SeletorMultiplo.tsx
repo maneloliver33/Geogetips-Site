@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, X } from "lucide-react";
@@ -55,6 +56,7 @@ export function SeletorMultiplo({
   rotuloDoValor = (valor) => valor,
   className = "",
 }: SeletorMultiploProps) {
+  const idioma = useIdioma();
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const idLista = useId();
@@ -103,7 +105,7 @@ export function SeletorMultiplo({
     );
   }
 
-  const T = textoDosControles().multiplo;
+  const T = textoDosControles(idioma).multiplo;
 
   const n = selecionadas.length;
   const rotulo =

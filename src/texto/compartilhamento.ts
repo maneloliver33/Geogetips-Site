@@ -38,6 +38,8 @@
  * ficaram fora de `selos.ts`.
  */
 
+import type { Idioma } from "@/lib/caminhos";
+
 const COMPARTILHAMENTO = {
   /**
    * O texto alternativo da imagem, que o Next publica em `og:image:alt`.
@@ -58,7 +60,13 @@ const COMPARTILHAMENTO = {
   },
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDoCompartilhamento() {
-  return COMPARTILHAMENTO;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const COMPARTILHAMENTO_POR_IDIOMA = { en: COMPARTILHAMENTO } satisfies Record<
+  Idioma,
+  typeof COMPARTILHAMENTO
+>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDoCompartilhamento(idioma: Idioma) {
+  return COMPARTILHAMENTO_POR_IDIOMA[idioma];
 }

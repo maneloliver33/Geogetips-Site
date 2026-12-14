@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import type { ChaveGuardada, Destino } from "@/lib/juridico";
 import { AVISO } from "./conformidade";
 
@@ -556,8 +557,18 @@ const JURIDICO = {
 /**
  * O acessador, como todo dicionário desta camada.
  *
- * É a linha que o segundo idioma vai mexer, e nenhuma das duas páginas muda.
+ * A linha que o segundo idioma ia mexer, e mexeu na #444. As duas páginas
+ * mudaram junto, ao contrário do que esta frase previa: elas passaram a dizer
+ * qual idioma querem, que é o que torna possível haver um segundo.
+ *
+ * O **texto** daqui, esse continua só em inglês nos três idiomas, e por decisão
+ * do dono em 13/12/2026: traduzir termos e privacidade muda o que o site afirma
+ * sobre lei e sobre canal de ajuda, e isso tem issue própria. A tabela abaixo
+ * aceita o idioma; o que ela devolve para todos eles é o mesmo documento.
  */
-export function textoJuridico() {
-  return JURIDICO;
+const JURIDICO_POR_IDIOMA = { en: JURIDICO } satisfies Record<Idioma, typeof JURIDICO>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoJuridico(idioma: Idioma) {
+  return JURIDICO_POR_IDIOMA[idioma];
 }

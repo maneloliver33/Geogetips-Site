@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useMemo } from "react";
 import { NumeroAnimado } from "@/components/NumeroAnimado";
 import {
@@ -43,6 +44,7 @@ import {
 } from "@/lib/format";
 
 export default function HistoricoPage() {
+  const idioma = useIdioma();
   const {
     meses,
     consolidado,
@@ -113,7 +115,7 @@ export default function HistoricoPage() {
   const mesAtual = abaDoMesAtual();
   const emAndamento = meses.find((m) => m.aba === mesAtual);
 
-  const T = textoDoHistorico();
+  const T = textoDoHistorico(idioma);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -127,7 +129,7 @@ export default function HistoricoPage() {
           )}
           <div className="flex items-center gap-2">
             <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight">
-              {textoDasRotas().historico.titulo}
+              {textoDasRotas(idioma).historico.titulo}
             </h1>
             {!falha && !isMock && !loading && (
               <span className="px-2.5 py-0.5 bg-[var(--green-soft)] text-[var(--green)] text-xs font-bold rounded-full">
@@ -138,7 +140,7 @@ export default function HistoricoPage() {
           <p className="text-sm text-[var(--text-2)] mt-1 font-sans max-w-2xl">
             {T.escopo}
           </p>
-          <LinkPlanilha className="mt-2" />
+          <LinkPlanilha idioma={idioma} className="mt-2" />
         </div>
 
         <button

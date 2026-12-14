@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { valoresDaUnidade } from "@/lib/perguntas";
 import { textoDaCalculadora } from "./calculadora";
@@ -26,7 +27,7 @@ import { textoDasPerguntas } from "./perguntas";
  * redação.
  */
 function rodape(): string {
-  const T = textoDaMoldura().rodape;
+  const T = textoDaMoldura(IDIOMA_PADRAO).rodape;
   const responsavel = T.responsavel()
     .map((parte) => (typeof parte === "string" ? parte : parte.forte))
     .join("");
@@ -43,13 +44,13 @@ function rodape(): string {
  * causa disso.
  */
 function faq(): string {
-  return Object.values(textoDasPerguntas().conteudo(valoresDaUnidade()))
+  return Object.values(textoDasPerguntas(IDIOMA_PADRAO).conteudo(valoresDaUnidade()))
     .flatMap((p) => p.resposta)
     .join(" ");
 }
 
 function calculadora(): string {
-  return textoDaCalculadora().pagina.aviso;
+  return textoDaCalculadora(IDIOMA_PADRAO).pagina.aviso;
 }
 
 describe("o aviso de risco", () => {

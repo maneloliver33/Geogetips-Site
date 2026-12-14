@@ -1,3 +1,4 @@
+import { idiomaDaRota } from "@/lib/metadados";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalculadoraEV } from "@/components/CalculadoraEV";
@@ -27,29 +28,30 @@ export async function generateMetadata({ params }: ParamsDeIdioma): Promise<Meta
   const { locale } = await params;
   if (!idiomaPublicado(locale)) notFound();
   return {
-    title: textoDasRotas().calculadora.titulo,
-    description: textoDasRotas().calculadora.descricao,
+    title: textoDasRotas(locale).calculadora.titulo,
+    description: textoDasRotas(locale).calculadora.descricao,
     alternates: { canonical: caminho("calculadora", locale) },
     robots: { index: false, follow: false },
   };
 }
 
-export default function CalculadoraPage() {
+export default async function CalculadoraPage({ params }: ParamsDeIdioma) {
+  const idioma = await idiomaDaRota(params);
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6 animate-entrada">
       <header>
         <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight">
-          {textoDasRotas().calculadora.titulo}
+          {textoDasRotas(idioma).calculadora.titulo}
         </h1>
         <p className="text-sm text-[var(--text-2)] mt-2 leading-relaxed max-w-2xl">
-          {textoDaCalculadora().pagina.intro}
+          {textoDaCalculadora(idioma).pagina.intro}
         </p>
       </header>
 
       <CalculadoraEV />
 
       <p className="text-[11.5px] text-[var(--text-3)] leading-relaxed max-w-3xl">
-        {textoDaCalculadora().pagina.aviso}
+        {textoDaCalculadora(idioma).pagina.aviso}
       </p>
     </div>
   );

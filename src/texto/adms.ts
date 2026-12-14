@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import { formatarUnidades } from "@/lib/format";
 import { contagem, type Periodo, type Trecho } from "./forma";
 
@@ -123,7 +124,10 @@ const ADMS = {
   },
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDosAdms() {
-  return ADMS;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const ADMS_POR_IDIOMA = { en: ADMS } satisfies Record<Idioma, typeof ADMS>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDosAdms(idioma: Idioma) {
+  return ADMS_POR_IDIOMA[idioma];
 }

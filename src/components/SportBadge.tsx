@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
 import { ESPORTE_PADRAO } from "@/lib/padroes";
 import { rotuloDoEsporte } from "@/texto/selos";
@@ -5,6 +6,14 @@ import { rotuloDoEsporte } from "@/texto/selos";
 interface SportBadgeProps {
   sport?: string;
   className?: string;
+  /**
+   * O idioma do rótulo, por pedido e não por hook (#444).
+   *
+   * Por propriedade porque a leitura acontece **depois** do `return null` de
+   * nome vazio, e hook não pode ficar atrás de saída antecipada. Propriedade
+   * também deixa o selo servir tela de servidor sem virar cliente.
+   */
+  idioma: Idioma;
 }
 
 /**
@@ -104,14 +113,18 @@ const CORES: Record<ChaveDeEsporte, { estilo: string; ponto: string }> = {
   },
 };
 
-export function SportBadge({ sport = ESPORTE_PADRAO, className = "" }: SportBadgeProps) {
+export function SportBadge({
+  sport = ESPORTE_PADRAO,
+  className = "",
+  idioma,
+}: SportBadgeProps) {
   const nome = (sport || "").trim();
   if (!nome) return null;
 
   // Sem chave, o valor da planilha vai cru para a tela e sem cor: é dado, e não
   // rótulo. O filtro do feed escreve o mesmo nome, pela mesma função (#225).
   const chave = chaveDoEsporte(nome);
-  const rotulo = rotuloDoEsporte(nome);
+  const rotulo = rotuloDoEsporte(nome, idioma);
   const cor = chave ? CORES[chave] : undefined;
   const estilo =
     cor?.estilo ?? "bg-[var(--text-2-soft)] text-[var(--text)] border-tinta/10";

@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { TELEGRAM_URL } from "@/lib/constants";
 import { METODO, ORDEM_DO_FAQ, PERGUNTAS, valoresDaUnidade } from "@/lib/perguntas";
@@ -20,7 +21,7 @@ import { textoDasPerguntas } from "./perguntas";
  * `FAQPage`. Sem medir o `<head>`, metade do 7b não teria prova.
  */
 
-const T = textoDasPerguntas();
+const T = textoDasPerguntas(IDIOMA_PADRAO);
 const C = T.conteudo(valoresDaUnidade());
 
 describe("texto da tela de perguntas", () => {
@@ -215,13 +216,15 @@ describe("as três citações de texto que mora em outro dicionário", () => {
   // sozinho — então cada par fica preso aqui, como o par dos Jogadores
   // Anônimos.
   it("a unidade e a banca citam o quadro pelo título que ele tem de verdade", () => {
-    const titulo = textoDosControles().unidade.titulo;
+    const titulo = textoDosControles(IDIOMA_PADRAO).unidade.titulo;
     expect(C.unidade.resposta[1]).toContain(`“${titulo}”`);
     expect(C.banca.resposta[0]).toContain(`“${titulo}”`);
   });
 
   it("a atualização cita o selo pelo rótulo que ele tem de verdade", () => {
-    expect(C.atualizacao.resposta[1]).toContain(`“${textoDoPainel().selo.rotulo}”`);
+    expect(C.atualizacao.resposta[1]).toContain(
+      `“${textoDoPainel(IDIOMA_PADRAO).selo.rotulo}”`
+    );
   });
 
   it("o como-entrar cita o canal pelo endereço que o site usa", () => {

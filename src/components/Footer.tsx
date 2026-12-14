@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { Table2 } from "lucide-react";
 import { LinkInterno } from "@/components/LinkInterno";
 import { MarcaG } from "@/components/MarcaG";
@@ -7,7 +8,10 @@ import { caminho } from "@/lib/caminhos";
 import { BEGAMBLEAWARE_URL, TELEGRAM_URL, PLANILHA_URL, X_URL } from "@/lib/constants";
 import { textoDaMoldura } from "@/texto/moldura";
 
-const T = textoDaMoldura();
+// Lido no idioma padrão: a casca da raiz não vê parâmetro de segmento, e
+// `headers()` aqui tornaria todas as páginas dinâmicas. Está preso pela lista
+// `PENDENTES` de `src/lib/caminhos.test.ts`, que acusa no segundo idioma.
+const T = textoDaMoldura(IDIOMA_PADRAO);
 
 const LINKS = [
   { label: T.rotas.painel, href: caminho("painel") },

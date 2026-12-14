@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { textoDaMoldura } from "./moldura";
 import type { Trecho } from "./forma";
@@ -9,7 +10,7 @@ import type { Trecho } from "./forma";
  * rótulos de navegação — que ninguém vê e nenhuma conferência visual cobre.
  */
 
-const T = textoDaMoldura();
+const T = textoDaMoldura(IDIOMA_PADRAO);
 
 const corrido = (partes: readonly Trecho[]) =>
   partes.map((p) => (typeof p === "string" ? p : p.forte)).join("");

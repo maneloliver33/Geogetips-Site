@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -29,7 +30,7 @@ import { rotuloDoEsporte, textoDosSelos } from "./selos";
  * módulo contra o próprio objeto, que é o que faltava das duas vezes.
  */
 
-const T = textoDosSelos();
+const T = textoDosSelos(IDIOMA_PADRAO);
 
 describe("texto dos selos", () => {
   it("os três esportes do mock saem no rótulo em inglês", () => {
@@ -85,27 +86,27 @@ describe("texto dos selos", () => {
     // O outro lado da ponte. `selos.ts` guarda chave → texto; `lib/esportes.ts`
     // guarda valor → chave; `rotuloDoEsporte` é a junção, e é o que as duas
     // telas chamam desde a #225 — o selo da linha e o filtro de esporte.
-    expect(rotuloDoEsporte("Futebol")).toBe("Football");
-    expect(rotuloDoEsporte("NBA")).toBe("Basketball");
-    expect(rotuloDoEsporte("Tênis")).toBe("Tennis");
-    expect(rotuloDoEsporte("NFL")).toBe("NFL");
-    expect(rotuloDoEsporte("MMA")).toBe("MMA / Fighting");
-    expect(rotuloDoEsporte("Corrida de Cavalos")).toBe("Horse Racing");
-    expect(rotuloDoEsporte("F1")).toBe("Formula 1");
+    expect(rotuloDoEsporte("Futebol", IDIOMA_PADRAO)).toBe("Football");
+    expect(rotuloDoEsporte("NBA", IDIOMA_PADRAO)).toBe("Basketball");
+    expect(rotuloDoEsporte("Tênis", IDIOMA_PADRAO)).toBe("Tennis");
+    expect(rotuloDoEsporte("NFL", IDIOMA_PADRAO)).toBe("NFL");
+    expect(rotuloDoEsporte("MMA", IDIOMA_PADRAO)).toBe("MMA / Fighting");
+    expect(rotuloDoEsporte("Corrida de Cavalos", IDIOMA_PADRAO)).toBe("Horse Racing");
+    expect(rotuloDoEsporte("F1", IDIOMA_PADRAO)).toBe("Formula 1");
   });
 
   it("valor sem regra volta cru, porque é dado e não rótulo", () => {
     // O caminho de reserva do selo, que escreve o valor da planilha sem cor.
     // Inventar rótulo aqui esconderia que falta regra.
-    expect(rotuloDoEsporte("Bocha")).toBe("Bocha");
-    expect(rotuloDoEsporte("Premier League")).toBe("Premier League");
-    expect(rotuloDoEsporte("  Futebol ")).toBe("Football");
-    expect(rotuloDoEsporte("")).toBe("");
+    expect(rotuloDoEsporte("Bocha", IDIOMA_PADRAO)).toBe("Bocha");
+    expect(rotuloDoEsporte("Premier League", IDIOMA_PADRAO)).toBe("Premier League");
+    expect(rotuloDoEsporte("  Futebol ", IDIOMA_PADRAO)).toBe("Football");
+    expect(rotuloDoEsporte("", IDIOMA_PADRAO)).toBe("");
     // O `trim` desta função é o único que se observa no caminho do esporte: é
     // ele que impede a sobra de espaço da célula de ir para a tela junto com o
     // valor cru. Em `chaveDoEsporte` não dá para medir — lá a comparação é
     // `includes`, e espaço em volta não muda busca por pedaço de palavra.
-    expect(rotuloDoEsporte("  Bocha  ")).toBe("Bocha");
+    expect(rotuloDoEsporte("  Bocha  ", IDIOMA_PADRAO)).toBe("Bocha");
   });
 
   it("os valores que a planilha escreve não disputam o mesmo rótulo", () => {
@@ -113,7 +114,7 @@ describe("texto dos selos", () => {
     // filtrando um valor diferente, fariam a lista parecer repetida. Com o dado
     // de hoje não acontece — `Setembro26` tem estes cinco, e o mock o sexto.
     const daPlanilha = ["Futebol", "NFL", "Tênis", "MMA", "F1", "NBA"];
-    const rotulos = daPlanilha.map(rotuloDoEsporte);
+    const rotulos = daPlanilha.map((n) => rotuloDoEsporte(n, IDIOMA_PADRAO));
     expect(new Set(rotulos).size).toBe(daPlanilha.length);
   });
 
@@ -123,7 +124,9 @@ describe("texto dos selos", () => {
     // #225 — duas linhas com valores diferentes já mostravam "Football" —, e o
     // filtro passou a fazer igual. É a natureza de um catálogo que casa por
     // pedaço de palavra, e não efeito da #225.
-    expect(rotuloDoEsporte("Soccer")).toBe(rotuloDoEsporte("Futebol"));
+    expect(rotuloDoEsporte("Soccer", IDIOMA_PADRAO)).toBe(
+      rotuloDoEsporte("Futebol", IDIOMA_PADRAO)
+    );
   });
 
   it("nenhuma entrada de texto começa ou termina com espaço", () => {

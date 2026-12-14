@@ -145,6 +145,27 @@ export interface ParamsDeIdioma {
 }
 
 /**
+ * O idioma de uma rota, para componente de **servidor** (#444).
+ *
+ * O par do `useIdioma` de `src/hooks`, e existe pelo mesmo motivo: sem ele cada
+ * página repetiria a mesma dança de três linhas — esperar `params`, estreitar o
+ * `locale`, decidir o que fazer com valor fora da lista.
+ *
+ * O `notFound()` não é precaução: o segmento `[locale]` casa com **qualquer**
+ * coisa, e `dynamicParams = false` só vale para o que o build gerou. Pedido
+ * direto a `/xx/dashboard` chega aqui com `locale = "xx"`, e sem a conferência
+ * entraria no dicionário como chave inexistente.
+ *
+ * `metadadosDaRota` faz a mesma conferência, e as duas são necessárias: o
+ * metadado e o corpo da página são renderizados por caminhos diferentes.
+ */
+export async function idiomaDaRota(params: Promise<{ locale: string }>): Promise<Idioma> {
+  const { locale } = await params;
+  if (!idiomaPublicado(locale)) notFound();
+  return locale;
+}
+
+/**
  * Os metadados de uma rota interna, a partir da chave e do idioma da URL.
  *
  * As sete rotas faziam isto com `export const metadata`, e um `const` não vê

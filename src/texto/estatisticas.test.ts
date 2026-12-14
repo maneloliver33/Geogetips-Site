@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { textoDosAdms } from "./adms";
 import { textoDasEstatisticas } from "./estatisticas";
@@ -10,7 +11,7 @@ import { textoDasEstatisticas } from "./estatisticas";
  * desatenta muda a saída sem aparecer em nenhuma captura de tela.
  */
 
-const T = textoDasEstatisticas();
+const T = textoDasEstatisticas(IDIOMA_PADRAO);
 const PERIODO = { agregado: true, nome: "all months" };
 
 describe("texto das estatísticas", () => {
@@ -164,7 +165,10 @@ describe("texto das estatísticas", () => {
     // números, que é o que a #423 abriu.
     const dado = { greens: "5", reds: "3", anuladas: 1, pendentes: 2, total: 11 };
     const daRosca = T.distribuicao.aria(dado);
-    const daBarra = textoDosAdms().cartao.ariaDaBarra({ adm: "Quem seja", ...dado });
+    const daBarra = textoDosAdms(IDIOMA_PADRAO).cartao.ariaDaBarra({
+      adm: "Quem seja",
+      ...dado,
+    });
 
     // Controle positivo: varredura que não lê nada passa calada.
     expect(daRosca, "a rosca não montou a frase").toContain("void");
@@ -192,7 +196,7 @@ describe("texto das estatísticas", () => {
       pendentes: 2,
       total: 11,
     });
-    const daBarra = textoDosAdms().cartao.ariaDaBarra({
+    const daBarra = textoDosAdms(IDIOMA_PADRAO).cartao.ariaDaBarra({
       adm: "Quem seja",
       greens: "5",
       reds: "3",

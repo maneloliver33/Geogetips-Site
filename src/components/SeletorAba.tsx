@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { RefreshCw } from "lucide-react";
 import { ABA_TODOS, ordemDaAba } from "@/lib/constants";
 import { textoDosControles } from "@/texto/controles";
@@ -23,7 +24,8 @@ export function SeletorAba({
   loading,
   id = "seletor-aba",
 }: SeletorAbaProps) {
-  const T = textoDosControles().aba;
+  const idioma = useIdioma();
+  const T = textoDosControles(idioma).aba;
 
   return (
     <div className="flex items-center gap-2.5">

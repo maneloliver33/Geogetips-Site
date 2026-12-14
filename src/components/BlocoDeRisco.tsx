@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useMemo } from "react";
 import Link from "next/link";
 import { ShieldAlert } from "lucide-react";
@@ -146,9 +147,10 @@ export function BlocoDeRisco({
   recorte: string;
   carregando: boolean;
 }) {
+  const idioma = useIdioma();
   const risco = useMemo(() => calcularRisco(bets), [bets]);
   const { maiorQueda: queda, maiorAlta: alta } = risco;
-  const T = textoDoPainel().risco;
+  const T = textoDoPainel(idioma).risco;
   /** Dias com aposta que fecharam exatamente no zero: nem verde, nem vermelho. */
   const zerados = risco.diasComAposta - risco.diasNoVerde - risco.diasNoVermelho;
 

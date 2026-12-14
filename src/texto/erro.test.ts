@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { textoDosAvisos } from "./avisos";
 import { textoDoErro } from "./erro";
@@ -12,7 +13,7 @@ import { textoDoErro } from "./erro";
  * tradução delas.
  */
 
-const T = textoDoErro();
+const T = textoDoErro(IDIOMA_PADRAO);
 
 describe("texto da tela de erro", () => {
   it("o selo e o título dizem o que houve", () => {
@@ -44,7 +45,7 @@ describe("texto da tela de erro", () => {
     // português eram "Tentar de novo" e "Tentar novamente", duas frases que o
     // inglês colapsa com facilidade numa só. Comparar os dois lados é o que
     // deixa a divergência vermelha aqui, e não na tela.
-    expect(T.tentar).not.toBe(textoDosAvisos().erro.tentar);
+    expect(T.tentar).not.toBe(textoDosAvisos(IDIOMA_PADRAO).erro.tentar);
   });
 
   it("nenhuma entrada de texto começa ou termina com espaço", () => {

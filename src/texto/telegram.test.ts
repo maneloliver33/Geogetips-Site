@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { textoDoTelegram } from "./telegram";
 
@@ -13,7 +14,7 @@ import { textoDoTelegram } from "./telegram";
  * some.
  */
 
-const T = textoDoTelegram();
+const T = textoDoTelegram(IDIOMA_PADRAO);
 
 describe("texto do Telegram", () => {
   it("o botão tem um rótulo inteiro e um curto, e os dois moram juntos", () => {

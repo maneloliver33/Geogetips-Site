@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { Check, Copy, X } from "lucide-react";
 import { Dialogo } from "@/components/Dialogo";
 import type { BetItem } from "@/lib/types";
@@ -8,8 +9,6 @@ import { BookieBadge } from "@/components/BookieBadge";
 import { textoDasApostas } from "@/texto/apostas";
 import { CAMPO_VAZIO, dataPorExtenso } from "@/texto/forma";
 import { corDoValor, formatarOddExata, formatarUnidadesSemSinal } from "@/lib/format";
-
-const T = textoDasApostas().detalhe;
 
 interface DetalheApostaProps {
   bet: BetItem;
@@ -45,6 +44,9 @@ export function DetalheAposta({
   formatarValor,
   formatarValorComSinal,
 }: DetalheApostaProps) {
+  const idioma = useIdioma();
+  const T = textoDasApostas(idioma).detalhe;
+
   return (
     <Dialogo rotulo={T.rotulo(bet.partida || CAMPO_VAZIO.partida)} onFechar={onFechar}>
       <div className="flex items-center justify-between pb-3 border-b border-tinta/[0.06]">
@@ -151,7 +153,7 @@ export function DetalheAposta({
         <div className="flex flex-wrap items-center justify-between text-xs text-[var(--text-2)] pt-2 gap-2">
           <div className="flex items-center gap-2">
             <span>{T.esporte}</span>
-            <SportBadge sport={bet.esporte} />
+            <SportBadge idioma={idioma} sport={bet.esporte} />
           </div>
           <div className="flex items-center gap-2">
             <span>{T.casa}</span>

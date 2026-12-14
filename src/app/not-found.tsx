@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Compass } from "lucide-react";
@@ -5,8 +6,11 @@ import { caminho } from "@/lib/caminhos";
 import { textoDaMoldura } from "@/texto/moldura";
 import { textoDaPaginaNaoEncontrada } from "@/texto/naoEncontrada";
 
-const T = textoDaMoldura();
-const N = textoDaPaginaNaoEncontrada();
+// Lido no idioma padrão: a casca da raiz não vê parâmetro de segmento, e
+// `headers()` aqui tornaria todas as páginas dinâmicas. Está preso pela lista
+// `PENDENTES` de `src/lib/caminhos.test.ts`, que acusa no segundo idioma.
+const T = textoDaMoldura(IDIOMA_PADRAO);
+const N = textoDaPaginaNaoEncontrada(IDIOMA_PADRAO);
 
 const ATALHOS = [
   { href: caminho("painel"), nome: T.rotas.painel, texto: N.atalhos.painel },
@@ -31,7 +35,7 @@ const ATALHOS = [
  * lido por ninguém; o docblock de `src/app/layout.tsx` conta o caso.
  */
 export const metadata: Metadata = {
-  title: textoDaPaginaNaoEncontrada().titulo,
+  title: textoDaPaginaNaoEncontrada(IDIOMA_PADRAO).titulo,
   // Página de erro não tem o que indexar, e ainda faria o buscador guardar um
   // endereço quebrado como se fosse conteúdo.
   robots: { index: false, follow: true },

@@ -1,12 +1,11 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 import { valorDaChave } from "@/lib/preferencias";
 import { CHAVE_TEMA, ehTema, resolverTema, type Tema } from "@/lib/tema";
 import { textoDaMoldura } from "@/texto/moldura";
-
-const T = textoDaMoldura().tema;
 
 function temaNaTela(): Tema {
   return document.documentElement.dataset.tema === "escuro" ? "escuro" : "claro";
@@ -51,6 +50,7 @@ function aplicar(tema: Tema) {
  * até a montagem: o servidor não sabe o tema.
  */
 export function BotaoTema({ className = "" }: { className?: string }) {
+  const T = textoDaMoldura(useIdioma()).tema;
   const [tema, setTema] = useState<Tema | null>(null);
 
   // Rede de segurança, antes da pintura: se a hidratação quebrar em qualquer

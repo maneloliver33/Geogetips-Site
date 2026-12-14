@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import type { FracaoDeKelly } from "@/lib/calculadora";
 import { EXEMPLO_DE_MILHAR, escreverUnidade } from "@/lib/format";
 import { AVISO } from "./conformidade";
@@ -512,7 +513,13 @@ const CALCULADORA = {
   },
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDaCalculadora() {
-  return CALCULADORA;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const CALCULADORA_POR_IDIOMA = { en: CALCULADORA } satisfies Record<
+  Idioma,
+  typeof CALCULADORA
+>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDaCalculadora(idioma: Idioma) {
+  return CALCULADORA_POR_IDIOMA[idioma];
 }

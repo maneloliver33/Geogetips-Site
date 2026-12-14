@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import type { IdGrupo } from "@/lib/grupos";
 
 /**
@@ -52,7 +53,10 @@ const GRUPOS = {
   sigma: { nome: "GeogeTips - Sigma", curto: "Sigma" },
 } as const satisfies Record<IdGrupo, { nome: string; curto: string }>;
 
-/** O acessador, como nos outros dicionários. */
-export function textoDosGrupos() {
-  return GRUPOS;
+/** A tabela por idioma, como nos outros dicionários: ver `GLOSSARIO.md`. */
+const GRUPOS_POR_IDIOMA = { en: GRUPOS } satisfies Record<Idioma, typeof GRUPOS>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDosGrupos(idioma: Idioma) {
+  return GRUPOS_POR_IDIOMA[idioma];
 }

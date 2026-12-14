@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import { contagem, type Periodo, type Trecho } from "./forma";
 
 /**
@@ -201,7 +202,13 @@ const ESTATISTICAS = {
   },
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDasEstatisticas() {
-  return ESTATISTICAS;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const ESTATISTICAS_POR_IDIOMA = { en: ESTATISTICAS } satisfies Record<
+  Idioma,
+  typeof ESTATISTICAS
+>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDasEstatisticas(idioma: Idioma) {
+  return ESTATISTICAS_POR_IDIOMA[idioma];
 }

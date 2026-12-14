@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { textoDaPaginaNaoEncontrada } from "./naoEncontrada";
 
@@ -9,7 +10,7 @@ import { textoDaPaginaNaoEncontrada } from "./naoEncontrada";
  * atalho — não têm nenhuma, e é aqui que elas ficam presas.
  */
 
-const N = textoDaPaginaNaoEncontrada();
+const N = textoDaPaginaNaoEncontrada(IDIOMA_PADRAO);
 
 describe("texto do 404", () => {
   it("é o que a tela diz", () => {

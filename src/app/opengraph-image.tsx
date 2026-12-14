@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { CORES } from "@/lib/cores";
@@ -12,9 +13,12 @@ import { fontesDaImagem } from "@/lib/fontes";
 import { textoDoCompartilhamento } from "@/texto/compartilhamento";
 import { textoDaHome } from "@/texto/home";
 
-const T = textoDoCompartilhamento();
+// Lido no idioma padrão: a casca da raiz não vê parâmetro de segmento, e
+// `headers()` aqui tornaria todas as páginas dinâmicas. Está preso pela lista
+// `PENDENTES` de `src/lib/caminhos.test.ts`, que acusa no segundo idioma.
+const T = textoDoCompartilhamento(IDIOMA_PADRAO);
 // O título sai aqui e no `<h1>` da home, e por isso mora no dicionário dela.
-const HERO = textoDaHome().hero;
+const HERO = textoDaHome(IDIOMA_PADRAO).hero;
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";

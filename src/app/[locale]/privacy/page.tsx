@@ -1,3 +1,4 @@
+import { idiomaDaRota } from "@/lib/metadados";
 import type { ResolvingMetadata } from "next";
 import { PaginaJuridica } from "@/components/PaginaJuridica";
 import type { ParamsDeIdioma } from "@/lib/metadados";
@@ -17,11 +18,13 @@ export function generateMetadata({ params }: ParamsDeIdioma, pai: ResolvingMetad
  * mais destaque do que ela merece — além de um terceiro documento para manter
  * em sincronia com os outros dois.
  */
-export default function PrivacidadePage() {
-  const T = textoJuridico();
+export default async function PrivacidadePage({ params }: ParamsDeIdioma) {
+  const idioma = await idiomaDaRota(params);
+  const T = textoJuridico(idioma);
   return (
     <PaginaJuridica
-      titulo={textoDasRotas().privacidade.titulo}
+      idioma={idioma}
+      titulo={textoDasRotas(idioma).privacidade.titulo}
       abertura={T.privacidade.abertura}
       secoes={T.privacidade.secoes}
     />

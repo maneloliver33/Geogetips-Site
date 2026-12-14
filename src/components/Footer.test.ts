@@ -251,7 +251,7 @@ const MOLDURAS = [
   {
     onde: "menu",
     arquivo: "src/components/Navigation.tsx",
-    abridor: "const navItems = [",
+    abridor: "const itensDoMenu = (T: Moldura) => [",
     condicionaisEsperadas: ["produtos"],
   },
 ];

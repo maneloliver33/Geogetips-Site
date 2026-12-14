@@ -1,5 +1,6 @@
 "use client";
 
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -47,8 +48,6 @@ import { DIGITACAO, type TipoDeCampo } from "@/lib/digitacao";
 import { textoDaCalculadora } from "@/texto/calculadora";
 import type { Trecho } from "@/texto/forma";
 
-const T = textoDaCalculadora();
-
 /**
  * Os quatro modos, só os valores.
  *
@@ -56,6 +55,20 @@ const T = textoDaCalculadora();
  * dicionário, em `modos`, num mapa indexado por este tipo — modo sem rótulo
  * não compila.
  */
+/**
+ * O dicionário desta tela, lido uma vez por módulo e **no idioma padrão**.
+ *
+ * É a única tela do site que ficou assim depois da #444, e não por
+ * esquecimento. As vinte e tantas seções deste arquivo leem `T`, uma delas
+ * num **parâmetro padrão** (`Espera`), onde hook não pode ser chamado — então
+ * passar o idioma aqui é reforma de estrutura do arquivo, não troca de
+ * argumento, e isso tem issue própria.
+ *
+ * Não fica silencioso: a lista `PENDENTES` de `src/lib/caminhos.test.ts`
+ * acusa este arquivo, e a varredura que a alimenta enxerga esta linha.
+ */
+const T = textoDaCalculadora(IDIOMA_PADRAO);
+
 const MODOS = ["justa", "hold", "surebet", "multipla"] as const;
 
 type Modo = (typeof MODOS)[number];

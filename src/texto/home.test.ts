@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { textoDaHome } from "./home";
 
@@ -16,7 +17,7 @@ import { textoDaHome } from "./home";
  * código da `main`, e é aqui que elas ficam travadas.
  */
 
-const T = textoDaHome();
+const T = textoDaHome(IDIOMA_PADRAO);
 
 describe("título do hero", () => {
   // Era `TITULO_DA_HOME`, em `src/lib/constants.ts`, e **não tinha teste

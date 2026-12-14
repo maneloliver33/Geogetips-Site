@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useEffect, useRef, useState } from "react";
 import { useLinkStatus } from "next/link";
 import { LinkInterno } from "@/components/LinkInterno";
@@ -12,13 +13,30 @@ import { textoDoTelegram } from "@/texto/telegram";
 import { BotaoTema } from "@/components/BotaoTema";
 import { MarcaG } from "@/components/MarcaG";
 import { MOSTRAR_PRODUTOS } from "@/lib/bandeiras";
-import { caminho } from "@/lib/caminhos";
+import { caminho, type Idioma } from "@/lib/caminhos";
 import { TELEGRAM_URL } from "@/lib/constants";
 import { textoDaMoldura } from "@/texto/moldura";
 
-const T = textoDaMoldura();
+type Moldura = ReturnType<typeof textoDaMoldura>;
 
-const navItems = [
+/**
+ * Os sete itens do menu, agora função do idioma (#444).
+ *
+ * Era constante de módulo, e por isso o rótulo de cada link saía num idioma só
+ * por processo. Virou função do **dicionário**, e não do idioma, para a tela
+ * ler uma vez e entregar, e manteve-se **uma** lista: ela é percorrida em dois
+ * lugares desta tela — a fila do desktop e a gaveta do telefone —, e duas
+ * listas seria a divergência que o comentário abaixo já previa.
+ *
+ * A forma — `=> [` fechando em `];` na coluna zero — é lida como texto pela
+ * trava de `src/components/Footer.test.ts`, que compara as entradas do menu
+ * com as do rodapé e com o sitemap. Mudar a forma pede mudar o abridor lá.
+ *
+ * O `href` continua em `IDIOMA_PADRAO`: `caminho()` aqui é chamado com um
+ * argumento só, e é por isso que este arquivo está na lista `PENDENTES` de
+ * `src/lib/caminhos.test.ts` desde antes desta issue.
+ */
+const itensDoMenu = (T: Moldura) => [
   { label: T.rotas.home, href: caminho("home") },
   { label: T.rotas.painel, href: caminho("painel") },
   { label: T.rotas.apostas, href: caminho("apostas") },
@@ -73,6 +91,9 @@ function Pendente({ className = "" }: { className?: string }) {
 }
 
 function Navigation() {
+  const idioma = useIdioma();
+  const T = textoDaMoldura(idioma);
+  const navItems = itensDoMenu(T);
   const pathname = usePathname();
   const [aberto, setAberto] = useState(false);
   const botaoMenu = useRef<HTMLButtonElement>(null);
@@ -182,7 +203,7 @@ function Navigation() {
                 oito, o que só aperta mais. */}
             <BotaoTelegram
               variante="compacto"
-              rotulo={textoDoTelegram().botaoCurto}
+              rotulo={textoDoTelegram(idioma).botaoCurto}
               className="hidden sm:inline-flex md:hidden lg:inline-flex"
             />
 
@@ -281,7 +302,7 @@ function Navigation() {
                   cópia datilografada que sobrou da extração da #127 — nenhum
                   teste de dicionário a alcançava, e a #218 a encontrou ainda
                   em português. */}
-              <span>{textoDoTelegram().botao}</span>
+              <span>{textoDoTelegram(idioma).botao}</span>
             </a>
           </motion.div>
         )}

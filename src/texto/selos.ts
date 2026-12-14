@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
 
 /**
@@ -105,9 +106,12 @@ const SELOS = {
   } as const satisfies Record<ChaveDeEsporte, string>,
 } as const;
 
-/** O acessador. É a única linha desta seção que a #128 vai mexer. */
-export function textoDosSelos() {
-  return SELOS;
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const SELOS_POR_IDIOMA = { en: SELOS } satisfies Record<Idioma, typeof SELOS>;
+
+/** O acessador: entrega o dicionário do idioma pedido. */
+export function textoDosSelos(idioma: Idioma) {
+  return SELOS_POR_IDIOMA[idioma];
 }
 
 /**
@@ -124,8 +128,8 @@ export function textoDosSelos() {
  *
  * Valor sem regra volta **cru**, de propósito: é dado, e não rótulo.
  */
-export function rotuloDoEsporte(nome: string): string {
+export function rotuloDoEsporte(nome: string, idioma: Idioma): string {
   const cru = (nome || "").trim();
   const chave = chaveDoEsporte(cru);
-  return chave ? textoDosSelos().esportes[chave] : cru;
+  return chave ? textoDosSelos(idioma).esportes[chave] : cru;
 }

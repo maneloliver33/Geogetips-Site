@@ -1,5 +1,6 @@
 "use client";
 
+import { useIdioma } from "@/hooks/useIdioma";
 import { useEffect, useState } from "react";
 import { useSemMovimento } from "@/hooks/useSemMovimento";
 import { textoDosAvisos } from "@/texto/avisos";
@@ -22,6 +23,7 @@ import { textoDosAvisos } from "@/texto/avisos";
  * começar antes de a anterior terminar de sumir.
  */
 export function BarraDeProgresso({ ativo }: { ativo: boolean }) {
+  const idioma = useIdioma();
   const semMovimento = useSemMovimento();
   const [montado, setMontado] = useState(false);
 
@@ -41,7 +43,7 @@ export function BarraDeProgresso({ ativo }: { ativo: boolean }) {
   return (
     <div
       role="progressbar"
-      aria-label={textoDosAvisos().carregando}
+      aria-label={textoDosAvisos(idioma).carregando}
       className={`fixed top-16 left-0 right-0 z-40 h-[2px] overflow-hidden bg-[var(--accent-soft)] pointer-events-none transition-opacity duration-200 ${
         ativo ? "opacity-100" : "opacity-0"
       }`}
