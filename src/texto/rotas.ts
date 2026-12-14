@@ -49,6 +49,7 @@
  */
 
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 
 const ROTAS = {
   home: {
@@ -145,7 +146,7 @@ const ROTAS = {
  *
  * A tabela por idioma e o porquê dela: ver `GLOSSARIO.md`.
  */
-const ROTAS_POR_IDIOMA = { en: ROTAS } satisfies Record<Idioma, typeof ROTAS>;
+const ROTAS_POR_IDIOMA = { en: ROTAS } satisfies Record<Idioma, Molde<typeof ROTAS>>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDasRotas(idioma: Idioma) {

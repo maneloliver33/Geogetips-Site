@@ -67,6 +67,7 @@
  */
 
 import { caminho, type Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 
 const HOME = {
   /**
@@ -277,7 +278,7 @@ const HOME = {
 } as const;
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const HOME_POR_IDIOMA = { en: HOME } satisfies Record<Idioma, typeof HOME>;
+const HOME_POR_IDIOMA = { en: HOME } satisfies Record<Idioma, Molde<typeof HOME>>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDaHome(idioma: Idioma) {

@@ -19,6 +19,7 @@
  */
 
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 
 const NAO_ENCONTRADA = {
   /** O `metadata.title`. O e2e cobra por `toHaveTitle`. */
@@ -45,7 +46,7 @@ const NAO_ENCONTRADA = {
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
 const NAO_ENCONTRADA_POR_IDIOMA = { en: NAO_ENCONTRADA } satisfies Record<
   Idioma,
-  typeof NAO_ENCONTRADA
+  Molde<typeof NAO_ENCONTRADA>
 >;
 
 /** O acessador: entrega o dicionário do idioma pedido. */

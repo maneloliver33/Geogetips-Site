@@ -46,6 +46,7 @@
  */
 
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 
 const PRODUTOS = {
   /** O rótulo acima do `<h1>`, no lugar onde o 404 escreve "Error 404". */
@@ -98,7 +99,10 @@ const PRODUTOS = {
 export type DestinoDeProduto = (typeof PRODUTOS.hoje.itens)[number]["destino"];
 
 /** A tabela por idioma, como a das outras seções: ver `GLOSSARIO.md`. */
-const PRODUTOS_POR_IDIOMA = { en: PRODUTOS } satisfies Record<Idioma, typeof PRODUTOS>;
+const PRODUTOS_POR_IDIOMA = { en: PRODUTOS } satisfies Record<
+  Idioma,
+  Molde<typeof PRODUTOS>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosProdutos(idioma: Idioma) {

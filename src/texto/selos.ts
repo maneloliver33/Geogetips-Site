@@ -1,4 +1,5 @@
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
 
 /**
@@ -107,7 +108,7 @@ const SELOS = {
 } as const;
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const SELOS_POR_IDIOMA = { en: SELOS } satisfies Record<Idioma, typeof SELOS>;
+const SELOS_POR_IDIOMA = { en: SELOS } satisfies Record<Idioma, Molde<typeof SELOS>>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosSelos(idioma: Idioma) {

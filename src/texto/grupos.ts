@@ -1,4 +1,5 @@
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 import type { IdGrupo } from "@/lib/grupos";
 
 /**
@@ -54,7 +55,7 @@ const GRUPOS = {
 } as const satisfies Record<IdGrupo, { nome: string; curto: string }>;
 
 /** A tabela por idioma, como nos outros dicionários: ver `GLOSSARIO.md`. */
-const GRUPOS_POR_IDIOMA = { en: GRUPOS } satisfies Record<Idioma, typeof GRUPOS>;
+const GRUPOS_POR_IDIOMA = { en: GRUPOS } satisfies Record<Idioma, Molde<typeof GRUPOS>>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosGrupos(idioma: Idioma) {

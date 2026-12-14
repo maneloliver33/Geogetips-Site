@@ -28,6 +28,7 @@
  */
 
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 
 const ERRO = {
   /** O selo de cima, em caixa alta por CSS. */
@@ -54,8 +55,43 @@ const ERRO = {
   inicio: "Back to home",
 } as const;
 
+/**
+ * O mesmo em português, **em preparo**: traduzido e conferido, ainda não ligado.
+ *
+ * ## O que "em preparo" quer dizer (#465)
+ *
+ * Que o dicionário existe, tem a forma certa — `Molde<typeof ERRO>` cobra toda
+ * chave — e `preparo.test.ts` já o lê; mas `pt` ainda não está em `IDIOMAS`,
+ * então nenhuma rota, nenhum seletor e nenhum `hreflang` o alcançam.
+ *
+ * É o que torna possível a #449 entrar **por área**, decidida pelo dono em
+ * 14/12/2026: ele lê ~150 frases por vez, no diff, em vez de 746 de uma vez.
+ * Sem este lugar para esperar, o português seria tudo-ou-nada.
+ *
+ * Acender é o último PR da #449: `pt` entra em `IDIOMAS` e cada irmão destes
+ * entra na sua tabela.
+ *
+ * ## A voz
+ *
+ * "Você", direto e seco — decidido pelo dono em 14/12/2026. É o registro que o
+ * inglês do site já tem: "Tentar de novo", não "Clique aqui para tentar
+ * novamente".
+ */
+export const ERRO_PT: Molde<typeof ERRO> = {
+  selo: "Algo deu errado",
+
+  titulo: "Esta tela não carregou.",
+
+  texto:
+    "Quem quebrou foi o site, não os números: eles continuam todos na " +
+    "planilha, exatamente como o bot registrou. Tentar de novo costuma resolver.",
+
+  tentar: "Tentar de novo",
+  inicio: "Voltar ao início",
+};
+
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const ERRO_POR_IDIOMA = { en: ERRO } satisfies Record<Idioma, typeof ERRO>;
+const ERRO_POR_IDIOMA = { en: ERRO } satisfies Record<Idioma, Molde<typeof ERRO>>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDoErro(idioma: Idioma) {

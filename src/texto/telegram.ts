@@ -36,6 +36,7 @@
  */
 
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 
 const TELEGRAM = {
   /** O rótulo do botão, e o do botão grande da faixa. Ver o topo do arquivo. */
@@ -81,7 +82,10 @@ const TELEGRAM = {
 } as const;
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const TELEGRAM_POR_IDIOMA = { en: TELEGRAM } satisfies Record<Idioma, typeof TELEGRAM>;
+const TELEGRAM_POR_IDIOMA = { en: TELEGRAM } satisfies Record<
+  Idioma,
+  Molde<typeof TELEGRAM>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDoTelegram(idioma: Idioma) {

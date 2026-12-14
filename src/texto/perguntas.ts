@@ -1,4 +1,5 @@
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 import type {
   IdDaAcao,
   IdDoFaq,
@@ -276,7 +277,10 @@ const PERGUNTAS = {
 } as const;
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const PERGUNTAS_POR_IDIOMA = { en: PERGUNTAS } satisfies Record<Idioma, typeof PERGUNTAS>;
+const PERGUNTAS_POR_IDIOMA = { en: PERGUNTAS } satisfies Record<
+  Idioma,
+  Molde<typeof PERGUNTAS>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDasPerguntas(idioma: Idioma) {

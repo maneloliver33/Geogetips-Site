@@ -1,4 +1,5 @@
 import type { Idioma } from "@/lib/caminhos";
+import type { Molde } from "./molde";
 import { AVISO } from "./conformidade";
 import type { Trecho } from "./forma";
 
@@ -224,7 +225,10 @@ const MOLDURA = {
 } as const;
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const MOLDURA_POR_IDIOMA = { en: MOLDURA } satisfies Record<Idioma, typeof MOLDURA>;
+const MOLDURA_POR_IDIOMA = { en: MOLDURA } satisfies Record<
+  Idioma,
+  Molde<typeof MOLDURA>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDaMoldura(idioma: Idioma) {
