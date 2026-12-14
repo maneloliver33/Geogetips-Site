@@ -8,6 +8,7 @@ import { PALAVRAS_DA_FORMA, PALAVRAS_DA_FORMA_PT } from "./forma";
 import { AVISOS_PT, textoDosAvisos } from "./avisos";
 import { COMPARTILHAMENTO_PT, textoDoCompartilhamento } from "./compartilhamento";
 import { ESTATISTICAS_PT, textoDasEstatisticas } from "./estatisticas";
+import { textoDoPainel } from "./painel";
 import { HISTORICO_PT, textoDoHistorico } from "./historico";
 import { GRUPOS_PT, textoDosGrupos } from "./grupos";
 import { HOME_PT, textoDaHome } from "./home";
@@ -503,6 +504,101 @@ function frasesComCaminho(
     );
   return [];
 }
+
+/**
+ * Frases que dois dicionários repetem **de propósito**, e que têm de mudar
+ * juntas (#479).
+ *
+ * O docblock de `painel.ts` escreve o invariante em prosa:
+ *
+ * > **"Top Sports" e "Top Bookmakers" existem também em `estatisticas.ts`.** Os
+ * > mesmos dois títulos, em dois dicionários, para duas telas que mostram a
+ * > mesma coisa com profundidades diferentes. Ficam repetidos porque unificar
+ * > agora significaria uma seção comum sem terceiro consumidor; **o dia em que
+ * > uma mudar, as duas têm de mudar.**
+ *
+ * Prosa não é mecanismo. Até aqui as quatro palavras batiam porque ninguém lhes
+ * mexeu desde a #218, não porque alguma coisa cobrasse que batessem — e quem
+ * traduzir as 181 frases do painel teria de lembrar de ir ler duas linhas noutro
+ * arquivo.
+ *
+ * ## O que esta tabela **não** é
+ *
+ * Não é "frases iguais em dois lugares". O mesmo docblock lista outra
+ * repetição e diz o contrário dela: `esportes.linha` e `ranking.linha` escrevem
+ * ambas "4 bets · 75.0% win rate", e **não** foram compartilhadas de propósito,
+ * porque descrevem sujeitos diferentes — uma modalidade e uma pessoa. Ali a
+ * igualdade é coincidência de hoje, e prendê-la seria inventar um invariante que
+ * ninguém decidiu.
+ *
+ * Só entra aqui repetição com decisão escrita de que é a mesma coisa dita duas
+ * vezes.
+ */
+const REPETIDOS = [
+  {
+    caminho: "esportes.titulo",
+    porque: 'o docblock de `painel.ts`: "o dia em que uma mudar, as duas têm de mudar"',
+  },
+  {
+    caminho: "casas.titulo",
+    porque: "o par da de cima, decidido na mesma linha",
+  },
+].map((r) => ({
+  ...r,
+  entre: [
+    { arquivo: "painel.ts", en: textoDoPainel("en"), preparado: "PAINEL_PT" },
+    {
+      arquivo: "estatisticas.ts",
+      en: textoDasEstatisticas("en"),
+      preparado: "ESTATISTICAS_PT",
+    },
+  ],
+}));
+
+/** Desce um caminho pontuado por dentro de um dicionário. */
+const ler = (raiz: unknown, caminho: string): unknown =>
+  caminho
+    .split(".")
+    .reduce<unknown>(
+      (v, k) =>
+        v && typeof v === "object" ? (v as Record<string, unknown>)[k] : undefined,
+      raiz
+    );
+
+describe("as frases que dois dicionários repetem de propósito", () => {
+  for (const { caminho, porque, entre } of REPETIDOS) {
+    const [a, b] = entre;
+
+    it(`\`${caminho}\` diz o mesmo em ${a.arquivo} e em ${b.arquivo}, em inglês`, () => {
+      const daqui = ler(a.en, caminho);
+      const dali = ler(b.en, caminho);
+      expect(daqui, `${a.arquivo} não tem \`${caminho}\``).toBeTypeOf("string");
+      expect(
+        daqui,
+        `\`${caminho}\` divergiu entre ${a.arquivo} e ${b.arquivo} — ${porque}`
+      ).toBe(dali);
+    });
+
+    it(`\`${caminho}\` diz o mesmo nos dois, em cada idioma já preparado`, () => {
+      // Cresce sozinha. Enquanto só um dos dois dicionários tem português não há
+      // dois valores para comparar, e isso é estado legítimo de meio de
+      // migração, não defeito — a prova passa sem conferir nada. No dia em que
+      // o segundo entrar em `EM_PREPARO`, o par português passa a ser conferido
+      // sem ninguém mexer aqui. É o contrário da cerca da #473, que varria um
+      // idioma só e ficava verde a dizer coisa errada no dia do segundo.
+      const preparados = Object.keys(EM_PREPARO);
+      if (!entre.every(({ preparado }) => preparados.includes(preparado))) return;
+
+      const [pa, pb] = entre.map(
+        ({ preparado }) => EM_PREPARO[preparado as keyof typeof EM_PREPARO].pt
+      );
+      expect(
+        ler(pa, caminho),
+        `\`${caminho}\` divergiu em português entre ${a.arquivo} e ${b.arquivo} — ${porque}`
+      ).toBe(ler(pb, caminho));
+    });
+  }
+});
 
 describe("dicionários em preparo", () => {
   it("a lista datilografada bate com o que existe no diretório", () => {
