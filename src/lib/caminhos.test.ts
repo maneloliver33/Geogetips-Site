@@ -6,12 +6,14 @@ import {
   caminho,
   CHAVES_DE_ROTA,
   destinoDoIdioma,
+  type ChaveDeRota,
   FORA_DO_IDIOMA,
   IDIOMA_PADRAO,
   IDIOMAS,
   idiomaPublicado,
   ROTAS_DE_BANDEIRA,
   rotaDeBandeira,
+  rotaDoCaminho,
   textoEm,
 } from "./caminhos";
 
@@ -93,6 +95,90 @@ describe("caminho", () => {
  * Função pura, aqui fora do `middleware` pelo mesmo motivo que
  * `destinoDoIdioma`: a decisão se testa sem subir servidor.
  */
+/**
+ * A volta de `caminho()`, que o seletor de idioma da #446 vai usar.
+ *
+ * As provas aqui são de **escopo** e de **borda**, não de cada endereço um por
+ * um: a primeira percorre `CHAVES_DE_ROTA` e `IDIOMAS`, então rota nova e
+ * idioma novo entram na conta sem ninguém vir editar lista — ao contrário da
+ * `PENDENTES` lá embaixo, que é datilografada e por isso apodreceu (#396).
+ */
+describe("rotaDoCaminho", () => {
+  it("fecha o círculo: todo caminho que `caminho()` monta volta na chave dele", () => {
+    for (const idioma of IDIOMAS) {
+      for (const chave of CHAVES_DE_ROTA) {
+        expect(rotaDoCaminho(caminho(chave, idioma)), `${chave} em ${idioma}`).toEqual({
+          chave,
+          idioma,
+        });
+      }
+    }
+  });
+
+  it("reconhece a home, que tem slug vazio", () => {
+    // A home é o caso que uma implementação por `startsWith` erraria: o slug
+    // dela é `""`, então `/en` é prefixo de **todos** os outros caminhos. Com
+    // igualdade exata ela é só mais uma entrada; esta prova é o que impede
+    // alguém de trocar a comparação por prefixo e achar que passou.
+    expect(rotaDoCaminho("/en")).toEqual({ chave: "home", idioma: "en" });
+    expect(rotaDoCaminho("/en/")).toEqual({ chave: "home", idioma: "en" });
+  });
+
+  it("casa o caminho inteiro, e não o começo dele", () => {
+    // Decidido, e não acidente: nenhuma rota do `SLUG` tem rota filha hoje, e
+    // dizer que `/en/bets/123` "é apostas" faria o seletor prometer página que
+    // o site não tem. No dia em que existir rota filha, estas duas acusam.
+    for (const caso of ["/en/productsx", "/en/products/extra", "/en/dashboard/2026"]) {
+      expect(rotaDoCaminho(caso), caso).toBeNull();
+    }
+  });
+
+  it("não vê rota no que está fora do idioma", () => {
+    // Esta é a prova que sustenta a afirmação do docblock: a igualdade exata
+    // já exclui `FORA_DO_IDIOMA` e endereço com ponto, então guarda explícita
+    // para eles seria linha que nenhuma entrada alcança. Se um dia passar a
+    // ser alcançável — slug com ponto, idioma chamado `api` —, aqui fica
+    // vermelho, e é aí que a guarda se escreve.
+    for (const fora of FORA_DO_IDIOMA) {
+      expect(rotaDoCaminho(`/${fora}`), fora).toBeNull();
+      expect(rotaDoCaminho(`/${fora}/bets`), `${fora}/bets`).toBeNull();
+    }
+    for (const caso of ["/favicon.ico", "/en/sitemap.xml", "/opengraph-image.png"]) {
+      expect(rotaDoCaminho(caso), caso).toBeNull();
+    }
+  });
+
+  it("não aceita endereço sem o prefixo de idioma", () => {
+    // Quem trata esse caso é `destinoDoIdioma`, antes, e devolver a chave aqui
+    // faria o seletor montar endereço a partir de rota que o visitante nunca
+    // pediu nesse idioma.
+    for (const chave of CHAVES_DE_ROTA) {
+      const semIdioma = caminho(chave).replace(`/${IDIOMA_PADRAO}`, "") || "/";
+      expect(rotaDoCaminho(semIdioma), semIdioma).toBeNull();
+    }
+  });
+
+  it("não vê rota em idioma que não está publicado", () => {
+    // O laço é sobre `IDIOMAS`, então um código de idioma plausível mas não
+    // publicado tem de dar `null` — senão o seletor aceitaria `/fr/dashboard`
+    // hoje e mandaria a pessoa para uma página que não existe.
+    for (const inventado of ["fr", "pt-BR", "es", "xx"]) {
+      if ((IDIOMAS as readonly string[]).includes(inventado)) continue;
+      for (const chave of CHAVES_DE_ROTA) {
+        const alheio = caminho(chave).replace(`/${IDIOMA_PADRAO}`, `/${inventado}`);
+        expect(rotaDoCaminho(alheio), alheio).toBeNull();
+      }
+    }
+  });
+});
+
+/**
+ * E a de bandeira é a de cima com filtro de escopo — não um segundo laço.
+ *
+ * As provas desta seção continuam as mesmas de antes da #445 de propósito: elas
+ * são o que mostra que reescrever `rotaDeBandeira` em cima de `rotaDoCaminho`
+ * não mudou nenhuma resposta dela.
+ */
 describe("rotaDeBandeira", () => {
   it("reconhece o caminho da rota de bandeira, com e sem barra no fim", () => {
     expect(rotaDeBandeira("/en/products")).toEqual({ chave: "produtos", idioma: "en" });
@@ -159,6 +245,27 @@ describe("rotaDeBandeira", () => {
       expect(rotaDeBandeira(caminho(chave))?.chave, `${chave} não se reconhece`).toBe(
         chave
       );
+    }
+  });
+
+  it("é a geral recortada: reconhece o que ela reconhece, e só dentro do escopo", () => {
+    // A trava do laço único (#445). Percorre **todas** as rotas e compara as
+    // duas funções entrada por entrada: dentro de `ROTAS_DE_BANDEIRA` as duas
+    // têm de dar a mesma resposta, e fora dela a de bandeira tem de dar `null`
+    // enquanto a geral reconhece. Um laço próprio que divergisse — rota nova
+    // acrescentada só num dos dois — fica vermelho aqui.
+    const escopo = ROTAS_DE_BANDEIRA as readonly ChaveDeRota[];
+    for (const idioma of IDIOMAS) {
+      for (const chave of CHAVES_DE_ROTA) {
+        const endereco = caminho(chave, idioma);
+        const geral = rotaDoCaminho(endereco);
+        expect(geral, `${endereco} não é rota para a geral`).not.toBeNull();
+        if (escopo.includes(chave)) {
+          expect(rotaDeBandeira(endereco), `${endereco} é de bandeira`).toEqual(geral);
+        } else {
+          expect(rotaDeBandeira(endereco), `${endereco} não é de bandeira`).toBeNull();
+        }
+      }
     }
   });
 });
