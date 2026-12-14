@@ -103,6 +103,14 @@ frase.
 **`adm` → `tipster`** já estava decidido: a rota `/adms` virou `/tipsters` na
 #128, e o nome tem de concordar com o endereço.
 
+> **Esta linha não volta atrás (#478).** A tabela acima é o caminho de ida: o
+> que o site dizia em português na #218 e o que passou a dizer em inglês. Na
+> volta ao português, `tipster` **fica**. "adm" era gíria do canal, dita para
+> quem já estava lá dentro; "tipster" é a palavra que quem procura aposta usa, e
+> a rota `/tipsters` já concorda com ela nos dois idiomas. Quem traduzir
+> `adms.ts` escreve "tipster", e `preparo.test.ts` tem a exceção com este
+> mesmo motivo em `FORA_DO_GLOSSARIO`.
+
 **`entrada` → `tip`.** No corpus, "entrada" é sempre a tip publicada no canal
 ("Toda entrada é registrada na hora", "Cada entrada enviada no canal vira uma
 linha"). Não é stake, não é entry.

@@ -348,12 +348,12 @@ export const HOME_PT: Molde<typeof HOME> = {
       titulo: "Taxa de acerto",
       placar: (d: { greens: string; reds: string }) =>
         `${d.greens} green · ${d.reds} red`,
-      semDado: "das apostas resolvidas",
+      semDado: "das apostas finalizadas",
     },
     roi: {
       titulo: "ROI",
       oddMedia: (odd: string) => `odd média ${odd}`,
-      semDado: "lucro sobre o investido resolvido",
+      semDado: "lucro sobre o valor apostado finalizado",
     },
 
     semValor: "—",

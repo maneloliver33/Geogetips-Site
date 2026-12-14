@@ -81,7 +81,7 @@ export const COMPARTILHAMENTO_PT: Molde<typeof COMPARTILHAMENTO> = {
 
   metricas: {
     apostas: "APOSTAS",
-    acerto: "ACERTO",
+    acerto: "TAXA DE ACERTO",
     resultado: "RESULTADO",
   },
 };

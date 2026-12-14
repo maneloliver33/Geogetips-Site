@@ -157,6 +157,101 @@ const HISTORICO_POR_IDIOMA = { en: HISTORICO } satisfies Record<
   Molde<typeof HISTORICO>
 >;
 
+/**
+ * O Histórico em português.
+ *
+ * ## As quatro `contagem`, e a #180
+ *
+ * `contagem(n, uma, varias)` é neutra de propósito: quem chama é que fornece as
+ * duas formas, porque o português e o inglês flexionam em sítios diferentes.
+ * Aqui são "mês"/"meses" e "mês negativo"/"meses negativos".
+ *
+ * A #180 já mostrou o preço de errar isto do outro lado: numa aba de mês só —
+ * alcançável em `/history?grupo=sigma`, onde o atraso deixa um mês — a frase
+ * dizia "Result for 1 months". O plural tem de vir das duas formas, nunca de
+ * um "s" colado no fim.
+ *
+ * ## "Green", "Red", "Void" e "ROI" ficam
+ *
+ * São o vocabulário de quem aposta no Brasil, e aparecem em caixa alta nos
+ * rótulos porque são rótulos de coluna. Entram em `IGUAIS_DE_PROPOSITO` com o
+ * motivo escrito, como os da porta de entrada na #476.
+ *
+ * ## "Geral" aqui e "Geral" na forma
+ *
+ * `selo` diz "Overall", a mesma palavra que `forma.ts` escreve para a aba
+ * agregada. Em português as duas são "Geral", e está certo: são o mesmo
+ * conceito dito no mesmo lugar da tela. O que não pode voltar é a sentinela
+ * `ADM_GERAL`, que valia "Geral" do lado dos dados — e a prova de colisão de
+ * `forma.test.ts` fica vermelha se alguém a trouxer.
+ */
+export const HISTORICO_PT: Molde<typeof HISTORICO> = {
+  selo: "Geral",
+  escopo:
+    "Cada mês da planilha lado a lado, negativos incluídos. O ROI é recalculado sobre o total do período — não é a média dos ROIs mensais.",
+
+  recarregar: "Recarregar dados",
+  vazio: "Nenhum mês encontrado na planilha.",
+
+  consolidado: {
+    rotulo: "Resultado consolidado",
+    legenda: (d: { unidades: number; meses: number }) =>
+      `${formatarUnidades(d.unidades)} em ${contagem(d.meses, "mês", "meses")}`,
+
+    emAndamento: (mes: string) => `· ${mes} em andamento`,
+  },
+  roi: {
+    rotulo: "ROI do período",
+    legenda: "Sobre o valor apostado nas apostas finalizadas",
+  },
+  apostas: {
+    rotulo: "Apostas",
+
+    legenda: (d: { greens: number; reds: number; voids: number }) => {
+      const base = `${formatarInteiro(d.greens)} Green · ${formatarInteiro(d.reds)} Red`;
+      return d.voids > 0 ? `${base} · ${formatarInteiro(d.voids)} anuladas` : base;
+    },
+  },
+  taxa: {
+    rotulo: "Taxa de acerto",
+    legenda: (negativos: number) =>
+      negativos === 0
+        ? "Nenhum mês negativo"
+        : contagem(negativos, "mês negativo", "meses negativos"),
+  },
+  barras: {
+    titulo: "Resultado por mês",
+    sub: "Barra acima da linha é lucro, abaixo é prejuízo",
+    parcial: "parcial",
+
+    aria: {
+      involucro: (d: { meses: number; lista: string }) =>
+        `Resultado de ${contagem(d.meses, "mês", "meses")}: ${d.lista}`,
+
+      item: (d: { mes: string; valor: string }) => `${d.mes} ${d.valor}`,
+      separador: SEPARADOR_DA_LISTA,
+    },
+  },
+  tabela: {
+    legenda: "Resultado por mês: apostas, greens, reds, resultado e ROI",
+    colunas: {
+      mes: "Mês",
+      apostas: "Apostas",
+      green: "Green",
+      red: "Red",
+      acerto: "Taxa de acerto",
+      odd: "Odd méd.",
+      resultado: "Resultado",
+      roi: "ROI",
+    },
+    irParaPainel: (mes: string) => `Abrir o Painel de ${mes}`,
+    emAndamento: "em andamento",
+
+    semValor: "—",
+    total: "Total",
+  },
+};
+
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDoHistorico(idioma: Idioma) {
   return HISTORICO_POR_IDIOMA[idioma];

@@ -1,8 +1,8 @@
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { CAUSAS_DE_FALHA } from "@/lib/falhaDeLeitura";
-import { textoDosAvisos } from "./avisos";
-import { textoDaForma } from "./forma";
+import { AVISOS_PT, textoDosAvisos } from "./avisos";
+import { formaDe, PALAVRAS_DA_FORMA_PT, textoDaForma } from "./forma";
 import type { Trecho } from "./forma";
 
 /**
@@ -79,15 +79,44 @@ describe("texto dos avisos de dados", () => {
  * propriedades que, se quebrarem, devolvem o defeito: frase faltando, frase
  * repetindo o título, e a igualdade que é decisão, não descuido.
  */
-describe("a frase de falha, por causa", () => {
-  const T = textoDosAvisos(IDIOMA_PADRAO);
+/**
+ * Os dicionários de aviso que esta prova exercita, com o escritor de mês de cada
+ * idioma.
+ *
+ * ## Por que o português entra aqui, e não só na prova de preparo (#478)
+ *
+ * Porque a sonda de `preparo.test.ts` **não consegue chamar** `erro.mensagem`:
+ * a frase sai de um `switch` sobre `CausaDeFalha`, e nenhum molde de argumento
+ * genérico acerta um membro dessa união. O montador fica, com razão, na lista
+ * dos não sondados — e as seis frases portuguesas lá dentro não seriam lidas
+ * por prova nenhuma.
+ *
+ * Quem conhece as causas é esta prova, que já as percorre uma por uma. Então é
+ * aqui que o português entra, e `preparo.test.ts` aponta para cá em vez de
+ * fingir que leu.
+ *
+ * É a mesma lição que a #473 escreveu em `padroes.test.ts`: cerca que varre um
+ * idioma só fica verde dizendo coisa errada no dia do segundo.
+ */
+const DICIONARIOS = [
+  { idioma: "en", T: textoDosAvisos(IDIOMA_PADRAO), mes: MES_POR_EXTENSO },
+  {
+    idioma: "pt",
+    T: AVISOS_PT,
+    mes: formaDe(PALAVRAS_DA_FORMA_PT).mesDaAbaPorExtenso,
+  },
+] as const;
+
+describe.each(DICIONARIOS)("a frase de falha, por causa ($idioma)", ({ T, mes }) => {
+  const frasePara = (causa: (typeof CAUSAS_DE_FALHA)[number]) =>
+    T.erro.mensagem(
+      causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa },
+      mes
+    );
 
   it("tem frase para cada uma das sete causas, e nenhuma vazia", () => {
     for (const causa of CAUSAS_DE_FALHA) {
-      const frase = T.erro.mensagem(
-        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa },
-        MES_POR_EXTENSO
-      );
+      const frase = frasePara(causa);
       expect(frase.length, `a causa "${causa}" saiu sem frase`).toBeGreaterThan(10);
       expect(frase.trim()).toBe(frase);
     }
@@ -100,11 +129,9 @@ describe("a frase de falha, por causa", () => {
     // dizia "Não foi possível ler a planilha agora" debaixo de um título que
     // dizia a mesma coisa.
     for (const causa of CAUSAS_DE_FALHA) {
-      const frase = T.erro.mensagem(
-        causa === "mes-ausente" ? { causa, aba: "Janeiro25" } : { causa },
-        MES_POR_EXTENSO
+      expect(frasePara(causa), `a causa "${causa}" repete o título`).not.toBe(
+        T.erro.titulo
       );
-      expect(frase, `a causa "${causa}" repete o título`).not.toBe(T.erro.titulo);
     }
   });
 
@@ -113,19 +140,32 @@ describe("a frase de falha, por causa", () => {
     // que acuse a configuração: não há nada que quem visita possa apurar sobre
     // o JSON da credencial do servidor, e o nome da variável de ambiente não
     // pode sair de lá.
-    expect(T.erro.mensagem({ causa: "configuracao" }, MES_POR_EXTENSO)).toBe(
-      T.erro.mensagem({ causa: "instavel" }, MES_POR_EXTENSO)
+    expect(T.erro.mensagem({ causa: "configuracao" }, mes)).toBe(
+      T.erro.mensagem({ causa: "instavel" }, mes)
     );
   });
 
-  it("escreve o mês por extenso e em inglês, nunca o nome cru da aba", () => {
-    // `Janeiro25` é identificador da planilha. Quem visita lê "January 2025".
+  it("nunca escreve o nome cru da aba", () => {
+    // `Janeiro25` é identificador da planilha, dos dois lados da fronteira: em
+    // inglês quem lê vê "January 2025", em português vê "janeiro de 2025". O
+    // que nunca pode aparecer é a chave.
+    const frase = T.erro.mensagem({ causa: "mes-ausente", aba: "Janeiro25" }, mes);
+    expect(frase, "a chave da aba vazou para a tela").not.toContain("Janeiro25");
+    expect(frase).toContain(mes("Janeiro25"));
+  });
+});
+
+describe("a frase de falha em inglês, por causa", () => {
+  const T = textoDosAvisos(IDIOMA_PADRAO);
+
+  it("escreve o mês por extenso e em inglês", () => {
+    // A prova da chave crua corre nos dois idiomas, acima. Esta prende a grafia
+    // inglesa: "January 2025", com maiúscula, que é como o inglês escreve mês.
     const frase = T.erro.mensagem(
       { causa: "mes-ausente", aba: "Janeiro25" },
       MES_POR_EXTENSO
     );
     expect(frase).toContain("January 2025");
-    expect(frase).not.toContain("Janeiro");
   });
 
   it("não tem português em nenhuma das sete", () => {
