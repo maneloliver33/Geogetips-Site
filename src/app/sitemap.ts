@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { caminho, type ChaveDeRota, IDIOMAS } from "@/lib/caminhos";
+import { idiomasAlternativos } from "@/lib/metadados";
 import { SITE_URL } from "@/lib/constants";
 
 /**
@@ -47,6 +48,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: agora,
       changeFrequency: p.frequencia,
       priority: p.prioridade,
+      // Sem isto, cada idioma é uma página solta para quem indexa: o sitemap
+      // lista os endereços e não diz que são a **mesma** página (#447). O Next
+      // transforma este mapa em `xhtml:link`, um por chave.
+      //
+      // O mapa é o mesmo que o `<head>` de cada página declara, e vem da mesma
+      // função — com `SITE_URL` por base, porque sitemap não aceita relativo.
+      // Inclui o próprio idioma de propósito: conjunto de hreflang tem de ser
+      // auto-referente, e a função já o faz pelo motivo escrito no docblock
+      // dela.
+      alternates: { languages: idiomasAlternativos(p.rota, SITE_URL) },
     }))
   );
 }

@@ -43,13 +43,33 @@ interface Pagina {
  *
  * Quando o segundo idioma entrar, esta função já o inclui sem ninguém mexer
  * nela: ela percorre `IDIOMAS`.
+ *
+ * ## Por que a `base`, e por que não uma função irmã (#447)
+ *
+ * Os dois consumidores querem o mesmo mapa em formatos diferentes. O metadado
+ * da página quer **relativo**, porque o `metadataBase` do layout da raiz já o
+ * resolve; o sitemap quer **absoluto**, porque um sitemap só aceita endereço
+ * completo. A diferença é real e não é gosto de quem escreveu.
+ *
+ * Escrever uma `idiomasAlternativosAbsolutos` seria o segundo laço sobre
+ * `IDIOMAS` — e é a divergência que a #445 acabou de tirar de `caminhos.ts`:
+ * idioma novo entra num dos dois e some do outro, e o que some é o do sitemap,
+ * que ninguém olha. Com a base no argumento, o laço é um e quem chama diz de
+ * que formato precisa.
+ *
+ * O padrão é `""`, então a chamada sem argumento continua devolvendo relativo
+ * — é isso que mantém verdes as travas de formato de `metadados.test.ts`, que
+ * existem para alguém não "consertar" o relativo achando que é esquecimento.
  */
-export function idiomasAlternativos(rota: ChaveDeRota): Record<string, string> {
+export function idiomasAlternativos(
+  rota: ChaveDeRota,
+  base = ""
+): Record<string, string> {
   const mapa: Record<string, string> = {};
   for (const idioma of IDIOMAS) {
-    mapa[textoEm(idioma).lang] = caminho(rota, idioma);
+    mapa[textoEm(idioma).lang] = `${base}${caminho(rota, idioma)}`;
   }
-  mapa["x-default"] = caminho(rota, IDIOMA_PADRAO);
+  mapa["x-default"] = `${base}${caminho(rota, IDIOMA_PADRAO)}`;
   return mapa;
 }
 
