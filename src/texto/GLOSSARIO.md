@@ -519,10 +519,26 @@ próprio escrito no arquivo: `SportBadge` lê o rótulo **depois** de um
 `PaginaJuridica` e `LinkPlanilha` são desenhados por tela de servidor, e
 propriedade evita que virem cliente só para ler uma string.
 
+### A que saiu por último, e como (#454)
+
+`src/components/CalculadoraEV.tsx` esteve nesta lista até a #454. O bloqueio
+estava escrito: as seções deste arquivo dividiam um `T` de módulo, e uma delas o
+lia num **parâmetro padrão**, onde hook não entra.
+
+O que destravou foi medir. Das 114 leituras, **71 estavam dentro do próprio
+componente** e saíram de graça; as outras 43 estavam em doze seções, e **cada uma
+lê exatamente uma raiz** do dicionário. Então cada seção recebe a sua fatia,
+tipada com `Texto["<raiz>"]`, em vez do `T` inteiro — o tipo diz o que aquela
+seção lê, e passar a fatia errada não compila.
+
+O parâmetro padrão deixou de ser problema sem deixar de existir: em
+desestruturação um padrão pode referir nome ligado antes no mesmo molde, e
+`{ resultado, texto = resultado.espera }` lê da prop.
+
 ### O que ficou no padrão, e está preso
 
-Sete arquivos continuam escolhendo pelo `IDIOMA_PADRAO`, agora **escrito** em
-vez de implícito:
+Seis arquivos continuam escolhendo pelo `IDIOMA_PADRAO`, agora **escrito** em
+vez de implícito. Eram sete até a #454 tirar a calculadora de lá:
 
 - `src/app/layout.tsx`, `src/app/not-found.tsx`, `src/app/opengraph-image.tsx`,
   `src/components/Footer.tsx` — a casca da raiz. Um layout de raiz não vê
@@ -531,12 +547,8 @@ vez de implícito:
   `/_not-found`, que hoje funciona.
 - `src/components/AvisoDados.tsx`, `src/components/Telegram.tsx` — desenhados
   tanto por tela de idioma quanto pela casca.
-- `src/components/CalculadoraEV.tsx` — vinte seções dividem um `T` de módulo, e
-  uma delas o lê num **parâmetro padrão**, onde hook não entra. Tirar de lá é
-  reforma da tela, com issue própria.
-
 Escrever `IDIOMA_PADRAO` não é desistir: é o que faz a varredura de
-`src/lib/caminhos.test.ts` enxergá-los. Ela junta estes sete com quem chama
+`src/lib/caminhos.test.ts` enxergá-los. Ela junta estes seis com quem chama
 `caminho()` de um argumento e compara com a lista `PENDENTES`. A lista fica
 vermelha no dia do segundo idioma, com o nome de cada arquivo que falta
 converter — e é por isso que a conversão não pode ser esquecida em silêncio.

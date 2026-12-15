@@ -49,13 +49,6 @@ import { textoDaCalculadora } from "@/texto/calculadora";
 import type { Trecho } from "@/texto/forma";
 
 /**
- * Os quatro modos, só os valores.
- *
- * O `id` vai ao endereço (`?modo=hold`) e volta dele; o rótulo mora no
- * dicionário, em `modos`, num mapa indexado por este tipo — modo sem rótulo
- * não compila.
- */
-/**
  * O dicionário desta tela, para tipar a fatia que cada seção recebe.
  *
  * Mesmo molde de `type Moldura` em `Navigation.tsx` e de `type Texto` na home:
@@ -86,6 +79,13 @@ import type { Trecho } from "@/texto/forma";
  */
 type Texto = ReturnType<typeof textoDaCalculadora>;
 
+/**
+ * Os quatro modos, só os valores.
+ *
+ * O `id` vai ao endereço (`?modo=hold`) e volta dele; o rótulo mora no
+ * dicionário, em `modos`, num mapa indexado por este tipo — modo sem rótulo
+ * não compila.
+ */
 const MODOS = ["justa", "hold", "surebet", "multipla"] as const;
 
 type Modo = (typeof MODOS)[number];
