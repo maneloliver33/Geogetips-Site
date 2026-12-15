@@ -712,41 +712,248 @@ export function formatarUnidadesSimples(unidades: number): string {
 }
 
 /**
+ * A largura de cada glifo do número grande do cartão, em `em` da fonte.
+ *
+ * Medida em 15/12/2026 no site no ar, na fonte que o cartão usa de verdade — a
+ * `DM Serif Display` 400 que `src/app/layout.tsx` carrega em `--font-serif` —,
+ * glifo a glifo. `larguraDoValorEm` soma estas larguras e acrescenta
+ * `ENTRELETRA` por caractere; conferido contra a medição do próprio DOM em seis
+ * cadeias, o erro ficou em 0,005 em — 0,16 px no maior degrau.
+ *
+ * ## Por que tabela, e não contagem de caractere
+ *
+ * Porque nesta fonte os glifos não têm a mesma largura, nem perto. O `1` ocupa
+ * 0,350 e o `4` ocupa 0,538, 54% a mais. O `%` ocupa 0,871, o `₩` ocupa 1,036 e
+ * a vírgula ocupa 0,300. O `MX$` do peso mexicano ocupa 1,937 contra 1,160 do
+ * `R$`.
+ *
+ * Contar caractere dava a `+MX$44,444.00` e a `+R$461,000.00` o mesmo tamanho:
+ * treze. Na tela um tem 181,3 px e o outro 166,0, e o cartão mais estreito do
+ * Painel tem 176,5 px de miolo — o primeiro estourava e o segundo não. Era esse
+ * o defeito da #232, e o real nunca foi a moeda em que ele aparecia: das 37
+ * moedas de `MOEDAS`, cinco combinações de moeda e ordem de grandeza passavam
+ * da borda, e BRL não era nenhuma delas.
+ *
+ * ## O glifo que não está aqui
+ *
+ * `LARGURA_DESCONHECIDA` é o **maior** valor da tabela, e não a média: glifo
+ * novo erra para o lado de encolher a fonte, que é feio, e não para o lado de
+ * estourar o cartão, que é defeito. E a prova de cobertura em `format.test.ts`
+ * reprova se alguma moeda de `MOEDAS` escrever glifo que não esteja aqui, em
+ * qualquer ordem de grandeza — então a reserva é rede, não plano.
+ *
+ * O espaço é o **duro** (U+00A0), que é o único que o `Intl` escreve: moeda sem
+ * símbolo próprio sai como `MYR\u00a0461.00`. Escrito com a sequência de escape
+ * porque um U+00A0 cru no código é invisível para quem revisa.
+ */
+export const LARGURA_DO_GLIFO: Readonly<Record<string, number>> = {
+  // Os dígitos, e eles sozinhos já variam 54%.
+  "0": 0.502,
+  "1": 0.35,
+  "2": 0.532,
+  "3": 0.532,
+  "4": 0.538,
+  "5": 0.532,
+  "6": 0.53,
+  "7": 0.489,
+  "8": 0.502,
+  "9": 0.532,
+  // Sinal, separadores e sufixos.
+  "+": 0.541,
+  "-": 0.332,
+  ".": 0.3,
+  ",": 0.3,
+  "%": 0.871,
+  u: 0.567,
+  // Os dois espaços. O `Intl` só escreve o duro; o normal está aqui porque a
+  // função mede qualquer cadeia, e um glifo tão estreito caindo na reserva
+  // (que é a mais larga da tabela) encolheria a fonte por nada.
+  " ": 0.218,
+  "\u00a0": 0.218,
+  // Os símbolos de moeda que o `Intl` escreve em `en-US`.
+  $: 0.532,
+  "£": 0.532,
+  "¥": 0.532,
+  "€": 0.532,
+  "₩": 1.0361,
+  "₪": 0.8523,
+  "₫": 0.5628,
+  "₱": 0.6105,
+  "₹": 0.5489,
+  // As letras dos códigos de três letras (MYR, NOK, CHF…) e dos símbolos
+  // compostos (MX$, CA$, NT$, NZ$, R$).
+  A: 0.65,
+  B: 0.598,
+  C: 0.603,
+  D: 0.648,
+  E: 0.555,
+  F: 0.538,
+  G: 0.656,
+  H: 0.691,
+  I: 0.301,
+  K: 0.654,
+  L: 0.54,
+  M: 0.791,
+  N: 0.653,
+  O: 0.67,
+  P: 0.565,
+  R: 0.628,
+  S: 0.521,
+  T: 0.627,
+  U: 0.649,
+  X: 0.614,
+  Y: 0.59,
+  Z: 0.56,
+};
+
+/** O maior valor da tabela: glifo novo encolhe a fonte, não estoura o cartão. */
+const LARGURA_DESCONHECIDA = 1.0361;
+
+/** O `tracking-tight` que todos os números grandes levam, em `em`. */
+const ENTRELETRA = -0.025;
+
+/**
+ * Quanto o texto ocupa, em `em` da fonte em que for desenhado.
+ *
+ * Em `em` e não em px de propósito: o degrau multiplica isto pelo tamanho de
+ * cada classe, e assim a mesma conta serve à base e ao `sm` sem repetir nada.
+ */
+export function larguraDoValorEm(texto: string): number {
+  let soma = 0;
+  let glifos = 0;
+  for (const glifo of texto) {
+    soma += LARGURA_DO_GLIFO[glifo] ?? LARGURA_DESCONHECIDA;
+    glifos += 1;
+  }
+  // O Chrome aplica o `letter-spacing` depois de **todo** caractere, inclusive
+  // o último; foi o que fechou o modelo com a medição do DOM na casa do milésimo.
+  return soma + ENTRELETRA * glifos;
+}
+
+/** Um degrau: as duas classes, e quanto cada uma vale em px. */
+type DegrauDoValor = {
+  readonly classe: string;
+  readonly base: number;
+  readonly sm: number;
+};
+
+/**
+ * Os degraus do cartão compacto, do maior para o menor.
+ *
+ * Compacto é o cartão de meia largura do celular, que no Painel vira um de
+ * cinco colunas a partir de `xl` — é lá, e não no celular, que o miolo é mais
+ * estreito.
+ *
+ * ## Por que este tem cinco degraus e o largo tem quatro
+ *
+ * Porque a caixa é outra. Com nove dígitos inteiros numa moeda que o `Intl`
+ * escreve por código de três letras — `+MYR\u00a0444,444,444.00` —, o texto dá
+ * 9,04 em, e `text-base` no celular põe 135,6 px num miolo de 130. É alcançável:
+ * o Painel tem "All Months" no seletor de mês, o consolidado anda na casa das
+ * centenas de unidades e `UNIDADE_MAXIMA` deixa cada unidade valer um milhão.
+ *
+ * No cartão largo o mesmo texto cabe de sobra — 296 px de miolo contra 130 —, e
+ * um quinto degrau ali só encolheria fonte sem motivo.
+ *
+ * O último degrau continua a ser piso, não garantia: a partir de 9,9 em o texto
+ * passa da borda mesmo em `text-sm`. São onze dígitos inteiros em moeda de
+ * código, e a prova exaustiva mostra que dez ainda cabem.
+ */
+export const DEGRAUS_COMPACTO: readonly DegrauDoValor[] = [
+  { classe: "text-2xl sm:text-4xl", base: 22.5, sm: 33.75 },
+  { classe: "text-xl sm:text-3xl", base: 18.75, sm: 28.125 },
+  { classe: "text-lg sm:text-2xl", base: 16.875, sm: 22.5 },
+  { classe: "text-base sm:text-xl", base: 15, sm: 18.75 },
+  { classe: "text-sm sm:text-lg", base: 13.125, sm: 16.875 },
+];
+
+/** Os degraus do cartão largo, o do Histórico, que nunca passa de quatro colunas. */
+export const DEGRAUS_LARGO: readonly DegrauDoValor[] = [
+  { classe: "text-3xl sm:text-4xl", base: 28.125, sm: 33.75 },
+  { classe: "text-2xl sm:text-3xl", base: 22.5, sm: 28.125 },
+  { classe: "text-xl sm:text-2xl", base: 18.75, sm: 22.5 },
+  { classe: "text-lg sm:text-xl", base: 16.875, sm: 18.75 },
+];
+
+/**
+ * O miolo do cartão em px, medido no ponto mais **estreito** de cada família.
+ *
+ * Medido em 15/12/2026, com a raiz em 15 px (`src/app/globals.css`). A grade
+ * inteira é em `rem` — `max-w-7xl`, `px-8`, `gap-4`, `p-5` —, então a razão
+ * entre miolo e tamanho de fonte não depende da raiz; os px estão aqui porque
+ * são o que se mede, não porque a conta precise deles.
+ *
+ * | família  | onde aperta                        | medido   | aqui     |
+ * | -------- | ---------------------------------- | -------- | -------- |
+ * | compacto | Painel, cinco colunas, >= 1280 px  | 176,5 px | 176,5 px |
+ * | compacto | Painel, duas colunas, 375 px       | 131 px   | 130 px   |
+ * | largo    | Histórico, quatro colunas, >= 1024 | 234,5 px | 234,5 px |
+ * | largo    | Histórico, uma coluna, 375 px      | 297,5 px | 296 px   |
+ *
+ * As duas pontas entram na conta porque a classe da base e a do `sm` saem
+ * juntas: um degrau só serve se couber nas duas.
+ *
+ * ## Por que os de 375 px levam um px a menos do que o medido
+ *
+ * Porque ali a barra de rolagem entra na conta e o arredondamento também: a
+ * largura da coluna sai fracionária (162,875 px) e o `clientWidth` do cartão
+ * volta inteiro. Um px de folga tira a prova de tela da casa do empate, onde
+ * ela ficaria intermitente sem defeito nenhum.
+ *
+ * Os dois valores de 375 px vêm medidos do Chrome da suíte, que é o ambiente
+ * que os cobra — e cuja barra de rolagem come 8 px. Num telemóvel de verdade,
+ * com barra sobreposta, o miolo é maior; a conta erra para o lado de caber.
+ */
+export const MIOLO_DO_CARTAO = {
+  compacto: { base: 130, sm: 176.5 },
+  largo: { base: 296, sm: 234.5 },
+} as const;
+
+/** O primeiro degrau que cabe nas duas pontas; o menor, se nenhum couber. */
+function degrauQueCabe(
+  degraus: readonly DegrauDoValor[],
+  miolo: { readonly base: number; readonly sm: number },
+  larguraEm: number
+): string {
+  for (const degrau of degraus) {
+    if (larguraEm * degrau.base <= miolo.base && larguraEm * degrau.sm <= miolo.sm) {
+      return degrau.classe;
+    }
+  }
+  return degraus[degraus.length - 1].classe;
+}
+
+/**
  * Classe de tamanho para o número grande de um card de KPI.
  *
- * O card tem largura fixa e o valor cresce com a banca: "+R$461.00" cabe em
- * 4xl, "+R$38,898.40" já encosta na borda, e o conversor de unidade permite
- * valores bem maiores. Encolher a fonte conforme o texto cresce evita estouro
- * sem precisar quebrar linha no meio de um valor monetário.
+ * O cartão tem largura fixa e o valor cresce com a banca e com a moeda de quem
+ * lê. Encolher a fonte conforme o texto cresce evita estouro sem quebrar linha
+ * no meio de um valor monetário.
  *
- * ## A medida é em caracteres, e o valor em reais encurtou um na #224
+ * A escolha é por **largura estimada**, não por contagem de caractere: a tabela
+ * de `LARGURA_DO_GLIFO` diz quanto cada glifo ocupa, e o degrau é o primeiro
+ * que cabe no miolo medido do cartão — nas duas pontas, a da base e a do `sm`,
+ * porque as duas classes saem juntas.
  *
- * O `Intl` do `pt-BR` punha um espaço duro entre "R$" e o número, e o do
- * `en-US` não põe nada: toda quantia em reais perdeu exatamente um caractere.
- * Os degraus abaixo foram afinados com o espaço, então cada ordem de grandeza
- * continua caindo no mesmo degrau de antes — menos duas, as de **seis** e de
- * **oito** dígitos inteiros, que desceram de 14 para 13 e de 17 para 16 e
- * passaram a receber uma fonte um degrau maior.
+ * ## Receba a cadeia que vai à tela, e não uma parecida
  *
- * Fica assim de propósito, e não por descuido: ajustar os degraus pela conta
- * encolheria o valor em **unidade**, que não perdeu caractere nenhum (só trocou
- * os separadores de lugar), e afinar isso de verdade é medir pixel na tela, não
- * contar letra. Está na #232, com a conferência visual que o caso pede.
+ * O degrau vale para o texto que for desenhado. `String(n)` e
+ * `formatarInteiro(n)` diferem pelos separadores de milhar, e um ROI positivo
+ * ganha "+" só depois de passar pelo `Intl` — quem chamar com a cadeia crua
+ * mede uma que ninguém vê. Hoje nenhuma das duas cruza um degrau nas ordens de
+ * grandeza que o site alcança, mas isso é sorte de magnitude, não garantia.
+ *
+ * ## O que o último degrau não promete
+ *
+ * Ele é piso, e não garantia: passada a largura do menor degrau, o texto sai da
+ * borda. A prova exaustiva de `format.test.ts` varre as 37 moedas de `MOEDAS`
+ * até dez dígitos inteiros e mostra que nada chega lá.
  */
 export function tamanhoDoValor(texto: string, compacto = false): string {
-  const n = texto.length;
-  // Compacto é o cartão de meia largura do celular (~130 px de miolo): um
-  // degrau abaixo na base, e o mesmo tamanho de sempre a partir de `sm`.
-  if (compacto) {
-    if (n <= 10) return "text-2xl sm:text-4xl";
-    if (n <= 13) return "text-xl sm:text-3xl";
-    if (n <= 16) return "text-lg sm:text-2xl";
-    return "text-base sm:text-xl";
-  }
-  if (n <= 10) return "text-3xl sm:text-4xl";
-  if (n <= 13) return "text-2xl sm:text-3xl";
-  if (n <= 16) return "text-xl sm:text-2xl";
-  return "text-lg sm:text-xl";
+  const largura = larguraDoValorEm(texto);
+  return compacto
+    ? degrauQueCabe(DEGRAUS_COMPACTO, MIOLO_DO_CARTAO.compacto, largura)
+    : degrauQueCabe(DEGRAUS_LARGO, MIOLO_DO_CARTAO.largo, largura);
 }
 
 /**

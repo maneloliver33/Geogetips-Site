@@ -2,9 +2,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  DEGRAUS_COMPACTO,
+  DEGRAUS_LARGO,
+  LARGURA_DO_GLIFO,
   LOCALE_DE_ENTRADA,
+  MIOLO_DO_CARTAO,
   MOEDA_PADRAO,
   UNIDADE_MAXIMA,
+  larguraDoValorEm,
   casasDaOdd,
   degrauDoEixo,
   formatarDecimal,
@@ -38,6 +43,10 @@ import {
 // módulo de formatação sem import é um módulo que não arrasta nada ao ser lido.
 // O teste pode importar os dois, e a trava da régua da unidade precisa.
 import { reaisParaUnidades } from "./constants";
+// A lista das 37 moedas, para a trava da #232 varrer todas: moeda que o `Intl`
+// escreve por código de três letras é muito mais larga do que uma de símbolo,
+// e é por isso que contar caractere não servia.
+import { MOEDAS } from "./moeda";
 
 /**
  * Como o número aparece na tela.
@@ -443,20 +452,161 @@ describe("formatarUnidadesSemSinal", () => {
 });
 
 describe("tamanhoDoValor", () => {
-  it("encolhe a fonte conforme o valor cresce", () => {
+  it("encolhe a fonte quando o texto deixa de caber, e só aí", () => {
     // O cartão tem largura fixa e o conversor de unidade deixa o valor crescer
     // sem limite. Encolher evita estouro sem quebrar linha no meio do dinheiro.
-    const curto = tamanhoDoValor("+R$ 461,00");
-    const medio = tamanhoDoValor("+R$ 38.898,40");
-    const longo = tamanhoDoValor("+R$ 1.234.567,89");
-    expect(curto).not.toBe(medio);
-    expect(medio).not.toBe(longo);
+    //
+    // As cadeias são as que `formatarReaisComSinal` escreve HOJE, com o locale
+    // em `en-US`. As de antes desta prova eram portuguesas — "+R$ 38.898,40",
+    // com espaço e com ponto de milhar —, e o site não escreve uma dessas desde
+    // a #224. Prova afinada em cadeia que ninguém desenha mede o nada.
+    const curto = tamanhoDoValor("+R$461.00");
+    const medio = tamanhoDoValor("+R$38,898.40");
+    const longo = tamanhoDoValor("+R$1,234,567.89");
+    const enorme = tamanhoDoValor("+MYR\u00a0461,000,000.00");
+    // Os três primeiros cabem no MESMO degrau, e isso é resposta certa: no
+    // cartão largo o mais comprido dos três ocupa 228 px de 234,5. A regra de
+    // caractere encolhia dois deles porque contava 12 e 15 caracteres, não
+    // porque faltasse espaço — era fonte menor de graça.
+    expect(curto).toBe(medio);
+    expect(medio).toBe(longo);
+    // E desce quando de facto deixa de caber: a mesma ordem de grandeza numa
+    // moeda que o `Intl` escreve por código de três letras.
+    expect(longo).not.toBe(enorme);
   });
 
   it("devolve sempre um par de classes, base e sm", () => {
-    for (const texto of ["R$ 1", "R$ 123.456,78", "R$ 12.345.678,90"]) {
+    for (const texto of ["R$1", "R$123,456.78", "R$12,345,678.90"]) {
       expect(tamanhoDoValor(texto)).toMatch(/^text-\S+ sm:text-\S+$/);
     }
+  });
+});
+
+/**
+ * A trava da #232: o degrau escolhido cabe no cartão, em todas as moedas.
+ *
+ * ## O que ela mede, e o que ela não mede
+ *
+ * Mede a **consequência**: para cada cadeia que os cartões conseguem desenhar,
+ * calcula a largura pela tabela de glifos e confere contra o miolo medido do
+ * cartão, nas duas pontas de cada degrau. Não mede a decisão — a decisão é de
+ * `tamanhoDoValor`, e a prova chega a ela por fora, sem usar o `degrauQueCabe`.
+ * É por isso que ela fica vermelha com a régua de caractere que a #232 tirou,
+ * e o controlo positivo abaixo prova que fica.
+ *
+ * O que ela **não** alcança é se a tabela de glifos ainda descreve a fonte, e
+ * se o miolo ainda é o medido. Isso é pergunta para o navegador, e está em
+ * `e2e/unidade-e-cor.spec.ts`.
+ */
+describe("o degrau cabe no cartão", () => {
+  /**
+   * As ordens de grandeza, com o dígito mais largo da fonte.
+   *
+   * Tudo "4" porque o `4` ocupa 0,538 em e o `1` ocupa 0,350: um valor só de
+   * quatros é o pior caso daquele número de dígitos. Vai até dez porque é mais
+   * do que a conta alcança — `UNIDADE_MAXIMA` deixa cada unidade valer um
+   * milhão e o consolidado anda na casa das centenas de unidades, o que dá
+   * nove —, e um a mais é a folga de quem cresce.
+   */
+  const ORDENS = [
+    4.44, 44.4, 444, 4444, 44444, 444444, 4444444, 44444444, 444444444, 4444444444,
+  ];
+
+  /** Toda cadeia que um cartão de KPI consegue desenhar. */
+  function cadeiasDosCartoes(): string[] {
+    const fora: string[] = [];
+    for (const moeda of MOEDAS) {
+      for (const v of ORDENS) {
+        fora.push(formatarReaisComSinal(v, moeda), formatarReaisComSinal(-v, moeda));
+      }
+    }
+    for (const v of ORDENS) {
+      fora.push(formatarUnidades(v), formatarUnidades(-v));
+      fora.push(formatarInteiro(Math.round(v)));
+    }
+    // O ROI e a taxa de acerto, que são o outro par de cartões.
+    for (const r of [-99.99, -44.44, 0, 44.44, 444.44]) {
+      fora.push(formatarPorcentagem(r), formatarTaxa(Math.abs(r)));
+    }
+    return fora;
+  }
+
+  /** O degrau que `tamanhoDoValor` devolveu, de volta ao par de px. */
+  function degrauDe(classe: string, compacto: boolean) {
+    const degraus = compacto ? DEGRAUS_COMPACTO : DEGRAUS_LARGO;
+    const achado = degraus.find((d) => d.classe === classe);
+    // Classe que não está na lista é defeito por si: `tailwind.config.ts` só
+    // gera as regras que encontra no código, e uma classe inventada chega à
+    // tela sem estilo nenhum, calada (ver `tailwind.test.ts`).
+    if (!achado) throw new Error(`degrau fora da lista: ${classe}`);
+    return achado;
+  }
+
+  it("as 37 moedas não escrevem glifo fora da tabela de larguras", () => {
+    const faltando = new Set<string>();
+    for (const cadeia of cadeiasDosCartoes()) {
+      for (const glifo of cadeia) {
+        if (!(glifo in LARGURA_DO_GLIFO)) faltando.add(glifo);
+      }
+    }
+    const comoCodigo = [...faltando].map(
+      (g) => `${JSON.stringify(g)} (U+${g.codePointAt(0)?.toString(16).toUpperCase()})`
+    );
+    expect(
+      comoCodigo,
+      `Glifo sem largura medida cai em LARGURA_DESCONHECIDA, que é a mais larga ` +
+        `da tabela: a fonte encolhe por precaução em vez de caber por medida. ` +
+        `Meça-os no navegador e acrescente-os:\n- ${comoCodigo.join("\n- ")}`
+    ).toEqual([]);
+  });
+
+  it("nenhum valor que os cartões desenham passa da borda", () => {
+    const estouros: string[] = [];
+    for (const cadeia of cadeiasDosCartoes()) {
+      const largura = larguraDoValorEm(cadeia);
+      for (const compacto of [true, false]) {
+        const miolo = compacto ? MIOLO_DO_CARTAO.compacto : MIOLO_DO_CARTAO.largo;
+        const degrau = degrauDe(tamanhoDoValor(cadeia, compacto), compacto);
+        for (const ponta of ["base", "sm"] as const) {
+          const px = largura * degrau[ponta];
+          if (px > miolo[ponta]) {
+            estouros.push(
+              `"${cadeia}" no cartão ${compacto ? "compacto" : "largo"} em ` +
+                `${ponta}: ${px.toFixed(1)} px de ${miolo[ponta]} (${degrau.classe})`
+            );
+          }
+        }
+      }
+    }
+    expect(
+      estouros,
+      `Estes passam da borda do cartão. Ou falta um degrau abaixo do último, ` +
+        `ou os limiares pararam de bater com o miolo medido:\n- ${estouros.join("\n- ")}`
+    ).toEqual([]);
+  });
+
+  it("controlo positivo: a régua de caractere que a #232 tirou reprovaria", () => {
+    // Sem isto, a prova acima é verde por construção e ninguém sabe. Aqui está
+    // a régua antiga — degraus em 10, 13 e 16 caracteres —, e ela tem de
+    // produzir estouro: é a medida de que o instrumento corta.
+    const reguaAntiga = (compacto: boolean, texto: string) => {
+      const n = texto.length;
+      const degraus = compacto ? DEGRAUS_COMPACTO : DEGRAUS_LARGO;
+      if (n <= 10) return degraus[0];
+      if (n <= 13) return degraus[1];
+      if (n <= 16) return degraus[2];
+      return degraus[3];
+    };
+    const estouros: string[] = [];
+    for (const cadeia of cadeiasDosCartoes()) {
+      const largura = larguraDoValorEm(cadeia);
+      const degrau = reguaAntiga(true, cadeia);
+      if (largura * degrau.sm > MIOLO_DO_CARTAO.compacto.sm) estouros.push(cadeia);
+    }
+    expect(estouros.length).toBeGreaterThan(0);
+    // E o pior deles é de moeda, não de real: o defeito nunca apareceu em BRL,
+    // que foi a moeda com que a issue o descreveu.
+    expect(estouros.some((c) => c.includes("MX$"))).toBe(true);
   });
 });
 
@@ -754,16 +904,32 @@ describe("unidadeNaFaixa", () => {
 
 describe("tamanhoDoValor compacto", () => {
   it("desce um degrau na base e mantém o tamanho de sempre a partir de sm", () => {
-    // O cartão de meia largura do celular tem ~130 px de miolo: "+R$ 12.212,95"
-    // em text-2xl passava da borda.
-    expect(tamanhoDoValor("+R$ 12.212,95", true)).toBe("text-xl sm:text-3xl");
-    expect(tamanhoDoValor("1.099", true)).toBe("text-2xl sm:text-4xl");
-    expect(tamanhoDoValor("+R$ 1.234.567,89", true)).toBe("text-lg sm:text-2xl");
-    expect(tamanhoDoValor("+R$ 123.456.789,00", true)).toBe("text-base sm:text-xl");
+    // O cartão compacto aperta em dois lugares: 135 px de miolo no celular e
+    // 176,5 px na grade de cinco colunas do Painel, a partir de 1280 px.
+    expect(tamanhoDoValor("+R$12,212.95", true)).toBe("text-xl sm:text-3xl");
+    expect(tamanhoDoValor("1,099", true)).toBe("text-2xl sm:text-4xl");
+    expect(tamanhoDoValor("+R$1,234,567.89", true)).toBe("text-lg sm:text-2xl");
+    // Este passa do `text-lg` por 0,2 px de miolo no celular — é o preço do px
+    // de folga que `MIOLO_DO_CARTAO` leva, e o lado certo em que errar.
+    expect(tamanhoDoValor("+R$123,456,789.00", true)).toBe("text-base sm:text-xl");
+    // E o último degrau, que só a moeda escrita por código alcança.
+    expect(tamanhoDoValor("+MYR\u00a04,444,444,444.00", true)).toBe("text-sm sm:text-lg");
   });
 
-  it("sem o modo compacto, nada muda", () => {
-    expect(tamanhoDoValor("+R$ 12.212,95")).toBe("text-2xl sm:text-3xl");
+  it("o cartão largo dá um degrau a mais onde o compacto já tinha encolhido", () => {
+    // Mesma cadeia, cartão de 234,5 px em vez de 176,5: cabe no maior degrau.
+    // A regra de caractere devolvia `text-2xl sm:text-3xl` aqui — encolhia um
+    // degrau de graça, porque contava treze caracteres sem olhar a caixa.
+    expect(tamanhoDoValor("+R$12,212.95")).toBe("text-3xl sm:text-4xl");
+  });
+
+  it("a moeda muda o degrau com o mesmo número de caracteres", () => {
+    // O defeito da #232 em uma linha: treze caracteres dos dois lados, 181,3 px
+    // contra 166,0 na mesma classe, e o cartão com 176,5 px de miolo.
+    const peso = "+MX$44,444.00";
+    const real = "+R$461,000.00";
+    expect(peso.length).toBe(real.length);
+    expect(tamanhoDoValor(peso, true)).not.toBe(tamanhoDoValor(real, true));
   });
 });
 
@@ -831,6 +997,13 @@ describe("a convenção de formatação", () => {
     // separador datilografado e muda de classe.
     EXEMPLO_DE_MILHAR: "não formata",
     tamanhoDoValor: "não formata",
+    // Mede largura de texto já formatado; não escreve separador nenhum.
+    larguraDoValorEm: "não formata",
+    // Medidas da fonte e do cartão. Dado de régua, não de escrita.
+    LARGURA_DO_GLIFO: "não formata",
+    DEGRAUS_COMPACTO: "não formata",
+    DEGRAUS_LARGO: "não formata",
+    MIOLO_DO_CARTAO: "não formata",
     tempoDecorrido: "não formata",
     percentuaisRedondos: "não formata",
   } as const;
