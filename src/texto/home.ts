@@ -1,8 +1,14 @@
 /**
  * O texto de `src/app/[locale]/page.tsx`, a home.
  *
- * Quarenta e cinco entradas, seis delas montadas, tiradas das 372 linhas de
- * `src/app/[locale]/page.tsx`.
+ * Quarenta e cinco entradas, tiradas do texto de
+ * `src/app/[locale]/page.tsx`. Este número tem cerca: `contagens.test.ts`
+ * reprova quando ele muda sem ser atualizado aqui.
+ *
+ * Saíram desta frase, na #509, duas contagens que cerca nenhuma media — e as
+ * duas estavam erradas quando foram medidas: dizia "seis delas montadas" com
+ * sete montadores, e "das 372 linhas" com o arquivo em 418. Número escrito à
+ * mão, sem prova que o leia, envelhece calado; a #513 varre os que sobraram.
  *
  * É a última rota do site a entrar na camada de texto, e a primeira que não é
  * tela de dados: quase tudo aqui é prosa de captação, escrita para convencer,
@@ -19,7 +25,8 @@
  *
  * A prévia do Painel desenha uma barra de endereço falsa com o caminho do
  * Painel escrito dentro. O mesmo caminho é o `href` do botão "See the
- * results", vinte linhas acima. Um é texto na tela, o outro é destino — e
+ * results", mais acima na mesma página. Um é texto na tela, o outro é destino —
+ * e
  * enquanto os dois eram literais, renomear a rota mexia nos dois, mas só o
  * `href` dava erro se ficasse para trás: ele quebra o link, a barra falsa
  * continua mentindo calada.

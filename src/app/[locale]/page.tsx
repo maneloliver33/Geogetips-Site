@@ -232,13 +232,19 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
             <div className="w-2.5 h-2.5 rounded-full bg-tinta/20" />
             <div className="w-2.5 h-2.5 rounded-full bg-tinta/20" />
             <div className="w-2.5 h-2.5 rounded-full bg-tinta/20" />
-            {/* A MESMA expressão do `href` do botão "See the results", vinte
-                linhas acima — não um valor parecido guardado noutro lugar.
-                Até a #509 isto saía do dicionário da home, que o lia no idioma
-                padrão: a barra escrevia `/en/dashboard` numa tela em outra
+            {/* A MESMA expressão do `href` do botão "See the results", mais
+                acima neste arquivo — não um valor parecido guardado noutro
+                lugar. Para conferir, procure `caminho("painel", idioma)`: as
+                duas ocorrências são as duas pontas. Por busca e não por
+                distância, porque distância escrita envelhece a cada linha que
+                entra no arquivo, e esta já tinha envelhecido.
+
+                Até a #509 isto vinha do dicionário da home, lido no idioma
+                padrão: a barra escrevia `/en/dashboard` numa tela noutra
                 língua, enquanto o botão ao lado levava ao endereço certo.
-                Endereço não é frase, e por isso nunca foi texto de dicionário:
-                a prova de preparo tinha de o declarar excepção. */}
+                O campo saiu do dicionário porque endereço não é frase — não se
+                traduz nem se revisa —, e toda prova que o via tinha de o
+                declarar excepção. */}
             <div className="ml-4 px-3 py-1 bg-[color:color-mix(in_srgb,var(--bg-card)_70%,transparent)] rounded-md text-[11px] font-mono text-[var(--text-2)] border border-tinta/[0.04]">
               {caminho("painel", idioma)}
             </div>

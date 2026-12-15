@@ -617,7 +617,7 @@ describe("o que o segundo idioma vai cobrar", () => {
     // Ele nasceu porque "varredura que não lê nada passa calada". Já não passa:
     // desde a prova reversa, varredura vazia acusa a lista **inteira**, pelo
     // nome de cada arquivo. O piso ficou só pela mensagem própria, que é mais
-    // direta do que cinco acusações.
+    // direta do que uma acusação por arquivo da lista.
     //
     // E o número saiu de cima. Ele era 5, dito "folgado de propósito, ele cobra
     // que a varredura funcione, não quantos lugares existem" — mas era contagem,
