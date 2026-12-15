@@ -24,11 +24,14 @@
  * publicar — com endereço indexado, mover as rotas custaria
  * redirecionamento e o que o buscador já tiver guardado.
  *
- * O que o segundo idioma ainda vai cobrar, para não prometer demais: a
- * seleção por pedido nos links. Hoje eles chamam `caminho(chave)` sem
- * idioma, ou seja, usam `IDIOMA_PADRAO` — o que é sempre certo com um idioma
- * só. `caminhos.test.ts` tem uma trava que fica vermelha quando `IDIOMAS`
- * crescer, e lista os arquivos, um por um.
+ * O que o segundo idioma ainda vai cobrar, para não prometer demais: a seleção
+ * por pedido nos links que faltam. Vinte deles passaram a mandar o idioma da
+ * tela na #501 — as telas sob `[locale]`, que já o tinham em escopo. Os que
+ * ficam chamam `caminho(chave)` sem idioma, ou seja, usam `IDIOMA_PADRAO`, o
+ * que é sempre certo com um idioma só; são oito arquivos, e o que falta a cada
+ * um é prop de componente de servidor ou idioma de rota que ali não existe.
+ * `caminhos.test.ts` tem uma trava que fica vermelha quando `IDIOMAS` crescer, e
+ * lista os arquivos, um por um.
  *
  * O que **não** vai cobrar: o segmento `[locale]`, o `hreflang`, o sitemap
  * (que já é idioma × rota) e o `middleware` — esses leem `IDIOMAS` e dobram

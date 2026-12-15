@@ -59,7 +59,7 @@ export default function Erro({
             {T.tentar}
           </button>
           <Link
-            href={caminho("home")}
+            href={caminho("home", idioma)}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-tinta/[0.1] bg-[var(--bg-card)] text-[var(--text)] text-xs font-bold hover:border-[var(--accent)] hover:text-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />

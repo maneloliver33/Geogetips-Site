@@ -69,9 +69,13 @@ import { SITE_URL } from "../lib/constants";
  * `naoLidos` não pega isso, porque o que escapou não foi lido errado: não foi
  * lido.
  *
- * Agora a varredura é por **linha**, e o que a torna honesta é o outro lado:
- * toda linha que escreve `label:` tem de entregar uma chave. Entrada em formato
- * novo que esta função não saiba ler entra em `naoLidos` em vez de sumir.
+ * O que a torna honesta é o outro lado: toda entrada que escreve `label:` tem de
+ * entregar uma chave. Entrada em formato novo que esta função não saiba ler entra
+ * em `naoLidos` em vez de sumir.
+ *
+ * A unidade era a linha até a #501, e passou a ser a **entrada** — ver
+ * `porEntrada` abaixo. A obrigação é a mesma; o que mudou é que uma entrada pode
+ * carregar mais de um item, e aí ela tem de entregar uma chave por item.
  *
  * ## Condicional é categoria, não exceção
  *
@@ -98,11 +102,27 @@ import { SITE_URL } from "../lib/constants";
  * outra forma na reescrita feita para fechá-lo — e o docblock daqui afirmava
  * imunidade que o código não tinha, que é pior que não ter trava.
  *
- * Agora são três sinais, e qualquer um deles obriga a linha a entregar chave:
- * `label:`, `href:` e o `...` de espalhamento. Linha de estrutura (`{`, `},`),
- * comentário e linha em branco continuam fora, porque não carregam sinal.
+ * São três sinais: `label:`, `href:` e o `...` de espalhamento de constante
+ * nomeada. Linha de estrutura (`{`, `},`) e linha em branco ficam fora, porque não
+ * carregam sinal; comentário é tirado antes, em `porEntrada`.
+ *
+ * ## Por que conta, em vez de só testar (#501)
+ *
+ * Era uma regex de presença, e presença bastava enquanto cada entrada era uma
+ * linha. Deixou de bastar quando a entrada passou a poder trazer vários itens: a
+ * forma aninhada que o Biome produz põe dois itens numa entrada só, e um teste de
+ * presença diria "tem sinal, tem chave, está bom" com a segunda chave perdida.
+ *
+ * `label:` e `href:` entram por **máximo** e não por soma, porque o mesmo item
+ * escreve os dois — somar daria dois sinais para uma chave e acusaria toda entrada
+ * normal. O espalhamento soma à parte: `...EXTRA` é item que não escreve nenhum dos
+ * dois, e era o furo da #394.
  */
-const SINAL_DE_ENTRADA = /label:|href:|^\s*\.\.\./;
+const sinaisDaEntrada = (entrada: string) =>
+  Math.max(
+    (entrada.match(/label:/g) ?? []).length,
+    (entrada.match(/href:/g) ?? []).length
+  ) + (entrada.match(/\.\.\.[A-Za-z_$]/g) ?? []).length;
 
 /**
  * Classifica as entradas de uma lista de moldura. Pura de propósito: recebe o
@@ -111,6 +131,72 @@ const SINAL_DE_ENTRADA = /label:|href:|^\s*\.\.\./;
  * do leitor de arquivo, e só fabricação à mão no `Footer.tsx` a alcançava —
  * então o buraco que ela tinha não podia ser provado por teste.
  */
+/**
+ * As entradas de uma lista, uma por item — e não uma por linha.
+ *
+ * O classificador abaixo lia linha. Deu certo enquanto toda entrada coube numa,
+ * e parou de dar na #501: acrescentar o segundo argumento a `caminho()` passou
+ * do limite de largura, e o Biome quebrou a entrada condicional do menu em três
+ * linhas. A marca `...`, que diz que a entrada vive atrás de bandeira, ficou
+ * numa linha; a chave da rota, noutra. O menu passou a declarar `produtos` como
+ * entrada fixa, e a lista de condicionais saiu vazia — três provas vermelhas de
+ * uma vez, o que é o comportamento certo de uma trava que lê fonte como texto.
+ *
+ * A junção usa **recuo**, que é o que o formatador de facto mexe: a entrada fica
+ * no recuo mínimo do corpo, e tudo mais fundo é continuação dela. O mínimo é medido
+ * no próprio corpo, e não é constante, porque o recuo varia com o aninhamento da
+ * lista — a razão pela qual o `trimStart` do classificador já existia.
+ *
+ * ## Uma entrada pode trazer vários itens, e isto já custou caro
+ *
+ * Juntar por recuo não distingue "continuação desta entrada" de "item de um array
+ * aninhado dentro dela". A forma abaixo é saída estável do Biome, e vem numa
+ * entrada só:
+ *
+ * ```
+ *   ...(MOSTRAR_PRODUTOS
+ *     ? [
+ *         { label: T.rotas.produtos, href: caminho("produtos", idioma) },
+ *         { label: T.rotas.termos, href: caminho("termos", idioma) },
+ *       ]
+ *     : []),
+ * ```
+ *
+ * A primeira versão desta função, na própria #501, lia só a **primeira** chave de
+ * cada entrada: `termos` sumia de `chaves`, de `condicionais` e de `naoLidos` ao
+ * mesmo tempo. Era o silêncio que o `SINAL_DE_ENTRADA` nasceu para impedir, e era
+ * pior do que o estado anterior — por linha, essa forma caía em `naoLidos`, que é
+ * falha alta. Revisão adversarial achou, reproduzindo no arquivo de verdade.
+ *
+ * Por isso o classificador casa `caminho()` com `/g` e conta sinais por entrada: a
+ * entrada acima entrega **duas** chaves condicionais, e uma entrada que carregue
+ * mais itens do que chaves cai em `naoLidos`.
+ *
+ * Comentário é tirado aqui, antes de juntar. Senão comentário que cite
+ * `caminho("x")` viraria rota linkada, e comentário mais fundo que o mínimo seria
+ * colado na entrada vizinha levando a chave citada junto.
+ */
+const porEntrada = (corpo: string) => {
+  const linhas = corpo.split("\n").filter((l) => {
+    const limpa = l.trimStart();
+    return (
+      limpa !== "" &&
+      !limpa.startsWith("//") &&
+      !limpa.startsWith("/*") &&
+      !limpa.startsWith("*")
+    );
+  });
+  if (!linhas.length) return [];
+  const recuoDe = (l: string) => l.length - l.trimStart().length;
+  const recuo = Math.min(...linhas.map(recuoDe));
+  const entradas: string[] = [];
+  for (const linha of linhas) {
+    if (recuoDe(linha) === recuo || !entradas.length) entradas.push(linha);
+    else entradas[entradas.length - 1] += ` ${linha.trim()}`;
+  }
+  return entradas;
+};
+
 function classificarEntradas(fonte: string, abridor: string, onde: string) {
   const inicio = fonte.indexOf(abridor);
   if (inicio < 0)
@@ -125,16 +211,33 @@ function classificarEntradas(fonte: string, abridor: string, onde: string) {
   const chaves: string[] = [];
   const condicionais: string[] = [];
   const naoLidos: string[] = [];
-  for (const linha of corpo.split("\n")) {
-    const achado = linha.match(/caminho\("([^"]+)"\)/);
-    if (achado) {
-      // `...` no início da entrada é a marca de que ela só existe com a
-      // bandeira ligada. `trimStart` porque o recuo varia com o aninhamento.
-      if (linha.trimStart().startsWith("...")) condicionais.push(achado[1]);
-      else chaves.push(achado[1]);
-      continue;
-    }
-    if (SINAL_DE_ENTRADA.test(linha)) naoLidos.push(`${onde}: ${linha.trim()}`);
+  for (const entrada of porEntrada(corpo)) {
+    // O segundo argumento é opcional na regex porque é opcional no código: o
+    // menu passou a escrever `caminho(chave, idioma)` na #501, e o rodapé ainda
+    // escreve `caminho(chave)` — ele é componente de servidor desenhado pelo
+    // `layout.tsx`, que fica fora do segmento `[locale]`, e por isso continua em
+    // `PENDENTES`. Quando ele também passar, a regex não precisa de voltar aqui.
+    //
+    // Sem o grupo opcional, a entrada do menu deixava de casar e caía em
+    // `naoLidos` — que é falha alta, e não silêncio. Foi assim que a #501 soube
+    // que tinha de mexer aqui.
+    //
+    // `/g` porque uma entrada pode trazer vários itens: ver `porEntrada`. Sem
+    // ele, item aninhado a partir do segundo sumia das três listas de uma vez.
+    const achadas = [...entrada.matchAll(/caminho\("([^"]+)"(?:,\s*[\w.]+)?\)/g)].map(
+      (m) => m[1]
+    );
+
+    // `...` no início da entrada é a marca de que ela só existe com a bandeira
+    // ligada, e vale para todos os itens dela. `trimStart` porque o recuo varia
+    // com o aninhamento.
+    if (entrada.trimStart().startsWith("...")) condicionais.push(...achadas);
+    else chaves.push(...achadas);
+
+    // Item a mais do que chave é item que esta função não soube ler. Vai para
+    // `naoLidos` em vez de sumir — é o que separa esta trava de uma que mente.
+    if (sinaisDaEntrada(entrada) > achadas.length)
+      naoLidos.push(`${onde}: ${entrada.trim()}`);
   }
   return { chaves, condicionais, naoLidos };
 }
@@ -182,6 +285,93 @@ describe("o classificador de entradas, com entrada fabricada", () => {
     );
     expect(r.condicionais).toEqual(["produtos"]);
     expect(r.chaves).toEqual([]);
+  });
+
+  it("entrada que o formatador quebrou em três continua sendo uma (#501)", () => {
+    // A quebra real, copiada do `Navigation.tsx` depois de a #501 acrescentar o
+    // segundo argumento: o `...` numa linha, a chave noutra. Lido por linha, o
+    // menu declarava `produtos` como entrada fixa e a lista de condicionais
+    // saía vazia.
+    const r = classificarEntradas(
+      lista(
+        "  ...(MOSTRAR_PRODUTOS",
+        '    ? [{ label: T.rotas.produtos, href: caminho("produtos", idioma) }]',
+        "    : []),"
+      ),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(r.condicionais, "a marca `...` não alcançou a chave").toEqual(["produtos"]);
+    expect(r.chaves, "condicional contada como fixa").toEqual([]);
+    expect(r.naoLidos).toEqual([]);
+  });
+
+  it("entrada com dois itens aninhados entrega as duas chaves (#501)", () => {
+    // A forma que a primeira versão da #501 lia pela metade, copiada do que o
+    // Biome de facto produz quando a condicional ganha um segundo item. Lida só
+    // a primeira chave, `termos` sumia de `chaves`, de `condicionais` e de
+    // `naoLidos` ao mesmo tempo — e `termos` está no sitemap, então a trava
+    // "rota atrás de bandeira fica fora do sitemap" passava calada.
+    const r = classificarEntradas(
+      lista(
+        "  ...(MOSTRAR_PRODUTOS",
+        "    ? [",
+        '        { label: T.rotas.produtos, href: caminho("produtos", idioma) },',
+        '        { label: T.rotas.termos, href: caminho("termos", idioma) },',
+        "      ]",
+        "    : []),"
+      ),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(r.condicionais, "item aninhado sumiu").toEqual(["produtos", "termos"]);
+    expect(r.chaves).toEqual([]);
+    expect(r.naoLidos).toEqual([]);
+  });
+
+  it("item aninhado sem chave não some: cai em naoLidos (#501)", () => {
+    // O outro lado da mesma forma: juntar por recuo também engole item que não
+    // entrega chave, e aí o furo da #394 voltaria inteiro um nível mais fundo.
+    const r = classificarEntradas(
+      lista(
+        "  ...(MOSTRAR_PRODUTOS",
+        "    ? [",
+        '        { label: T.rotas.produtos, href: caminho("produtos", idioma) },',
+        "        ...EXTRA,",
+        "      ]",
+        "    : []),"
+      ),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(r.naoLidos, "item sem chave foi engolido pela entrada").toHaveLength(1);
+  });
+
+  it("comentário que cita caminho() não vira rota linkada (#501)", () => {
+    // `porEntrada` tira comentário antes de juntar. Sem isso, docblock que
+    // explique um defeito citando `caminho("x")` viraria rota do menu — que é
+    // exatamente o defeito que a #498 mediu do outro lado, na varredura de
+    // `PENDENTES`.
+    const r = classificarEntradas(
+      lista(
+        '  // O defeito da #493 era `caminho("adms")`, sem idioma.',
+        '  { label: T.rotas.painel, href: caminho("painel", idioma) },'
+      ),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(r.chaves, "comentário entrou como rota").toEqual(["painel"]);
+    expect(r.naoLidos).toEqual([]);
+  });
+
+  it("chamada com idioma entrega a mesma chave que sem ele (#501)", () => {
+    const com = classificarEntradas(
+      lista('  { label: T.rotas.painel, href: caminho("painel", idioma) },'),
+      "const LINKS = [",
+      "fixture"
+    );
+    expect(com.chaves).toEqual(["painel"]);
+    expect(com.naoLidos).toEqual([]);
   });
 
   it("entrada espalhada de constante nomeada NÃO soma a zero: cai em naoLidos", () => {
@@ -251,7 +441,7 @@ const MOLDURAS = [
   {
     onde: "menu",
     arquivo: "src/components/Navigation.tsx",
-    abridor: "const itensDoMenu = (T: Moldura) => [",
+    abridor: "const itensDoMenu = (T: Moldura, idioma: Idioma) => [",
     condicionaisEsperadas: ["produtos"],
   },
 ];

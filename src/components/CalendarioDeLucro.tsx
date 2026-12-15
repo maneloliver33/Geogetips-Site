@@ -292,7 +292,7 @@ export function CalendarioDeLucro({
                       >
                         {clicavel ? (
                           <Link
-                            href={`${caminho("apostas")}${escreverConsulta({
+                            href={`${caminho("apostas", idioma)}${escreverConsulta({
                               aba: abaParaEndereco(aba),
                               grupo: grupoParaEndereco(grupo),
                               de: dia.iso,
