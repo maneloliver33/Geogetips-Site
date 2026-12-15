@@ -465,7 +465,6 @@ const PENDENTES = [
   "src/app/opengraph-image.tsx — o cartão de prévia, que fica fora do segmento",
   "src/components/AvisoDados.tsx — os sete avisos de falha de leitura",
   "src/components/Telegram.tsx — o rótulo do botão e a seção da lista de espera",
-  "src/components/CalculadoraEV.tsx — as vinte seções que leem o dicionário desta tela, uma delas num parâmetro padrão",
 ];
 
 /**

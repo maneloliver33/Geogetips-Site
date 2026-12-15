@@ -1,6 +1,6 @@
 "use client";
 
-import { IDIOMA_PADRAO } from "@/lib/caminhos";
+import { useIdioma } from "@/hooks/useIdioma";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -56,18 +56,35 @@ import type { Trecho } from "@/texto/forma";
  * não compila.
  */
 /**
- * O dicionário desta tela, lido uma vez por módulo e **no idioma padrão**.
+ * O dicionário desta tela, para tipar a fatia que cada seção recebe.
  *
- * É a única tela do site que ficou assim depois da #444, e não por
- * esquecimento. As vinte e tantas seções deste arquivo leem `T`, uma delas
- * num **parâmetro padrão** (`Espera`), onde hook não pode ser chamado — então
- * passar o idioma aqui é reforma de estrutura do arquivo, não troca de
- * argumento, e isso tem issue própria.
+ * Mesmo molde de `type Moldura` em `Navigation.tsx` e de `type Texto` na home:
+ * o acessador não exporta tipo, e `ReturnType` evita declarar o formato duas
+ * vezes.
  *
- * Não fica silencioso: a lista `PENDENTES` de `src/lib/caminhos.test.ts`
- * acusa este arquivo, e a varredura que a alimenta enxerga esta linha.
+ * ## Por que esta tela foi a última (#454)
+ *
+ * A #444 passou o idioma aos vinte acessadores de `src/texto`, e dezenove telas
+ * seguiram junto. Esta ficou: o `T` era lido uma vez no escopo do módulo, e as
+ * seções deste arquivo o liam de lá — incluindo um **parâmetro padrão**
+ * (`Espera`), onde hook não pode ser chamado. Mover a leitura para dentro do
+ * componente, sozinho, dava 43 erros de `T` indefinido.
+ *
+ * O que destravou foi medir: das 114 leituras, **71 estavam dentro do próprio
+ * `CalculadoraEV`** e saíram de graça. As outras 43 estavam em doze seções, e
+ * **cada uma lê exatamente uma raiz** do dicionário. Então cada seção recebe a
+ * **sua fatia**, nomeada pelo que ela é, em vez do `T` inteiro: o tipo diz o que
+ * aquela seção lê, e quem chama não pode passar a fatia errada sem o compilador
+ * reclamar.
+ *
+ * O parâmetro padrão deixou de ser problema sem deixar de existir: em
+ * desestruturação, um padrão pode referir nome ligado antes no mesmo molde, e
+ * `{ resultado, texto = resultado.espera }` lê da prop em vez do módulo.
+ *
+ * Passar `idioma` em vez da fatia daria doze leituras onde há uma — é o
+ * argumento que o docblock de `itensDoMenu` (`Navigation.tsx`) já registrava.
  */
-const T = textoDaCalculadora(IDIOMA_PADRAO);
+type Texto = ReturnType<typeof textoDaCalculadora>;
 
 const MODOS = ["justa", "hold", "surebet", "multipla"] as const;
 
@@ -259,6 +276,7 @@ function Frase({
 }
 
 function Campo({
+  campo,
   id,
   rotulo,
   valor,
@@ -269,6 +287,7 @@ function Campo({
   sufixo,
   destaque,
 }: {
+  campo: Texto["campo"];
   id: string;
   rotulo: string;
   valor: string;
@@ -281,7 +300,7 @@ function Campo({
   destaque?: boolean;
 }) {
   const idErro = `${id}-erro`;
-  const campo = useDigitacao(tipo, valor, onChange);
+  const entrada = useDigitacao(tipo, valor, onChange);
   return (
     <div className="space-y-1.5 min-w-0">
       <label
@@ -295,8 +314,8 @@ function Campo({
       <div className="relative">
         <input
           id={id}
-          {...campo}
-          placeholder={T.campo.exemplo(exemplo)}
+          {...entrada}
+          placeholder={campo.exemplo(exemplo)}
           aria-invalid={erro || undefined}
           aria-describedby={erro ? idErro : undefined}
           className={`${CLASSE_CAMPO} ${sufixo ? "pr-8" : ""} ${
@@ -321,7 +340,7 @@ function Campo({
           id={idErro}
           className="text-[11.5px] leading-snug text-[var(--red)] font-semibold"
         >
-          {T.campo.erro[tipo]}
+          {campo.erro[tipo]}
         </p>
       )}
     </div>
@@ -330,12 +349,14 @@ function Campo({
 
 /** Quantos resultados tem o mercado: lista, e não botões, porque vai até 8. */
 function SeletorDeResultados({
+  mercado,
   id,
   rotulo,
   valor,
   maximo,
   onChange,
 }: {
+  mercado: Texto["mercado"];
   id: string;
   rotulo: string;
   valor: number;
@@ -352,7 +373,7 @@ function SeletorDeResultados({
     >
       {Array.from({ length: maximo - 1 }, (_, i) => i + 2).map((n) => (
         <option key={n} value={n}>
-          {T.mercado.quantos(n)}
+          {mercado.quantos(n)}
         </option>
       ))}
     </select>
@@ -395,11 +416,16 @@ function Bloco({
 
 /** As odds de todos os resultados de um mercado, numa grade só. */
 function OddsDoMercado({
+  mercado,
+  campo,
   prefixo,
   selecao,
   lida,
   onChange,
 }: {
+  mercado: Texto["mercado"];
+  /** Repassada ao `Campo`, que é desenhado aqui dentro. */
+  campo: Texto["campo"];
   prefixo: string;
   selecao: SelecaoDigitada;
   lida: ReturnType<typeof lerSelecao>;
@@ -408,8 +434,9 @@ function OddsDoMercado({
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-start">
       <Campo
+        campo={campo}
         id={`${prefixo}-analisada`}
-        rotulo={T.mercado.analisada}
+        rotulo={mercado.analisada}
         exemplo="1.90"
         destaque
         valor={selecao.analisada}
@@ -418,13 +445,14 @@ function OddsDoMercado({
       />
       {lida.contrarias.map((c, i) => (
         <Campo
+          campo={campo}
           // biome-ignore lint/suspicious/noArrayIndexKey: a posição é a identidade do campo, e a lista só cresce e encolhe pelo fim.
           key={i}
           id={`${prefixo}-contraria-${i + 1}`}
           rotulo={
             selecao.resultados === 2
-              ? T.mercado.contraria
-              : T.mercado.contrariaNumerada(i + 1)
+              ? mercado.contraria
+              : mercado.contrariaNumerada(i + 1)
           }
           exemplo={selecao.resultados === 2 ? "1.90" : "3.60"}
           valor={selecao.contrarias[i]}
@@ -446,7 +474,15 @@ function OddsDoMercado({
  * Não é região viva: o resultado já é, e as duas juntas faziam o leitor de
  * tela anunciar a mesma odd duas vezes a cada tecla.
  */
-function OddDeComparacao({ rotulo, odd }: { rotulo: string; odd: number | null }) {
+function OddDeComparacao({
+  campo,
+  rotulo,
+  odd,
+}: {
+  campo: Texto["campo"];
+  rotulo: string;
+  odd: number | null;
+}) {
   return (
     <div className="space-y-1.5 min-w-0">
       <span className="block text-xs font-bold text-[var(--text-2)] truncate">
@@ -456,7 +492,7 @@ function OddDeComparacao({ rotulo, odd }: { rotulo: string; odd: number | null }
         {odd !== null ? (
           formatarOddJusta(odd)
         ) : (
-          <span className="text-[var(--text-3)]">{T.campo.semOdd}</span>
+          <span className="text-[var(--text-3)]">{campo.semOdd}</span>
         )}
       </div>
     </div>
@@ -465,16 +501,18 @@ function OddDeComparacao({ rotulo, odd }: { rotulo: string; odd: number | null }
 
 /** "How to use" de cada modo, com o botão que preenche o exemplo. */
 function ComoUsar({
+  ajuda,
   children,
   onExemplo,
 }: {
+  ajuda: Texto["ajuda"];
   children: ReactNode;
   onExemplo: () => void;
 }) {
   return (
     <details className="group rounded-xl border border-tinta/[0.07] bg-[var(--bg-soft)]">
       <summary className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-xs font-bold text-[var(--text)] hover:text-[var(--accent)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] rounded-xl transition-colors">
-        {T.ajuda.titulo}
+        {ajuda.titulo}
         <Plus
           className="w-3.5 h-3.5 text-[var(--text-3)] transition-transform duration-200 group-open:rotate-45"
           aria-hidden="true"
@@ -487,7 +525,7 @@ function ComoUsar({
           onClick={onExemplo}
           className="mt-1 inline-flex items-center px-3 py-1.5 rounded-full border border-tinta/[0.1] bg-[var(--bg-card)] text-xs font-bold text-[var(--accent)] hover:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] transition-colors"
         >
-          {T.ajuda.exemplo}
+          {ajuda.exemplo}
         </button>
       </div>
     </details>
@@ -507,9 +545,11 @@ function Detalhe({ rotulo, valor }: { rotulo: string; valor: string }) {
 
 /** Veredito de valor esperado: a pílula, o número grande e a frase em reais. */
 function Veredito({
+  veredito,
   valorEsperado,
   oddJusta,
 }: {
+  veredito: Texto["veredito"];
   valorEsperado: number;
   oddJusta: number;
 }) {
@@ -524,7 +564,7 @@ function Veredito({
             : "bg-[var(--red-soft)] text-[var(--red)]"
         }`}
       >
-        {temValor ? T.veredito.comValor : T.veredito.semValor}
+        {temValor ? veredito.comValor : veredito.semValor}
       </span>
       <div
         className={`font-serif text-5xl tracking-tight leading-none ${
@@ -535,7 +575,7 @@ function Veredito({
       </div>
       <p className="text-xs text-[var(--text-2)] leading-relaxed">
         <Frase
-          partes={T.veredito.frase({
+          partes={veredito.frase({
             aposta: formatarReais(100, moeda),
             retorno: formatarReais(100 * (1 + valorEsperado), moeda),
             oddJusta: formatarOddJusta(oddJusta),
@@ -570,11 +610,19 @@ const CHAVE_GESTAO = "geogetips:kelly";
  * usa a unidade escolhida no Painel, a mesma do resto do site.
  */
 function StakeRecomendada({
+  textoDaStake,
   odd,
   probabilidade,
   gestao,
   onGestao,
 }: {
+  /**
+   * A fatia do dicionário desta seção. Único lugar deste arquivo em que a prop
+   * não se chama como a fatia: `stake` já é o valor que `stakeDeKelly()`
+   * devolve logo abaixo, e é dele o nome — a seção existe para o mostrar.
+   * Renomear o cálculo para dar lugar ao texto seria ao contrário.
+   */
+  textoDaStake: Texto["stake"];
   odd: number;
   probabilidade: number;
   gestao: Gestao;
@@ -597,15 +645,15 @@ function StakeRecomendada({
     <div className="rounded-xl border border-tinta/[0.07] bg-[var(--bg-soft)] p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-3)]">
-          {T.stake.titulo}
+          {textoDaStake.titulo}
         </h3>
         <span className="text-[10.5px] font-bold text-[var(--text-3)]">
-          {T.stake.kelly(T.stake.fracoes[gestao.fracao].naFrase)}
+          {textoDaStake.kelly(textoDaStake.fracoes[gestao.fracao].naFrase)}
         </span>
       </div>
 
       {!bancaValida ? (
-        <p className="text-xs text-[var(--text-2)]">{T.stake.semBanca}</p>
+        <p className="text-xs text-[var(--text-2)]">{textoDaStake.semBanca}</p>
       ) : stake.unidades > 0 ? (
         <div className="space-y-1.5">
           <p className="font-mono text-3xl font-bold leading-none text-[var(--text)]">
@@ -613,7 +661,7 @@ function StakeRecomendada({
           </p>
           <p className="text-xs text-[var(--text-2)] leading-relaxed">
             <Frase
-              partes={T.stake.linha({
+              partes={textoDaStake.linha({
                 daBanca: porcento(stake.fracaoDaBanca),
                 emReais: formatarReais(stake.unidades * unidade, moeda),
                 unidade: formatarReais(unidade, moeda),
@@ -622,7 +670,7 @@ function StakeRecomendada({
           </p>
           {stake.fracaoDaBanca > STAKE_ALTA && (
             <p className="text-[11.5px] leading-snug font-semibold text-[var(--red)]">
-              {T.stake.alta(porcento(STAKE_ALTA, 0))}
+              {textoDaStake.alta(porcento(STAKE_ALTA, 0))}
             </p>
           )}
         </div>
@@ -631,7 +679,9 @@ function StakeRecomendada({
           <p className="font-mono text-3xl font-bold leading-none text-[var(--text)]">
             0u
           </p>
-          <p className="text-xs text-[var(--text-2)] leading-relaxed">{T.stake.zero}</p>
+          <p className="text-xs text-[var(--text-2)] leading-relaxed">
+            {textoDaStake.zero}
+          </p>
         </div>
       )}
 
@@ -641,7 +691,7 @@ function StakeRecomendada({
             id="rotulo-fracao-kelly"
             className="block text-[11px] font-bold text-[var(--text-2)]"
           >
-            {T.stake.fracao}
+            {textoDaStake.fracao}
           </span>
           {/* biome-ignore lint/a11y/useSemanticElements: o que a regra pede no lugar é <fieldset>, que chega com borda, margem e padding do navegador; aqui é uma barra de botões, como as outras do site. */}
           <div
@@ -661,7 +711,7 @@ function StakeRecomendada({
                     : "text-[var(--text-2)] hover:text-[var(--accent)]"
                 }`}
               >
-                {T.stake.fracoes[f].sozinho}
+                {textoDaStake.fracoes[f].sozinho}
               </button>
             ))}
           </div>
@@ -671,7 +721,7 @@ function StakeRecomendada({
             htmlFor="kelly-banca"
             className="block text-[11px] font-bold text-[var(--text-2)]"
           >
-            {T.stake.banca}
+            {textoDaStake.banca}
           </label>
           <div className="relative">
             <input
@@ -687,19 +737,25 @@ function StakeRecomendada({
               aria-hidden="true"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[var(--text-3)] pointer-events-none"
             >
-              {T.stake.sufixoDaBanca}
+              {textoDaStake.sufixoDaBanca}
             </span>
           </div>
         </div>
       </div>
       <p id="kelly-banca-ajuda" className="text-[11px] text-[var(--text-3)] leading-snug">
-        {T.stake.ajudaDaBanca}
+        {textoDaStake.ajudaDaBanca}
       </p>
     </div>
   );
 }
 
-function Espera({ texto = T.resultado.espera }: { texto?: string }) {
+function Espera({
+  resultado,
+  texto = resultado.espera,
+}: {
+  resultado: Texto["resultado"];
+  texto?: string;
+}) {
   return (
     <p className="text-sm text-[var(--text-3)] text-center py-10 px-4 border border-dashed border-tinta/[0.12] rounded-xl">
       {texto}
@@ -714,23 +770,25 @@ function Espera({ texto = T.resultado.espera }: { texto?: string }) {
  * procurar odd nas outras casas.
  */
 function FaltaAEncontrada({
+  faltaAOdd,
   oddJusta,
-  campo = T.faltaAOdd.aEncontrada,
+  campo = faltaAOdd.aEncontrada,
 }: {
+  faltaAOdd: Texto["faltaAOdd"];
   oddJusta: number;
   campo?: string;
 }) {
   return (
     <div className="space-y-2">
       <span className="block text-[10.5px] font-bold uppercase tracking-wider text-[var(--text-3)]">
-        {T.faltaAOdd.titulo}
+        {faltaAOdd.titulo}
       </span>
       <div className="font-mono text-4xl font-bold leading-none text-[var(--text)]">
         {formatarOddJusta(oddJusta)}
       </div>
       <p className="text-xs text-[var(--text-2)] leading-relaxed">
         <Frase
-          partes={T.faltaAOdd.frase({ campo, oddJusta: formatarOddJusta(oddJusta) })}
+          partes={faltaAOdd.frase({ campo, oddJusta: formatarOddJusta(oddJusta) })}
         />
       </p>
     </div>
@@ -741,7 +799,15 @@ function FaltaAEncontrada({
  * O resultado em uma linha, só no celular, logo abaixo dos campos. Toca e vai
  * para o resultado completo.
  */
-function Resumo({ tom, children }: { tom: "verde" | "vermelho"; children: ReactNode }) {
+function Resumo({
+  resumo,
+  tom,
+  children,
+}: {
+  resumo: Texto["resumo"];
+  tom: "verde" | "vermelho";
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -756,7 +822,7 @@ function Resumo({ tom, children }: { tom: "verde" | "vermelho"; children: ReactN
     >
       <span>{children}</span>
       <span className="shrink-0 inline-flex items-center gap-1">
-        {T.resumo.ver}
+        {resumo.ver}
         <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
       </span>
     </button>
@@ -765,11 +831,14 @@ function Resumo({ tom, children }: { tom: "verde" | "vermelho"; children: ReactN
 
 /** O resumo dos modos que dão stake: valor esperado e unidades pelo Kelly. */
 function ResumoDeValor({
+  resumo,
   valorEsperado,
   odd,
   probabilidade,
   gestao,
 }: {
+  /** A sua, e a mesma que ela repassa ao `Resumo`. */
+  resumo: Texto["resumo"];
   valorEsperado: number;
   odd: number;
   probabilidade: number;
@@ -779,22 +848,24 @@ function ResumoDeValor({
   const banca = lerNumeroDigitado(gestao.banca, LOCALE_DE_ENTRADA, moeda);
   const stake = stakeDeKelly(odd, probabilidade, gestao.fracao, banca ?? 0);
   return (
-    <Resumo tom={valorEsperado > 0 ? "verde" : "vermelho"}>
+    <Resumo resumo={resumo} tom={valorEsperado > 0 ? "verde" : "vermelho"}>
       {valorEsperado > 0
-        ? T.resumo.comValor({
+        ? resumo.comValor({
             valor: formatarPorcentagem(valorEsperado * 100),
             unidades: banca ? formatarUnidadesSemSinal(stake.unidades) : "",
           })
-        : T.resumo.semValor(porcento(valorEsperado, 2))}
+        : resumo.semValor(porcento(valorEsperado, 2))}
     </Resumo>
   );
 }
 
 function ResultadoDaSurebet({
+  surebet,
   investimento,
   odds,
   passo,
 }: {
+  surebet: Texto["surebet"];
   investimento: number;
   odds: number[];
   passo: number;
@@ -806,18 +877,18 @@ function ResultadoDaSurebet({
   // do real (#241): em iene o menor degrau é 1, e apostas de ¥333 não estão
   // arredondadas coisa nenhuma.
   const arredondado = passo > pisoDaUnidade(moeda);
-  const menorDegrau = T.surebet.menorDegrau(prefixoDeMoeda(moeda), pisoDaUnidade(moeda));
+  const menorDegrau = surebet.menorDegrau(prefixoDeMoeda(moeda), pisoDaUnidade(moeda));
   if (r.existe && !r.ehSurebet) {
     // As odds fecham abaixo de 100%, mas as apostas arredondadas não: dizer
     // "No surebet" aqui seria mentir sobre o mercado.
     return (
       <div className="space-y-2">
         <span className="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--red-soft)] text-[var(--red)]">
-          {T.surebet.selo.semLucro}
+          {surebet.selo.semLucro}
         </span>
         <p className="text-sm text-[var(--text-2)] leading-relaxed">
           <Frase
-            partes={T.surebet.semLucro({
+            partes={surebet.semLucro({
               soma: porcento(1 + margem(odds)),
               investimento: formatarReais(investimento, moeda),
               arredondado,
@@ -832,11 +903,11 @@ function ResultadoDaSurebet({
     return (
       <div className="space-y-2">
         <span className="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--red-soft)] text-[var(--red)]">
-          {T.surebet.selo.naoHa}
+          {surebet.selo.naoHa}
         </span>
         <p className="text-sm text-[var(--text-2)] leading-relaxed">
           <Frase
-            partes={T.surebet.naoHa({
+            partes={surebet.naoHa({
               soma: porcento(1 + margem(odds)),
               perda: formatarReais(Math.abs(r.lucro), moeda),
             })}
@@ -849,14 +920,14 @@ function ResultadoDaSurebet({
     <div className="space-y-5">
       <div className="space-y-2">
         <span className="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-[var(--green-soft)] text-[var(--green)]">
-          {T.surebet.selo.existe}
+          {surebet.selo.existe}
         </span>
         <div className="font-serif text-5xl tracking-tight leading-none text-[var(--green)]">
           {formatarPorcentagem(r.roi * 100)}
         </div>
         <p className="text-xs text-[var(--text-2)] leading-relaxed">
           <Frase
-            partes={T.surebet.lucro({
+            partes={surebet.lucro({
               lucro: formatarReais(r.lucro, moeda),
               maximo: formatarReais(r.lucroMaximo, moeda),
               temMaximo: arredondado && r.lucroMaximo > r.lucro,
@@ -868,20 +939,20 @@ function ResultadoDaSurebet({
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
-          <caption className="sr-only">{T.surebet.tabela.legenda}</caption>
+          <caption className="sr-only">{surebet.tabela.legenda}</caption>
           <thead className="text-[10.5px] uppercase tracking-wider text-[var(--text-3)]">
             <tr>
               <th scope="col" className="text-left font-bold pb-2">
-                {T.surebet.tabela.resultado}
+                {surebet.tabela.resultado}
               </th>
               <th scope="col" className="text-right font-bold pb-2">
-                {T.surebet.tabela.odd}
+                {surebet.tabela.odd}
               </th>
               <th scope="col" className="text-right font-bold pb-2">
-                {T.surebet.tabela.apostar}
+                {surebet.tabela.apostar}
               </th>
               <th scope="col" className="text-right font-bold pb-2">
-                {T.surebet.tabela.retorno}
+                {surebet.tabela.retorno}
               </th>
             </tr>
           </thead>
@@ -923,6 +994,7 @@ function ResultadoDaSurebet({
  * o que foi digitado. O modo vai para o endereço, para o link abrir nele.
  */
 export function CalculadoraEV() {
+  const T = textoDaCalculadora(useIdioma());
   const [modo, setModo] = useState<Modo>("justa");
 
   useEstadoNaUrl({ modo: modo === "justa" ? "" : modo }, (lidos) => {
@@ -1010,6 +1082,7 @@ export function CalculadoraEV() {
           descricao={T.referencia.descricaoDaJusta}
           acao={
             <SeletorDeResultados
+              mercado={T.mercado}
               id="justa-resultados"
               rotulo={T.mercado.aria}
               valor={justa.resultados}
@@ -1019,6 +1092,8 @@ export function CalculadoraEV() {
           }
         >
           <OddsDoMercado
+            mercado={T.mercado}
+            campo={T.campo}
             prefixo="justa"
             selecao={justa}
             lida={lida}
@@ -1028,6 +1103,7 @@ export function CalculadoraEV() {
         <Bloco titulo={T.onde.titulo} descricao={T.onde.descricao}>
           <div className="grid grid-cols-2 gap-3 sm:max-w-sm items-start">
             <Campo
+              campo={T.campo}
               id="justa-encontrada"
               rotulo={T.mercado.encontrada}
               exemplo="2.10"
@@ -1036,13 +1112,18 @@ export function CalculadoraEV() {
               erro={encontrada.erro}
               onChange={(v) => setJusta({ ...justa, encontrada: v })}
             />
-            <OddDeComparacao rotulo={T.mercado.oddJusta} odd={lida.oddJusta} />
+            <OddDeComparacao
+              campo={T.campo}
+              rotulo={T.mercado.oddJusta}
+              odd={lida.oddJusta}
+            />
           </div>
         </Bloco>
       </>
     );
     ajuda = (
       <ComoUsar
+        ajuda={T.ajuda}
         onExemplo={() =>
           setJusta({
             ...exemploDeSelecao(3, "2.00", ["3.40", "3.60"]),
@@ -1066,8 +1147,13 @@ export function CalculadoraEV() {
       );
       resultado = (
         <div className="space-y-5">
-          <Veredito valorEsperado={r.valorEsperado} oddJusta={r.oddJusta} />
+          <Veredito
+            veredito={T.veredito}
+            valorEsperado={r.valorEsperado}
+            oddJusta={r.oddJusta}
+          />
           <StakeRecomendada
+            textoDaStake={T.stake}
             odd={encontrada.valor}
             probabilidade={r.probabilidadeJusta}
             gestao={gestao}
@@ -1086,6 +1172,7 @@ export function CalculadoraEV() {
       );
       resumo = (
         <ResumoDeValor
+          resumo={T.resumo}
           valorEsperado={r.valorEsperado}
           odd={encontrada.valor}
           probabilidade={r.probabilidadeJusta}
@@ -1093,7 +1180,7 @@ export function CalculadoraEV() {
         />
       );
     } else if (lida.oddJusta !== null) {
-      resultado = <FaltaAEncontrada oddJusta={lida.oddJusta} />;
+      resultado = <FaltaAEncontrada faltaAOdd={T.faltaAOdd} oddJusta={lida.oddJusta} />;
     }
   } else if (modo === "hold") {
     const base = lerCampoDeOdd(hold.base);
@@ -1110,6 +1197,7 @@ export function CalculadoraEV() {
         <Bloco titulo={T.referencia.titulo} descricao={T.referencia.descricaoDoHold}>
           <div className="grid grid-cols-2 gap-3 sm:max-w-sm items-start">
             <Campo
+              campo={T.campo}
               id="hold-base"
               rotulo={T.hold.base}
               exemplo="1.90"
@@ -1119,6 +1207,7 @@ export function CalculadoraEV() {
               onChange={(v) => setHold({ ...hold, base: v })}
             />
             <Campo
+              campo={T.campo}
               id="hold-margem"
               rotulo={T.hold.margem}
               exemplo="4"
@@ -1133,6 +1222,7 @@ export function CalculadoraEV() {
         <Bloco titulo={T.onde.titulo} descricao={T.onde.descricao}>
           <div className="grid grid-cols-2 gap-3 sm:max-w-sm items-start">
             <Campo
+              campo={T.campo}
               id="hold-encontrada"
               rotulo={T.mercado.encontrada}
               exemplo="2.10"
@@ -1141,13 +1231,14 @@ export function CalculadoraEV() {
               erro={encontrada.erro}
               onChange={(v) => setHold({ ...hold, encontrada: v })}
             />
-            <OddDeComparacao rotulo={T.mercado.oddJusta} odd={oddJusta} />
+            <OddDeComparacao campo={T.campo} rotulo={T.mercado.oddJusta} odd={oddJusta} />
           </div>
         </Bloco>
       </>
     );
     ajuda = (
       <ComoUsar
+        ajuda={T.ajuda}
         onExemplo={() => setHold({ base: "1.90", margem: "4", encontrada: "2.10" })}
       >
         <p>{T.hold.ajuda1}</p>
@@ -1159,8 +1250,13 @@ export function CalculadoraEV() {
       const r = calcularPorHold(base.valor, margemLida, encontrada.valor);
       resultado = (
         <div className="space-y-5">
-          <Veredito valorEsperado={r.valorEsperado} oddJusta={r.oddJusta} />
+          <Veredito
+            veredito={T.veredito}
+            valorEsperado={r.valorEsperado}
+            oddJusta={r.oddJusta}
+          />
           <StakeRecomendada
+            textoDaStake={T.stake}
             odd={encontrada.valor}
             probabilidade={r.probabilidadeJusta}
             gestao={gestao}
@@ -1182,6 +1278,7 @@ export function CalculadoraEV() {
       );
       resumo = (
         <ResumoDeValor
+          resumo={T.resumo}
           valorEsperado={r.valorEsperado}
           odd={encontrada.valor}
           probabilidade={r.probabilidadeJusta}
@@ -1189,7 +1286,7 @@ export function CalculadoraEV() {
         />
       );
     } else if (oddJusta !== null) {
-      resultado = <FaltaAEncontrada oddJusta={oddJusta} />;
+      resultado = <FaltaAEncontrada faltaAOdd={T.faltaAOdd} oddJusta={oddJusta} />;
     }
   } else if (modo === "surebet") {
     const investimento = lerNumeroDigitado(
@@ -1207,6 +1304,7 @@ export function CalculadoraEV() {
           descricao={T.surebet.odds.descricao}
           acao={
             <SeletorDeResultados
+              mercado={T.mercado}
               id="surebet-resultados"
               rotulo={T.mercado.aria}
               valor={surebet.resultados}
@@ -1218,6 +1316,7 @@ export function CalculadoraEV() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-start">
             {odds.map((o, i) => (
               <Campo
+                campo={T.campo}
                 // biome-ignore lint/suspicious/noArrayIndexKey: a posição é a identidade do campo, e a lista só cresce e encolhe pelo fim.
                 key={i}
                 id={`surebet-odd-${i + 1}`}
@@ -1243,6 +1342,7 @@ export function CalculadoraEV() {
           <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
             <div className="w-44 max-w-full">
               <Campo
+                campo={T.campo}
                 id="surebet-investimento"
                 rotulo={T.surebet.investimento(moeda)}
                 exemplo="100.00"
@@ -1288,6 +1388,7 @@ export function CalculadoraEV() {
     );
     ajuda = (
       <ComoUsar
+        ajuda={T.ajuda}
         onExemplo={() =>
           setSurebet({
             ...SUREBET_VAZIA,
@@ -1305,6 +1406,7 @@ export function CalculadoraEV() {
       const valores = odds.map((o) => o.valor as number);
       resultado = (
         <ResultadoDaSurebet
+          surebet={T.surebet}
           investimento={investimento}
           odds={valores}
           passo={passoEfetivo}
@@ -1312,7 +1414,7 @@ export function CalculadoraEV() {
       );
       const r = calcularSurebet(investimento, valores, passoEfetivo, casasDaMoeda(moeda));
       resumo = (
-        <Resumo tom={r.ehSurebet ? "verde" : "vermelho"}>
+        <Resumo resumo={T.resumo} tom={r.ehSurebet ? "verde" : "vermelho"}>
           {r.ehSurebet
             ? T.surebet.resumo.comLucro({
                 roi: formatarPorcentagem(r.roi * 100),
@@ -1359,6 +1461,7 @@ export function CalculadoraEV() {
                   </span>
                   <div className="flex items-center gap-2">
                     <SeletorDeResultados
+                      mercado={T.mercado}
                       id={`multipla-${i + 1}-resultados`}
                       rotulo={T.multipla.resultadosDaSelecao(i + 1)}
                       valor={s.resultados}
@@ -1378,6 +1481,8 @@ export function CalculadoraEV() {
                   </div>
                 </div>
                 <OddsDoMercado
+                  mercado={T.mercado}
+                  campo={T.campo}
                   prefixo={`multipla-${i + 1}`}
                   selecao={s}
                   lida={lidas[i]}
@@ -1412,6 +1517,7 @@ export function CalculadoraEV() {
         <Bloco titulo={T.onde.titulo} descricao={T.onde.descricaoDaMultipla}>
           <div className="grid grid-cols-2 gap-3 sm:max-w-sm items-start">
             <Campo
+              campo={T.campo}
               id="multipla-odd"
               rotulo={T.multipla.odd}
               exemplo="4.60"
@@ -1420,13 +1526,14 @@ export function CalculadoraEV() {
               erro={multipla.erro}
               onChange={setOddMultipla}
             />
-            <OddDeComparacao rotulo={T.mercado.oddJusta} odd={oddJusta} />
+            <OddDeComparacao campo={T.campo} rotulo={T.mercado.oddJusta} odd={oddJusta} />
           </div>
         </Bloco>
       </>
     );
     ajuda = (
       <ComoUsar
+        ajuda={T.ajuda}
         onExemplo={() => {
           setSelecoes([
             exemploDeSelecao(2, "1.90", ["1.90"]),
@@ -1451,8 +1558,13 @@ export function CalculadoraEV() {
       );
       resultado = (
         <div className="space-y-5">
-          <Veredito valorEsperado={r.valorEsperado} oddJusta={r.oddJusta} />
+          <Veredito
+            veredito={T.veredito}
+            valorEsperado={r.valorEsperado}
+            oddJusta={r.oddJusta}
+          />
           <StakeRecomendada
+            textoDaStake={T.stake}
             odd={multipla.valor}
             probabilidade={r.probabilidadeJusta}
             gestao={gestao}
@@ -1480,6 +1592,7 @@ export function CalculadoraEV() {
       );
       resumo = (
         <ResumoDeValor
+          resumo={T.resumo}
           valorEsperado={r.valorEsperado}
           odd={multipla.valor}
           probabilidade={r.probabilidadeJusta}
@@ -1488,7 +1601,11 @@ export function CalculadoraEV() {
       );
     } else if (oddJusta !== null) {
       resultado = (
-        <FaltaAEncontrada oddJusta={oddJusta} campo={T.faltaAOdd.aDaMultipla} />
+        <FaltaAEncontrada
+          faltaAOdd={T.faltaAOdd}
+          oddJusta={oddJusta}
+          campo={T.faltaAOdd.aDaMultipla}
+        />
       );
     }
   }
@@ -1554,7 +1671,7 @@ export function CalculadoraEV() {
           <h2 className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-3)] mb-4">
             {T.resultado.titulo}
           </h2>
-          {resultado ?? <Espera />}
+          {resultado ?? <Espera resultado={T.resultado} />}
         </section>
       </div>
     </div>
