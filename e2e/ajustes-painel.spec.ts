@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { telaHidratada } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -129,6 +130,9 @@ test("Lucro por dia vem antes de Top Casas", async ({ page }) => {
 test("no celular, o menu tem a FAQ depois de Estatísticas", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(ROTA.home);
+  // O botão vem no HTML do servidor, mas `#menu-mobile` só nasce com o estado do
+  // React: clicar antes de a tela hidratar perde o clique para sempre (#505).
+  await telaHidratada(page);
   await page.getByRole("button", { name: "Open menu" }).click();
   const itens = await page
     .getByRole("navigation", { name: "Menu" })

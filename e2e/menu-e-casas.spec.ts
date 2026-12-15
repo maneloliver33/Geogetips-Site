@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { dataComoATelaEscreve, verEmDinheiro } from "./ajudantes";
+import { dataComoATelaEscreve, telaHidratada, verEmDinheiro } from "./ajudantes";
 import { ROTA, dentro, fim } from "./rotas";
 
 /**
@@ -10,6 +10,9 @@ import { ROTA, dentro, fim } from "./rotas";
 test("o menu do celular fecha ao tocar na página em que se está", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(ROTA.painel);
+  // O botão vem no HTML do servidor, mas `#menu-mobile` só nasce com o estado do
+  // React: clicar antes de a tela hidratar perde o clique para sempre (#505).
+  await telaHidratada(page);
   await page.getByRole("button", { name: "Open menu" }).click();
   const menu = page.locator("#menu-mobile");
   await expect(menu).toBeVisible();
@@ -23,6 +26,9 @@ test("com o menu aberto, alargar a tela fecha o menu e devolve a rolagem", async
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(ROTA.apostas);
+  // O botão vem no HTML do servidor, mas `#menu-mobile` só nasce com o estado do
+  // React: clicar antes de a tela hidratar perde o clique para sempre (#505).
+  await telaHidratada(page);
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.locator("#menu-mobile")).toBeVisible();
   expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
@@ -171,6 +177,12 @@ test("a página que não existe oferece os seis destinos do menu", async ({ page
     .getByRole("navigation", { name: "Site shortcuts" })
     .getByRole("link");
   await expect(atalhos).toHaveCount(6);
-  await expect(atalhos.filter({ hasText: "Tipsters" })).toHaveAttribute("href", ROTA.adms);
-  await expect(atalhos.filter({ hasText: "FAQ" })).toHaveAttribute("href", ROTA.perguntas);
+  await expect(atalhos.filter({ hasText: "Tipsters" })).toHaveAttribute(
+    "href",
+    ROTA.adms
+  );
+  await expect(atalhos.filter({ hasText: "FAQ" })).toHaveAttribute(
+    "href",
+    ROTA.perguntas
+  );
 });
