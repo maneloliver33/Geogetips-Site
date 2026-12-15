@@ -459,7 +459,6 @@ const PENDENTES = [
   "src/components/Footer.tsx — os nove links do rodapé, e o dicionário da moldura",
   "src/app/not-found.tsx — os seis atalhos, o botão de voltar, e dois dicionários",
   "src/app/layout.tsx — o `lang` do <html>, e os dicionários de moldura e de rotas",
-  "src/texto/home.ts — a barra de endereço falsa da prévia",
   // As que a #444 trouxe: lugares onde o dicionário é lido no idioma padrão
   // porque não há pedido de onde tirar o idioma, ou porque tirá-lo é reforma.
   "src/app/opengraph-image.tsx — o cartão de prévia, que fica fora do segmento",
@@ -618,7 +617,7 @@ describe("o que o segundo idioma vai cobrar", () => {
     // Ele nasceu porque "varredura que não lê nada passa calada". Já não passa:
     // desde a prova reversa, varredura vazia acusa a lista **inteira**, pelo
     // nome de cada arquivo. O piso ficou só pela mensagem própria, que é mais
-    // direta do que cinco acusações.
+    // direta do que uma acusação por arquivo da lista.
     //
     // E o número saiu de cima. Ele era 5, dito "folgado de propósito, ele cobra
     // que a varredura funcione, não quantos lugares existem" — mas era contagem,

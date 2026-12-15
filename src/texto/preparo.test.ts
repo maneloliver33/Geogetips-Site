@@ -203,10 +203,6 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
 const NAO_SAO_FRASE: ReadonlyArray<readonly [string, string]> = [
   ["painel", "chave de rota: `destino` de um cartão de produto, lida por `caminho()`"],
   ["telegram", "chave de rota, como acima"],
-  [
-    "/en/dashboard",
-    'endereço, não frase: é `caminho("painel")` na prévia da home. Sai no idioma padrão porque o idioma dos endereços é a trava `PENDENTES`, de `caminhos.test.ts`, onde a entrada da home já está',
-  ],
 ];
 
 /**
