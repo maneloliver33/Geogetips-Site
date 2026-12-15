@@ -645,8 +645,10 @@ export default function ApostasPage() {
 
       {(isMock || falha) && (
         <div className="space-y-4 mb-6">
-          {isMock && <AvisoMock />}
-          {falha && <AvisoErro causa={falha} onTentarNovamente={recarregar} />}
+          {isMock && <AvisoMock idioma={idioma} />}
+          {falha && (
+            <AvisoErro causa={falha} onTentarNovamente={recarregar} idioma={idioma} />
+          )}
         </div>
       )}
 
@@ -1229,7 +1231,7 @@ export default function ApostasPage() {
       </div>
 
       <div className="mt-8">
-        <SecaoTelegram />
+        <SecaoTelegram idioma={idioma} />
       </div>
 
       {/* Sem AnimatePresence: o diálogo desmonta direto, e o porquê está em

@@ -463,8 +463,6 @@ const PENDENTES = [
   // As que a #444 trouxe: lugares onde o dicionário é lido no idioma padrão
   // porque não há pedido de onde tirar o idioma, ou porque tirá-lo é reforma.
   "src/app/opengraph-image.tsx — o cartão de prévia, que fica fora do segmento",
-  "src/components/AvisoDados.tsx — os sete avisos de falha de leitura",
-  "src/components/Telegram.tsx — o rótulo do botão e a seção da lista de espera",
 ];
 
 /**
@@ -615,10 +613,22 @@ describe("o que o segundo idioma vai cobrar", () => {
     // revisão adversarial, não teste.
     const medidos = arquivosQueUsamOPadrao();
 
-    // Controle positivo: varredura que não lê nada passa calada, que é como
-    // esta família de trava falha. O piso é folgado de propósito — ele cobra
-    // que a varredura funcione, não quantos lugares existem.
-    expect(medidos.length, "a varredura não achou arquivo nenhum").toBeGreaterThan(5);
+    // Controle positivo, com a razão corrigida na #507.
+    //
+    // Ele nasceu porque "varredura que não lê nada passa calada". Já não passa:
+    // desde a prova reversa, varredura vazia acusa a lista **inteira**, pelo
+    // nome de cada arquivo. O piso ficou só pela mensagem própria, que é mais
+    // direta do que cinco acusações.
+    //
+    // E o número saiu de cima. Ele era 5, dito "folgado de propósito, ele cobra
+    // que a varredura funcione, não quantos lugares existem" — mas era contagem,
+    // e a #507 provou-o ao tirar dois arquivos da lista: o piso reprovou por os
+    // lugares terem diminuído, que é justamente o que se quer que aconteça. Um
+    // número à mão aqui reprova a cada conserto, e chega a zero reprovando
+    // quando a lista esvaziar, que é a meta.
+    if (PENDENTES.length > 0) {
+      expect(medidos.length, "a varredura não achou arquivo nenhum").toBeGreaterThan(0);
+    }
 
     const foraDaLista = medidos.filter((f) => !PENDENTES.some((e) => e.startsWith(f)));
 

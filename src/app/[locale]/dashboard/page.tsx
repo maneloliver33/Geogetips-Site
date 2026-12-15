@@ -665,9 +665,11 @@ export default function PainelPage() {
         </div>
       </div>
 
-      {isMock && <AvisoMock />}
+      {isMock && <AvisoMock idioma={idioma} />}
       <AvisoAtraso grupo={grupo} />
-      {falha && <AvisoErro causa={falha} onTentarNovamente={recarregar} />}
+      {falha && (
+        <AvisoErro causa={falha} onTentarNovamente={recarregar} idioma={idioma} />
+      )}
 
       <SeletorUnidade />
 
@@ -1603,7 +1605,7 @@ export default function PainelPage() {
         </section>
       </div>
 
-      <SecaoTelegram />
+      <SecaoTelegram idioma={idioma} />
     </div>
   );
 }
