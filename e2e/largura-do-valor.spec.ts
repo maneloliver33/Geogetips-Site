@@ -68,17 +68,36 @@ const LARGURAS_EM_PX: ReadonlyArray<readonly [string, number]> = [
  * A folga aceite em cada medida, em px.
  *
  * Entre rodadas do mesmo navegador a medida não varia de centésimo. Um px e
- * meio é ~1% e absorve diferença de versão do Chrome sem deixar a prova vazia:
- * a menor distância entre dois degraus consecutivos é de 2,8 px.
+ * meio é ~1% e absorve diferença de versão e de sistema — o CI roda em Linux e
+ * a conferência de quem escreve roda em Windows, com o mesmo arquivo de fonte —
+ * sem deixar a prova vazia: 1,5 px a 22,5 px é 0,067 em, e um erro desse
+ * tamanho por glifo daria 15 px no pior caso da tabela.
  */
 const FOLGA_PX = 1.5;
 
-/** O miolo do cartão, nos três pontos que `MIOLO_DO_CARTAO` cita. */
-const MIOLO_ESPERADO = {
+/**
+ * O miolo que `MIOLO_DO_CARTAO` assume, nos três pontos que ele cita.
+ *
+ * O cartão real tem de ser **pelo menos** isto. Estreitar é defeito — o degrau
+ * foi escolhido para uma caixa que não existe mais e o texto passa da borda.
+ * Alargar não é: o único efeito é fonte menor do que podia ser.
+ */
+const MIOLO_ASSUMIDO = {
   painelEmLargura: 176.5,
-  painelEmCelular: 131,
+  painelEmCelular: 130,
   historicoEmLargura: 234.5,
 } as const;
+
+/**
+ * Quanto o cartão pode ser mais largo do que o assumido antes de isto reprovar.
+ *
+ * Alargar não quebra a tela, mas um cartão muito maior do que a trava supõe
+ * significa que os limiares envelheceram e o número sai menor do que cabe.
+ * Vinte px é mais do que qualquer diferença de barra de rolagem entre sistemas
+ * — no Chrome da suíte em Windows o cartão do celular dá 131 — e menos do que
+ * qualquer mudança de grade.
+ */
+const FOLGA_DE_MIOLO_PX = 20;
 
 type NumeroDeCartao = {
   readonly texto: string;
@@ -280,22 +299,32 @@ test.describe("a largura do número do cartão", () => {
     ).toEqual([]);
   });
 
-  test("o cartão ainda tem o miolo que a trava mediu", async ({ page }) => {
+  test("o cartão ainda é pelo menos tão largo quanto a trava assume", async ({ page }) => {
+    /** Nem mais estreito do que o assumido, nem muito mais largo. */
+    function conferirMiolo(medido: number, assumido: number, onde: string) {
+      expect(
+        medido,
+        `O cartão ${onde} tem ${medido} px de miolo e MIOLO_DO_CARTAO assume ` +
+          `${assumido}. Estreitou: o degrau de fonte está a ser escolhido para ` +
+          `uma caixa que já não existe, e o número passa da borda.`
+      ).toBeGreaterThanOrEqual(assumido);
+      expect(
+        medido,
+        `O cartão ${onde} tem ${medido} px de miolo e MIOLO_DO_CARTAO assume ` +
+          `${assumido}. Alargou muito: não quebra a tela, mas o número sai ` +
+          `menor do que cabe. Re-meça e acerte a trava.`
+      ).toBeLessThan(assumido + FOLGA_DE_MIOLO_PX);
+    }
+
     await page.goto(ROTA.painel);
-    expect(await mioloDoCartao(page), "o cartão compacto em 1280 px").toBe(
-      MIOLO_ESPERADO.painelEmLargura
-    );
+    conferirMiolo(await mioloDoCartao(page), MIOLO_ASSUMIDO.painelEmLargura, "compacto em 1280 px");
 
     await page.setViewportSize({ width: 375, height: 812 });
-    expect(await mioloDoCartao(page), "o cartão compacto em 375 px").toBe(
-      MIOLO_ESPERADO.painelEmCelular
-    );
+    conferirMiolo(await mioloDoCartao(page), MIOLO_ASSUMIDO.painelEmCelular, "compacto em 375 px");
 
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(ROTA.historico);
-    expect(await mioloDoCartao(page), "o cartão largo em 1280 px").toBe(
-      MIOLO_ESPERADO.historicoEmLargura
-    );
+    conferirMiolo(await mioloDoCartao(page), MIOLO_ASSUMIDO.historicoEmLargura, "largo em 1280 px");
   });
 
   test("o número longo cabe no cartão, no Painel e no Histórico", async ({ page }) => {
