@@ -459,7 +459,6 @@ const PENDENTES = [
   "src/components/Footer.tsx — os nove links do rodapé, e o dicionário da moldura",
   "src/app/not-found.tsx — os seis atalhos, o botão de voltar, e dois dicionários",
   "src/app/layout.tsx — o `lang` do <html>, e os dicionários de moldura e de rotas",
-  "src/texto/home.ts — a barra de endereço falsa da prévia",
   // As que a #444 trouxe: lugares onde o dicionário é lido no idioma padrão
   // porque não há pedido de onde tirar o idioma, ou porque tirá-lo é reforma.
   "src/app/opengraph-image.tsx — o cartão de prévia, que fica fora do segmento",

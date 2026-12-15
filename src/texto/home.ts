@@ -1,7 +1,7 @@
 /**
  * O texto de `src/app/[locale]/page.tsx`, a home.
  *
- * Quarenta e seis entradas, seis delas montadas, tiradas das 372 linhas de
+ * Quarenta e cinco entradas, seis delas montadas, tiradas das 372 linhas de
  * `src/app/[locale]/page.tsx`.
  *
  * É a última rota do site a entrar na camada de texto, e a primeira que não é
@@ -15,7 +15,7 @@
  * texto desta tela), `CarrosselProfundidade` (o contador "01 / 05") e
  * `animacoes` (`TextoQueCai`, `Revelar`, `EntradaSequencial`, que só embrulham).
  *
- * ## Rótulo que também é valor, outra vez — resolvido na #128
+ * ## Rótulo que também é valor, outra vez — e por que ele saiu daqui (#509)
  *
  * A prévia do Painel desenha uma barra de endereço falsa com o caminho do
  * Painel escrito dentro. O mesmo caminho é o `href` do botão "See the
@@ -24,9 +24,20 @@
  * `href` dava erro se ficasse para trás: ele quebra o link, a barra falsa
  * continua mentindo calada.
  *
- * Desde a #128 os dois saem de `caminho("painel")`, e divergir deixou de ser
- * possível. O texto continua aqui porque é texto, e `home.test.ts` prende o
- * valor datilografado para ele continuar afirmado em algum lugar.
+ * A #128 pôs os dois a sair de `caminho("painel")`, e divergir ficou difícil.
+ * **Difícil, não impossível**: eram duas chamadas, em dois arquivos.
+ *
+ * A #509 acabou com a segunda. O campo saiu deste dicionário e a página passa
+ * a desenhar a barra com a **mesma expressão** do `href`, no mesmo arquivo —
+ * `caminho("painel", idioma)`. Agora não há dois valores para divergir: há um.
+ *
+ * E o campo não pertencia a um dicionário de texto. Endereço não é frase: não
+ * se traduz, não se revisa, não tem voz. A prova de preparo tinha de o declarar
+ * como excepção, em `NAO_SAO_FRASE`, justamente por isso — e o campo ser
+ * excepção em toda prova que o via era o sinal de que estava no lugar errado.
+ *
+ * O valor continua afirmado datilografado, onde sempre devia estar:
+ * `caminhos.test.ts` prende `caminho("painel")` a `"/en/dashboard"`.
  *
  * ## O plural que **não** pode usar a `contagem`
  *
@@ -66,7 +77,7 @@
  * decidir isso.
  */
 
-import { caminho, type Idioma } from "@/lib/caminhos";
+import type { Idioma } from "@/lib/caminhos";
 import type { Molde } from "./molde";
 
 const HOME = {
@@ -148,16 +159,6 @@ const HOME = {
    * "sem" não aparecem na suíte de tela; ver o topo do arquivo.
    */
   previa: {
-    /**
-     * O que a barra de endereço falsa escreve.
-     *
-     * Sai de `caminhos.ts`, e não de uma literal: é o mesmo endereço do
-     * botão "See the results" ao lado, e antes da #128 um podia mudar
-     * sem o outro — o href daria erro, o texto na tela passaria a mentir
-     * em silêncio. Ver também o topo do arquivo.
-     */
-    endereco: caminho("painel"),
-
     lucro: {
       titulo: "Cumulative Profit",
       unidades: (unidades: string) => `${unidades}u accumulated`,
@@ -298,9 +299,6 @@ const HOME_POR_IDIOMA = { en: HOME } satisfies Record<Idioma, Molde<typeof HOME>
  * - **"green"** e **"red"** idem, no placar da prévia. O docblock de
  *   `telegram.ts` carrega o mesmo argumento para as três.
  * - **"tip"** e **"stake"** pela mesma régua.
- * - **`previa.endereco`** não é frase: é `caminho("painel")`, endereço. Sai no
- *   idioma padrão porque o idioma dos endereços é a trava `PENDENTES`, de
- *   `caminhos.test.ts`, e a entrada da home já lá está.
  *
  * Cada uma destas tem linha em `IGUAIS_DE_PROPOSITO`, que é onde a prova de
  * preparo cobra o motivo escrito.
@@ -338,7 +336,6 @@ export const HOME_PT: Molde<typeof HOME> = {
   },
 
   previa: {
-    endereco: caminho("painel"),
     lucro: {
       titulo: "Lucro acumulado",
       unidades: (unidades: string) => `${unidades}u acumuladas`,

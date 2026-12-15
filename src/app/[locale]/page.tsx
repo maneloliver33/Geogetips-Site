@@ -232,8 +232,15 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
             <div className="w-2.5 h-2.5 rounded-full bg-tinta/20" />
             <div className="w-2.5 h-2.5 rounded-full bg-tinta/20" />
             <div className="w-2.5 h-2.5 rounded-full bg-tinta/20" />
+            {/* A MESMA expressão do `href` do botão "See the results", vinte
+                linhas acima — não um valor parecido guardado noutro lugar.
+                Até a #509 isto saía do dicionário da home, que o lia no idioma
+                padrão: a barra escrevia `/en/dashboard` numa tela em outra
+                língua, enquanto o botão ao lado levava ao endereço certo.
+                Endereço não é frase, e por isso nunca foi texto de dicionário:
+                a prova de preparo tinha de o declarar excepção. */}
             <div className="ml-4 px-3 py-1 bg-[color:color-mix(in_srgb,var(--bg-card)_70%,transparent)] rounded-md text-[11px] font-mono text-[var(--text-2)] border border-tinta/[0.04]">
-              {T.previa.endereco}
+              {caminho("painel", idioma)}
             </div>
           </div>
           <div className="p-6 md:p-8 grid grid-cols-1 md:grid-cols-3 gap-4 bg-[var(--bg-soft)]">

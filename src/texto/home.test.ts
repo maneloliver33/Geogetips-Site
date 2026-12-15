@@ -122,13 +122,11 @@ describe("texto da home", () => {
     expect(T.previa.roi.semDado).toBe("profit over settled stake");
   });
 
-  it("o endereço desenhado na barra falsa é o mesmo caminho do botão", () => {
-    // Um é texto na tela, o outro é o href de "Ver os resultados". A #128
-    // renomeou a rota, e agora os dois saem de `caminho("painel")` — não dá
-    // mais para um mudar sem o outro. A literal fica aqui, datilografada, para
-    // o valor em si continuar afirmado em algum lugar.
-    expect(T.previa.endereco).toBe("/en/dashboard");
-  });
+  // A prova "o endereço da barra falsa é o mesmo caminho do botão" saiu na
+  // #509, com o campo que ela media. Os dois valores viraram um: a página
+  // desenha a barra com a mesma expressão do `href`. Não há o que comparar
+  // quando só existe uma conta, e a literal continua presa em
+  // `caminhos.test.ts`, que é onde `caminho()` mora.
 
   it("o título das funcionalidades vem em duas linhas, para quebrar onde quiser", () => {
     expect(T.funcionalidades.selo).toBe("Features");
