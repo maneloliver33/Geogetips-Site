@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { ateATelaReagir, escolherMoeda, verEmDinheiro } from "./ajudantes";
+import { escolherMoeda, telaHidratada, verEmDinheiro } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -48,6 +48,35 @@ function forasDaCaixa(page: Page): Promise<string> {
     return caixa instanceof HTMLElement ? texto.replace(caixa.innerText, "") : texto;
   });
 }
+
+/**
+ * O `verEmDinheiro` sob a corrida criada de propósito (#495).
+ *
+ * Doze provas, em sete arquivos, entram por este ajudante logo depois do `goto`.
+ * O botão "Money" vem no HTML do servidor, então vê-lo não prova nada: antes da
+ * hidratação o clique perde-se, `SeletorUnidade` fica no modo unidade, e o bloco
+ * do `<select>` da moeda continua com `hidden`. Nenhuma dessas doze provas
+ * reprovava a dizer isso — reprovavam mais à frente, a falar de outra coisa.
+ *
+ * A guarda está dentro do ajudante. Esta prova é o que a obriga a ficar lá.
+ */
+test("entra no modo dinheiro com a hidratação atrasada de propósito (#495)", async ({
+  page,
+}) => {
+  let atrasados = 0;
+  await page.route("**/_next/static/chunks/**/*.js", async (rota) => {
+    atrasados++;
+    await new Promise((r) => setTimeout(r, 1500));
+    await rota.continue();
+  });
+
+  await page.goto(ROTA.painel, { waitUntil: "commit" });
+  await verEmDinheiro(page);
+
+  expect(atrasados, "o padrão de chunk não pegou nenhum pedido").toBeGreaterThan(0);
+
+  await expect(page.getByLabel("Currency", { exact: true })).toBeVisible();
+});
 
 test("a moeda escolhida vale na tela, e sobrevive ao recarregamento", async ({
   page,
@@ -229,10 +258,9 @@ test("a calculadora herda a moeda de quem nunca abriu o seletor dela", async ({
   // `timeout` de quinze segundos que estava aqui era remendo: a rodada de telas
   // da #495 apanhou esta prova a reprovar, e sob a corrida forçada ela reprova
   // três vezes em três.
-  await ateATelaReagir(
-    () => page.getByRole("button", { name: "Surebet", exact: true }).click(),
-    page.getByLabel("Total investment (EUR)", { exact: true })
-  );
+  await telaHidratada(page);
+  await page.getByRole("button", { name: "Surebet", exact: true }).click();
+  await expect(page.getByLabel("Total investment (EUR)", { exact: true })).toBeVisible();
 
   // E os rótulos de arredondamento levam o sinal, com o espaçamento do `Intl`:
   // em euro ele cola, como em real.

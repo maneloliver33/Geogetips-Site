@@ -1,5 +1,5 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
-import { ateATelaReagir, conferirQueMediu, textosSemContraste } from "./ajudantes";
+import { expect, type Page, test } from "@playwright/test";
+import { conferirQueMediu, telaHidratada, textosSemContraste } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -14,22 +14,26 @@ import { ROTA } from "./rotas";
 const resultado = (page: Page) => page.getByRole("region", { name: "Result" });
 
 async function preencher(page: Page, campos: Record<string, string>) {
+  // Os campos são controlados: um `fill` que caia antes da hidratação entra no
+  // DOM e nunca chega ao estado, e o resultado fica a dizer "Fill in the odds"
+  // com a tela cheia. A guarda está aqui, e não em cada prova, porque assim
+  // nenhuma pode esquecer-se dela.
+  await telaHidratada(page);
   for (const [rotulo, valor] of Object.entries(campos)) {
     await page.getByLabel(rotulo, { exact: true }).fill(valor);
   }
 }
 
 /**
- * Escolhe quantos resultados o mercado tem, e só volta quando a tela reagiu.
+ * Escolhe quantos resultados o mercado tem, numa tela já viva.
  *
- * A corrida que isto fecha, e por que a espera é pelo efeito, estão no
- * `ateATelaReagir`. Aqui fica só o que é desta tela: a prova vem de quem chama
- * porque muda com o modo — "Opposing odd N" na odd justa, "Odd for result N" na
- * surebet — e porque o último campo é prova mais forte do que o primeiro.
+ * A corrida e o sinal estão no `telaHidratada`. A guarda fica aqui dentro pelo
+ * mesmo motivo do `preencher`: quem escrever a próxima prova não precisa de se
+ * lembrar dela.
  */
-async function escolherResultados(page: Page, quantos: number, prova: Locator) {
-  const seletor = page.getByLabel("Market results", { exact: true });
-  await ateATelaReagir(() => seletor.selectOption(String(quantos)), prova);
+async function escolherResultados(page: Page, quantos: number) {
+  await telaHidratada(page);
+  await page.getByLabel("Market results", { exact: true }).selectOption(String(quantos));
 }
 
 test("fica fora do menu, do rodapé, do sitemap e da busca", async ({ page, request }) => {
@@ -88,7 +92,7 @@ test("odd inválida avisa no campo e não calcula", async ({ page }) => {
 
 test("mercado de 3 resultados pede duas odds contrárias", async ({ page }) => {
   await page.goto(ROTA.calculadora);
-  await escolherResultados(page, 3, page.getByLabel("Opposing odd 2", { exact: true }));
+  await escolherResultados(page, 3);
   await preencher(page, {
     "Analysed odd": "2.00",
     "Opposing odd 1": "3.40",
@@ -103,6 +107,7 @@ test("hold: o modo vai para o endereço e volta depois de recarregar", async ({
   page,
 }) => {
   await page.goto(ROTA.calculadora);
+  await telaHidratada(page);
   await page.getByRole("button", { name: "Hold", exact: true }).click();
   await expect(page).toHaveURL(/\?modo=hold$/);
 
@@ -264,7 +269,7 @@ test("escolhe os resultados com a hidratação atrasada de propósito (#495)", a
 
   await page.goto(ROTA.calculadora, { waitUntil: "commit" });
 
-  await escolherResultados(page, 3, page.getByLabel("Opposing odd 2", { exact: true }));
+  await escolherResultados(page, 3);
 
   expect(atrasados, "o padrão de chunk não pegou nenhum pedido").toBeGreaterThan(0);
 
@@ -287,6 +292,39 @@ test("escolhe os resultados com a hidratação atrasada de propósito (#495)", a
  * a `moeda.spec.ts` a clicar em "Surebet" sem esperar, e ela reprovou três vezes
  * em três sob este atraso. O conserto de lá fica honesto enquanto isto existir.
  */
+/**
+ * O `preencher` sob a mesma corrida criada de propósito (#495).
+ *
+ * Os campos são controlados: um `fill` que caia antes da hidratação entra no DOM
+ * e **nunca** chega ao estado. Medido com sonda nesta máquina — depois de a tela
+ * hidratar, e dois segundos mais tarde, o campo que o seletor devia ter criado
+ * continuava a não existir. O React não repete o evento perdido.
+ *
+ * Esta cerca existe porque a guarda do `preencher` não aparecia em cerca
+ * nenhuma: nas outras duas, o `escolherResultados` ou o `telaHidratada` já
+ * tinham esperado antes, e tirar a guarda daqui não fazia reprovar nada.
+ */
+test("preenche com a hidratação atrasada de propósito (#495)", async ({ page }) => {
+  let atrasados = 0;
+  await page.route("**/_next/static/chunks/**/*.js", async (rota) => {
+    atrasados++;
+    await new Promise((r) => setTimeout(r, 1500));
+    await rota.continue();
+  });
+
+  await page.goto(ROTA.calculadora, { waitUntil: "commit" });
+
+  await preencher(page, {
+    "Analysed odd": "1.90",
+    "Opposing odd": "1.90",
+    "Odd you found": "2.10",
+  });
+
+  expect(atrasados, "o padrão de chunk não pegou nenhum pedido").toBeGreaterThan(0);
+
+  await expect(resultado(page)).toContainText("+5.00%");
+});
+
 test("clica no modo com a hidratação atrasada de propósito (#495)", async ({ page }) => {
   let atrasados = 0;
   await page.route("**/_next/static/chunks/**/*.js", async (rota) => {
@@ -297,10 +335,9 @@ test("clica no modo com a hidratação atrasada de propósito (#495)", async ({ 
 
   await page.goto(ROTA.calculadora, { waitUntil: "commit" });
 
-  await ateATelaReagir(
-    () => page.getByRole("button", { name: "Surebet", exact: true }).click(),
-    page.getByLabel("Total investment (BRL)", { exact: true })
-  );
+  await telaHidratada(page);
+  await page.getByRole("button", { name: "Surebet", exact: true }).click();
+  await expect(page.getByLabel("Total investment (BRL)", { exact: true })).toBeVisible();
 
   expect(atrasados, "o padrão de chunk não pegou nenhum pedido").toBeGreaterThan(0);
 });
@@ -311,7 +348,7 @@ test("odd justa vai até 8 resultados", async ({ page }) => {
   // do servidor. Quem espera a tela reagir é o `escolherResultados` abaixo.
   const seletor = page.getByLabel("Market results", { exact: true });
   await expect(seletor.locator("option")).toHaveCount(7);
-  await escolherResultados(page, 8, page.getByLabel("Opposing odd 7", { exact: true }));
+  await escolherResultados(page, 8);
 
   // Oito resultados a 8,00 somam exatamente 100%: sem margem, a odd justa é
   // a própria 8,00, e 9,00 encontrada dá 12,5% de valor.
@@ -326,7 +363,7 @@ test("surebet vai até 4 resultados", async ({ page }) => {
   await page.goto(`${ROTA.calculadora}?modo=surebet`);
   const seletor = page.getByLabel("Market results", { exact: true });
   await expect(seletor.locator("option")).toHaveCount(3);
-  await escolherResultados(page, 4, page.getByLabel("Odd for result 4", { exact: true }));
+  await escolherResultados(page, 4);
 
   // Quatro resultados a 4,20 somam 95,24%: R$ 25,00 em cada, 5% de lucro.
   for (let i = 1; i <= 4; i++) await preencher(page, { [`Odd for result ${i}`]: "4.20" });
@@ -405,7 +442,7 @@ test("a odd justa sai com três casas, e 2.78 contra 2.781 não tem valor", asyn
   page,
 }) => {
   await page.goto(ROTA.calculadora);
-  await escolherResultados(page, 3, page.getByLabel("Opposing odd 2", { exact: true }));
+  await escolherResultados(page, 3);
   await preencher(page, {
     "Analysed odd": "2.62",
     "Opposing odd 1": "3.80",

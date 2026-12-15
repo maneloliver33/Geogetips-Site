@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /**
  * Desliga a rolagem suave do site durante o teste.
@@ -353,6 +353,11 @@ export function dataComoATelaEscreve(data: string): string {
  * campo de unidade passa por aqui primeiro.
  */
 export async function verEmDinheiro(page: Page) {
+  // A guarda vem antes do clique, e não depois: o botão "Money" vem no HTML do
+  // servidor, então vê-lo não prova nada. Doze provas entram por aqui logo
+  // depois do `goto`, e um clique perdido deixava o bloco do seletor de moeda
+  // com `hidden` — reproduzido na #495, com os chunks atrasados de propósito.
+  await telaHidratada(page);
   const botao = page.getByRole("button", { name: "Money" });
   await expect(botao).toBeVisible({ timeout: 15_000 });
   await botao.click();
@@ -517,47 +522,52 @@ export async function invisiveisJuntos(page: Page): Promise<string> {
 }
 
 /**
- * Faz uma ação e repete-a até a tela reagir — a espera que faltava na #495.
+ * Espera a tela hidratar, pelo sinal que o próprio site dá (#495).
  *
  * ## A corrida
  *
- * Mexer num controle da calculadora só tem efeito depois de a hidratação ter
- * acontecido, porque quem reage é o React. Antes disso o `selectOption` muda o
- * valor no DOM e o `click` acerta o botão, mas nenhum manipulador está ligado: o
- * estado fica onde estava, os campos que dependem dele não nascem, e a asserção
- * seguinte espera trinta segundos por um rótulo que nunca vai existir.
+ * Mexer num controle só tem efeito depois de a hidratação ter acontecido, porque
+ * quem reage é o React. Antes disso o `selectOption` muda o valor no DOM, o
+ * `click` acerta o botão e o `fill` escreve no campo, mas nenhum manipulador
+ * está ligado: o estado não recebe nada, os campos que dependem dele não nascem,
+ * e a asserção seguinte espera trinta segundos por algo que nunca vai existir. A
+ * falha sai idêntica à de um rótulo partido, e foi isso que a fez custar tempo
+ * de diagnóstico duas vezes.
  *
- * ## Por que não havia espera nenhuma para aproveitar
+ * ## As esperas que pareciam proteger, e não protegiam
  *
- * As esperas que pareciam proteger não protegiam. Contar as `option` do seletor
- * passa antes de a hidratação começar, porque elas vêm no HTML do servidor. E
- * afirmar o texto do estado vazio também passa, porque `CalculadoraEV` é
- * componente de cliente e o Next renderiza componente de cliente no servidor
- * antes de hidratar. O que essas provas ganhavam era uma ida e volta a mais, que
- * costuma chegar — e, quando não chegava, a falha saía idêntica à de um rótulo
- * partido, que foi o que fez isto custar tempo de diagnóstico duas vezes.
+ * Contar as `option` do seletor passa antes de hidratar quando o número servido
+ * já é o esperado — elas vêm no HTML do servidor. E afirmar o texto do estado
+ * vazio também passa, porque `CalculadoraEV` é componente de cliente e o Next
+ * renderiza componente de cliente no servidor antes de hidratar. O que essas
+ * provas ganhavam era uma ida e volta a mais, que costuma chegar.
  *
- * Também não há sinal de hidratação nesta tela para esperar: `useEstadoNaUrl`
- * tem um estado `pronto`, mas ele não chega ao DOM, e no modo padrão a consulta
- * é vazia, então nem o endereço muda.
+ * (Há uma exceção que vale registar, porque contradiz a regra: em
+ * `?modo=surebet` o servidor manda sete `option`, não três, porque o modo só é
+ * aplicado no efeito de montagem. Ali o `toHaveCount(3)` **era** espera de
+ * hidratação, por acidente.)
  *
- * ## Então espera-se o efeito, e isto não é `--retries`
+ * ## O sinal
  *
- * Repetir o teste inteiro esconderia defeito de produto: a prova passaria na
- * segunda tentativa e ninguém saberia. Repetir uma ação idempotente, tendo como
- * condição de saída a asserção verdadeira, não esconde nada — se a tela nunca
- * reagir, reprova, e reprova a dizer que a prova não apareceu. O timeout do
- * teste fica onde está, porque o que faltava não era tempo.
+ * O `aria-pressed` do botão de tema. `BotaoTema` escreve
+ * `aria-pressed={tema === null ? undefined : …}`, e `tema` nasce nulo: o
+ * atributo não existe no HTML do servidor e só aparece no commit da raiz. O
+ * botão está no `Navigation`, logo em todas as telas. Não é invenção deste
+ * conserto — `hidratacao.spec.ts` já o trata assim, nas palavras dele: "o
+ * `aria-pressed` só aparece no commit da raiz, hidratada ou remontada".
  *
- * @param acao  Tem de ser idempotente: escolher o mesmo número ou clicar no
- *              mesmo modo duas vezes dá o mesmo estado. O que ela devolve não
- *              interessa — o `selectOption` devolve os valores escolhidos, e o
- *              `click` não devolve nada.
- * @param prova O que só existe depois de a tela aceitar a ação.
+ * ## Por que esperar, e não repetir a ação
+ *
+ * A primeira versão disto repetia a ação até a tela reagir. Passava nas provas,
+ * mas escondia uma classe inteira de defeito: se uma regressão fizesse a tela
+ * **descartar a primeira interação** e aceitar a segunda, a repetição deixava a
+ * suíte verde sem registar nada. Esperar o sinal não repete nada — a ação
+ * acontece uma vez, numa tela viva, como na mão de quem usa.
  */
-export async function ateATelaReagir(acao: () => Promise<unknown>, prova: Locator) {
-  await expect(async () => {
-    await acao();
-    await expect(prova).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 15_000 });
+export async function telaHidratada(page: Page) {
+  await expect(page.getByRole("button", { name: "Dark theme" })).toHaveAttribute(
+    "aria-pressed",
+    /true|false/,
+    { timeout: 15_000 }
+  );
 }
