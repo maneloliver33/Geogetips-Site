@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { escolherMoeda, verEmDinheiro } from "./ajudantes";
+import { ateATelaReagir, escolherMoeda, verEmDinheiro } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -49,12 +49,16 @@ function forasDaCaixa(page: Page): Promise<string> {
   });
 }
 
-test("a moeda escolhida vale na tela, e sobrevive ao recarregamento", async ({ page }) => {
+test("a moeda escolhida vale na tela, e sobrevive ao recarregamento", async ({
+  page,
+}) => {
   await page.goto(ROTA.painel);
   await escolherMoeda(page, "EUR");
 
   // 1. O rótulo do campo de 1u nomeia a moeda escolhida, pelo código.
-  await expect(page.getByLabel("Value of 1 unit in EUR")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel("Value of 1 unit in EUR")).toBeVisible({
+    timeout: 15_000,
+  });
 
   // 2. Os cartões escrevem em euro — e nada fora da caixa de unidade ficou em
   //    real. O KPI grande é o que mais custa aqui: ele não passa por função de
@@ -82,7 +86,9 @@ test("a moeda escolhida vale na tela, e sobrevive ao recarregamento", async ({ p
   // 4. E atravessa o recarregamento, que é o caminho do `localStorage`.
   await page.reload();
   await verEmDinheiro(page);
-  await expect(page.getByLabel("Value of 1 unit in EUR")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel("Value of 1 unit in EUR")).toBeVisible({
+    timeout: 15_000,
+  });
   await expect(page.locator("main")).toContainText("€");
 });
 
@@ -134,7 +140,9 @@ test("em moeda sem subunidade, nenhuma quantia da tela tem casa decimal", async 
   await escolherMoeda(page, "JPY");
 
   // O rótulo do campo nomeia a moeda escolhida, como em euro.
-  await expect(page.getByLabel("Value of 1 unit in JPY")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel("Value of 1 unit in JPY")).toBeVisible({
+    timeout: 15_000,
+  });
 
   // O texto da tela, sem a caixa de unidade — que cita o real de propósito.
   await expect
@@ -209,17 +217,22 @@ test("em iene, as apostas impressas somam o investimento impresso", async ({ pag
   await expect(page.getByRole("button", { name: "Cent", exact: true })).toHaveCount(0);
 });
 
-test("a calculadora herda a moeda de quem nunca abriu o seletor dela", async ({ page }) => {
+test("a calculadora herda a moeda de quem nunca abriu o seletor dela", async ({
+  page,
+}) => {
   await page.goto(ROTA.painel);
   await escolherMoeda(page, "EUR");
 
   await page.goto(ROTA.calculadora);
-  await page.getByRole("button", { name: "Surebet", exact: true }).click();
-
-  // O rótulo do campo leva o código, porque "$" seria quatro moedas da lista.
-  await expect(page.getByLabel("Total investment (EUR)", { exact: true })).toBeVisible({
-    timeout: 15_000,
-  });
+  // O rótulo do campo leva o código, porque "$" seria quatro moedas da lista — e
+  // ele é também a prova de que o clique pegou, numa tela já hidratada. O
+  // `timeout` de quinze segundos que estava aqui era remendo: a rodada de telas
+  // da #495 apanhou esta prova a reprovar, e sob a corrida forçada ela reprova
+  // três vezes em três.
+  await ateATelaReagir(
+    () => page.getByRole("button", { name: "Surebet", exact: true }).click(),
+    page.getByLabel("Total investment (EUR)", { exact: true })
+  );
 
   // E os rótulos de arredondamento levam o sinal, com o espaçamento do `Intl`:
   // em euro ele cola, como em real.

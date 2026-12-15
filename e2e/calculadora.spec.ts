@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { conferirQueMediu, textosSemContraste } from "./ajudantes";
+import { ateATelaReagir, conferirQueMediu, textosSemContraste } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -22,57 +22,14 @@ async function preencher(page: Page, campos: Record<string, string>) {
 /**
  * Escolhe quantos resultados o mercado tem, e só volta quando a tela reagiu.
  *
- * ## A corrida que isto fecha (#495)
- *
- * Os campos numerados não existem quando a página abre: `CalculadoraEV` desenha
- * um por odd contrária, e o rótulo só vira "Opposing odd 1" quando o estado
- * `resultados` muda. Quem muda esse estado é o `onChange` do seletor, que é
- * React — então, entre o `goto` e o `selectOption`, a hidratação tem de ter
- * acontecido. Se não aconteceu, o `selectOption` muda o valor no DOM, o
- * manipulador ainda não está ligado, o estado fica onde estava, e o `fill`
- * seguinte espera trinta segundos por um rótulo que nunca vai existir.
- *
- * Medido na #495: com a suíte cheia, com dois specs, e com o spec sozinho. A
- * mesma prova, repetida cinco vezes na mesma invocação, deu quatro passes e uma
- * falha — é corrida, não carga, e o CI ganhá-la quase sempre não é o mesmo que
- * não haver corrida.
- *
- * ## Por que esperar não bastava, e por que as esperas que havia enganavam
- *
- * Duas destas provas já tinham `await expect(seletor.locator("option"))
- * .toHaveCount(n)` antes do `selectOption`, e isso parecia proteção. Não era: as
- * `option` vêm no HTML que o servidor manda, e a asserção passa **antes** de a
- * hidratação começar. O mesmo vale para `toContainText("Fill in the odds")`, que
- * quatro outras provas usam e que as fazia passar por acidente — `CalculadoraEV`
- * é componente de cliente, e o Next renderiza componente de cliente no servidor
- * antes de hidratar, então o texto do estado vazio também já está no HTML. Nada
- * neste arquivo esperava a hidratação; o que as outras ganhavam era uma ida e
- * volta a mais, que costuma chegar.
- *
- * E não há sinal de hidratação para esperar nesta tela: `useEstadoNaUrl` tem um
- * estado `pronto`, mas ele não chega ao DOM, e no modo padrão a consulta é vazia,
- * então nem o endereço muda.
- *
- * ## Então a espera é pelo efeito, e a escolha repete até ele chegar
- *
- * `toPass` aqui **não** é `--retries`. Repetir o teste inteiro esconderia defeito
- * de produto: a prova passaria na segunda tentativa e ninguém saberia. Repetir
- * uma ação idempotente, tendo como condição de saída a asserção verdadeira, não
- * esconde nada — se a tela nunca reagir, isto reprova, e reprova a dizer que o
- * campo não apareceu. O timeout de trinta segundos do teste também fica onde
- * está: o que faltava não era tempo, era a espera estar escrita.
- *
- * @param prova  O campo que só existe depois de a tela aceitar o número. Vem de
- *               quem chama porque muda com o modo — "Opposing odd N" na odd
- *               justa, "Odd for result N" na surebet — e porque o último campo é
- *               prova mais forte do que o primeiro.
+ * A corrida que isto fecha, e por que a espera é pelo efeito, estão no
+ * `ateATelaReagir`. Aqui fica só o que é desta tela: a prova vem de quem chama
+ * porque muda com o modo — "Opposing odd N" na odd justa, "Odd for result N" na
+ * surebet — e porque o último campo é prova mais forte do que o primeiro.
  */
 async function escolherResultados(page: Page, quantos: number, prova: Locator) {
   const seletor = page.getByLabel("Market results", { exact: true });
-  await expect(async () => {
-    await seletor.selectOption(String(quantos));
-    await expect(prova).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 15_000 });
+  await ateATelaReagir(() => seletor.selectOption(String(quantos)), prova);
 }
 
 test("fica fora do menu, do rodapé, do sitemap e da busca", async ({ page, request }) => {
@@ -320,6 +277,32 @@ test("escolhe os resultados com a hidratação atrasada de propósito (#495)", a
     "Odd you found": "2.50",
   });
   await expect(resultado(page)).toContainText("+16.62%");
+});
+
+/**
+ * O clique no modo, sob a mesma corrida criada de propósito (#495).
+ *
+ * A primeira cerca prova o seletor; esta prova o botão, que é o outro jeito de
+ * mexer nesta tela. Não é zelo: foi a rodada de telas deste próprio PR que achou
+ * a `moeda.spec.ts` a clicar em "Surebet" sem esperar, e ela reprovou três vezes
+ * em três sob este atraso. O conserto de lá fica honesto enquanto isto existir.
+ */
+test("clica no modo com a hidratação atrasada de propósito (#495)", async ({ page }) => {
+  let atrasados = 0;
+  await page.route("**/_next/static/chunks/**/*.js", async (rota) => {
+    atrasados++;
+    await new Promise((r) => setTimeout(r, 1500));
+    await rota.continue();
+  });
+
+  await page.goto(ROTA.calculadora, { waitUntil: "commit" });
+
+  await ateATelaReagir(
+    () => page.getByRole("button", { name: "Surebet", exact: true }).click(),
+    page.getByLabel("Total investment (BRL)", { exact: true })
+  );
+
+  expect(atrasados, "o padrão de chunk não pegou nenhum pedido").toBeGreaterThan(0);
 });
 
 test("odd justa vai até 8 resultados", async ({ page }) => {

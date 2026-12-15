@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * Desliga a rolagem suave do site durante o teste.
@@ -514,4 +514,50 @@ export async function invisiveisJuntos(page: Page): Promise<string> {
   const v = await textosInvisiveis(page);
   conferirQueAVarreduraAlcancou(v.provaColhida);
   return v.textos.join(" · ");
+}
+
+/**
+ * Faz uma ação e repete-a até a tela reagir — a espera que faltava na #495.
+ *
+ * ## A corrida
+ *
+ * Mexer num controle da calculadora só tem efeito depois de a hidratação ter
+ * acontecido, porque quem reage é o React. Antes disso o `selectOption` muda o
+ * valor no DOM e o `click` acerta o botão, mas nenhum manipulador está ligado: o
+ * estado fica onde estava, os campos que dependem dele não nascem, e a asserção
+ * seguinte espera trinta segundos por um rótulo que nunca vai existir.
+ *
+ * ## Por que não havia espera nenhuma para aproveitar
+ *
+ * As esperas que pareciam proteger não protegiam. Contar as `option` do seletor
+ * passa antes de a hidratação começar, porque elas vêm no HTML do servidor. E
+ * afirmar o texto do estado vazio também passa, porque `CalculadoraEV` é
+ * componente de cliente e o Next renderiza componente de cliente no servidor
+ * antes de hidratar. O que essas provas ganhavam era uma ida e volta a mais, que
+ * costuma chegar — e, quando não chegava, a falha saía idêntica à de um rótulo
+ * partido, que foi o que fez isto custar tempo de diagnóstico duas vezes.
+ *
+ * Também não há sinal de hidratação nesta tela para esperar: `useEstadoNaUrl`
+ * tem um estado `pronto`, mas ele não chega ao DOM, e no modo padrão a consulta
+ * é vazia, então nem o endereço muda.
+ *
+ * ## Então espera-se o efeito, e isto não é `--retries`
+ *
+ * Repetir o teste inteiro esconderia defeito de produto: a prova passaria na
+ * segunda tentativa e ninguém saberia. Repetir uma ação idempotente, tendo como
+ * condição de saída a asserção verdadeira, não esconde nada — se a tela nunca
+ * reagir, reprova, e reprova a dizer que a prova não apareceu. O timeout do
+ * teste fica onde está, porque o que faltava não era tempo.
+ *
+ * @param acao  Tem de ser idempotente: escolher o mesmo número ou clicar no
+ *              mesmo modo duas vezes dá o mesmo estado. O que ela devolve não
+ *              interessa — o `selectOption` devolve os valores escolhidos, e o
+ *              `click` não devolve nada.
+ * @param prova O que só existe depois de a tela aceitar a ação.
+ */
+export async function ateATelaReagir(acao: () => Promise<unknown>, prova: Locator) {
+  await expect(async () => {
+    await acao();
+    await expect(prova).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
 }
