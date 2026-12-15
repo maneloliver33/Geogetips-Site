@@ -147,7 +147,7 @@ export default async function PerguntasPage({ params }: ParamsDeIdioma) {
         </div>
       </section>
 
-      <SecaoTelegram />
+      <SecaoTelegram idioma={idioma} />
 
       <script
         type="application/ld+json"

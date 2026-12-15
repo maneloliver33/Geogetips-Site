@@ -1,4 +1,4 @@
-import { IDIOMA_PADRAO } from "@/lib/caminhos";
+import type { Idioma } from "@/lib/caminhos";
 import { ArrowUpRight, Table2 } from "lucide-react";
 import { TELEGRAM_URL, PLANILHA_URL } from "@/lib/constants";
 import { URL_LISTA_DE_ESPERA } from "@/lib/grupos";
@@ -24,6 +24,7 @@ export function IconeTelegram({ className = "w-4 h-4" }: { className?: string })
 }
 
 interface BotaoTelegramProps {
+  idioma: Idioma;
   variante?: "primario" | "secundario" | "compacto";
   rotulo?: string;
   className?: string;
@@ -39,8 +40,12 @@ const ESTILOS = {
 } as const;
 
 export function BotaoTelegram({
+  idioma,
   variante = "primario",
-  rotulo = textoDoTelegram(IDIOMA_PADRAO).botao,
+  // O padrão lê o dicionário do idioma que acabou de chegar, no mesmo destrinche:
+  // desestruturação enxerga nome ligado antes dela. Quem passa `rotulo` continua
+  // a mandar, que é o caso do `Navigation`.
+  rotulo = textoDoTelegram(idioma).botao,
   className = "",
 }: BotaoTelegramProps) {
   return (
@@ -60,11 +65,12 @@ export function BotaoTelegram({
  * Fecho das páginas. O visitante que chegou até aqui já viu os números;
  * é o único momento do site em que pedimos algo dele.
  */
-export function SecaoTelegram() {
-  // Idioma padrão: este componente é desenhado tanto por página de idioma
-  // quanto pela moldura da raiz, que não vê parâmetro de segmento. Preso pela
-  // lista `PENDENTES` de `src/lib/caminhos.test.ts`.
-  const T = textoDoTelegram(IDIOMA_PADRAO);
+export function SecaoTelegram({ idioma }: { idioma: Idioma }) {
+  // O comentário que estava aqui dizia que esta seção é desenhada "tanto por
+  // página de idioma quanto pela moldura da raiz". Medido na #507: são sete
+  // páginas, todas de `[locale]`. O rodapé usa só o `IconeTelegram`, que é SVG e
+  // não lê dicionário nenhum — nunca prendeu este arquivo.
+  const T = textoDoTelegram(idioma);
 
   // Escura nos dois temas: é a cor da marca, não do tema. Por isso o texto sai
   // de --sobre-marca, e não de --bg, que no escuro também é escuro. No escuro a
@@ -142,7 +148,7 @@ export function SecaoTelegram() {
             botões: a chamada desta faixa continua sendo o grupo grátis. */}
         {URL_LISTA_DE_ESPERA && (
           <p className="mt-6 text-sm text-[color:color-mix(in_srgb,var(--sobre-marca)_85%,transparent)]">
-            {T.secao.listaDeEspera(textoDosGrupos(IDIOMA_PADRAO).sigma.nome)}{" "}
+            {T.secao.listaDeEspera(textoDosGrupos(idioma).sigma.nome)}{" "}
             <a
               href={URL_LISTA_DE_ESPERA}
               target="_blank"

@@ -222,6 +222,7 @@ function Navigation() {
                 quando isto foi medido; com a bandeira de produtos ligada são
                 oito, o que só aperta mais. */}
             <BotaoTelegram
+              idioma={idioma}
               variante="compacto"
               rotulo={textoDoTelegram(idioma).botaoCurto}
               className="hidden sm:inline-flex md:hidden lg:inline-flex"

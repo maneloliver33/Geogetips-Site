@@ -156,7 +156,7 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
 
         <EntradaSequencial indice={1} base={1.5}>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <BotaoTelegram />
+            <BotaoTelegram idioma={idioma} />
             <Link
               href={caminho("painel", idioma)}
               className="px-7 py-3 bg-transparent text-[var(--text)] text-sm font-semibold border border-tinta/15 rounded-full hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-[0.98] transition-all inline-flex items-center gap-2"
@@ -355,7 +355,7 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
 
       {/* Conversão */}
       <Revelar className="max-w-5xl mx-auto px-6 mb-24">
-        <SecaoTelegram />
+        <SecaoTelegram idioma={idioma} />
       </Revelar>
 
       {/* Como funciona */}

@@ -1,14 +1,8 @@
-import { IDIOMA_PADRAO } from "@/lib/caminhos";
+import type { Idioma } from "@/lib/caminhos";
 import { AlertTriangle, FlaskConical } from "lucide-react";
 import type { CausaDeFalha } from "@/lib/falhaDeLeitura";
 import { textoDosAvisos } from "@/texto/avisos";
 import { textoDaForma } from "@/texto/forma";
-
-// Lido no idioma padrão: a casca da raiz não vê parâmetro de segmento, e
-// `headers()` aqui tornaria todas as páginas dinâmicas. Está preso pela lista
-// `PENDENTES` de `src/lib/caminhos.test.ts`, que acusa no segundo idioma.
-const T = textoDosAvisos(IDIOMA_PADRAO);
-const F = textoDaForma(IDIOMA_PADRAO);
 
 /**
  * Falha de leitura da planilha. Substitui o comportamento antigo, em que
@@ -18,14 +12,30 @@ const F = textoDaForma(IDIOMA_PADRAO);
  * qualquer texto entrava por fora — e o que entrava era português vindo de
  * `src/lib/sheets.ts`, pelo campo `error` da resposta. Agora a frase é lida do
  * dicionário aqui dentro, e não há prop por onde outra entrar.
+ *
+ * O **idioma** vem por prop, e não de um `IDIOMA_PADRAO` de módulo (#507). As
+ * cinco telas que desenham este aviso são todas de `[locale]` e já têm o idioma
+ * no escopo; pelo hook também funcionaria, porque todas são de cliente, mas isso
+ * é acoplamento que nada garante — no dia em que uma página de servidor importar
+ * este arquivo, o conserto quebrava calado. Prop faz o verificador de tipos
+ * cobrar cada ponto de chamada.
+ *
+ * O comentário que estava aqui até a #507 dizia que a leitura era no padrão
+ * porque "a casca da raiz não vê parâmetro de segmento". Este componente nunca
+ * esteve na casca: é desenhado só por página de `[locale]`.
  */
 export function AvisoErro({
   causa,
   onTentarNovamente,
+  idioma,
 }: {
   causa: CausaDeFalha;
   onTentarNovamente?: () => void;
+  idioma: Idioma;
 }) {
+  const T = textoDosAvisos(idioma);
+  const F = textoDaForma(idioma);
+
   return (
     <div
       role="alert"
@@ -55,7 +65,9 @@ export function AvisoErro({
 }
 
 /** Modo demonstração explícito, ligado por `NEXT_PUBLIC_USE_MOCK`. */
-export function AvisoMock() {
+export function AvisoMock({ idioma }: { idioma: Idioma }) {
+  const T = textoDosAvisos(idioma);
+
   return (
     <div className="bg-[var(--amber-soft)] border border-[color:color-mix(in_srgb,var(--amber)_30%,transparent)] rounded-2xl px-5 py-3 flex items-center gap-3">
       <FlaskConical className="w-4 h-4 text-[var(--amber)] shrink-0" aria-hidden="true" />
