@@ -465,6 +465,63 @@ const PENDENTES = [
 ];
 
 /**
+ * A leitura do padrão que **não tem saída suportada hoje**, aceite como defeito
+ * escrito por decisão de 15/12/2026.
+ *
+ * ## O que foi medido, no Next instalado
+ *
+ * O `lang` do `<html>` só pode sair de um layout de raiz, e um layout de raiz
+ * nunca vê o parâmetro do segmento. Não é falta de tentativa — é que não há
+ * onde, e cada saída fecha-se por uma linha do próprio Next (15.5.29):
+ *
+ * - **O parâmetro não sobe.** `getRootParams` para no primeiro layout que
+ *   encontra descendo (`create-component-tree.js:766-768`), então com
+ *   `app/layout.tsx` na raiz até `unstable_rootParams()` devolve `{}`.
+ * - **Duas raízes por grupo de rota não servem.** Exigem remover o `layout.js`
+ *   de topo, e aí a rota interna `/_not-found` — que só se compõe da raiz
+ *   **literal**, porque a varredura ancora `^not-found.<ext>$`
+ *   (`find-page-file.js:69`, `:106-114`) e `entries.js:373-375` troca a chave —
+ *   fica sem raiz: com `app/not-found.tsx` presente o build **morre**
+ *   (`next-app-loader/index.js:571-575`, `process.exit(1)`); sem ele, o 404 cai
+ *   no layout embutido, `<html><body>{children}</body></html>` pelado
+ *   (`builtin/layout.js:14-20`). É a regressão da #128.
+ * - **`experimental.globalNotFound`** daria `lang` de rota a tudo que renderiza,
+ *   e a documentação oferece-o exactamente para este caso — mas ligar a bandeira
+ *   remove o layout da raiz do `/_not-found` **incondicionalmente**
+ *   (`next-app-loader/index.js:341-343`), e nada nela toca o caminho do
+ *   `notFound()` dinâmico. O defeito rio acima (vercel/next.js#85446) continua
+ *   aberto.
+ *
+ * ## O que isto custa, escrito para não se esquecer
+ *
+ * Toda página portuguesa vai declarar `lang="en"`. Leitor de tela pronuncia a
+ * prosa portuguesa com fonética inglesa, e o buscador recebe uma declaração que
+ * contradiz o conteúdo. Foi aceite por ser mais barato do que segurar o idioma
+ * inteiro à espera do conserto rio acima — **não** por ser inofensivo.
+ *
+ * ## Por que é a leitura, e não o arquivo
+ *
+ * `src/app/layout.tsx` tem **três** leituras que a varredura vê, e só uma é o
+ * `lang`: a `textoDasRotas` dos metadados, a `textoEm` do `lang` e a
+ * `textoDaMoldura` do atalho "pular para o conteúdo". Desculpar o arquivo
+ * desculparia as três, e as outras duas saem no dia em que a moldura descer
+ * para dentro do segmento — que é o resto da #511, e continua por fazer.
+ *
+ * Por isso a desculpa é um padrão de fonte, e não um nome de arquivo. A prova
+ * logo abaixo cobra que o padrão ainda case alguma coisa: desculpa que já não
+ * desculpa nada sai daqui, como em todas as outras listas deste arquivo.
+ */
+const SEM_SAIDA_HOJE: ReadonlyArray<readonly [string, RegExp, string]> = [
+  [
+    "src/app/layout.tsx",
+    /textoEm\(IDIOMA_PADRAO\)/,
+    "o `lang` do `<html>`: um layout de raiz não vê o parâmetro do segmento, e " +
+      "nenhum arranjo suportado do Next 15.5.29 dá os dois ao mesmo tempo sem " +
+      "quebrar o `/_not-found` — ver o docblock acima, com as linhas",
+  ],
+];
+
+/**
  * Os pendentes que a varredura **não alcança**, e por isso dependem de alguém
  * escrever a entrada à mão.
  *
@@ -744,10 +801,49 @@ describe("o que o segundo idioma vai cobrar", () => {
     expect(semComentario('const d = caminho("home");')).toContain('caminho("home")');
   });
 
+  it("a desculpa do `lang` ainda desculpa alguma coisa", () => {
+    // Mesmo desenho das outras listas daqui: desculpa obsoleta sai. Se alguém
+    // conseguir tirar o `textoEm(IDIOMA_PADRAO)` do layout da raiz, esta prova
+    // fica vermelha e manda apagar a entrada em vez de a deixar a mentir.
+    for (const [arquivo, padrao, razao] of SEM_SAIDA_HOJE) {
+      const fonte = semComentario(readFileSync(arquivo, "utf8"));
+      expect(
+        padrao.test(fonte),
+        `a desculpa de ${arquivo} já não casa nada no arquivo: apague a entrada`
+      ).toBe(true);
+      expect(
+        razao.length,
+        `${arquivo} está desculpado sem razão escrita`
+      ).toBeGreaterThan(40);
+    }
+  });
+
+  it("não se desculpa leitura de arquivo que nem está na lista", () => {
+    // A desculpa é alívio dentro de PENDENTES, não porta de saída dela. Quem
+    // desculpar um arquivo que não está na lista estaria a esconder leitura que
+    // ninguém mais conta.
+    const naLista = PENDENTES.map((e) => e.split(" — ")[0]);
+    for (const [arquivo] of SEM_SAIDA_HOJE) {
+      expect(naLista, `${arquivo} está desculpado mas não está em PENDENTES`).toContain(
+        arquivo
+      );
+    }
+  });
+
   it("enquanto há um idioma só, estes lugares podem usar o padrão", () => {
+    // A mensagem separa as duas coisas de propósito. Quem acrescentar o segundo
+    // idioma vai ver esta prova vermelha, e o que ela diz decide o que fazer:
+    // leitura com saída é trabalho por fazer, leitura sem saída é defeito já
+    // aceite, e confundir as duas custa ou um idioma segurado à toa ou um
+    // defeito que entra sem ninguém decidir.
+    const desculpadas = SEM_SAIDA_HOJE.map(([a, , razao]) => `${a} — ${razao}`);
     expect(
       IDIOMAS.length,
-      `há mais de um idioma publicado: estes lugares precisam escolher por pedido, e não pelo padrão.\n- ${PENDENTES.join("\n- ")}`
+      `há mais de um idioma publicado.\n\nCom saída, e por fazer:\n- ${PENDENTES.join(
+        "\n- "
+      )}\n\nSem saída, aceite como defeito escrito (não segure o idioma por estas):\n- ${desculpadas.join(
+        "\n- "
+      )}`
     ).toBe(1);
   });
 });
