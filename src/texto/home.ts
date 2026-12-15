@@ -305,10 +305,26 @@ const HOME_POR_IDIOMA = { en: HOME } satisfies Record<Idioma, Molde<typeof HOME>
  *   ninguém no canal fala assim.
  * - **"green"** e **"red"** idem, no placar da prévia. O docblock de
  *   `telegram.ts` carrega o mesmo argumento para as três.
- * - **"tip"** e **"stake"** pela mesma régua.
+ * - **"tip"** e **"stake"** pela mesma régua, dentro das frases desta tela.
  *
- * Cada uma destas tem linha em `IGUAIS_DE_PROPOSITO`, que é onde a prova de
- * preparo cobra o motivo escrito.
+ * ## Quais destas a prova cobra, e quais não
+ *
+ * `IGUAIS_DE_PROPOSITO` só recebe frase que sai **solta** e sai **igual** nos
+ * dois idiomas — é a lista de desculpas de uma prova que compara os dois
+ * dicionários frase a frase. Das palavras acima, desta tela, só `ROI` cumpre as
+ * duas condições: sai sozinho em `numeros.roi` e em `previa.roi.titulo`.
+ *
+ * `tip` e `stake` nunca saem soltos aqui. Vivem dentro de frases que o
+ * português reescreve inteiras — *"Every tip sent on the channel…"* vira
+ * *"Cada tip enviada no canal…"* —, e frase que difere não é igual de
+ * propósito. A prova não os vê, e não há motivo nenhum a escrever por eles.
+ * Dizer que "cada uma destas tem linha" na lista era prometer guarda onde não
+ * há, e o que não há não é falha: é que não faz falta.
+ *
+ * Uma nota para quem traduzir a próxima tela, porque a régua não é a mesma em
+ * todo o lado: `apostas.ts` escreve `Stake` solto, como rótulo de coluna, e
+ * **traduz** para "Valor" (`:579` e `:600`). O que fica em inglês aqui é a
+ * palavra dentro da prosa, não o rótulo de coluna de outra tela.
  */
 export const HOME_PT: Molde<typeof HOME> = {
   hero: {
