@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { conferirQueMediu, textosSemContraste } from "./ajudantes";
 import { ROTA } from "./rotas";
 
@@ -17,6 +17,62 @@ async function preencher(page: Page, campos: Record<string, string>) {
   for (const [rotulo, valor] of Object.entries(campos)) {
     await page.getByLabel(rotulo, { exact: true }).fill(valor);
   }
+}
+
+/**
+ * Escolhe quantos resultados o mercado tem, e só volta quando a tela reagiu.
+ *
+ * ## A corrida que isto fecha (#495)
+ *
+ * Os campos numerados não existem quando a página abre: `CalculadoraEV` desenha
+ * um por odd contrária, e o rótulo só vira "Opposing odd 1" quando o estado
+ * `resultados` muda. Quem muda esse estado é o `onChange` do seletor, que é
+ * React — então, entre o `goto` e o `selectOption`, a hidratação tem de ter
+ * acontecido. Se não aconteceu, o `selectOption` muda o valor no DOM, o
+ * manipulador ainda não está ligado, o estado fica onde estava, e o `fill`
+ * seguinte espera trinta segundos por um rótulo que nunca vai existir.
+ *
+ * Medido na #495: com a suíte cheia, com dois specs, e com o spec sozinho. A
+ * mesma prova, repetida cinco vezes na mesma invocação, deu quatro passes e uma
+ * falha — é corrida, não carga, e o CI ganhá-la quase sempre não é o mesmo que
+ * não haver corrida.
+ *
+ * ## Por que esperar não bastava, e por que as esperas que havia enganavam
+ *
+ * Duas destas provas já tinham `await expect(seletor.locator("option"))
+ * .toHaveCount(n)` antes do `selectOption`, e isso parecia proteção. Não era: as
+ * `option` vêm no HTML que o servidor manda, e a asserção passa **antes** de a
+ * hidratação começar. O mesmo vale para `toContainText("Fill in the odds")`, que
+ * quatro outras provas usam e que as fazia passar por acidente — `CalculadoraEV`
+ * é componente de cliente, e o Next renderiza componente de cliente no servidor
+ * antes de hidratar, então o texto do estado vazio também já está no HTML. Nada
+ * neste arquivo esperava a hidratação; o que as outras ganhavam era uma ida e
+ * volta a mais, que costuma chegar.
+ *
+ * E não há sinal de hidratação para esperar nesta tela: `useEstadoNaUrl` tem um
+ * estado `pronto`, mas ele não chega ao DOM, e no modo padrão a consulta é vazia,
+ * então nem o endereço muda.
+ *
+ * ## Então a espera é pelo efeito, e a escolha repete até ele chegar
+ *
+ * `toPass` aqui **não** é `--retries`. Repetir o teste inteiro esconderia defeito
+ * de produto: a prova passaria na segunda tentativa e ninguém saberia. Repetir
+ * uma ação idempotente, tendo como condição de saída a asserção verdadeira, não
+ * esconde nada — se a tela nunca reagir, isto reprova, e reprova a dizer que o
+ * campo não apareceu. O timeout de trinta segundos do teste também fica onde
+ * está: o que faltava não era tempo, era a espera estar escrita.
+ *
+ * @param prova  O campo que só existe depois de a tela aceitar o número. Vem de
+ *               quem chama porque muda com o modo — "Opposing odd N" na odd
+ *               justa, "Odd for result N" na surebet — e porque o último campo é
+ *               prova mais forte do que o primeiro.
+ */
+async function escolherResultados(page: Page, quantos: number, prova: Locator) {
+  const seletor = page.getByLabel("Market results", { exact: true });
+  await expect(async () => {
+    await seletor.selectOption(String(quantos));
+    await expect(prova).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
 }
 
 test("fica fora do menu, do rodapé, do sitemap e da busca", async ({ page, request }) => {
@@ -75,7 +131,7 @@ test("odd inválida avisa no campo e não calcula", async ({ page }) => {
 
 test("mercado de 3 resultados pede duas odds contrárias", async ({ page }) => {
   await page.goto(ROTA.calculadora);
-  await page.getByLabel("Market results", { exact: true }).selectOption("3");
+  await escolherResultados(page, 3, page.getByLabel("Opposing odd 2", { exact: true }));
   await preencher(page, {
     "Analysed odd": "2.00",
     "Opposing odd 1": "3.40",
@@ -221,11 +277,58 @@ test("hold e múltiplas também dão a stake; surebet não, porque o valor é di
   await expect(resultado(page)).not.toContainText("Recommended stake");
 });
 
+/**
+ * A corrida da #495, de propósito — e é a prova que torna as outras honestas.
+ *
+ * Vinte execuções verdes não provam que a corrida fechou: ela perdia uma em
+ * cinco, e vinte passes por sorte têm 1% de chance. Esta prova não depende de
+ * sorte nenhuma, porque **cria** a janela em vez de esperar por ela.
+ *
+ * Duas coisas abrem a janela. O `waitUntil: "commit"` devolve o `goto` assim que
+ * a navegação assenta, sem esperar os recursos — então o `<select>` já existe,
+ * vindo do HTML do servidor, muito antes de o React chegar. E o atraso nos chunks
+ * segura o React por um segundo e meio depois disso. É a mesma técnica de
+ * `hidratacao.spec.ts`, incluindo o controle que conta os pedidos atrasados: sem
+ * ele, um nome de chunk diferente numa atualização do Next deixaria esta prova
+ * verde sem ter atrasado nada.
+ *
+ * Auditado: trocando o `escolherResultados` pelo `selectOption` nu que havia
+ * antes, esta prova reprova — e reprova sempre, não uma em cinco.
+ */
+test("escolhe os resultados com a hidratação atrasada de propósito (#495)", async ({
+  page,
+}) => {
+  let atrasados = 0;
+  await page.route("**/_next/static/chunks/**/*.js", async (rota) => {
+    atrasados++;
+    await new Promise((r) => setTimeout(r, 1500));
+    await rota.continue();
+  });
+
+  await page.goto(ROTA.calculadora, { waitUntil: "commit" });
+
+  await escolherResultados(page, 3, page.getByLabel("Opposing odd 2", { exact: true }));
+
+  expect(atrasados, "o padrão de chunk não pegou nenhum pedido").toBeGreaterThan(0);
+
+  // E a conta chega ao fim: não basta o campo aparecer, ele tem de alimentar o
+  // resultado — senão a prova passaria com a tela meio viva.
+  await preencher(page, {
+    "Analysed odd": "2.00",
+    "Opposing odd 1": "3.40",
+    "Opposing odd 2": "3.60",
+    "Odd you found": "2.50",
+  });
+  await expect(resultado(page)).toContainText("+16.62%");
+});
+
 test("odd justa vai até 8 resultados", async ({ page }) => {
   await page.goto(ROTA.calculadora);
+  // Conta as opções, que é o teto do seletor — e não é espera: elas vêm no HTML
+  // do servidor. Quem espera a tela reagir é o `escolherResultados` abaixo.
   const seletor = page.getByLabel("Market results", { exact: true });
   await expect(seletor.locator("option")).toHaveCount(7);
-  await seletor.selectOption("8");
+  await escolherResultados(page, 8, page.getByLabel("Opposing odd 7", { exact: true }));
 
   // Oito resultados a 8,00 somam exatamente 100%: sem margem, a odd justa é
   // a própria 8,00, e 9,00 encontrada dá 12,5% de valor.
@@ -240,7 +343,7 @@ test("surebet vai até 4 resultados", async ({ page }) => {
   await page.goto(`${ROTA.calculadora}?modo=surebet`);
   const seletor = page.getByLabel("Market results", { exact: true });
   await expect(seletor.locator("option")).toHaveCount(3);
-  await seletor.selectOption("4");
+  await escolherResultados(page, 4, page.getByLabel("Odd for result 4", { exact: true }));
 
   // Quatro resultados a 4,20 somam 95,24%: R$ 25,00 em cada, 5% de lucro.
   for (let i = 1; i <= 4; i++) await preencher(page, { [`Odd for result ${i}`]: "4.20" });
@@ -319,7 +422,7 @@ test("a odd justa sai com três casas, e 2.78 contra 2.781 não tem valor", asyn
   page,
 }) => {
   await page.goto(ROTA.calculadora);
-  await page.getByLabel("Market results", { exact: true }).selectOption("3");
+  await escolherResultados(page, 3, page.getByLabel("Opposing odd 2", { exact: true }));
   await preencher(page, {
     "Analysed odd": "2.62",
     "Opposing odd 1": "3.80",
