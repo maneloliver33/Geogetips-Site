@@ -48,45 +48,70 @@ const TAMANHO_MEDIDO = 22.5;
  * Quanto cada cadeia ocupa, em px, a `TAMANHO_MEDIDO` e com o `tracking-tight`
  * que todos os números grandes levam (−0,025 em, que a 22,5 px dá −0,5625 px).
  *
- * Medidas em 15/12/2026 no Chrome da própria suíte. As oito cobrem as classes
- * de glifo que o site consegue escrever: símbolo colado (`R$`), símbolo
+ * As oito cobrem as classes de glifo que o site consegue escrever: símbolo
+ * colado (`R$`), símbolo
  * composto (`MX$`), código de três letras com espaço duro (`MYR`, `CHF`),
  * símbolo largo (`₩`), porcentagem, sufixo de unidade e inteiro puro.
+ *
+ * ## Por que são duas colunas e não uma
+ *
+ * Porque a mesma cadeia não mede igual em toda a parte, e a primeira versão
+ * desta prova descobriu-o da pior maneira: fixei só os valores do Windows e o
+ * CI, que roda em Linux, reprovou seis dos oito. Dígito, vírgula e porcentagem
+ * batem ao centésimo; letra e símbolo de moeda não, e nem sempre para o mesmo
+ * lado — `+CHF 461,000.00` é 3,8% mais largo no Linux, e `+12,212.95u` é
+ * 1,9% mais **estreito**.
+ *
+ * Então a prova aceita o intervalo entre as duas medições, com a folga de
+ * `FOLGA_RELATIVA` em volta. Continua a distinguir o que precisa distinguir: a
+ * fonte de reserva acrescenta de 8% a 13% nas cadeias de dinheiro, bem fora do
+ * intervalo. Nas de só dígito acrescenta menos — 2,2% em `44.6%` —, e para
+ * essas a prova é de facto fraca; quem acusa a troca de fonte são as outras.
+ *
+ * Medidas em 15/12/2026. A menor de cada par vem primeiro.
  */
-const LARGURAS_EM_PX: ReadonlyArray<readonly [string, number]> = [
-  ["+R$461.00", 94.47],
-  ["+MYR 4,610,000.00", 172.66],
-  ["+MX$44,463.91", 142.0],
-  ["44.6%", 59.67],
-  ["1,663", 47.64],
-  ["+12,212.95u", 107.84],
-  ["₩461,000,000", 129.75],
-  ["+CHF 461,000.00", 151.75],
+const LARGURAS_EM_PX: ReadonlyArray<readonly [string, number, number]> = [
+  ["+R$461.00", 94.47, 97.94],
+  ["+MYR 4,610,000.00", 172.66, 177.44],
+  ["+MX$44,463.91", 142, 144.69],
+  ["44.6%", 59.67, 59.67],
+  ["1,663", 47.64, 47.64],
+  ["+12,212.95u", 105.81, 107.84],
+  ["₩461,000,000", 129.75, 131.5],
+  ["+CHF 461,000.00", 151.75, 157.56],
 ];
 
 /**
- * A folga aceite em cada medida, em px.
+ * A folga em volta do intervalo medido.
  *
- * Entre rodadas do mesmo navegador a medida não varia de centésimo. Um px e
- * meio é ~1% e absorve diferença de versão e de sistema — o CI roda em Linux e
- * a conferência de quem escreve roda em Windows, com o mesmo arquivo de fonte —
- * sem deixar a prova vazia: 1,5 px a 22,5 px é 0,067 em, e um erro desse
- * tamanho por glifo daria 15 px no pior caso da tabela.
+ * Dois por cento absorve versão de navegador sem deixar a prova vazia, e é
+ * muito menos do que os 8% a 13% da fonte de reserva — que é a troca que esta
+ * prova existe para acusar.
  */
-const FOLGA_PX = 1.5;
+const FOLGA_RELATIVA = 0.02;
 
 /**
- * O miolo que `MIOLO_DO_CARTAO` assume, nos três pontos que ele cita.
+ * O miolo que `MIOLO_DO_CARTAO` assume, nos quatro pontos que ele cita, e o
+ * viewport em que cada um aperta.
  *
  * O cartão real tem de ser **pelo menos** isto. Estreitar é defeito — o degrau
  * foi escolhido para uma caixa que não existe mais e o texto passa da borda.
  * Alargar não é: o único efeito é fonte menor do que podia ser.
+ *
+ * ## O viewport importa tanto quanto o número
+ *
+ * O Histórico apertava a 1024 px, e não a 1280: ali `lg:grid-cols-4` já entrou
+ * e `max-w-7xl` ainda não saturou. A primeira versão desta prova só mediu a
+ * 1280, achou 234,5 px e deixou passar um cartão de 188,5 — com o número a
+ * sair 25 px pela borda. Por isso cada ponto leva o seu viewport aqui, em vez
+ * de ficar escrito no corpo do teste.
  */
-const MIOLO_ASSUMIDO = {
-  painelEmLargura: 176.5,
-  painelEmCelular: 130,
-  historicoEmLargura: 234.5,
-} as const;
+const MIOLO_ASSUMIDO = [
+  { chave: "painelEmLargura", rota: "painel", largura: 1280, assumido: 176.5 },
+  { chave: "painelEmCelular", rota: "painel", largura: 375, assumido: 130 },
+  { chave: "historicoApertado", rota: "historico", largura: 1024, assumido: 187 },
+  { chave: "historicoEmCelular", rota: "historico", largura: 375, assumido: 296 },
+] as const;
 
 /**
  * Quanto o cartão pode ser mais largo do que o assumido antes de isto reprovar.
@@ -114,7 +139,11 @@ type NumeroDeCartao = {
  * então o `scrollWidth` dele é a largura do cartão e não diria nada.
  */
 async function numerosDosCartoes(page: Page): Promise<NumeroDeCartao[]> {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    // A fonte do cartão carrega com `display: swap`: medir antes de ela chegar
+    // dá a largura da fonte de reserva, que nas cadeias de dinheiro é de 8% a
+    // 13% maior.
+    await document.fonts.ready;
     const saida: Array<{ texto: string; largura: number; miolo: number; tamanho: string }> = [];
     for (const no of document.querySelectorAll<HTMLElement>(".font-serif")) {
       const texto = (no.textContent ?? "").trim();
@@ -149,7 +178,8 @@ async function numerosDosCartoes(page: Page): Promise<NumeroDeCartao[]> {
 /** Mede as cadeias fixadas, na fonte do número grande, no próprio navegador. */
 async function medirAsCadeias(page: Page, tamanho: number, cadeias: readonly string[]) {
   return page.evaluate(
-    ({ tamanho, cadeias }) => {
+    async ({ tamanho, cadeias }) => {
+      await document.fonts.ready;
       const no = [...document.querySelectorAll<HTMLElement>(".font-serif")].find((e) =>
         /\d/.test(e.textContent ?? "")
       );
@@ -286,10 +316,18 @@ test.describe("a largura do número do cartão", () => {
       TAMANHO_MEDIDO,
       LARGURAS_EM_PX.map(([cadeia]) => cadeia)
     );
-    const esperado = new Map(LARGURAS_EM_PX);
+    const esperado = new Map(LARGURAS_EM_PX.map(([c, menor, maior]) => [c, [menor, maior]]));
     const fora = medidas
-      .filter(([cadeia, px]) => Math.abs(px - (esperado.get(cadeia) ?? 0)) > FOLGA_PX)
-      .map(([cadeia, px]) => `"${cadeia}": medido ${px} px, fixado ${esperado.get(cadeia)} px`);
+      .filter(([cadeia, px]) => {
+        const faixa = esperado.get(cadeia);
+        if (!faixa) return true;
+        const [menor, maior] = faixa;
+        return px < menor * (1 - FOLGA_RELATIVA) || px > maior * (1 + FOLGA_RELATIVA);
+      })
+      .map(([cadeia, px]) => {
+        const [menor, maior] = esperado.get(cadeia) ?? [0, 0];
+        return `"${cadeia}": medido ${px} px, fixado entre ${menor} e ${maior}`;
+      });
     expect(
       fora,
       `A fonte do número grande mudou de largura. A tabela LARGURA_DO_GLIFO de ` +
@@ -300,8 +338,11 @@ test.describe("a largura do número do cartão", () => {
   });
 
   test("o cartão ainda é pelo menos tão largo quanto a trava assume", async ({ page }) => {
-    /** Nem mais estreito do que o assumido, nem muito mais largo. */
-    function conferirMiolo(medido: number, assumido: number, onde: string) {
+    for (const { chave, rota, largura, assumido } of MIOLO_ASSUMIDO) {
+      await page.setViewportSize({ width: largura, height: 812 });
+      await page.goto(rota === "painel" ? ROTA.painel : ROTA.historico);
+      const medido = await mioloDoCartao(page);
+      const onde = `${chave} (${rota} a ${largura} px)`;
       expect(
         medido,
         `O cartão ${onde} tem ${medido} px de miolo e MIOLO_DO_CARTAO assume ` +
@@ -315,16 +356,6 @@ test.describe("a largura do número do cartão", () => {
           `menor do que cabe. Re-meça e acerte a trava.`
       ).toBeLessThan(assumido + FOLGA_DE_MIOLO_PX);
     }
-
-    await page.goto(ROTA.painel);
-    conferirMiolo(await mioloDoCartao(page), MIOLO_ASSUMIDO.painelEmLargura, "compacto em 1280 px");
-
-    await page.setViewportSize({ width: 375, height: 812 });
-    conferirMiolo(await mioloDoCartao(page), MIOLO_ASSUMIDO.painelEmCelular, "compacto em 375 px");
-
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await page.goto(ROTA.historico);
-    conferirMiolo(await mioloDoCartao(page), MIOLO_ASSUMIDO.historicoEmLargura, "largo em 1280 px");
   });
 
   test("o número longo cabe no cartão, no Painel e no Histórico", async ({ page }) => {

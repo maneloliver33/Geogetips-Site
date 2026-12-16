@@ -460,19 +460,32 @@ describe("tamanhoDoValor", () => {
     // em `en-US`. As de antes desta prova eram portuguesas — "+R$ 38.898,40",
     // com espaço e com ponto de milhar —, e o site não escreve uma dessas desde
     // a #224. Prova afinada em cadeia que ninguém desenha mede o nada.
-    const curto = tamanhoDoValor("+R$461.00");
-    const medio = tamanhoDoValor("+R$38,898.40");
-    const longo = tamanhoDoValor("+R$1,234,567.89");
-    const enorme = tamanhoDoValor("+MYR\u00a0461,000,000.00");
-    // Os três primeiros cabem no MESMO degrau, e isso é resposta certa: no
-    // cartão largo o mais comprido dos três ocupa 228 px de 234,5. A regra de
-    // caractere encolhia dois deles porque contava 12 e 15 caracteres, não
-    // porque faltasse espaço — era fonte menor de graça.
-    expect(curto).toBe(medio);
-    expect(medio).toBe(longo);
-    // E desce quando de facto deixa de caber: a mesma ordem de grandeza numa
-    // moeda que o `Intl` escreve por código de três letras.
-    expect(longo).not.toBe(enorme);
+    // A escada, no cartão largo. O "e só aí" do título é a segunda asserção:
+    // para cada degrau, o de cima NÃO caberia. Sem ela, a prova aceitaria uma
+    // função que encolhesse a cada caractere.
+    const escada = [
+      ["+R$461.00", 4.198, "text-3xl sm:text-4xl"],
+      ["+R$38,898.40", 5.611, "text-2xl sm:text-3xl"],
+      ["+R$1,234,567.89", 6.763, "text-xl sm:text-2xl"],
+      ["+MYR\u00a0461,000,000.00", 8.627, "text-lg sm:text-xl"],
+    ] as const;
+    for (const [texto, em, classe] of escada) {
+      expect(larguraDoValorEm(texto), texto).toBeCloseTo(em, 2);
+      expect(tamanhoDoValor(texto), texto).toBe(classe);
+      const i = DEGRAUS_LARGO.findIndex((d) => d.classe === classe);
+      // Cabe no que escolheu...
+      const seu = DEGRAUS_LARGO[i];
+      expect(em * seu.sm, `${texto} no ${seu.classe}`).toBeLessThanOrEqual(
+        MIOLO_DO_CARTAO.largo.sm
+      );
+      // ...e não cabe no de cima, quando há um de cima.
+      if (i > 0) {
+        const acima = DEGRAUS_LARGO[i - 1];
+        expect(em * acima.sm, `${texto} no ${acima.classe}`).toBeGreaterThan(
+          MIOLO_DO_CARTAO.largo.sm * 0.95
+        );
+      }
+    }
   });
 
   it("devolve sempre um par de classes, base e sm", () => {
@@ -496,7 +509,7 @@ describe("tamanhoDoValor", () => {
  *
  * O que ela **não** alcança é se a tabela de glifos ainda descreve a fonte, e
  * se o miolo ainda é o medido. Isso é pergunta para o navegador, e está em
- * `e2e/unidade-e-cor.spec.ts`.
+ * `e2e/largura-do-valor.spec.ts`.
  */
 describe("o degrau cabe no cartão", () => {
   /**
@@ -585,6 +598,30 @@ describe("o degrau cabe no cartão", () => {
     ).toEqual([]);
   });
 
+  it("o cartão largo nunca escreve menor do que o compacto, e às vezes maior", () => {
+    // A caixa do largo é maior nas duas pontas (296 contra 130 na base, 187
+    // contra 176,5 no sm), então para a mesma cadeia o degrau do largo nunca
+    // pode ser menor. Varre as cadeias de verdade em vez de pinar uma.
+    let houveMaior = false;
+    for (const cadeia of cadeiasDosCartoes()) {
+      const pxDe = (compacto: boolean) => {
+        const degraus = compacto ? DEGRAUS_COMPACTO : DEGRAUS_LARGO;
+        const classe = tamanhoDoValor(cadeia, compacto);
+        const d = degraus.find((x) => x.classe === classe);
+        if (!d) throw new Error(`degrau fora da lista: ${classe}`);
+        return d;
+      };
+      const compacto = pxDe(true);
+      const largo = pxDe(false);
+      expect(largo.base, `${cadeia} na base`).toBeGreaterThanOrEqual(compacto.base);
+      expect(largo.sm, `${cadeia} no sm`).toBeGreaterThanOrEqual(compacto.sm);
+      if (largo.base > compacto.base || largo.sm > compacto.sm) houveMaior = true;
+    }
+    // Controlo anti-vacuidade: se o largo NUNCA desse maior, a asserção acima
+    // seria verdadeira por acaso e a distinção entre as famílias não existiria.
+    expect(houveMaior).toBe(true);
+  });
+
   it("controlo positivo: a régua de caractere que a #232 tirou reprovaria", () => {
     // Sem isto, a prova acima é verde por construção e ninguém sabe. Aqui está
     // a régua antiga — degraus em 10, 13 e 16 caracteres —, e ela tem de
@@ -596,6 +633,7 @@ describe("o degrau cabe no cartão", () => {
       if (n <= 13) return degraus[1];
       if (n <= 16) return degraus[2];
       return degraus[3];
+      // Os degraus 5 e 6 do compacto não existiam na régua antiga.
     };
     const estouros: string[] = [];
     for (const cadeia of cadeiasDosCartoes()) {
@@ -904,23 +942,20 @@ describe("unidadeNaFaixa", () => {
 
 describe("tamanhoDoValor compacto", () => {
   it("desce um degrau na base e mantém o tamanho de sempre a partir de sm", () => {
-    // O cartão compacto aperta em dois lugares: 135 px de miolo no celular e
-    // 176,5 px na grade de cinco colunas do Painel, a partir de 1280 px.
+    // O cartão compacto aperta em dois lugares: 131 px de miolo no celular de
+    // 375 px e 176,5 px na grade de cinco colunas do Painel, a partir de
+    // 1280 px — e é o segundo que manda nos dois primeiros degraus.
     expect(tamanhoDoValor("+R$12,212.95", true)).toBe("text-xl sm:text-3xl");
     expect(tamanhoDoValor("1,099", true)).toBe("text-2xl sm:text-4xl");
     expect(tamanhoDoValor("+R$1,234,567.89", true)).toBe("text-lg sm:text-2xl");
-    // Este passa do `text-lg` por 0,2 px de miolo no celular — é o preço do px
-    // de folga que `MIOLO_DO_CARTAO` leva, e o lado certo em que errar.
+    // Este passa do `text-lg` pela ponta da base: 7,72 em x 16,875 px dá
+    // 130,2 px, e o limite do celular com a `FOLGA_DE_RENDERIZACAO` é 123,5.
     expect(tamanhoDoValor("+R$123,456,789.00", true)).toBe("text-base sm:text-xl");
-    // E o último degrau, que só a moeda escrita por código alcança.
-    expect(tamanhoDoValor("+MYR\u00a04,444,444,444.00", true)).toBe("text-sm sm:text-lg");
-  });
-
-  it("o cartão largo dá um degrau a mais onde o compacto já tinha encolhido", () => {
-    // Mesma cadeia, cartão de 234,5 px em vez de 176,5: cabe no maior degrau.
-    // A regra de caractere devolvia `text-2xl sm:text-3xl` aqui — encolhia um
-    // degrau de graça, porque contava treze caracteres sem olhar a caixa.
-    expect(tamanhoDoValor("+R$12,212.95")).toBe("text-3xl sm:text-4xl");
+    // E o último degrau, que só a moeda de prefixo longo alcança — código de
+    // três letras com espaço duro, ou símbolo composto como `MX$`.
+    expect(tamanhoDoValor("+MYR\u00a04,444,444,444.00", true)).toBe(
+      "text-xs sm:text-base"
+    );
   });
 
   it("a moeda muda o degrau com o mesmo número de caracteres", () => {

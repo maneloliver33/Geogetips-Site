@@ -844,7 +844,7 @@ type DegrauDoValor = {
  * cinco colunas a partir de `xl` — é lá, e não no celular, que o miolo é mais
  * estreito.
  *
- * ## Por que este tem cinco degraus e o largo tem quatro
+ * ## Por que este tem seis degraus e o largo tem quatro
  *
  * Porque a caixa é outra. Com nove dígitos inteiros numa moeda que o `Intl`
  * escreve por código de três letras — `+MYR\u00a0444,444,444.00` —, o texto dá
@@ -855,9 +855,12 @@ type DegrauDoValor = {
  * No cartão largo o mesmo texto cabe de sobra — 296 px de miolo contra 130 —, e
  * um quinto degrau ali só encolheria fonte sem motivo.
  *
- * O último degrau continua a ser piso, não garantia: a partir de 9,9 em o texto
- * passa da borda mesmo em `text-sm`. São onze dígitos inteiros em moeda de
- * código, e a prova exaustiva mostra que dez ainda cabem.
+ * O sexto veio de `FOLGA_DE_RENDERIZACAO`: com 5% do miolo reservado, dez
+ * dígitos inteiros em moeda de código já não cabem em `text-sm`.
+ *
+ * O último degrau continua a ser piso, não garantia: a partir de **11,56 em** o
+ * texto passa da borda mesmo em `text-xs`. São treze dígitos inteiros em moeda
+ * de código, e a prova exaustiva mostra que dez ainda cabem.
  */
 export const DEGRAUS_COMPACTO: readonly DegrauDoValor[] = [
   { classe: "text-2xl sm:text-4xl", base: 22.5, sm: 33.75 },
@@ -865,14 +868,25 @@ export const DEGRAUS_COMPACTO: readonly DegrauDoValor[] = [
   { classe: "text-lg sm:text-2xl", base: 16.875, sm: 22.5 },
   { classe: "text-base sm:text-xl", base: 15, sm: 18.75 },
   { classe: "text-sm sm:text-lg", base: 13.125, sm: 16.875 },
+  { classe: "text-xs sm:text-base", base: 11.25, sm: 15 },
 ];
 
-/** Os degraus do cartão largo, o do Histórico, que nunca passa de quatro colunas. */
+/**
+ * Os degraus do cartão largo, o do Histórico, que nunca passa de quatro colunas.
+ *
+ * Cinco, e o quinto é recente: enquanto `MIOLO_DO_CARTAO.largo.sm` foi 234,5 px
+ * — o cartão a 1280 px — quatro bastavam. Medido o ponto onde a família de
+ * facto aperta (188,5 px, a 1024 px), o pior caso deixou de caber no quarto.
+ *
+ * O último degrau é piso, não garantia: a partir de 11,08 em o texto passa da
+ * borda mesmo em `text-base`.
+ */
 export const DEGRAUS_LARGO: readonly DegrauDoValor[] = [
   { classe: "text-3xl sm:text-4xl", base: 28.125, sm: 33.75 },
   { classe: "text-2xl sm:text-3xl", base: 22.5, sm: 28.125 },
   { classe: "text-xl sm:text-2xl", base: 18.75, sm: 22.5 },
   { classe: "text-lg sm:text-xl", base: 16.875, sm: 18.75 },
+  { classe: "text-base sm:text-lg", base: 15, sm: 16.875 },
 ];
 
 /**
@@ -883,31 +897,85 @@ export const DEGRAUS_LARGO: readonly DegrauDoValor[] = [
  * entre miolo e tamanho de fonte não depende da raiz; os px estão aqui porque
  * são o que se mede, não porque a conta precise deles.
  *
- * | família  | onde aperta                        | medido   | aqui     |
- * | -------- | ---------------------------------- | -------- | -------- |
- * | compacto | Painel, cinco colunas, >= 1280 px  | 176,5 px | 176,5 px |
- * | compacto | Painel, duas colunas, 375 px       | 131 px   | 130 px   |
- * | largo    | Histórico, quatro colunas, >= 1024 | 234,5 px | 234,5 px |
- * | largo    | Histórico, uma coluna, 375 px      | 297,5 px | 296 px   |
+ * ## O ponto que aperta não é o que se olha primeiro
  *
- * As duas pontas entram na conta porque a classe da base e a do `sm` saem
- * juntas: um degrau só serve se couber nas duas.
+ * Cada classe tem duas pontas: a da base (abaixo de 640 px) e a do `sm` (daí
+ * para cima). O valor tem de ser o **menor** miolo de toda a faixa, e para o
+ * `sm` isso não é a largura de secretária. Varrido na página de verdade:
  *
- * ## Por que os de 375 px levam um px a menos do que o medido
+ * | viewport | Painel (compacto) | Histórico (largo) |
+ * | -------: | ----------------: | ----------------: |
+ * |      320 |           103     |         242,5     |
+ * |      375 |           131     |         297,5     |
+ * |      640 |           246,5   |         246,5     |
+ * |     1023 |           438,5   |         438,5     |
+ * | **1024** |           269,5   |     **188,5**     |
+ * |     1100 |           207,5   |         207,5     |
+ * |     1280 |       **176,5**   |         234,5     |
+ * |     1536 |           176,5   |         234,5     |
  *
- * Porque ali a barra de rolagem entra na conta e o arredondamento também: a
- * largura da coluna sai fracionária (162,875 px) e o `clientWidth` do cartão
- * volta inteiro. Um px de folga tira a prova de tela da casa do empate, onde
- * ela ficaria intermitente sem defeito nenhum.
+ * O Histórico passa a quatro colunas em `lg` (1024 px), mas `max-w-7xl` só
+ * satura perto de 1200: entre os dois o cartão é bem mais estreito do que a
+ * 1280. Medir só a 1280 dava 234,5 px e punha `text-3xl sm:text-4xl` num
+ * cartão de 188,5 — 217 px de número numa caixa de 188, a passar da borda em
+ * máquina nenhuma de exceção, só numa janela de 1024.
  *
- * Os dois valores de 375 px vêm medidos do Chrome da suíte, que é o ambiente
- * que os cobra — e cuja barra de rolagem come 8 px. Num telemóvel de verdade,
- * com barra sobreposta, o miolo é maior; a conta erra para o lado de caber.
+ * | família  | onde aperta de facto                | medido   | aqui     |
+ * | -------- | ----------------------------------- | -------- | -------- |
+ * | compacto | Painel, cinco colunas, >= 1280 px   | 176,5 px | 176,5 px |
+ * | compacto | Painel, duas colunas, 375 px        | 131 px   | 130 px   |
+ * | largo    | Histórico, quatro colunas, 1024 px  | 188,5 px | 187 px   |
+ * | largo    | Histórico, uma coluna, 375 px       | 297,5 px | 296 px   |
+ *
+ * ## O que a ponta da base promete, e a partir de onde
+ *
+ * A partir de **375 px**, e não abaixo. Entre 320 e 639 px a largura do cartão
+ * varia quase três vezes, e um número só não pode descrever isso: a 320 px o
+ * compacto tem 103 px de miolo e o largo 242,5. Com os valores de 375, o pior
+ * caso passa da borda a 320. É limite conhecido, não acidente: a régua de
+ * caractere que havia antes também não o cobria, e cobri-lo com um número só
+ * custaria um degrau de fonte em **todo** telemóvel de 375 a 639 px para servir
+ * um de 320. Fica na #519.
+ *
+ * ## Por que os valores aqui ficam abaixo do medido
+ *
+ * Arredondamento. A largura da coluna sai fracionária e o `clientWidth` do
+ * cartão volta inteiro; um px a menos (ou um e meio, no largo) tira a prova de
+ * tela da casa do empate, onde ela ficaria intermitente sem defeito nenhum.
  */
 export const MIOLO_DO_CARTAO = {
   compacto: { base: 130, sm: 176.5 },
-  largo: { base: 296, sm: 234.5 },
+  largo: { base: 296, sm: 187 },
 } as const;
+
+/**
+ * A fração do miolo que o degrau se permite usar — reserva 5%, portanto.
+ *
+ * A mesma cadeia não mede igual em toda a parte. Medido em 15/12/2026, as oito
+ * cadeias da prova de tela entre o Chrome em Windows e o do CI em Linux:
+ *
+ * | cadeia | Windows | Linux | |
+ * | --- | ---: | ---: | ---: |
+ * | `+CHF\u00a0461,000.00` | 151,75 | 157,56 | +3,8% |
+ * | `+R$461.00` | 94,47 | 97,94 | +3,7% |
+ * | `+MYR\u00a04,610,000.00` | 172,66 | 177,44 | +2,8% |
+ * | `+12,212.95u` | 107,84 | 105,81 | **−1,9%** |
+ * | `44.6%`, `1,663` | — | — | iguais |
+ *
+ * Dígito, vírgula e porcentagem batem; letra e símbolo de moeda não, e nem
+ * sempre para o mesmo lado. Sem folga isto não era risco teórico: varrendo as
+ * cadeias que os cartões desenham, o pior caso enchia **99,99%** do miolo do
+ * compacto e 99,97% do largo, e 78 pares cartão-cadeia ficavam acima de 98,8%.
+ * Décimos de px não sobrevivem a 3,8% noutra máquina.
+ *
+ * Cinco por cento cobre a maior diferença medida com alguma sobra, e é menos do
+ * que os 8% a 13% que a fonte de reserva acrescenta, então a prova de tela
+ * continua a conseguir distinguir "outra máquina" de "outra fonte".
+ *
+ * O preço é fonte um degrau menor em alguns casos. É o lado certo para errar:
+ * número menor do que podia lê-se; número que sai do cartão, não.
+ */
+const FOLGA_DE_RENDERIZACAO = 0.95;
 
 /** O primeiro degrau que cabe nas duas pontas; o menor, se nenhum couber. */
 function degrauQueCabe(
@@ -915,8 +983,10 @@ function degrauQueCabe(
   miolo: { readonly base: number; readonly sm: number },
   larguraEm: number
 ): string {
+  const cabeBase = miolo.base * FOLGA_DE_RENDERIZACAO;
+  const cabeSm = miolo.sm * FOLGA_DE_RENDERIZACAO;
   for (const degrau of degraus) {
-    if (larguraEm * degrau.base <= miolo.base && larguraEm * degrau.sm <= miolo.sm) {
+    if (larguraEm * degrau.base <= cabeBase && larguraEm * degrau.sm <= cabeSm) {
       return degrau.classe;
     }
   }
