@@ -165,9 +165,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const tabs = (await getAvailableTabs(grupo.id)).filter(
-      (t) => !t.toLowerCase().includes("resumo") && !t.toLowerCase().includes("config")
-    );
+    // `getAvailableTabs` já só devolve aba de mês desde a #520.
+    const tabs = await getAvailableTabs(grupo.id);
 
     const porMes = await Promise.all(
       tabs.map(async (aba) =>
