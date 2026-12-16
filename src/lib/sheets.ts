@@ -6,6 +6,7 @@ import {
   abaDoMesAtual,
   abasRecentes,
   ABA_TODOS,
+  ehAbaDeMes,
   ID_DA_PLANILHA,
   ordemDaAba,
 } from "./constants";
@@ -562,6 +563,40 @@ function getAvailableTabsPublico(planilha: string): Promise<string[]> {
   return descobrirAbas((aba) => existeAbaPublica(planilha, aba));
 }
 
+/**
+ * Das abas que a planilha tem, as que são mês — e diz quais não eram.
+ *
+ * Esta é a **única** porta por onde a lista de abas chega ao site: o seletor de
+ * mês, o "All Months" e o `/api/resumo` saem todos de `getAvailableTabs`.
+ * Filtrar aqui é o que impede que uma aba nova na planilha entre como mês em
+ * três sítios ao mesmo tempo (#520).
+ *
+ * O caminho público não passa por aqui, e não precisa: ele sonda nomes de mês,
+ * então só pode devolver mês.
+ *
+ * ## Por que avisa
+ *
+ * Porque o descarte certo e o descarte errado são indistinguíveis daqui. Uma
+ * aba `ResumoGeral` descartada é o comportamento desejado; uma `Dezembro2026`,
+ * escrita com quatro dígitos por engano, é um mês inteiro a sumir do site sem
+ * ruído — e sumiço calado é pior do que o defeito que este filtro conserta.
+ * Mesma escolha, e pelo mesmo motivo, do aviso de coluna que falta logo abaixo:
+ * `warn` e não `error`, porque a leitura deu certo.
+ */
+export function soAsDeMes(abas: readonly string[], planilha: string): string[] {
+  const descartadas = abas.filter((a) => !ehAbaDeMes(a));
+  if (descartadas.length > 0) {
+    console.warn(
+      `[sheets] ${descartadas.length} aba(s) da planilha ${planilha} não são mês e ` +
+        `ficaram de fora do site: ${descartadas.join(", ")}. Isto é o esperado para ` +
+        `aba de resumo ou de configuração. Se alguma dessas devia ser um mês, o nome ` +
+        `está fora do padrão — nome do mês em português mais dois dígitos, colados, ` +
+        `como "Dezembro26".`
+    );
+  }
+  return abas.filter((a) => ehAbaDeMes(a));
+}
+
 export async function getAvailableTabs(grupo: IdGrupo = GRUPO_PADRAO): Promise<string[]> {
   const planilha = planilhaObrigatoria(grupo);
   const now = Date.now();
@@ -595,8 +630,8 @@ export async function getAvailableTabs(grupo: IdGrupo = GRUPO_PADRAO): Promise<s
     .map((s) => s.properties?.title)
     .filter((t): t is string => Boolean(t));
 
-  const validTabs = rawTabs.length > 0 ? rawTabs : abasRecentes();
-  // Mais recente primeiro; abas fora do padrão mês+ano vão para o fim
+  const todas = rawTabs.length > 0 ? rawTabs : abasRecentes();
+  const validTabs = soAsDeMes(todas, planilha);
   validTabs.sort((a, b) => ordemDaAba(b) - ordemDaAba(a));
 
   cacheTabs.set(planilha, { tabs: validTabs, timestamp: now });
@@ -743,12 +778,11 @@ export function avisarSeOLucroNaoVemDaPlanilha(aba: string, mapa: MapaDeColunas)
 }
 
 async function getAllBetsFromAllTabs(grupo: IdGrupo): Promise<BetItem[]> {
+  // Sem filtro aqui: `getAvailableTabs` já só devolve mês desde a #520, e um
+  // segundo filtro por nome seria a lista de exclusão a voltar pela janela.
   const tabs = await getAvailableTabs(grupo);
-  const monthlyTabs = tabs.filter(
-    (t) => !t.toLowerCase().includes("resumo") && !t.toLowerCase().includes("config")
-  );
 
-  const results = await Promise.all(monthlyTabs.map((t) => getBetsFromTab(t, grupo)));
+  const results = await Promise.all(tabs.map((t) => getBetsFromTab(t, grupo)));
   const allBets = results.flat();
 
   // Mesma regra da aba única: juntar meses não pode reintroduzir a aposta de

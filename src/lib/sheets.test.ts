@@ -15,6 +15,7 @@ import {
   parseCurrency,
   parseOdd,
   parseResultado,
+  soAsDeMes,
   sondarAba,
 } from "./sheets";
 import type { LeituraPublica } from "./planilhaPublica";
@@ -688,5 +689,73 @@ describe("modoDemonstracao", () => {
     // de propósito para alcançar o ramo real, e se o padrão virasse ligado
     // aquele teste passaria a medir outra coisa.
     expect(USANDO_MOCK).toBe(false);
+  });
+});
+
+/**
+ * O filtro de abas (#520).
+ *
+ * `getAvailableTabs` é a única porta por onde a lista de abas chega ao site.
+ * O que não passar por aqui não existe para o seletor de mês, para o "All
+ * Months" nem para o `/api/resumo`.
+ */
+describe("soAsDeMes", () => {
+  // O ID vem da constante, nunca datilografado: há uma trava neste mesmo
+  // arquivo que varre o projeto atrás de planilha diferente, e ela pega isto.
+  const PLANILHA = ID_DA_PLANILHA;
+
+  it("deixa passar o mês e barra a aba de resumo", () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const saiu = soAsDeMes(["Dezembro26", "ResumoGeral", "Novembro26"], PLANILHA);
+    expect(saiu).toEqual(["Dezembro26", "Novembro26"]);
+    aviso.mockRestore();
+  });
+
+  it("não mexe na ordem do que passou", () => {
+    // Quem ordena é `getAvailableTabs`, logo depois. Se este filtro reordenasse,
+    // o bug apareceria lá e seria procurado no lugar errado.
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(soAsDeMes(["Abril26", "Dezembro26", "Maio26"], PLANILHA)).toEqual([
+      "Abril26",
+      "Dezembro26",
+      "Maio26",
+    ]);
+    aviso.mockRestore();
+  });
+
+  it("avisa o que descartou, e diz qual é o padrão", () => {
+    // Descarte certo e descarte errado são indistinguíveis daqui: `ResumoGeral`
+    // é o esperado, `Dezembro2026` é um mês a sumir por erro de digitação. O
+    // aviso é o que torna o segundo caso achável.
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    soAsDeMes(["Dezembro26", "ResumoGeral", "Dezembro2026"], PLANILHA);
+
+    expect(aviso).toHaveBeenCalledTimes(1);
+    const dito = aviso.mock.calls[0].join(" ");
+    // Os nomes descartados, porque sem eles o aviso não serve para nada.
+    expect(dito).toContain("ResumoGeral");
+    expect(dito).toContain("Dezembro2026");
+    // Não cita o que passou.
+    expect(dito).not.toContain("Dezembro26,");
+    // E o padrão, que é o que a pessoa precisa para consertar o nome.
+    expect(dito).toMatch(/dois dígitos|Dezembro26/);
+    aviso.mockRestore();
+  });
+
+  it("fica calado quando são todas mês", () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    soAsDeMes(["Dezembro26", "Novembro26"], PLANILHA);
+    expect(aviso).not.toHaveBeenCalled();
+    aviso.mockRestore();
+  });
+
+  it("devolve vazio sem estourar quando nenhuma é mês", () => {
+    // Acontece numa planilha recém-criada, ou se alguém renomear tudo. Quem
+    // decide o que fazer com lista vazia é `getAvailableTabs`; aqui só não se
+    // pode inventar aba.
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(soAsDeMes(["ResumoGeral", "Config"], PLANILHA)).toEqual([]);
+    expect(aviso).toHaveBeenCalledTimes(1);
+    aviso.mockRestore();
   });
 });

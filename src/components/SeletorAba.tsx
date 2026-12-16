@@ -2,7 +2,7 @@
 
 import { useIdioma } from "@/hooks/useIdioma";
 import { RefreshCw } from "lucide-react";
-import { ABA_TODOS, ordemDaAba } from "@/lib/constants";
+import { ABA_TODOS, ehAbaDeMes, ordemDaAba } from "@/lib/constants";
 import { textoDosControles } from "@/texto/controles";
 import { textoDaForma } from "@/texto/forma";
 
@@ -40,7 +40,17 @@ export function SeletorAba({
         className="bg-[var(--bg-card)] border border-tinta/[0.12] rounded-full px-4 py-2 text-xs font-bold text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] cursor-pointer shadow-sm hover:border-[color:color-mix(in_srgb,var(--accent)_60%,transparent)] transition-all"
       >
         <option value={ABA_TODOS}>{T.todas}</option>
-        {[...tabs]
+        {/*
+          Filtra aqui **também**, e não só no servidor (#520). `getAvailableTabs`
+          já devolve só mês, então em funcionamento normal isto não tira nada; o
+          que ele faz é fechar a superfície visível contra uma segunda fonte de
+          abas que apareça depois e não passe por aquela porta. A regra não está
+          duplicada — `ehAbaDeMes` é uma só, chamada em dois sítios —, e é o que
+          torna a prova de tela possível: ela injeta a aba intrusa na resposta
+          da API e exige que o seletor não a desenhe.
+        */}
+        {tabs
+          .filter(ehAbaDeMes)
           .sort((a, b) => ordemDaAba(b) - ordemDaAba(a))
           .map((tab) => (
             // O `value` é o nome da aba, que é o que a planilha entende; o

@@ -172,6 +172,32 @@ export function ordemDaAba(nome: string): number {
   return (2000 + parseInt(m[2], 10)) * 100 + idx + 1;
 }
 
+/**
+ * A aba é um mês da planilha, e não outra coisa que mora no mesmo arquivo.
+ *
+ * ## Por que reconhecer, em vez de excluir
+ *
+ * Até a #520 o site decidia isto por lista de exclusão — descartava o nome que
+ * contivesse "resumo" ou "config" e aceitava **todo** o resto. Lista de
+ * exclusão só conhece o que já aconteceu: a primeira aba nova com outro nome
+ * entrava como mês, e entrava em três sítios de uma vez (seletor, "All Months"
+ * e `/api/resumo`), com as linhas dela lidas como apostas.
+ *
+ * `ordemDaAba` já sabia a resposta desde sempre — devolve 0 para o que não é
+ * mês —, e estava a ser usada só para ordenar. Aqui ela passa a decidir.
+ *
+ * ## O que isto recusa de propósito
+ *
+ * `"Dezembro2026"` e `"dezembro 26"` não são mês para esta função: o padrão é
+ * nome do mês em português mais **dois** dígitos, colados, que é o que o
+ * planilhador escreve. Recusar um mês por erro de digitação no nome seria
+ * sumiço calado, pior do que o problema que isto conserta — por isso quem
+ * chama **avisa** o que descartou, em vez de descartar em silêncio.
+ */
+export function ehAbaDeMes(nome: string): boolean {
+  return ordemDaAba(nome) > 0;
+}
+
 export function reaisParaUnidades(valor: number): number {
   return parseFloat((valor / VALOR_UNIDADE).toFixed(2));
 }

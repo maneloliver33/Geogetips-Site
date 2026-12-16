@@ -9,6 +9,7 @@ import {
   abaDoMesAtual,
   abaValida,
   abasRecentes,
+  ehAbaDeMes,
   ordemDaAba,
   reaisParaUnidades,
   classificarAba,
@@ -73,6 +74,62 @@ describe("ordemDaAba", () => {
   it("devolve 0 para nome fora do padrão", () => {
     expect(ordemDaAba("Resumo")).toBe(0);
     expect(ordemDaAba("")).toBe(0);
+  });
+});
+
+/**
+ * O reconhecedor de aba de mês (#520).
+ *
+ * Decide quais abas da planilha chegam ao site. Antes dele a decisão era por
+ * lista de exclusão — descartava "resumo" e "config" e aceitava o resto —, e
+ * qualquer aba nova com outro nome entrava como mês no seletor, no "All
+ * Months" e no `/api/resumo` ao mesmo tempo.
+ */
+describe("ehAbaDeMes", () => {
+  it("aceita as oito abas que a planilha tem hoje", () => {
+    // Lidas da produção em 16/12/2026. Outubro26 não existe mesmo: a operação
+    // parou em 25/09 e voltou em novembro.
+    const daProducao = [
+      "Dezembro26",
+      "Novembro26",
+      "Setembro26",
+      "Agosto26",
+      "Julho26",
+      "Junho26",
+      "Maio26",
+      "Abril26",
+    ];
+    for (const aba of daProducao) {
+      expect(ehAbaDeMes(aba), aba).toBe(true);
+    }
+  });
+
+  it("aceita os doze meses, com o acento e sem depender da caixa", () => {
+    // `Março` é o único com acento, e é o que uma regex ASCII-only perderia.
+    expect(ehAbaDeMes("Março27")).toBe(true);
+    expect(ehAbaDeMes("março27")).toBe(true);
+    expect(ehAbaDeMes("MARÇO27")).toBe(true);
+  });
+
+  it("recusa o que não é mês, que é a razão de existir", () => {
+    for (const nome of ["ResumoGeral", "RelatorioGeral", "Config", "Dados", ""]) {
+      expect(ehAbaDeMes(nome), nome).toBe(false);
+    }
+  });
+
+  it("recusa o mês escrito fora do padrão, e isso é para ser visível", () => {
+    // Estes são erro de digitação, não aba de resumo: o site perde um mês
+    // inteiro. Por isso quem filtra avisa — ver `soAsDeMes` em sheets.ts.
+    expect(ehAbaDeMes("Dezembro2026")).toBe(false);
+    expect(ehAbaDeMes("Dezembro 26")).toBe(false);
+    expect(ehAbaDeMes("Dez26")).toBe(false);
+    expect(ehAbaDeMes("December26")).toBe(false);
+  });
+
+  it("concorda com ordemDaAba, que é de onde ele tira a resposta", () => {
+    for (const nome of ["Dezembro26", "ResumoGeral", "Março27", "", "Dez26"]) {
+      expect(ehAbaDeMes(nome), nome).toBe(ordemDaAba(nome) > 0);
+    }
   });
 });
 
