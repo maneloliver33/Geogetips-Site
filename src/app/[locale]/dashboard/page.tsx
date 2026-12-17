@@ -4,6 +4,7 @@ import { useIdioma } from "@/hooks/useIdioma";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { NumeroAnimado } from "@/components/NumeroAnimado";
+import { ValorGrande } from "@/components/ValorGrande";
 import { SportBadge } from "@/components/SportBadge";
 import { BookieBadge } from "@/components/BookieBadge";
 import { SeletorAba } from "@/components/SeletorAba";
@@ -50,7 +51,6 @@ import {
   formatarPorcentagem,
   prefixoDeMoeda,
   formatarUnidades,
-  tamanhoDoValor,
   tempoDecorrido,
   varDoValor,
   formatarTaxa,
@@ -713,20 +713,17 @@ export default function PainelPage() {
                 )}
               </div>
             </div>
-            <div
-              className={`font-serif ${tamanhoDoValor(
-                formatarValorComSinal(totalLucro),
-                true
-              )} tracking-tight leading-none ${
+            <ValorGrande
+              {...numeroAnimado(totalLucro)}
+              compacto
+              className={
                 ehZero(lucroNaTela)
                   ? "text-[var(--text)]"
                   : lucroNaTela > 0
                     ? "text-[var(--green)]"
                     : "text-[var(--red)]"
-              }`}
-            >
-              <NumeroAnimado {...numeroAnimado(totalLucro)} />
-            </div>
+              }
+            />
             <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
               {T.indicadores.lucro.rodape(recorte)}
             </div>
@@ -741,20 +738,19 @@ export default function PainelPage() {
                 <Percent className="w-4 h-4" />
               </div>
             </div>
-            <div
-              className={`font-serif ${tamanhoDoValor(
-                `${roi.toFixed(2)}%`,
-                true
-              )} tracking-tight leading-none ${
+            <ValorGrande
+              value={roi}
+              format={FORMATO_ROI}
+              suffix="%"
+              compacto
+              className={
                 ehZero(roi)
                   ? "text-[var(--text)]"
                   : roi > 0
                     ? "text-[var(--green)]"
                     : "text-[var(--red)]"
-              }`}
-            >
-              <NumeroAnimado value={roi} format={FORMATO_ROI} suffix="%" />
-            </div>
+              }
+            />
             {/* O investido daqui é só o das resolvidas, como no relatório do
                 grupo (#283). Quem compara com outro grupo precisa saber disso,
                 e a explicação mora na página de perguntas. */}
@@ -777,14 +773,7 @@ export default function PainelPage() {
                 <Layers className="w-4 h-4" />
               </div>
             </div>
-            <div
-              className={`font-serif ${tamanhoDoValor(
-                String(totalBets),
-                true
-              )} text-[var(--text)] tracking-tight leading-none`}
-            >
-              <NumeroAnimado value={totalBets} />
-            </div>
+            <ValorGrande value={totalBets} compacto className="text-[var(--text)]" />
             <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
               {T.indicadores.apostas.rodape({
                 greens: formatarInteiro(greens),
@@ -804,9 +793,13 @@ export default function PainelPage() {
                 <Activity className="w-4 h-4" />
               </div>
             </div>
-            <div className="font-serif text-2xl sm:text-4xl text-[var(--text)] tracking-tight leading-none">
-              <NumeroAnimado value={taxaAcerto} format={FORMATO_TAXA} suffix="%" />
-            </div>
+            <ValorGrande
+              value={taxaAcerto}
+              format={FORMATO_TAXA}
+              suffix="%"
+              compacto
+              className="text-[var(--text)]"
+            />
             <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
               {T.indicadores.acerto.rodape}
             </div>
@@ -827,13 +820,11 @@ export default function PainelPage() {
                 <Clock className="w-4 h-4" />
               </div>
             </div>
-            <div
-              className={`font-serif text-2xl sm:text-4xl tracking-tight leading-none ${
-                pendentes > 0 ? "text-[var(--amber)]" : "text-[var(--text)]"
-              }`}
-            >
-              <NumeroAnimado value={pendentes} />
-            </div>
+            <ValorGrande
+              value={pendentes}
+              compacto
+              className={pendentes > 0 ? "text-[var(--amber)]" : "text-[var(--text)]"}
+            />
             {/* Zero pendência é a situação boa, não um alerta — âmbar só quando há. */}
             <div
               className={`text-xs font-medium pt-1 border-t border-tinta/[0.04] ${

@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -32,6 +33,9 @@ import {
   escreverUnidade,
   lerNumeroDigitado,
   separadoresDe,
+  cadeiaDoNumero,
+  FORMATO_ROI,
+  LOCALE_DOS_NUMEROS,
   tamanhoDoValor,
   tempoDecorrido,
   unidadeNaFaixa,
@@ -1032,6 +1036,9 @@ describe("a convenção de formatação", () => {
     // separador datilografado e muda de classe.
     EXEMPLO_DE_MILHAR: "não formata",
     tamanhoDoValor: "não formata",
+    // Esta escreve, e é a única que o NumeroAnimado e o ValorGrande leem. Não
+    // monta separador à mão: devolve o que o `Intl` produziu, que é o ponto.
+    cadeiaDoNumero: "escreve",
     // Mede largura de texto já formatado; não escreve separador nenhum.
     larguraDoValorEm: "não formata",
     // Medidas da fonte e do cartão. Dado de régua, não de escrita.
@@ -1241,5 +1248,91 @@ describe("degrauDoEixo", () => {
     expect(degrauDoEixo(-2_500, DINHEIRO).degrau).toBe("milhar");
     expect(degrauDoEixo(-999, DINHEIRO).degrau).toBe("exato");
     expect(degrauDoEixo(-999_950, DINHEIRO).degrau).toBe("milhao");
+  });
+});
+
+describe("cadeiaDoNumero", () => {
+  /**
+   * As duas cadeias que a #517 encontrou divergindo, lado a lado.
+   *
+   * Este teste não prova que os cartões estão certos — nenhum teste de unidade
+   * alcança o chamador. Prova a premissa do conserto: que a cadeia montada à
+   * mão e a desenhada **são mesmo diferentes**, e por onde. Sem isto, a
+   * explicação do `ValorGrande` seria afirmação sem medida.
+   */
+  it("difere das cadeias que os cartões montavam à mão", () => {
+    // Contagem: `String(n)` não põe o separador de milhar que o Intl põe.
+    expect(String(1663)).toBe("1663");
+    expect(cadeiaDoNumero({ value: 1663 })).toBe("1,663");
+
+    // ROI positivo: o "+" só aparece depois do Intl, com o FORMATO_ROI.
+    expect(`${(1.67).toFixed(2)}%`).toBe("1.67%");
+    expect(cadeiaDoNumero({ value: 1.67, format: FORMATO_ROI, suffix: "%" })).toBe(
+      "+1.67%"
+    );
+
+    // O negativo nunca teve o defeito: o toFixed já traz o sinal.
+    expect(`${(-1.67).toFixed(2)}%`).toBe("-1.67%");
+    expect(cadeiaDoNumero({ value: -1.67, format: FORMATO_ROI, suffix: "%" })).toBe(
+      "-1.67%"
+    );
+  });
+
+  it("é o mesmo que o NumeroAnimado escreve no sr-only", () => {
+    // O componente chama esta função com estas props e nada mais; se um padrão
+    // aqui divergir do de lá, as duas cadeias voltam a existir.
+    const fonte = readFileSync("src/components/NumeroAnimado.tsx", "utf8");
+    expect(fonte).toContain("cadeiaDoNumero({ value, locales, format, prefix, suffix })");
+    expect(fonte).toContain("locales = LOCALE_DOS_NUMEROS");
+    expect(fonte).toContain('prefix = ""');
+    expect(fonte).toContain('suffix = ""');
+  });
+
+  it("usa o locale dos números quando não lhe dão um", () => {
+    expect(cadeiaDoNumero({ value: 1234.5 })).toBe(
+      new Intl.NumberFormat(LOCALE_DOS_NUMEROS).format(1234.5)
+    );
+  });
+
+  it("prefixo e sufixo entram colados, nas pontas", () => {
+    expect(cadeiaDoNumero({ value: 7, prefix: "~", suffix: "%" })).toBe("~7%");
+  });
+});
+
+describe("quem pode medir o degrau", () => {
+  /**
+   * Só o `ValorGrande` chama `tamanhoDoValor`.
+   *
+   * É a trava que a prova de tela não dá. Aquela confere que a classe no ar
+   * corresponde ao texto no ar — e nas ordens de grandeza que o site alcança as
+   * duas cadeias da #517 caem no mesmo degrau, então ela passaria com o defeito
+   * de volta. O que torna o defeito impossível é estrutural: a página não monta
+   * cadeia nenhuma porque não chama a função.
+   *
+   * Esta trava guarda exatamente isso, e é por isso que ela existe além da de
+   * tela em vez de no lugar dela.
+   */
+  it("é só o ValorGrande, e mais ninguém", () => {
+    // Fora os de teste: `tailwind.test.ts` cita o nome num comentário, e teste
+    // que chama a função direto é legítimo — a regra é sobre componente e
+    // página, que é onde a cadeia errada vira pixel errado.
+    const rastreados = execSync("git ls-files src", { encoding: "utf8" })
+      .split("\n")
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+      .filter((f) => f !== "src/lib/format.ts");
+    expect(rastreados.length).toBeGreaterThan(30);
+
+    const chamam = rastreados.filter((f) =>
+      /\btamanhoDoValor\b/.test(readFileSync(f, "utf8"))
+    );
+    expect(chamam).toEqual(["src/components/ValorGrande.tsx"]);
+  });
+
+  it("e o ValorGrande mede a cadeia que ele mesmo desenha", () => {
+    // A linha inteira, e não só os dois nomes: `tamanhoDoValor(outraCoisa)` ao
+    // lado de um `cadeiaDoNumero` qualquer passaria por uma busca mais frouxa.
+    const fonte = readFileSync("src/components/ValorGrande.tsx", "utf8");
+    expect(fonte).toContain("tamanhoDoValor(cadeiaDoNumero(numero), compacto)");
+    expect(fonte).toContain("<NumeroAnimado {...numero} />");
   });
 });
