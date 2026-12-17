@@ -150,8 +150,20 @@ describe("seletor de idioma", () => {
   it("fecha ao sair e ao escapar", () => {
     // Camada que só fecha clicando de novo no gatilho prende quem abriu por
     // engano — e no teclado, sem Esc, prende de verdade.
-    expect(CODIGO).toContain('"Escape"');
-    expect(CODIGO).toContain("mousedown");
+    //
+    // Os ouvintes saíram daqui na #459 e moram no gancho. Esta ponta cobra que o
+    // componente o **chame**, com os três argumentos; a outra ponta — que o
+    // gancho de facto ouça `mousedown` e `Escape`, e os remova na limpeza — é
+    // cobrada em `useFechaAoSairOuEscapar.test.ts`. Prender só uma delas deixava
+    // a outra solta.
+    expect(CODIGO, "parou de usar o gancho de fecho (#459)").toContain(
+      "useFechaAoSairOuEscapar"
+    );
+    expect(APERTADO, "o gancho perdeu a caixa ou o que fazer ao fechar").toMatch(
+      // O apertador desta prova trata de `(`, `)` e `,`; o espaço depois de `=>`
+      // não encosta em nenhum dos três, e sobrevive. Por isso `\s*` aqui.
+      /useFechaAoSairOuEscapar\(aberto,caixa,\(\)=>\s*setAberto\(false\)\)/
+    );
   });
 
   it("as duas variantes existem, e são as duas que a moldura desenha", () => {

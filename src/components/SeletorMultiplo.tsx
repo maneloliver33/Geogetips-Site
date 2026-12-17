@@ -1,11 +1,12 @@
 "use client";
 
 import { useIdioma } from "@/hooks/useIdioma";
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, X } from "lucide-react";
 import { DURACAO, SAIDA_SUAVE } from "@/lib/movimento";
 import { textoDosControles } from "@/texto/controles";
+import { useFechaAoSairOuEscapar } from "@/hooks/useFechaAoSairOuEscapar";
 
 /** Largura de `w-60`, em pixels. Usada para decidir de que lado a lista abre. */
 const LARGURA_DA_LISTA = 240;
@@ -79,23 +80,7 @@ export function SeletorMultiplo({
     setParaDireita(r.left + LARGURA_DA_LISTA > window.innerWidth - 8);
   }, [aberto]);
 
-  useEffect(() => {
-    if (!aberto) return;
-    function foraDaCaixa(ev: MouseEvent) {
-      if (caixa.current && !caixa.current.contains(ev.target as Node)) {
-        setAberto(false);
-      }
-    }
-    function escapou(ev: KeyboardEvent) {
-      if (ev.key === "Escape") setAberto(false);
-    }
-    document.addEventListener("mousedown", foraDaCaixa);
-    document.addEventListener("keydown", escapou);
-    return () => {
-      document.removeEventListener("mousedown", foraDaCaixa);
-      document.removeEventListener("keydown", escapou);
-    };
-  }, [aberto]);
+  useFechaAoSairOuEscapar(aberto, caixa, () => setAberto(false));
 
   function alternar(valor: string) {
     onChange(
