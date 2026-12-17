@@ -132,7 +132,12 @@ describe("nomes de rota", () => {
       produtos: {
         titulo: "Products & Services",
         descricao:
-          "What GeogeTips offers beyond the free record of results. Nothing is for sale yet: each product appears here once it exists, with its price and what it includes.",
+          "What GeogeTips offers beyond the free record of results. Each product has its own page, with what it does, what it costs and a manual.",
+      },
+      oddlogger: {
+        titulo: "OddLogger manual",
+        descricao:
+          "How the OddLogger Telegram bot works: what it needs, how to write a tip it can read, the commands, the reports and the reaction counter.",
       },
     });
   });

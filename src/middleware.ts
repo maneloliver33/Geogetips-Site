@@ -77,7 +77,7 @@ export function middleware(pedido: NextRequest): NextResponse {
   // ordem passa a importar de verdade — e aí quem tem de dizer isso é
   // `src/middleware.test.ts`, não este comentário.
   const bandeira = rotaDeBandeira(pedido.nextUrl.pathname);
-  if (bandeira?.chave === "produtos" && !MOSTRAR_PRODUTOS) {
+  if (bandeira && !MOSTRAR_PRODUTOS) {
     const url = pedido.nextUrl.clone();
     // A home **do idioma que casou** (#396), e não a do padrão: quem pede
     // `/fr/products` com a bandeira desligada fica em francês.

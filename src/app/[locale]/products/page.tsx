@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
+import { ArrowRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { MOSTRAR_PRODUTOS } from "@/lib/bandeiras";
-import { caminho, type Idioma, idiomaPublicado } from "@/lib/caminhos";
-import { TELEGRAM_URL } from "@/lib/constants";
+import { caminho, idiomaPublicado } from "@/lib/caminhos";
 import type { ParamsDeIdioma } from "@/lib/metadados";
-import { type DestinoDeProduto, textoDosProdutos } from "@/texto/produtos";
+import { formatarReais } from "@/lib/format";
+import {
+  type DestinoDeProduto,
+  MOEDA_DO_PRECO,
+  textoDosProdutos,
+} from "@/texto/produtos";
 import { textoDasRotas } from "@/texto/rotas";
 
 /**
@@ -73,118 +79,88 @@ export async function generateMetadata({ params }: ParamsDeIdioma): Promise<Meta
 }
 
 /**
- * O endereço de cada destino de `hoje.itens`.
+ * O que cada produto é, em cartão: arte, nome, uma frase e o preço. O cartão
+ * inteiro é o link para a página do produto, e o que está nele vem de
+ * `src/texto/produtos.ts`.
  *
- * A tela traduz **chave** em endereço, e o dicionário não guarda URL: é a
- * fronteira da #127, e a mesma que `PaginaJuridica.tsx` usa com `DESTINOS`.
- * Um `Record` fechado pelo tipo, e não um `switch`, para que acrescentar
- * destino no texto sem acrescentar endereço aqui não compile.
+ * Os endereços são traduzidos aqui, por chave, num `Record` fechado pelo tipo:
+ * produto novo no texto sem endereço aqui não compila.
  */
-function destinosDoIdioma(idioma: Idioma): Record<DestinoDeProduto, string> {
-  return {
-    // Com o idioma do pedido, e não com o padrão (#396): como constante de
-    // módulo isto era avaliado uma vez, no carregar, e não podia nem receber o
-    // `locale` que a página tem em mãos — então `/fr/products` mostraria o
-    // cartão do painel apontando para `/en/dashboard`.
-    painel: caminho("painel", idioma),
-    telegram: TELEGRAM_URL,
-  };
-}
-
-/**
- * Destino de fora do site.
- *
- * Decide entre `<a>` e `Link`, e também entre abrir ou não em aba nova.
- *
- * A diferença de comportamento é pequena, e vale dizer qual é em vez de
- * inventar uma maior: `next/link` com URL absoluta renderiza um `<a>` e **não**
- * faz navegação de cliente — a documentação do `onNavigate` diz que ele não
- * dispara para endereço externo, ou seja, o próprio Next exclui esse caso. E
- * ele também não pré-busca o que é de fora.
- *
- * O que decide, então, é convenção e peso: o resto do site usa `<a>` cru para
- * o Telegram — `Footer.tsx` e `Navigation.tsx` — e envolver link externo no
- * componente de rota paga maquinário de roteador por nada. A própria
- * documentação do Next diz que endereço externo não precisa dela.
- *
- * `LinkInterno` fica fora de propósito, mesmo no destino interno. Ele existe
- * para recomeçar a tela quando o link aponta para a página em que a pessoa já
- * está, com recorte no endereço — o que daqui nunca acontece, porque o destino
- * é outra tela. Usá-lo custaria uma fronteira de cliente nesta página, que é
- * de servidor, para um comportamento que não pode ocorrer.
- */
-function externo(href: string): boolean {
-  return href.startsWith("http");
-}
-
 export default async function ProdutosPage({ params }: ParamsDeIdioma) {
   const { locale } = await params;
   if (!idiomaPublicado(locale)) notFound();
   if (!MOSTRAR_PRODUTOS) redirect(caminho("home", locale));
 
   const T = textoDosProdutos(locale);
-  const DESTINO = destinosDoIdioma(locale);
+  const DESTINO: Record<DestinoDeProduto, string> = {
+    oddlogger: caminho("oddlogger", locale),
+  };
+  const ARTE: Record<DestinoDeProduto, string> = {
+    oddlogger: "/oddlogger/logo.png",
+  };
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 animate-entrada">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 animate-entrada">
       <header>
         <p className="text-[11.5px] uppercase tracking-[0.14em] text-[var(--text-3)]">
           {T.selo}
         </p>
         <h1 className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight mt-2">
-          {textoDasRotas(locale).produtos.titulo}
-        </h1>
-        <p className="font-serif text-xl sm:text-2xl text-[var(--text)] mt-5 leading-snug">
           {T.cabecalho}
+        </h1>
+        <p className="text-sm text-[var(--text-2)] mt-4 max-w-xl leading-relaxed">
+          {T.texto}
         </p>
-        <p className="text-sm text-[var(--text-2)] mt-3 leading-relaxed">{T.texto}</p>
       </header>
 
-      <section aria-labelledby="hoje" className="border-t border-[var(--linha)] pt-7">
-        <h2
-          id="hoje"
-          className="text-[11.5px] uppercase tracking-[0.14em] text-[var(--text-3)]"
-        >
-          {T.hoje.titulo}
-        </h2>
-
-        <ul className="mt-4 space-y-4">
-          {T.hoje.itens.map((item) => {
-            const href = DESTINO[item.destino];
-            const cartao =
-              "group block rounded-lg border border-[var(--linha)] px-4 py-3.5 transition-colors hover:border-[var(--text-3)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--acento)]";
-            const miolo = (
-              <>
-                <span className="text-sm text-[var(--text)] group-hover:text-[var(--acento)] transition-colors">
-                  {item.nome}
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        {T.produtos.map((produto) => (
+          <li key={produto.destino}>
+            <Link
+              href={DESTINO[produto.destino]}
+              aria-label={produto.rotulo}
+              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--linha)] bg-[var(--bg-card)] transition-all hover:-translate-y-0.5 hover:border-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            >
+              <span className="relative grid aspect-video place-items-center bg-[#15121c]">
+                <span className="absolute left-3 top-3 rounded-full border border-white/20 px-2.5 py-0.5 text-[11px] uppercase tracking-[0.08em] text-[#cfc6ee]">
+                  {produto.tipo}
                 </span>
-                <span className="block text-[13px] text-[var(--text-2)] mt-1 leading-relaxed">
-                  {item.texto}
+                <Image
+                  src={ARTE[produto.destino]}
+                  alt=""
+                  width={96}
+                  height={96}
+                  className="h-24 w-24 rounded-[22%]"
+                />
+              </span>
+              <span className="flex flex-1 flex-col gap-2 p-5">
+                <span className="font-serif text-2xl text-[var(--text)] tracking-tight">
+                  {produto.nome}
                 </span>
-              </>
-            );
-
-            return (
-              <li key={item.destino}>
-                {externo(href) ? (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cartao}
-                  >
-                    {miolo}
-                  </a>
-                ) : (
-                  <Link href={href} className={cartao}>
-                    {miolo}
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                <span className="text-sm text-[var(--text-2)] leading-relaxed">
+                  {produto.resumo}
+                </span>
+                <span className="mt-auto flex items-center justify-between pt-4 text-sm">
+                  <span className="text-[var(--text)]">
+                    <span className="font-semibold">
+                      {formatarReais(produto.preco.valor, MOEDA_DO_PRECO)}
+                    </span>{" "}
+                    <span className="text-[var(--text-2)]">{produto.preco.periodo}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent)]">
+                    {produto.ver}
+                    <ArrowRight
+                      size={15}
+                      aria-hidden="true"
+                      className="transition-transform group-hover:translate-x-0.5"
+                    />
+                  </span>
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
 
       <p className="text-[11.5px] text-[var(--text-3)] leading-relaxed border-t border-[var(--linha)] pt-6">
         {T.regua}

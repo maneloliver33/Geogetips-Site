@@ -65,7 +65,17 @@ test("com a bandeira desligada o endereço leva à home, sem renderizar a tela",
   // redirecionamento virar renderização, isto fica vermelho junto do status.
   const corpo = await resposta.text();
   expect(corpo, "o título da tela vazou").not.toContain("Products &amp; Services");
-  expect(corpo, "o aviso da tela vazou").not.toContain("New things are on the way");
+  expect(corpo, "o aviso da tela vazou").not.toContain("Tools built by the GeogeTips team");
+});
+
+test("o manual do OddLogger fica atrás da mesma bandeira", async ({ request }) => {
+  // A página do primeiro produto é filha de `/products` e herda a bandeira:
+  // desligada, o endereço leva à home sem renderizar o manual.
+  const resposta = await request.get("/en/oddlogger", { maxRedirects: 0 });
+
+  expect(resposta.status(), "/en/oddlogger tinha de redirecionar").toBe(307);
+  expect(resposta.headers().location, "o destino do redirecionamento").toMatch(/\/en$/);
+  expect(await resposta.text(), "o manual vazou").not.toContain("How to use OddLogger");
 });
 
 test("quem digita sem o prefixo de idioma também não chega à tela", async ({
