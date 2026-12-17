@@ -843,7 +843,9 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
   grafico: {
     titulo: (r: Recorte) => `Curva da banca (${r.rotulo})`,
 
-    seloDaJanela: (janela: string) => ` (${janela})`,
+    // Só a ordem das peças, sem palavra nenhuma: aponta para o inglês em vez de
+    // copiar o corpo (#489).
+    seloDaJanela: PAINEL.grafico.seloDaJanela,
 
     queda: (valor: string) => `maior queda ${valor}`,
     tituloDaQueda:
@@ -897,8 +899,9 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
   risco: {
     titulo: "Risco",
 
-    recorte: (r: Recorte) =>
-      r.comIntervalo ? `${r.aba.nome} (${r.intervalo})` : r.aba.nome,
+    // Só a ordem das peças, sem palavra nenhuma: aponta para o inglês em vez de
+    // copiar o corpo (#489).
+    recorte: PAINEL.risco.recorte,
 
     descricao: (recorte: string) =>
       `Como a banca se comportou em ${recorte}: o tamanho das sequências boas e ` +
@@ -961,7 +964,9 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
       { curto: "Sáb", nome: "sábado" },
     ],
 
-    unidades: (valor: string) => `(${valor})`,
+    // Só a ordem das peças, sem palavra nenhuma: aponta para o inglês em vez de
+    // copiar o corpo (#489).
+    unidades: PAINEL.calendario.unidades,
 
     apostas: (apostas: number) => contagem(apostas, "aposta", "apostas"),
 

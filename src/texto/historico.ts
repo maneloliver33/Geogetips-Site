@@ -228,7 +228,9 @@ export const HISTORICO_PT: Molde<typeof HISTORICO> = {
       involucro: (d: { meses: number; lista: string }) =>
         `Resultado de ${contagem(d.meses, "mês", "meses")}: ${d.lista}`,
 
-      item: (d: { mes: string; valor: string }) => `${d.mes} ${d.valor}`,
+      // Só a ordem das peças, sem palavra nenhuma: aponta para o inglês em vez
+      // de copiar o corpo (#489).
+      item: HISTORICO.barras.aria.item,
       separador: SEPARADOR_DA_LISTA,
     },
   },

@@ -869,7 +869,9 @@ export const PALAVRAS_DA_FORMA_PT = {
     dataPorExtenso: (dia: string, mes: string, ano: string) =>
       `${dia} de ${mes} de ${ano}`,
     diaEMes: (dia: string, mes: string) => `${dia} de ${mes}`,
-    dataEHora: (data: string, hora: string) => `${data}, ${hora}`,
+    // Só a ordem das peças, sem palavra nenhuma: aponta para o inglês em vez de
+    // copiar o corpo (#489).
+    dataEHora: PALAVRAS_DA_FORMA.junta.dataEHora,
     mesEAno: (mes: string, ano: string) => `${mes} de ${ano}`,
   },
 

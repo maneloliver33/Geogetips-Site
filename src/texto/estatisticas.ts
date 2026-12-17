@@ -279,7 +279,9 @@ export const ESTATISTICAS_PT: Molde<typeof ESTATISTICAS> = {
       pendente: "Pendentes",
     },
 
-    linha: (n: string, porcento: number) => `${n} (${porcento}%)`,
+    // Só a ordem das peças, sem palavra nenhuma: aponta para o inglês em vez de
+    // copiar o corpo (#489).
+    linha: ESTATISTICAS.distribuicao.linha,
   },
   odds: {
     titulo: (aba: string) => `Odd média (${aba})`,
@@ -302,7 +304,9 @@ export const ESTATISTICAS_PT: Molde<typeof ESTATISTICAS> = {
         ? "Lucratividade por esporte ao longo de todos os meses"
         : `Lucratividade por esporte em ${p.nome}`,
     vazio: "Nenhum dado de categoria neste período.",
-    roi: (roi: string) => `ROI ${roi}`,
+    // Só a ordem das peças, sem palavra nenhuma: aponta para o inglês em vez de
+    // copiar o corpo (#489).
+    roi: ESTATISTICAS.esportes.roi,
   },
   casas: {
     aria: "Ver todas as casas em detalhe",

@@ -170,10 +170,6 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
     "a legenda do cartão de apostas, montada com as duas palavras acima e um ponto médio. Tem entrada própria porque o que a sonda mede é a frase montada, não as peças",
   ],
   [
-    " green ·  red",
-    '"green" e "red" são o vocabulário de quem aposta no Brasil, não anglicismo por preguiça. Trocar por "ganhou" e "perdeu" faria o site falar uma língua que o canal não fala',
-  ],
-  [
     "No account, no cookies and no trackers. The five settings your browser keeps, what our host records, and your rights under UK data protection law.",
     "mesma razão de /terms (#451)",
   ],
@@ -508,6 +504,69 @@ const TEM_LETRA = /\p{L}/u;
  * motivo escrito, mesmo que a mesma constante o tenha escrito nos dois: ali a
  * igualdade é escolha de quem traduz, não consequência do tipo.
  */
+/**
+ * Montador `_PT` com o **corpo copiado** do inglês em vez de apontar para ele
+ * (#489).
+ *
+ * O complemento exato de `funcoesPartilhadas`, e por isso mora ao lado dela:
+ * aquela reconhece referência partilhada e **não** cobra tradução; esta acusa
+ * corpo igual com referência diferente.
+ *
+ * ## Por que o `TEM_LETRA` não apanha isto
+ *
+ * A #483 já pagou por uma cópia destas: o `".00u"` de `painel.ts` apareceu como
+ * frase por traduzir porque o corpo de `eixo.rotulo` tinha sido copiado. Mas lá
+ * a cópia foi apanhada **por acaso** — aquela função escrevia uma letra, e a
+ * prova de frase idêntica pegou-a.
+ *
+ * Os onze desta issue não escrevem letra nenhuma: são só a ordem das peças,
+ * `${atual} / ${total}`. A sonda chama-os com procurações que se resolvem em
+ * número, a saída vira `"0 0"`, a régua de `TEM_LETRA` descarta-a, e a cópia
+ * passa verde. Medido na #488: copiar de propósito o corpo de
+ * `multiplo.varios` deixou a bateria inteira verde.
+ *
+ * ## Por que a igualdade se mede no fonte, e não na saída
+ *
+ * Porque na saída **toda** função sem palavra é igual nas duas línguas — é essa
+ * a definição delas. Medir ali acusaria também as que apontam, que é o estado
+ * certo. `String(a) === String(b)` com `a !== b` é a pergunta exata: *o mesmo
+ * código, escrito duas vezes.*
+ *
+ * Isto depende da forma que o motor devolve de `Function.prototype.toString`, que
+ * é o texto do fonte transformado pelo Vite. Dois corpos escritos igual saem
+ * iguais, e é só isso que a regra pede — não compara corpos diferentes nem
+ * normaliza nada.
+ */
+function corposCopiados(
+  a: unknown,
+  b: unknown,
+  caminho = "",
+  achados: string[] = []
+): string[] {
+  if (typeof a === "function" && typeof b === "function") {
+    if (a !== b && String(a) === String(b)) achados.push(caminho);
+    return achados;
+  }
+  if (Array.isArray(a) && Array.isArray(b)) {
+    a.forEach((v, i) => {
+      corposCopiados(v, b[i], `${caminho}[${i}]`, achados);
+    });
+    return achados;
+  }
+  if (a && b && typeof a === "object" && typeof b === "object")
+    for (const [k, v] of Object.entries(a)) {
+      // Mesma razão do resto da sonda: `papel` é código, não palavra.
+      if (k === "papel") continue;
+      corposCopiados(
+        v,
+        (b as Record<string, unknown>)[k],
+        caminho ? `${caminho}.${k}` : k,
+        achados
+      );
+    }
+  return achados;
+}
+
 function funcoesPartilhadas(a: unknown, b: unknown, achadas = new Set<unknown>()) {
   if (typeof a === "function" && a === b) achadas.add(a);
   else if (a && b && typeof a === "object" && typeof b === "object")
@@ -977,6 +1036,21 @@ describe("dicionários em preparo", () => {
         expect(
           sobrando,
           `declarado como coberto por outra prova, mas a sonda lê-o:\n- ${sobrando.join("\n- ")}`
+        ).toEqual([]);
+      });
+
+      it("não copia o corpo do montador inglês, aponta para ele (#489)", () => {
+        // Função sem palavra nenhuma dentro — só a ordem das peças — não é
+        // tradução: é a mesma função. Copiar o corpo cria dois lugares para
+        // mudar no dia em que a ordem mudar numa língua só, e nada liga os dois.
+        //
+        // Quem quiser que a ordem difira entre as línguas escreve corpos
+        // **diferentes**, e aí esta prova não diz nada — ela só acusa o mesmo
+        // código escrito duas vezes.
+        const copias = corposCopiados(pt, en);
+        expect(
+          copias,
+          `montador com o corpo copiado do inglês em vez de apontar para ele:\n- ${copias.join("\n- ")}`
         ).toEqual([]);
       });
 
