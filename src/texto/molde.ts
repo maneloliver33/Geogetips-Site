@@ -62,6 +62,35 @@
  * as chaves e as formas; o que `Molde` faz é dizer que a **palavra** pode ser
  * outra, e palavra devolvida por função é palavra na mesma.
  */
+/**
+ * ## Nem todo literal é palavra (#486)
+ *
+ * Até aqui o molde alargava **tudo**, e isso abria um furo em `Trecho`:
+ *
+ *     export type Trecho =
+ *       | string
+ *       | { forte: string; papel?: "recorte" | "valor" | "perda" | "aviso" };
+ *
+ * `papel` não é texto de ninguém: é o discriminador que o componente lê para
+ * escolher como desenha o destaque. Alargado para `string`, um dicionário
+ * traduzido podia escrever `{ forte: "…", papel: "banana" }` e compilar — e o
+ * `switch` do componente cairia em ramo nenhum, sem erro em lado algum.
+ *
+ * **A distinção não é a aridade da união.** Alargar o retorno de `numeros.dias`
+ * é certo: `"betting day" | "betting days"` são duas palavras que alguém
+ * digitou em dois ramos, e o português precisa de poder trocá-las — foi por
+ * isso que a #476 passou a atravessar o retorno do montador. A união de `papel`
+ * é um conjunto fechado do qual o código escolhe. Mesma forma de tipo, naturezas
+ * opostas: uma é texto, a outra é código.
+ *
+ * O ramo abaixo trata a **única forma que o projeto de facto tem** — o objeto
+ * com `forte` —, alargando só essa chave e deixando o resto intacto. Não é uma
+ * regra geral sobre uniões, de propósito: no dia em que houver outra chave de
+ * código dentro de um objeto de texto, que ela prove o seu caso.
+ *
+ * E é estrutural, e não `V extends Trecho`, porque `molde.ts` não pode importar
+ * de `forma.ts`: a seta já aponta ao contrário.
+ */
 /** Troca o literal pelo tipo, atravessando função, lista e objeto aninhado. */
 type Alargado<V> = V extends string
   ? string
@@ -73,9 +102,11 @@ type Alargado<V> = V extends string
         ? (...args: A) => Alargado<R>
         : V extends readonly (infer E)[]
           ? readonly Alargado<E>[]
-          : V extends object
-            ? Molde<V>
-            : V;
+          : V extends { forte: string }
+            ? { [K in keyof V]: K extends "forte" ? string : V[K] }
+            : V extends object
+              ? Molde<V>
+              : V;
 
 /**
  * A forma de um dicionário, para a tabela por idioma e para o irmão traduzido.

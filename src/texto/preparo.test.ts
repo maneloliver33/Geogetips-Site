@@ -593,9 +593,14 @@ function frases(
         // `papel` é o discriminador de `Trecho`, não palavra de ninguém: união
         // fechada de quatro — `recorte`, `valor`, `perda`, `aviso` — que a tela
         // lê para escolher como desenha o destaque. Traduzir "recorte" ali faria
-        // o `switch` do componente cair no ramo nenhum, e o tipo não deixaria
-        // compilar — mas a sonda lia-o como frase idêntica à inglesa e pedia
-        // motivo escrito para código. É a mesma natureza da chave de rota.
+        // o `switch` do componente cair no ramo nenhum — mas a sonda lia-o como
+        // frase idêntica à inglesa e pedia motivo escrito para código. É a mesma
+        // natureza da chave de rota.
+        //
+        // Até a #486 esta frase dizia também que "o tipo não deixaria compilar",
+        // e isso era **falso**: o molde alargava o `papel` para `string`, então
+        // `papel: "banana"` passava. Hoje é verdade, e quem a segura é
+        // `molde.test.ts` — não este filtro, que só decide o que a sonda lê.
         .filter(([k]) => k !== "papel")
         .flatMap(([k, v]) =>
           frases(v, naoSondados, caminho ? `${caminho}.${k}` : k, partilhadas)

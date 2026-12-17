@@ -1,5 +1,6 @@
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
+import type { Trecho } from "./forma";
 import { MOLDURA_PT, textoDaMoldura } from "./moldura";
 
 /**
@@ -14,13 +15,19 @@ const T = textoDaMoldura(IDIOMA_PADRAO);
 /**
  * O `Trecho[]` do jeito que a tela o lê em voz alta: só o texto, em ordem.
  *
- * O parâmetro pede o que a função **usa** — `forte` —, e não `Trecho` inteiro,
- * porque `Molde<Trecho>` não é `Trecho`: o alargamento de `molde.ts` abre o
- * `papel` de união fechada para `string`, e por isso `MOLDURA_PT.rodape.ajuda()`
- * não entra onde `MOLDURA.rodape.ajuda()` entra. Isso é furo de tipo e tem issue
- * própria; aqui a assinatura só deixou de pedir mais do que precisa.
+ * O parâmetro pede `Trecho`, que é o que estas frases são.
+ *
+ * Entre a #474 e a #486 pedia menos — `readonly (string | { forte: string })[]`
+ * —, porque `Molde<Trecho>` não era `Trecho`: o molde alargava o `papel` de
+ * união fechada para `string`, e `MOLDURA_PT.rodape.ajuda()` não entrava onde
+ * `MOLDURA.rodape.ajuda()` entrava. A #486 fechou o furo no tipo, e a
+ * assinatura voltou.
+ *
+ * **Esta volta é prova, e não arrumação.** Se o molde tornar a alargar o
+ * `papel`, as chamadas com `MOLDURA_PT` abaixo param de compilar — é por isso
+ * que o parâmetro largo não podia ficar.
  */
-const corrido = (partes: readonly (string | { forte: string })[]) =>
+const corrido = (partes: readonly Trecho[]) =>
   partes.map((p) => (typeof p === "string" ? p : p.forte)).join("");
 
 describe("texto da moldura", () => {
@@ -165,7 +172,7 @@ describe("texto da moldura", () => {
   });
 
   it("o trecho marcado de cada frase do rodapé é o que a tela desenha à parte", () => {
-    const marcado = (partes: readonly (string | { forte: string })[]) =>
+    const marcado = (partes: readonly Trecho[]) =>
       partes
         .filter((p) => typeof p !== "string")
         .map((p) => (p as { forte: string }).forte);
