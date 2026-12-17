@@ -339,9 +339,11 @@ export function rotaDeBandeira(
  * Quem a tem é o componente, e a #458 mediu o custo disso.
  *
  * Aceita com ou sem `?` na frente — `useSearchParams().toString()` devolve sem,
- * `window.location.search` devolve com. Normalizar aqui é uma linha; errar o
- * lado disso no ponto de chamada dá `//?` ou `?janela=90D` colado sem `?`, e
- * nenhum dos dois reprova em lado nenhum.
+ * `window.location.search` devolve com. Normalizar aqui é uma linha, e é aqui
+ * que ela tem de estar: no ponto de chamada, errar o lado dá
+ * `/en/dashboard??janela=90D` quando a fonte traz o `?`, ou
+ * `/en/dashboardjanela=90D` quando não traz. Nenhum dos dois reprova em lado
+ * nenhum, e os dois são link que não leva ao recorte que a pessoa escolheu.
  */
 export function mesmaRotaEm(pathname: string, idioma: Idioma, busca = ""): string {
   const rota = rotaDoCaminho(pathname);

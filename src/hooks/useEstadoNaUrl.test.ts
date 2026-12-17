@@ -71,11 +71,29 @@ describe("quem escreve no endereço", () => {
     ).toBeGreaterThan(escreve);
   });
 
-  it("o nome do aviso é uma constante, e não texto repetido nas duas pontas", () => {
-    // Escritor e leitor moram neste arquivo de propósito: com o nome
-    // datilografado dos dois lados, trocar um e esquecer o outro não reprova em
-    // lado nenhum — o aviso simplesmente deixa de ser ouvido.
+  it("as duas pontas usam a constante, e não o nome datilografado", () => {
+    // **As duas pontas**, e não só uma: foi aqui que a primeira versão desta
+    // trava tinha o furo. Ela cobrava a constante, cobrava que o literal
+    // aparecesse uma vez só, e prendia o **ouvinte** ao nome — mas o lado que
+    // avisa só era visto por `indexOf("window.dispatchEvent(")`, que aceita
+    // qualquer evento.
+    //
+    // O furo foi reproduzido: trocando a linha do aviso para
+    // `new Event("geogetips:enderecos")` — um `s` a mais, nome à mão —, as 59
+    // provas destes três arquivos ficavam **verdes**, o `tsc` saía 0, e a única
+    // queixa do Biome era de formatação, que `--write` apaga. O ouvinte nunca
+    // acordava e o defeito da #458 voltava inteiro, calado.
+    //
+    // A constante continua usada por `assinarEndereco`, então nem "variável
+    // morta" acusaria. Por isso a asserção é sobre a chamada, e não sobre o
+    // nome existir em algum lugar do arquivo.
     expect(FONTE).toMatch(/const AVISO_DE_ENDERECO = "[^"]+";/);
+    expect(FONTE, "o aviso saiu com nome datilografado em vez da constante").toMatch(
+      /dispatchEvent\(\s*new Event\(AVISO_DE_ENDERECO\)\s*\)/
+    );
+    expect(FONTE, "o ouvinte deixou de usar a constante").toContain(
+      "addEventListener(AVISO_DE_ENDERECO"
+    );
     const literais = FONTE.match(/"geogetips:endereco"/g) ?? [];
     expect(literais.length, "o nome do aviso foi datilografado mais de uma vez").toBe(1);
   });

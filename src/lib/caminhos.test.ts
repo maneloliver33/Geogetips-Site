@@ -274,9 +274,18 @@ describe("mesmaRotaEm", () => {
           expect(destino.startsWith(`/${idioma}`), `${entrada} deu ${destino}`).toBe(
             true
           );
-          // Nem `//?`, nem `?` duplicado, nem `?` sem nada depois.
+          // As três formas de endereço mal montado que esta função poderia
+          // produzir se alguém mexesse nela: `?` duplicado (não tirar o da
+          // frente), `?` sem nada depois (pôr o separador com busca vazia) e
+          // barra dobrada.
+          //
+          // A barra dobrada não é alcançável hoje — `base` vem sempre de
+          // `caminho()`, e nenhum slug termina em barra —, e está aqui pela
+          // forma, não por defeito presente. A primeira versão deste comentário
+          // prometia as três e o regex só media duas; nomear uma cerca que não
+          // existe é pior do que não ter a cerca, porque quem lê confia nela.
           expect(destino, `${entrada} com "${busca}" deu ${destino}`).not.toMatch(
-            /\?\?|\?$/
+            /\?\?|\?$|\/\//
           );
         }
       }
