@@ -21,6 +21,38 @@ das strings é texto de tela. Mas docblock que **cita** uma string traduzida
 tem de citar o texto novo: docblock que descreve o código errado é defeito
 neste projeto.
 
+## O alcance desta tabela como prova (#480, #499)
+
+Desde a #480 a tabela **executa**: `preparo.test.ts` lê as linhas daqui, vira
+pares, e reprova a tradução que contraria um deles. Ela não é só convenção
+escrita — mas também não cobra tudo, e o que ela não cobra tem de estar escrito,
+senão quem traduz confia numa cerca que não existe.
+
+**O que ela cobra.** Campo cujo valor inglês é, **por inteiro**, um termo da
+tabela. `Avg. odd` é termo e tem de virar `Odd méd.`; se alguém escrever o campo
+inteiro como o termo, a palavra é a decidida aqui.
+
+**O que ela não cobra: termo dentro de frase.** "On the stake of settled bets" é
+frase, não termo — aí a tabela não manda na redação, manda só na palavra quando
+ela é o campo todo. Então as dezessete perguntas e as vinte e sete respostas do
+FAQ, que falam de profit, ROI, win rate, stake e bookmaker **em prosa**,
+continuam por conta de quem escreve. Isto é desenho, não lacuna por fazer:
+varrer prosa acenderia uso legítimo em massa, e cada aceso viraria linha nova de
+glossário a decidir.
+
+**Até onde ela enxerga.** Medido em 17/12/2026, nos 21 dicionários de
+`EM_PREPARO`: **763 campos**, dos quais **58** têm valor inglês que é um termo da
+tabela e portanto são comparados. Até a #499 eram **470 campos e 50 comparações** —
+a prova desistia em silêncio diante de montador, e os quatro dicionários com mais
+prosa eram os mais cegos. Hoje a prova e a sonda de contagem são a **mesma**
+travessia, então a cobertura das duas é igual por construção.
+
+**O que fica fora por não ser legível.** Montador que nenhum molde de argumento
+consegue chamar sai da conferência — mas não em silêncio: ele aparece por nome
+numa lista, e a prova `não tem montador que a sonda não consiga ler` fica
+vermelha até alguém escrever como se confere a frase dele. Hoje a lista está
+vazia.
+
 ---
 
 ## As duas decisões do Carlos (04/12/2026)

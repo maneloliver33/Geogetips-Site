@@ -516,17 +516,20 @@ function funcoesPartilhadas(a: unknown, b: unknown, achadas = new Set<unknown>()
   return achadas;
 }
 
-function frases(
+/** Uma frase lida e o caminho onde ela estava. */
+type FraseNoCaminho = readonly [caminho: string, frase: string];
+
+function frasesComCaminho(
   valor: unknown,
   naoSondados: string[] = [],
   caminho = "",
   partilhadas: ReadonlySet<unknown> = new Set()
-): string[] {
-  if (typeof valor === "string") return TEM_LETRA.test(valor) ? [valor] : [];
+): FraseNoCaminho[] {
+  if (typeof valor === "string") return TEM_LETRA.test(valor) ? [[caminho, valor]] : [];
   if (typeof valor === "function") {
     if (partilhadas.has(valor)) return [];
     const montador = valor as (...args: unknown[]) => unknown;
-    const lidas: string[] = [];
+    const lidas: FraseNoCaminho[] = [];
     let algumaPassou = false;
 
     for (const combo of combinacoesDeMolde(montador.length)) {
@@ -548,16 +551,19 @@ function frases(
         // sondados depois de ter sido lido com sucesso pelas outras quatro
         // (#484). Quem decide se o caminho entra na lista é o `algumaPassou`
         // lá de baixo, uma vez só, depois de todas as combinações.
-        const saiu = frases(montador(...args), [], caminho, partilhadas)
+        const saiu = frasesComCaminho(montador(...args), [], caminho, partilhadas)
           // Cada molde tira o que ele próprio injetou, e só os desta combinação.
-          .map((t) => combo.reduce((x, i) => MOLDES_DE_ARGUMENTO[i].limpa(x), t));
+          .map(
+            ([onde, t]) =>
+              [onde, combo.reduce((x, i) => MOLDES_DE_ARGUMENTO[i].limpa(x), t)] as const
+          );
 
         // Rasto de molde errado: `undefined` e `NaN` vêm de molde primitivo
         // onde se esperava objeto, e `=>` vem do molde de função interpolado
         // como texto. Nenhum texto do site diz nenhum dos três, então o rasto
         // condena a combinação inteira — outra combinação lê a mesma frase sem
         // ele.
-        if (saiu.some((frase) => /undefined|NaN|=>/.test(frase))) continue;
+        if (saiu.some(([, frase]) => /undefined|NaN|=>/.test(frase))) continue;
 
         // Chamou bem se **produziu texto**, mesmo que esse texto não tenha
         // palavra nenhuma: `carrossel.contador` devolve " / " e
@@ -581,11 +587,32 @@ function frases(
       naoSondados.push(caminho);
       return [];
     }
-    return [...new Set(lidas)];
+    // Dedupe por **par** — caminho mais frase —, e não só por frase, que era o
+    // que o `new Set(lidas)` fazia antes da #499. Oito combinações de molde que
+    // leem o mesmo texto no mesmo caminho continuam a colapsar; o que a chave
+    // por par evita é colapsar a **mesma frase em caminhos diferentes**, que
+    // dentro de um montador acontece quando ele devolve lista com dois itens de
+    // texto igual.
+    //
+    // **Nenhum dicionário tem esse caso hoje** — medido: trocar a chave por só
+    // a frase não muda contagem nenhuma e deixa os 155 verdes. Então isto é
+    // correção por construção, e não defeito consertado, e **não há trava a
+    // guardá-la**: escrever uma seria inventar fabricação para provar uma
+    // propriedade que nada no projeto exercita.
+    //
+    // A chave leva `\u0000` no meio porque nem caminho nem frase o contêm,
+    // então ela não colide por concatenação.
+    const vistos = new Set<string>();
+    return lidas.filter(([onde, frase]) => {
+      const chave = `${onde}\u0000${frase}`;
+      if (vistos.has(chave)) return false;
+      vistos.add(chave);
+      return true;
+    });
   }
   if (Array.isArray(valor))
     return valor.flatMap((v, i) =>
-      frases(v, naoSondados, `${caminho}[${i}]`, partilhadas)
+      frasesComCaminho(v, naoSondados, `${caminho}[${i}]`, partilhadas)
     );
   if (valor && typeof valor === "object")
     return (
@@ -603,11 +630,76 @@ function frases(
         // `molde.test.ts` — não este filtro, que só decide o que a sonda lê.
         .filter(([k]) => k !== "papel")
         .flatMap(([k, v]) =>
-          frases(v, naoSondados, caminho ? `${caminho}.${k}` : k, partilhadas)
+          frasesComCaminho(v, naoSondados, caminho ? `${caminho}.${k}` : k, partilhadas)
         )
     );
   return [];
 }
+
+/**
+ * As frases de um dicionário agrupadas pelo caminho onde estavam.
+ *
+ * Um montador devolve **mais de uma** frase no mesmo caminho: `calendario.apostas`
+ * é `(n) => n === 1 ? \`${n} bet\` : \`${n} bets\``, e os moldes abrem os dois
+ * ramos — duas frases, um caminho. Por isso agrupar, e não `new Map(pares)`, que
+ * ficaria só com a última e calaria a primeira em silêncio.
+ *
+ * Quem cobra isto é a asserção dentro da própria prova do glossário, no ponto em
+ * que o dado passa: ela conta as frases depois de agrupar e exige o mesmo número
+ * de antes. Tentei escrever uma prova à parte — "existe caminho com mais de uma
+ * frase" — e auditei-a: todo defeito que a punha vermelha já era apanhado por
+ * outra trava, mais precisa, e o que o comentário dela dizia guardar (os moldes
+ * de ramo) não era verdade, porque tirar um molde ainda deixa outro cair no ramo.
+ * Saiu. Trava redundante com promessa falsa é pior do que trava nenhuma.
+ */
+function porCaminho(pares: ReadonlyArray<FraseNoCaminho>) {
+  const mapa = new Map<string, string[]>();
+  for (const [caminho, frase] of pares) {
+    const ja = mapa.get(caminho);
+    if (ja) ja.push(frase);
+    else mapa.set(caminho, [frase]);
+  }
+  return mapa;
+}
+
+/**
+ * Quantas frases o leitor **anterior à #499** via: o que desistia diante de
+ * montador.
+ *
+ * Fica aqui de propósito, como régua. É a única cópia de travessia que este
+ * arquivo tem, e ela não lê nada — só conta, para as duas travas da #499 terem
+ * contra o que comparar. Número datilografado não serviria: dicionário cresce, e
+ * `expect(763)` ficaria vermelho na primeira frase nova sem nada ter quebrado.
+ */
+function soLiteral(valor: unknown): number {
+  if (typeof valor === "string") return TEM_LETRA.test(valor) ? 1 : 0;
+  if (typeof valor === "function") return 0;
+  if (Array.isArray(valor)) return valor.reduce<number>((n, v) => n + soLiteral(v), 0);
+  if (valor && typeof valor === "object")
+    return Object.values(valor).reduce<number>((n, v) => n + soLiteral(v), 0);
+  return 0;
+}
+
+/**
+ * As frases de um dicionário, sem o caminho — a capa fina desta travessia (#499).
+ *
+ * Até a #499 havia **duas** travessias: esta, que entra em montador pelos
+ * moldes, e uma segunda, só para a prova do glossário, que devolvia `return []`
+ * diante de função sem uma linha de porquê. A segunda via 470 das 763 frases, e
+ * os quatro dicionários com mais prosa eram os mais cegos — justamente onde o
+ * termo errado dói mais.
+ *
+ * Agora é uma travessia só, e as duas leitoras são capas dela. A cobertura das
+ * duas é a mesma **por construção**, e não por alguém se lembrar de mexer nas
+ * duas.
+ */
+const frases = (
+  valor: unknown,
+  naoSondados: string[] = [],
+  caminho = "",
+  partilhadas: ReadonlySet<unknown> = new Set()
+): string[] =>
+  frasesComCaminho(valor, naoSondados, caminho, partilhadas).map(([, frase]) => frase);
 
 /**
  * O glossário vira prova (#478).
@@ -662,22 +754,6 @@ const PARES_DO_GLOSSARIO = GLOSSARIO.split("\n")
     en: semParentese(en).map((t) => t.toLowerCase()),
   }))
   .filter(({ pt, en }) => pt.length && en.length);
-
-/** Todo texto de um dicionário, com o caminho de cada um ao lado. */
-function frasesComCaminho(
-  valor: unknown,
-  caminho = ""
-): ReadonlyArray<readonly [string, string]> {
-  if (typeof valor === "string") return [[caminho, valor]];
-  if (typeof valor === "function") return [];
-  if (Array.isArray(valor))
-    return valor.flatMap((v, i) => frasesComCaminho(v, `${caminho}[${i}]`));
-  if (valor && typeof valor === "object")
-    return Object.entries(valor).flatMap(([k, v]) =>
-      frasesComCaminho(v, caminho ? `${caminho}.${k}` : k)
-    );
-  return [];
-}
 
 /**
  * Frases que dois dicionários repetem **de propósito**, e que têm de mudar
@@ -910,20 +986,61 @@ describe("dicionários em preparo", () => {
         // "On the stake of settled bets" é frase, e aí o glossário não manda —
         // manda só que, se alguém escrever o campo inteiro como o termo, use a
         // palavra decidida.
-        const porCaminho = new Map(frasesComCaminho(en));
+        //
+        // ## O que mudou na #499
+        //
+        // Até ela, esta prova usava uma segunda travessia que devolvia
+        // `return []` diante de montador, sem uma linha de porquê. Via 470
+        // campos dos 763, e os quatro dicionários com mais prosa eram os mais
+        // cegos. Hoje usa a **mesma** travessia da sonda de contagem, então a
+        // cobertura das duas é igual por construção.
+        //
+        // O que isso de facto acrescentou foi medido: as comparações que
+        // disparam passaram de 50 para 58, e os oito novos são todos de dentro
+        // de montador — `grafico.queda` ("max drawdown "), `calendario.apostas`
+        // (" bet" e " bets"), `indicadores.lucro.rodape` ("Result "),
+        // `multipla.oddJustaDaSelecao[0]` e `multipla.oddJustaNaLista`
+        // ("fair odds "), `cartao.apostas`. Nenhum acendeu: o português já
+        // usava a palavra decidida nos oito. O valor está no que passa a
+        // reprovar — trocar "maior queda" por "maior tombo" dentro do montador
+        // passava nos 132 testes antes, e hoje reprova dizendo o caminho.
+        const paresEn = frasesComCaminho(en, [], "", comuns);
+        const inglesasPorCaminho = porCaminho(paresEn);
         const contrariados: string[] = [];
 
-        for (const [caminho, frasePt] of frasesComCaminho(pt)) {
-          const fraseEn = porCaminho.get(caminho);
-          if (!fraseEn) continue;
-          const par = PARES_DO_GLOSSARIO.find((p) =>
-            p.en.includes(fraseEn.trim().toLowerCase())
-          );
-          if (!par) continue;
+        // Guarda no ponto de uso, e não em prova à parte: o agrupamento não pode
+        // perder frase. `new Map(pares)` faria o último par calar os anteriores
+        // em silêncio, o emparelhamento en↔pt sairia trocado, e **nada**
+        // reprovaria — auditei, e passava verde nos 154. A cerca tem de estar
+        // onde o dado passa.
+        expect(
+          [...inglesasPorCaminho.values()].reduce((n, f) => n + f.length, 0),
+          "o agrupamento por caminho perdeu frase pelo caminho"
+        ).toBe(paresEn.length);
+
+        for (const [caminho, frasesPt] of porCaminho(
+          frasesComCaminho(pt, [], "", comuns)
+        )) {
+          const frasesEn = inglesasPorCaminho.get(caminho);
+          if (!frasesEn) continue;
           if (FORA_DO_GLOSSARIO.some((d) => d.caminho === caminho)) continue;
-          if (!par.pt.includes(frasePt.trim().toLowerCase())) {
+
+          // Dentro de um montador não há índice estável para emparelhar: as
+          // combinações de molde que vingam diferem entre o inglês e o
+          // português, e a ordem é a de leitura, não a de significado. Então a
+          // comparação é entre **conjuntos** — se o inglês naquele caminho diz
+          // um termo do glossário, o português daquele caminho tem de dizer uma
+          // das traduções dele. Para campo literal, que tem uma frase só de cada
+          // lado, isto é exatamente o que a prova fazia antes.
+          const ptNormalizado = frasesPt.map((f) => f.trim().toLowerCase());
+          for (const fraseEn of frasesEn) {
+            const par = PARES_DO_GLOSSARIO.find((p) =>
+              p.en.includes(fraseEn.trim().toLowerCase())
+            );
+            if (!par) continue;
+            if (par.pt.some((t) => ptNormalizado.includes(t))) continue;
             contrariados.push(
-              `${caminho}: "${fraseEn}" → "${frasePt}", mas o glossário diz "${par.pt.join('" ou "')}"`
+              `${caminho}: "${fraseEn}" → "${frasesPt.join('" / "')}", mas o glossário diz "${par.pt.join('" ou "')}"`
             );
           }
         }
@@ -934,6 +1051,21 @@ describe("dicionários em preparo", () => {
         ).toEqual([]);
       });
 
+      it("lê dentro de montador, e não só os literais (#499)", () => {
+        // A trava contra desfazer a #499 sem querer. Ela compara a travessia de
+        // hoje com uma cópia do leitor **anterior** — o que desistia diante de
+        // função —, e não com um número datilografado: dicionário cresce, e
+        // número escrito apodrece calado.
+        //
+        // A comparação é `>=` por dicionário, porque oito dos 21 não têm
+        // montador nenhum e aí os dois leem o mesmo. Quem cobra o ganho é a
+        // prova global logo abaixo deste bloco, que soma os 21.
+        expect(
+          frasesComCaminho(pt, [], "", comuns).length,
+          "a travessia voltou a desistir diante de montador"
+        ).toBeGreaterThanOrEqual(soLiteral(pt));
+      });
+
       it("tem exatamente as frases do inglês, nem mais nem menos", () => {
         // O molde já cobra as chaves. Esta conta as FRASES, que é outra coisa:
         // uma tradução que emendou duas frases numa só, ou que deixou um item
@@ -942,4 +1074,34 @@ describe("dicionários em preparo", () => {
       });
     });
   }
+
+  it("a travessia ganha frases em pelo menos um terço dos dicionários (#499)", () => {
+    // A prova por dicionário é `>=`, que sozinha ficaria verde se a travessia
+    // voltasse a desistir diante de montador em **todos** eles ao mesmo tempo:
+    // `0 >= 0` passa. Esta soma os 21 e exige o ganho de facto, que é o que a
+    // #499 entregou.
+    //
+    // O limiar é fração do total, e não contagem: no dia em que entrar o
+    // vigésimo segundo dicionário, um `toBe(13)` ficaria vermelho sem nada ter
+    // quebrado. Medido em 17/12/2026, nos dois lados: 13 dos 21 ganham, e o
+    // total vai de 470 para 763 frases.
+    const comuns = new Set<unknown>();
+    const ganharam = Object.values(EM_PREPARO).filter(
+      ({ pt }) => frasesComCaminho(pt, [], "", comuns).length > soLiteral(pt)
+    );
+    const total = Object.values(EM_PREPARO).reduce(
+      (n, { pt }) => n + frasesComCaminho(pt, [], "", comuns).length,
+      0
+    );
+    const literais = Object.values(EM_PREPARO).reduce(
+      (n, { pt }) => n + soLiteral(pt),
+      0
+    );
+
+    expect(
+      ganharam.length,
+      "a travessia deixou de entrar em montador em quase todos os dicionários"
+    ).toBeGreaterThan(Object.keys(EM_PREPARO).length / 3);
+    expect(total, "a cobertura caiu abaixo da dos literais").toBeGreaterThan(literais);
+  });
 });
