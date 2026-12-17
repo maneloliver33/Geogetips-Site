@@ -7,6 +7,8 @@ import {
   DEGRAUS_LARGO,
   LARGURA_DO_GLIFO,
   LOCALE_DE_ENTRADA,
+  FURO_DA_ROSCA,
+  LARGURA_UTIL_DO_FURO_PX,
   MIOLO_DO_CARTAO,
   PISO_DE_LARGURA_PX,
   MOEDA_PADRAO,
@@ -1047,6 +1049,8 @@ describe("a convenção de formatação", () => {
     DEGRAUS_COMPACTO: "não formata",
     DEGRAUS_LARGO: "não formata",
     MIOLO_DO_CARTAO: "não formata",
+    FURO_DA_ROSCA: "não formata",
+    LARGURA_UTIL_DO_FURO_PX: "não formata",
     PISO_DE_LARGURA_PX: "não formata",
     tempoDecorrido: "não formata",
     percentuaisRedondos: "não formata",
@@ -1313,6 +1317,15 @@ describe("quem pode medir o degrau", () => {
    *
    * Esta trava guarda exatamente isso, e é por isso que ela existe além da de
    * tela em vez de no lugar dela.
+   *
+   * ## Mede código, e não prosa (#522)
+   *
+   * A regra é "a página não **chama** a função". Enquanto a varredura lia o
+   * arquivo inteiro, um comentário que explicasse *por que* um certo número fica
+   * fora da escada bastava para a acender — foi o que aconteceu quando o centro
+   * da rosca ganhou a justificação dele. Nomear uma função não é chamá-la, e
+   * uma trava que não distingue as duas coisas cobra silêncio em vez de cobrar
+   * comportamento.
    */
   it("é só o ValorGrande, e mais ninguém", () => {
     // Fora os de teste: `tailwind.test.ts` cita o nome num comentário, e teste
@@ -1325,7 +1338,7 @@ describe("quem pode medir o degrau", () => {
     expect(rastreados.length).toBeGreaterThan(30);
 
     const chamam = rastreados.filter((f) =>
-      /\btamanhoDoValor\b/.test(readFileSync(f, "utf8"))
+      /\btamanhoDoValor\b/.test(codigoDe(readFileSync(f, "utf8")))
     );
     expect(chamam).toEqual(["src/components/ValorGrande.tsx"]);
   });
@@ -1336,6 +1349,83 @@ describe("quem pode medir o degrau", () => {
     const fonte = readFileSync("src/components/ValorGrande.tsx", "utf8");
     expect(fonte).toContain("tamanhoDoValor(cadeiaDoNumero(numero), compacto)");
     expect(fonte).toContain("<NumeroAnimado {...numero} />");
+  });
+});
+
+/**
+ * O código de um arquivo, sem os comentários.
+ *
+ * Mesmo recorte de `useEstadoNaUrl.test.ts` e `SeletorIdioma.test.ts`: trava que
+ * cobra "este arquivo não faz X" tem de ler o que o arquivo **faz**, e docblock
+ * que explica o X é justamente o que se quer que exista.
+ */
+const codigoDe = (texto: string) =>
+  texto.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+describe("o furo da rosca", () => {
+  const FONTE = FURO_DA_ROSCA.tamanhoDaFontePx;
+  const emPx = (texto: string) => larguraDoValorEm(texto) * FONTE;
+  // O canto da cadeia é o ponto que mais se afasta do centro: meia largura para
+  // o lado, e a tinta para cima. É ele que tem de caber no raio, e não a largura
+  // contra o diâmetro — medir contra o diâmetro daria tecto a mais, porque o
+  // número não está na linha mais larga do furo.
+  const cantoDe = (texto: string) =>
+    Math.hypot(emPx(texto) / 2, FURO_DA_ROSCA.tintaAcimaDoCentroPx);
+
+  it("seis dígitos cabem e sete não — o tecto é 999 999 apostas", () => {
+    // As duas pontas do tecto, e não só uma. Só "cabe" deixaria passar uma rosca
+    // encolhida; só "não cabe" deixaria passar uma fonte diminuída. Com as duas,
+    // mexer na geometria ou no tamanho da fonte acende um dos lados.
+    expect(
+      cantoDe("999,999"),
+      "999 999 apostas deixaram de caber no furo: re-meça `FURO_DA_ROSCA` ou baixe a classe"
+    ).toBeLessThanOrEqual(FURO_DA_ROSCA.raioInternoPx);
+
+    expect(
+      cantoDe("1,234,567"),
+      "sete dígitos passaram a caber: o tecto escrito em `stats/page.tsx` ficou desactualizado"
+    ).toBeGreaterThan(FURO_DA_ROSCA.raioInternoPx);
+  });
+
+  it("a contagem de hoje cabe com folga, e a folga está escrita", () => {
+    // 10 249 era a contagem no site no ar em 17/12/2026. Não é cerca contra o
+    // mundo mudar — a contagem cresce, e deve —, é o registo de onde estávamos
+    // quando a medição foi feita, com a folga que tínhamos.
+    const folga = FURO_DA_ROSCA.raioInternoPx - cantoDe("10,249");
+    expect(folga).toBeGreaterThan(10);
+    expect(folga).toBeLessThan(11);
+  });
+
+  it("a largura útil é a corda, e não o diâmetro", () => {
+    // Controlo contra o erro que eu quase cometi: usar o diâmetro do furo
+    // (105 px) em vez da corda à altura da tinta daria 8 px a mais de espaço, e
+    // o tecto subiria para sete dígitos.
+    expect(LARGURA_UTIL_DO_FURO_PX).toBeLessThan(2 * FURO_DA_ROSCA.raioInternoPx);
+    expect(+LARGURA_UTIL_DO_FURO_PX.toFixed(2)).toBe(96.97);
+  });
+
+  it("a classe no centro da rosca continua fixa e sem par `sm:`", () => {
+    const TELA = "src/app/[locale]/stats/page.tsx";
+    const fonte = readFileSync(TELA, "utf8");
+    // Se alguém puser este número na escada de `tamanhoDoValor`, a conta acima
+    // deixa de descrever o que a tela faz — e a conta continuaria verde sozinha.
+    expect(fonte, `\`${TELA}\` deixou de usar a classe medida no furo`).toContain(
+      "font-serif text-3xl text-[var(--text)] tracking-tight leading-none"
+    );
+
+    // A geometria de que a medição depende. Mexer em qualquer uma destas muda o
+    // furo, e aí `FURO_DA_ROSCA` tem de ser medido outra vez.
+    for (const peca of [
+      'viewBox="0 0 120 120"',
+      "w-40 h-40 relative shrink-0",
+      "const RAIO = 48",
+      'strokeWidth="12"',
+    ]) {
+      expect(
+        fonte,
+        `a geometria da rosca mudou em \`${peca}\`: re-meça o furo (#522)`
+      ).toContain(peca);
+    }
   });
 });
 
