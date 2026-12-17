@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Check, ChevronDown, Languages } from "lucide-react";
 import { IDIOMAS, mesmaRotaEm, textoEm } from "@/lib/caminhos";
 import { useBuscaDoEndereco } from "@/hooks/useEstadoNaUrl";
+import { useFechaAoSairOuEscapar } from "@/hooks/useFechaAoSairOuEscapar";
 import { useIdioma } from "@/hooks/useIdioma";
 import { textoDaMoldura } from "@/texto/moldura";
 
@@ -77,28 +78,11 @@ export function SeletorIdioma({ variante, className = "" }: SeletorIdiomaProps) 
   const caixa = useRef<HTMLDivElement>(null);
   const idLista = useId();
 
-  // Fecha ao clicar fora e ao apertar Esc. É o mesmo par de ouvintes que
-  // `SeletorMultiplo.tsx` usa, e a semelhança é consciente: lá a lista é de
-  // filtro, com caixas de marcar, e aqui é de navegação, então os componentes
-  // não se substituem. Extrair só este par num gancho comum é a #459, à parte
-  // para não misturar reforma de filtro com seletor de idioma.
-  useEffect(() => {
-    if (!aberto) return;
-    function foraDaCaixa(ev: MouseEvent) {
-      if (caixa.current && !caixa.current.contains(ev.target as Node)) {
-        setAberto(false);
-      }
-    }
-    function escapou(ev: KeyboardEvent) {
-      if (ev.key === "Escape") setAberto(false);
-    }
-    document.addEventListener("mousedown", foraDaCaixa);
-    document.addEventListener("keydown", escapou);
-    return () => {
-      document.removeEventListener("mousedown", foraDaCaixa);
-      document.removeEventListener("keydown", escapou);
-    };
-  }, [aberto]);
+  // A dívida que esta linha registava saldou-se na #459: o par de ouvintes mora
+  // agora no gancho, com o porquê de `mousedown` escrito lá. Os componentes
+  // continuam a não se substituir — lá a lista é de filtro, aqui de navegação —,
+  // e o que passou a ser comum é só o fecho.
+  useFechaAoSairOuEscapar(aberto, caixa, () => setAberto(false));
 
   // A conta é sobre `IDIOMAS`, e não sobre um número escrito: é ela que faz o
   // controle acender sozinho no segundo idioma.
