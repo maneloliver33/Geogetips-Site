@@ -494,7 +494,7 @@ pelo menos fica evidente para quem lê que o aviso é de outro país.
 Até a #443, cada acessador desta pasta era sem argumento — `textoDoPainel()` —
 e devolvia o único dicionário que existia. O idioma era implícito: havia um só.
 
-Desde a #444, **todos os vinte acessadores pedem o idioma**:
+Desde a #444, **todos os acessadores desta pasta pedem o idioma**:
 
 ```ts
 const PAINEL_POR_IDIOMA = { en: PAINEL } satisfies Record<Idioma, Molde<typeof PAINEL>>;
@@ -550,6 +550,74 @@ próprio escrito no arquivo: `SportBadge` lê o rótulo **depois** de um
 `return null` de nome vazio, e hook não pode ficar atrás de saída antecipada;
 `PaginaJuridica` e `LinkPlanilha` são desenhados por tela de servidor, e
 propriedade evita que virem cliente só para ler uma string.
+
+### O irmão em preparo (#465, #471)
+
+Ao lado de cada dicionário inglês pode haver um `*_PT` — `PAINEL_PT`,
+`APOSTAS_PT` —, conferido pela bateria e **ainda não ligado**. `pt` não está em
+`IDIOMAS`, então nenhuma rota o serve e nenhum visitante o vê; ele existe para a
+tradução da #449 poder entrar por área, uma tela de cada vez, sem que meia
+tradução chegue ao ar.
+
+O irmão não é rascunho. `Molde<typeof X>` cobra-lhe a forma inteira — chave que
+falta é `TS2741`, chave a mais é erro, montador com outra assinatura reprova —,
+e `preparo.test.ts` cobra-lhe o texto.
+
+#### O que `preparo.test.ts` cobra
+
+As provas, por dicionário — e esta tabela não traz contagem de propósito, porque
+`preparo.test.ts` cobra que **cada uma** delas esteja listada aqui, e um número
+escrito ao lado apodreceria na próxima que entrasse:
+
+| prova | o que reprova |
+| --- | --- |
+| não deixou frase em inglês | palavra de marca inglesa (`the`, `your`, `with`…) no texto português |
+| não deixou frase idêntica à inglesa sem motivo escrito | texto igual nos dois, sem entrada em `IGUAIS_DE_PROPOSITO` |
+| tem exatamente as frases do inglês, nem mais nem menos | tradução que emendou duas frases numa, ou deixou item de lista para trás |
+| não contraria o glossário em termo nenhum | campo cujo inglês é por inteiro um termo desta tabela, traduzido fora dela |
+| não copia o corpo do montador inglês, aponta para ele | função sem palavra nenhuma escrita duas vezes em vez de apontar (#489) |
+| lê dentro de montador, e não só os literais | a travessia voltar a desistir diante de função (#499) |
+| a travessia ganha frases em pelo menos um terço dos dicionários | a anterior ficar verde por desistir em **todos** ao mesmo tempo |
+| não tem montador que a sonda não consiga ler | montador que nenhum molde de argumento chama, e ninguém declarou |
+| não declara coberto um montador que a sonda já lê | declaração que deixou de ser precisa |
+| não guarda desculpa que já não desculpa nada | entrada de exceção a justificar frase que o site já não escreve |
+| a lista datilografada bate com o que existe no diretório | `*_PT` exportado e esquecido fora de `EM_PREPARO` |
+| o GLOSSARIO lista todas as provas que esta bateria corre | prova nova que ninguém acrescentou a esta tabela (#471) |
+
+A última é a que fecha o círculo: exportar um dicionário novo e esquecê-lo na
+lista deixa a bateria vermelha, em vez de o deixar passar sem conferência nenhuma.
+
+#### `IGUAIS_DE_PROPOSITO`, e por que cada linha traz o motivo
+
+Nem toda igualdade é falha. "Total" é a mesma palavra nos dois idiomas, e
+"tipster" fica em inglês pela decisão escrita debaixo da linha de `adm` nesta
+tabela. A lista guarda essas igualdades — e **cada entrada é um par**, texto mais
+motivo, porque o motivo é a única coisa que separa *"não se traduz"* de *"não
+traduzi"*.
+
+Sem ele a lista vira amnistia: quem a lê daqui a seis meses não sabe se a linha
+foi decidida ou esquecida. Por isso a prova de desculpa obsoleta existe — e já
+apanhou duas entradas a justificar frase que o site tinha deixado de escrever, com
+a bateria inteira verde à volta delas.
+
+Há mais três listas, menores e com o mesmo contrato: `NAO_SAO_FRASE` (texto que
+não é palavra), `SONDADOS_POR_OUTRA_PROVA` (montador conferido noutro lugar) e
+`FORA_DO_GLOSSARIO` (campo onde a tabela acima não manda). As quatro são cobradas
+dos dois lados: entrada que não acusa nada reprova tanto quanto falta de entrada.
+
+#### Como se acrescenta o próximo
+
+1. Escreva o `*_PT` ao lado do inglês, no mesmo arquivo, e **exporte-o**.
+2. Ponha-o em `EM_PREPARO`, em `preparo.test.ts`.
+3. Rode `npx vitest run src/texto/preparo.test.ts` e leia o que ela cobra: cada
+   falha diz o caminho do campo.
+4. Igualdade que for decisão, e não esquecimento, entra em `IGUAIS_DE_PROPOSITO`
+   **com o motivo**.
+5. Termo novo que a tradução precise de fixar entra na tabela no topo deste
+   arquivo, e aí passa a valer para todos.
+
+Se esquecer o passo 2, a última prova da tabela acima reprova com o nome do
+dicionário. Se esquecer o passo 4, a segunda reprova com a frase.
 
 ### A que saiu por último, e como (#454)
 
