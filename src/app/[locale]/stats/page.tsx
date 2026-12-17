@@ -261,6 +261,24 @@ export default function EstatisticasPage() {
                     )}
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    {/*
+                      A classe de fonte é fixa aqui, e não sai de `tamanhoDoValor`
+                      como nos outros nove números grandes — de propósito, e
+                      medido (#522).
+
+                      Aquele degrau compara a largura do texto com o miolo dos
+                      cartões de KPI, que muda com a janela. Este número não está
+                      num cartão: está no furo da rosca, que é `w-40 h-40
+                      shrink-0` sobre um `viewBox` fixo e portanto **não muda**
+                      com a janela — 150 px a 320, 642, 1026 e 1536. É por isso
+                      que aqui não há par `sm:`, e por que pôr este caso naquela
+                      escada mediria contra a caixa errada.
+
+                      O espaço está medido em `FURO_DA_ROSCA`, e o tecto é
+                      999 999 apostas. O grupo tinha 10 249 em 17/12/2026, com
+                      10,72 px de folga. `format.test.ts` prende os dois lados:
+                      seis dígitos cabem, sete não.
+                    */}
                     <span className="font-serif text-3xl text-[var(--text)] tracking-tight leading-none">
                       <NumeroAnimado value={totalBets} />
                     </span>

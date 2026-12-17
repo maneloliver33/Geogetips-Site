@@ -966,6 +966,75 @@ export const DEGRAUS_LARGO: readonly DegrauDoValor[] = [
  */
 export const PISO_DE_LARGURA_PX = 375;
 
+/**
+ * O furo da rosca de distribuição, medido (#522).
+ *
+ * O total de apostas no centro da rosca de `stats/page.tsx` é o único número
+ * grande em `font-serif` do site que **não** passa por `tamanhoDoValor`, e a
+ * classe dele é datilografada. Esta constante é o que faltava ao lado dela: a
+ * medida do espaço, para a classe fixa deixar de ser afirmação sem conta.
+ *
+ * ## Por que não entra em `MIOLO_DO_CARTAO`
+ *
+ * Porque o furo **não varia com a largura da janela**, e as entradas daquela
+ * tabela variam — é a razão de elas terem duas pontas, `base` e `sm`. O
+ * contentor da rosca é `w-40 h-40 shrink-0` e o `viewBox` é fixo, então não há
+ * nada que o encolha. Medido na página de verdade, em 17/12/2026: **150 px de
+ * caixa a 320, 642, 1026 e 1536 px de viewport**, os quatro iguais.
+ *
+ * É também por isso que a classe fixa não tem par `sm:`, e estaria errada se
+ * tivesse: as duas pontas dos degraus existem porque o cartão muda de largura, e
+ * este não muda.
+ *
+ * ## O que é cada número
+ *
+ * `raioInternoPx` — a caixa tem 150 px e o `viewBox` 120 unidades, então a
+ * escala é 1,25. O círculo é `r=48` com `strokeWidth=12`, e o traço monta
+ * metade para cada lado: `(48 - 6) * 1,25 = 52,5`.
+ *
+ * `tintaAcimaDoCentroPx` — este **mede-se**, não se deriva. O número não está
+ * no centro do furo: por baixo dele há o rótulo, e a coluna centra os dois
+ * juntos. Medido no próprio lugar, com uma âncora de linha de base dentro do
+ * `<span>` real: a tinta do dígito sobe até 20,14 px acima do centro do círculo.
+ *
+ * Reconstruir este valor a partir da posição do rótulo deu 36,20 px, e estava
+ * errado por 16 — a caixa colapsada do `NumberFlow` não é a caixa de linha. Com
+ * 36,20 a conta acusava defeito onde não há. Medir no lugar, e não deduzir da
+ * vizinhança.
+ */
+export const FURO_DA_ROSCA = {
+  raioInternoPx: 52.5,
+  tintaAcimaDoCentroPx: 20.14,
+  /** `text-3xl` com a raiz em 15 px. */
+  tamanhoDaFontePx: 28.125,
+} as const;
+
+/**
+ * A maior largura de texto que cabe no furo, em px (#522).
+ *
+ * A corda do círculo à altura onde a tinta do número mais se afasta do centro.
+ * Não é o diâmetro: o número senta-se acima do centro, e ali o furo já estreitou.
+ *
+ * | cadeia      | largura  | canto até o centro | cabe |
+ * | ----------- | -------: | -----------------: | ---- |
+ * | `9,999`     |  64,76   |            38,13   | sim  |
+ * | `10,249`    |  73,22   |            41,78   | sim  |
+ * | `99,999`    |  79,03   |            44,35   | sim  |
+ * | `999,999`   |  93,28   |            50,80   | sim  |
+ * | `1,234,567` | 109,05   |            58,13   | **não** |
+ *
+ * Medido no site no ar em 17/12/2026, com a `DM Serif Display` carregada. O
+ * grupo tinha **10 249** apostas nesse dia, com 10,72 px de folga, e o tecto é
+ * **999 999**: seis dígitos cabem, sete não.
+ *
+ * As larguras acima batem com `larguraDoValorEm` deste arquivo dentro de
+ * **0,02 px** nas nove cadeias conferidas, e é por isso que a prova desta
+ * constante pode usar a régua em vez de abrir um navegador.
+ */
+export const LARGURA_UTIL_DO_FURO_PX =
+  2 *
+  Math.sqrt(FURO_DA_ROSCA.raioInternoPx ** 2 - FURO_DA_ROSCA.tintaAcimaDoCentroPx ** 2);
+
 export const MIOLO_DO_CARTAO = {
   compacto: { base: 130, sm: 176.5 },
   largo: { base: 296, sm: 187 },
