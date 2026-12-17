@@ -2,7 +2,7 @@
 
 import { useIdioma } from "@/hooks/useIdioma";
 import { useMemo } from "react";
-import { NumeroAnimado } from "@/components/NumeroAnimado";
+import { ValorGrande } from "@/components/ValorGrande";
 import {
   RefreshCw,
   TrendingUp,
@@ -39,7 +39,6 @@ import {
   formatarPorcentagem,
   formatarOdd,
   formatarUnidades,
-  tamanhoDoValor,
   formatarTaxa,
 } from "@/lib/format";
 
@@ -202,13 +201,10 @@ export default function HistoricoPage() {
                     )}
                   </div>
                 </div>
-                <div
-                  className={`font-serif ${tamanhoDoValor(
-                    formatarValorComSinal(lucroConsolidado)
-                  )} tracking-tight leading-none ${corDoValor(consolidadoNaTela)}`}
-                >
-                  <NumeroAnimado {...numeroAnimado(lucroConsolidado)} />
-                </div>
+                <ValorGrande
+                  {...numeroAnimado(lucroConsolidado)}
+                  className={corDoValor(consolidadoNaTela)}
+                />
                 <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
                   {T.consolidado.legenda({
                     unidades: consolidado.unidades,
@@ -232,17 +228,12 @@ export default function HistoricoPage() {
                     <Percent className="w-4 h-4" />
                   </div>
                 </div>
-                <div
-                  className={`font-serif ${tamanhoDoValor(
-                    `${consolidado.roi.toFixed(2)}%`
-                  )} tracking-tight leading-none ${corDoValor(consolidado.roi)}`}
-                >
-                  <NumeroAnimado
-                    value={consolidado.roi}
-                    format={FORMATO_ROI}
-                    suffix="%"
-                  />
-                </div>
+                <ValorGrande
+                  value={consolidado.roi}
+                  format={FORMATO_ROI}
+                  suffix="%"
+                  className={corDoValor(consolidado.roi)}
+                />
                 <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
                   {T.roi.legenda}
                 </div>
@@ -257,13 +248,7 @@ export default function HistoricoPage() {
                     <Layers className="w-4 h-4" />
                   </div>
                 </div>
-                <div
-                  className={`font-serif ${tamanhoDoValor(
-                    String(consolidado.apostas)
-                  )} text-[var(--text)] tracking-tight leading-none`}
-                >
-                  <NumeroAnimado value={consolidado.apostas} />
-                </div>
+                <ValorGrande value={consolidado.apostas} className="text-[var(--text)]" />
                 <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
                   {T.apostas.legenda({
                     greens: consolidado.greens,
@@ -282,13 +267,12 @@ export default function HistoricoPage() {
                     <Activity className="w-4 h-4" />
                   </div>
                 </div>
-                <div className="font-serif text-3xl sm:text-4xl text-[var(--text)] tracking-tight leading-none">
-                  <NumeroAnimado
-                    value={consolidado.taxaAcerto}
-                    format={FORMATO_TAXA}
-                    suffix="%"
-                  />
-                </div>
+                <ValorGrande
+                  value={consolidado.taxaAcerto}
+                  format={FORMATO_TAXA}
+                  suffix="%"
+                  className="text-[var(--text)]"
+                />
                 <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
                   {T.taxa.legenda(mesesNegativos)}
                 </div>

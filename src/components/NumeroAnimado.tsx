@@ -1,7 +1,7 @@
 "use client";
 
 import NumberFlow, { type Format } from "@number-flow/react";
-import { LOCALE_DOS_NUMEROS } from "@/lib/format";
+import { cadeiaDoNumero, LOCALE_DOS_NUMEROS } from "@/lib/format";
 
 interface NumeroAnimadoProps {
   value: number;
@@ -22,6 +22,11 @@ interface NumeroAnimadoProps {
  * Aqui o valor vai escrito por extenso para quem ouve, com a mesma formatação
  * que o NumberFlow usa (os dois passam por `Intl.NumberFormat`), e a animação
  * fica escondida da leitura. Quem enxerga não percebe diferença nenhuma.
+ *
+ * O texto do `sr-only` sai de `cadeiaDoNumero`, que é a mesma função de onde o
+ * `ValorGrande` tira o degrau de fonte (#517). Não é economia de linha: é o que
+ * faz a prova de tela poder comparar a classe do cartão com este texto e ter
+ * respondido alguma coisa.
  */
 export function NumeroAnimado({
   value,
@@ -30,7 +35,7 @@ export function NumeroAnimado({
   prefix = "",
   suffix = "",
 }: NumeroAnimadoProps) {
-  const texto = `${prefix}${new Intl.NumberFormat(locales, format).format(value)}${suffix}`;
+  const texto = cadeiaDoNumero({ value, locales, format, prefix, suffix });
 
   return (
     <>

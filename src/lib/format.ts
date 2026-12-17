@@ -994,6 +994,38 @@ function degrauQueCabe(
 }
 
 /**
+ * A cadeia que o `NumeroAnimado` escreve, para um conjunto de props dele.
+ *
+ * O NumberFlow desenha algarismo por algarismo e não expõe o valor formatado,
+ * mas passa pelo mesmo `Intl.NumberFormat` que esta função — então isto é o que
+ * está na tela, caractere por caractere, e é também o que o `NumeroAnimado` põe
+ * no `sr-only` para quem ouve.
+ *
+ * Existe para ter **uma** cadeia onde havia duas: a medida e a desenhada (#517).
+ * Os padrões precisam ser os mesmos do `NumeroAnimado`, e é isso que a prova de
+ * tela cobra, comparando a classe do cartão com o texto do `sr-only`.
+ *
+ * O tipo de `format` é `Intl.NumberFormatOptions`, mais largo do que o `Format`
+ * do NumberFlow — que é o mesmo menos duas notações. O largo aceita o estreito,
+ * e assim esta função não precisa importar o pacote da interface.
+ */
+export function cadeiaDoNumero({
+  value,
+  locales = LOCALE_DOS_NUMEROS,
+  format,
+  prefix = "",
+  suffix = "",
+}: {
+  value: number;
+  locales?: string;
+  format?: Intl.NumberFormatOptions;
+  prefix?: string;
+  suffix?: string;
+}): string {
+  return `${prefix}${new Intl.NumberFormat(locales, format).format(value)}${suffix}`;
+}
+
+/**
  * Classe de tamanho para o número grande de um card de KPI.
  *
  * O cartão tem largura fixa e o valor cresce com a banca e com a moeda de quem
@@ -1005,13 +1037,22 @@ function degrauQueCabe(
  * que cabe no miolo medido do cartão — nas duas pontas, a da base e a do `sm`,
  * porque as duas classes saem juntas.
  *
- * ## Receba a cadeia que vai à tela, e não uma parecida
+ * ## Chame pelo `ValorGrande`, não daqui
  *
- * O degrau vale para o texto que for desenhado. `String(n)` e
+ * O degrau vale para o texto que for **desenhado**. `String(n)` e
  * `formatarInteiro(n)` diferem pelos separadores de milhar, e um ROI positivo
  * ganha "+" só depois de passar pelo `Intl` — quem chamar com a cadeia crua
- * mede uma que ninguém vê. Hoje nenhuma das duas cruza um degrau nas ordens de
- * grandeza que o site alcança, mas isso é sorte de magnitude, não garantia.
+ * mede uma que ninguém vê. Foi o que aconteceu em quatro dos nove cartões
+ * (#517): nenhuma cruzava um degrau nas ordens de grandeza que o site alcança,
+ * então o defeito não aparecia, mas era sorte de magnitude.
+ *
+ * Esta seção já dizia isso antes da #517 e não impedia nada — descrever o
+ * acordo não é o mesmo que o impor. Agora quem desenha número grande é o
+ * `ValorGrande`, que recebe as props do número **uma vez** e tira delas tanto o
+ * degrau quanto o que vai à tela, por `cadeiaDoNumero`. Duas cadeias deixam de
+ * existir, e por isso não podem divergir.
+ *
+ * Chamar esta função direto de um componente é o caminho de volta ao defeito.
  *
  * ## O que o último degrau não promete
  *
