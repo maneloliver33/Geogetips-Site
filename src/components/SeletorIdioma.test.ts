@@ -25,6 +25,16 @@ const FONTE = readFileSync("src/components/SeletorIdioma.tsx", "utf8");
 /** O código sem comentário, para a varredura não achar palavra citada em prosa. */
 const CODIGO = FONTE.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
+/**
+ * O código com o espaço em volta da pontuação apertado.
+ *
+ * Varredura que casa chamada escrita à mão reprova no dia em que o Biome
+ * resolver quebrar a linha, e aí a trava acusa a formatação em vez do código.
+ * Apertar `(`, `,` e `)` tira a formatação da conta: `f(a, b, c)` e `f(\n  a,\n
+ * b,\n  c\n)` viram a mesma coisa.
+ */
+const APERTADO = CODIGO.replace(/\s*([(),])\s*/g, "$1");
+
 describe("seletor de idioma", () => {
   it("não guarda a escolha em lugar nenhum", () => {
     // A decisão da issue, e a diferença que não é detalhe em relação ao botão
@@ -55,8 +65,42 @@ describe("seletor de idioma", () => {
     // que a conta seja sobre `IDIOMAS`: um `if (false)` ou um número
     // datilografado passaria no olho e nunca mais acenderia.
     expect(CODIGO).toMatch(/IDIOMAS\.filter\(/);
-    expect(CODIGO).toMatch(/outros\.length === 0\)\s*return null/);
+    expect(APERTADO).toMatch(/outros\.length === 0\)return null/);
+    // Durante a #458 a cerca foi destravada duas vezes para medir — uma com
+    // `if (false)`, outra com `=== -1` — e as duas vezes tudo ficou verde. Estas
+    // duas linhas são o que faz uma destravada esquecida reprovar.
+    expect(CODIGO, "a cerca virou constante").not.toMatch(/if \((?:false|true)\)/);
+    expect(APERTADO, "a cerca virou número negativo").not.toMatch(
+      /outros\.length === -\d\)/
+    );
     expect(IDIOMAS.length, "com dois idiomas esta prova muda de sentido").toBe(1);
+  });
+
+  it("leva a busca em todo `href` que monta, e não só em um (#458)", () => {
+    // O defeito era este: o seletor levava à mesma **rota** e perdia o **estado
+    // da tela**, que mora na barra de endereço. São dois pontos de chamada, um
+    // por variante, e consertar um só deixaria o outro a mentir — que é
+    // exatamente o que aconteceu com os cartões da #517.
+    const todas = APERTADO.match(/mesmaRotaEm\(/g) ?? [];
+    const comBusca = APERTADO.match(/mesmaRotaEm\(pathname,idioma,busca\)/g) ?? [];
+    expect(todas.length, "sumiram os pontos de chamada").toBe(2);
+    expect(comBusca.length, "algum `href` ficou sem a busca").toBe(todas.length);
+  });
+
+  it("lê a busca pelo gancho do endereço, e nunca por `useSearchParams`", () => {
+    // Prova de **ausência**, que é onde varredura de fonte é forte — e o caso é
+    // exemplar: `useSearchParams` compila, passa em toda trava de unidade, não
+    // derruba o build quando tem fronteira, e **mesmo assim leva busca vazia**.
+    // Ele lê o estado do roteador, e os filtros deste site entram por
+    // `replaceState`, que o roteador não observa.
+    //
+    // Medido na #458 com o seletor destravado: a barra de endereço dizia
+    // `/en/bets?esporte=Football&casa=Bet365` e o `href` saía `/en/bets`. Nenhum
+    // teste de unidade acusaria, porque a função pura estava certa e o
+    // componente é que recebia vazio. O porquê inteiro está no docblock de
+    // `useBuscaDoEndereco`.
+    expect(CODIGO, "voltou a ler a busca pelo roteador").not.toContain("useSearchParams");
+    expect(CODIGO).toContain("useBuscaDoEndereco");
   });
 
   it("o rótulo vem do dicionário, e não datilografado", () => {

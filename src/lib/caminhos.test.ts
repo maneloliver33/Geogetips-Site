@@ -208,6 +208,54 @@ describe("mesmaRotaEm", () => {
     }
   });
 
+  it("leva a busca junto, que é onde mora o estado da tela (#458)", () => {
+    // O defeito que a issue mediu: quem tinha filtrado por esporte e casa
+    // trocava de idioma e recomeçava a filtrar. Não é perda de página — é perda
+    // de trabalho.
+    for (const idioma of IDIOMAS) {
+      expect(mesmaRotaEm(caminho("painel"), idioma, "janela=90D")).toBe(
+        `${caminho("painel", idioma)}?janela=90D`
+      );
+      expect(
+        mesmaRotaEm(caminho("apostas"), idioma, "esporte=Football&casa=Bet365")
+      ).toBe(`${caminho("apostas", idioma)}?esporte=Football&casa=Bet365`);
+    }
+  });
+
+  it("aceita a busca com e sem `?`, porque as duas fontes discordam", () => {
+    // `useSearchParams().toString()` devolve sem o `?`; `window.location.search`
+    // devolve com. Normalizar na função é uma linha; errar o lado disso no ponto
+    // de chamada dá `?janela=90D` colado sem separador, e nada reprova.
+    for (const idioma of IDIOMAS) {
+      const esperado = `${caminho("painel", idioma)}?janela=90D`;
+      expect(mesmaRotaEm(caminho("painel"), idioma, "janela=90D")).toBe(esperado);
+      expect(mesmaRotaEm(caminho("painel"), idioma, "?janela=90D")).toBe(esperado);
+    }
+  });
+
+  it("sem busca não inventa `?`, nem com busca vazia", () => {
+    // Um `?` pendurado no fim muda o endereço canônico e aparece no histórico.
+    for (const idioma of IDIOMAS) {
+      for (const vazia of [undefined, "", "?"]) {
+        expect(
+          mesmaRotaEm(caminho("painel"), idioma, vazia),
+          `busca ${JSON.stringify(vazia)}`
+        ).toBe(caminho("painel", idioma));
+      }
+    }
+  });
+
+  it("a busca sobrevive também quando a rota não é conhecida", () => {
+    // A queda na home é decisão da #446 e continua valendo. O que esta prova
+    // fixa é que ela não vira desculpa para jogar a busca fora junto: a pessoa
+    // perde a página, não os filtros.
+    for (const idioma of IDIOMAS) {
+      expect(mesmaRotaEm("/en/nao-existe", idioma, "janela=90D")).toBe(
+        `${caminho("home", idioma)}?janela=90D`
+      );
+    }
+  });
+
   it("nunca devolve endereço vazio nem sem prefixo de idioma", () => {
     // A garantia que o seletor depende: todo `href` que ele monta é endereço
     // de verdade. Percorre as rotas e um punhado de lixo, e cobra a forma.
@@ -220,9 +268,26 @@ describe("mesmaRotaEm", () => {
     ];
     for (const idioma of IDIOMAS) {
       for (const entrada of entradas) {
-        const destino = mesmaRotaEm(entrada, idioma);
-        expect(destino.length, `${entrada} deu endereço vazio`).toBeGreaterThan(0);
-        expect(destino.startsWith(`/${idioma}`), `${entrada} deu ${destino}`).toBe(true);
+        for (const busca of ["", "janela=90D", "?janela=90D"]) {
+          const destino = mesmaRotaEm(entrada, idioma, busca);
+          expect(destino.length, `${entrada} deu endereço vazio`).toBeGreaterThan(0);
+          expect(destino.startsWith(`/${idioma}`), `${entrada} deu ${destino}`).toBe(
+            true
+          );
+          // As três formas de endereço mal montado que esta função poderia
+          // produzir se alguém mexesse nela: `?` duplicado (não tirar o da
+          // frente), `?` sem nada depois (pôr o separador com busca vazia) e
+          // barra dobrada.
+          //
+          // A barra dobrada não é alcançável hoje — `base` vem sempre de
+          // `caminho()`, e nenhum slug termina em barra —, e está aqui pela
+          // forma, não por defeito presente. A primeira versão deste comentário
+          // prometia as três e o regex só media duas; nomear uma cerca que não
+          // existe é pior do que não ter a cerca, porque quem lê confia nela.
+          expect(destino, `${entrada} com "${busca}" deu ${destino}`).not.toMatch(
+            /\?\?|\?$|\/\//
+          );
+        }
       }
     }
   });

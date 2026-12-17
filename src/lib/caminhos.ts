@@ -325,10 +325,31 @@ export function rotaDeBandeira(
  * nesta seção, e o vitest deste projeto não lê `.tsx` — dentro do componente
  * ela só seria provável lendo o arquivo como texto, que é prova de forma e não
  * de resposta.
+ *
+ * ## A busca vem junto, e por que ela é um parâmetro (#458)
+ *
+ * O idioma mora no caminho, mas **o estado da tela mora na busca**: a janela do
+ * painel, os filtros das apostas, a aba escolhida. Até a #458 o seletor trocava
+ * de idioma e deixava tudo isso para trás — quem tinha filtrado por esporte e
+ * casa recomeçava a filtrar. Não é perda de página; é perda de trabalho.
+ *
+ * `busca` entra por parâmetro, e não lida aqui dentro, porque esta função é
+ * pura e tem de continuar a ser: `window` não existe no servidor, e é essa
+ * pureza que deixa o vitest cobrir a função em vez de só a forma do arquivo.
+ * Quem a tem é o componente, e a #458 mediu o custo disso.
+ *
+ * Aceita com ou sem `?` na frente — `useSearchParams().toString()` devolve sem,
+ * `window.location.search` devolve com. Normalizar aqui é uma linha, e é aqui
+ * que ela tem de estar: no ponto de chamada, errar o lado dá
+ * `/en/dashboard??janela=90D` quando a fonte traz o `?`, ou
+ * `/en/dashboardjanela=90D` quando não traz. Nenhum dos dois reprova em lado
+ * nenhum, e os dois são link que não leva ao recorte que a pessoa escolheu.
  */
-export function mesmaRotaEm(pathname: string, idioma: Idioma): string {
+export function mesmaRotaEm(pathname: string, idioma: Idioma, busca = ""): string {
   const rota = rotaDoCaminho(pathname);
-  return caminho(rota?.chave ?? "home", idioma);
+  const base = caminho(rota?.chave ?? "home", idioma);
+  const limpa = busca.replace(/^\?/, "");
+  return limpa ? `${base}?${limpa}` : base;
 }
 
 export function destinoDoIdioma(pathname: string): string | null {

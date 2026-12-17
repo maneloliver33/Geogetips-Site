@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Check, ChevronDown, Languages } from "lucide-react";
 import { IDIOMAS, mesmaRotaEm, textoEm } from "@/lib/caminhos";
+import { useBuscaDoEndereco } from "@/hooks/useEstadoNaUrl";
 import { useIdioma } from "@/hooks/useIdioma";
 import { textoDaMoldura } from "@/texto/moldura";
 
@@ -38,6 +39,19 @@ import { textoDaMoldura } from "@/texto/moldura";
  *
  * A prova `não desenha nada enquanto houver um idioma só` fixa isso nos dois
  * sentidos.
+ *
+ * ## O idioma mora no caminho; o estado da tela mora na busca (#458)
+ *
+ * Até a #458 o seletor levava à mesma **rota** e deixava a **busca** para trás:
+ * quem tinha escolhido a janela de 90 dias, ou filtrado por esporte e casa,
+ * trocava de idioma e recomeçava a filtrar. Não é perda de página — é perda de
+ * trabalho.
+ *
+ * `usePathname()` não traz a busca. Quem a traz é `useBuscaDoEndereco`, e a
+ * escolha dele em vez de `useSearchParams` está documentada onde ele mora,
+ * porque o motivo é do projeto inteiro e não deste componente: os filtros entram
+ * por `replaceState`, que o roteador não observa. Esta foi a medição que decidiu
+ * a issue, e está no PR.
  */
 
 /** O que cada variante muda, e só isto: onde ela fica e como se abre. */
@@ -57,6 +71,7 @@ interface SeletorIdiomaProps {
 export function SeletorIdioma({ variante, className = "" }: SeletorIdiomaProps) {
   const atual = useIdioma();
   const pathname = usePathname();
+  const busca = useBuscaDoEndereco();
   const T = textoDaMoldura(atual).idioma;
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
@@ -107,7 +122,7 @@ export function SeletorIdioma({ variante, className = "" }: SeletorIdiomaProps) 
           ) : (
             <Link
               key={idioma}
-              href={mesmaRotaEm(pathname, idioma)}
+              href={mesmaRotaEm(pathname, idioma, busca)}
               hrefLang={textoEm(idioma).lang}
               className="text-xs text-[var(--text-2)] hover:text-[var(--text)] rounded-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)] transition-colors"
             >
@@ -156,7 +171,7 @@ export function SeletorIdioma({ variante, className = "" }: SeletorIdiomaProps) 
             return (
               <Link
                 key={idioma}
-                href={mesmaRotaEm(pathname, idioma)}
+                href={mesmaRotaEm(pathname, idioma, busca)}
                 hrefLang={textoEm(idioma).lang}
                 aria-current={ehAtual ? "true" : undefined}
                 onClick={() => setAberto(false)}
