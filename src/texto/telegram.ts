@@ -1,7 +1,7 @@
 /**
  * O texto do bloco do Telegram: o botão e a faixa de conversão.
  *
- * Dez entradas, tiradas das 161 linhas de `src/components/Telegram.tsx`. Duas
+ * Dez entradas, tiradas do texto de `src/components/Telegram.tsx`. Duas
  * delas são listas — o título em duas linhas e as três promessas —, então as
  * dez somam treze frases.
  *

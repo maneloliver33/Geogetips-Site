@@ -24,8 +24,8 @@ interface DetalheApostaProps {
  * Detalhe de uma aposta, em diálogo.
  *
  * Mora em arquivo próprio para poder ser carregado só quando alguém clica numa
- * aposta: são cerca de 230 linhas que a maioria das visitas nunca abre, e que
- * antes viajavam no primeiro pacote da página.
+ * aposta: é um diálogo inteiro que a maioria das visitas nunca abre, e que
+ * antes viajava no primeiro pacote da página.
  *
  * **Monta só quando há aposta escolhida**, e desmonta direto ao fechar, sem
  * animação de saída (o porquê está em `Dialogo`). Aqui dentro não há estado de

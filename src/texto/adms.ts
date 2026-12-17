@@ -6,7 +6,7 @@ import { contagem, type Periodo, type Trecho } from "./forma";
 /**
  * O texto da tela de Adms.
  *
- * Vinte e cinco entradas, dez delas montadas, tiradas das 411 linhas de
+ * Vinte e cinco entradas, dez delas montadas, tiradas do texto de
  * `src/app/[locale]/tipsters/page.tsx`. É a primeira que precisa do `Trecho` — a frase de
  * escopo leva o nome do período em negrito **no meio**, e partir isso em
  * pedaços travaria a ordem das palavras.

@@ -1,8 +1,8 @@
 /**
  * O texto do 404.
  *
- * A tela inteira vem para cá de uma vez, e não só os nomes dos atalhos: são
- * 74 linhas, e deixar metade extraída obrigaria a abrir o arquivo duas vezes
+ * A tela inteira vem para cá de uma vez, e não só os nomes dos atalhos: é uma
+ * tela curta, e deixar metade extraída obrigaria a abrir o arquivo duas vezes
  * na mesma issue.
  *
  * O comentário de topo de `src/app/not-found.tsx` explica por que esta página

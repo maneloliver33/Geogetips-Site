@@ -98,7 +98,7 @@ type Abertura = "automatica" | "todos" | "nenhum";
 /**
  * O detalhe da aposta só desce quando alguém abre uma.
  *
- * São cerca de 230 linhas de diálogo que a maior parte das visitas nunca vê —
+ * É um diálogo inteiro que a maior parte das visitas nunca vê —
  * quem entra para conferir o resultado do dia rola o feed e sai. Fora do
  * pacote inicial, a primeira pintura da tela chega antes.
  *
