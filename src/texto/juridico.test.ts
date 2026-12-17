@@ -1,5 +1,5 @@
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
-import { readFileSync } from "node:fs";
+import { existsSync as existeSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CHAVES_GUARDADAS } from "@/lib/juridico";
 import { AVISO } from "./conformidade";
@@ -210,5 +210,42 @@ describe("o idioma das duas páginas", () => {
   it("os termos dizem que não somos casa de apostas e que não guardamos dinheiro", () => {
     expect(TERMOS).toContain("We never hold your money");
     expect(TERMOS).toContain("no account, no login, no deposit and no payment");
+  });
+});
+
+describe("o que o glossário afirma sobre estas páginas (#455)", () => {
+  const GLOSSARIO = readFileSync("src/texto/GLOSSARIO.md", "utf8");
+
+  it("as duas páginas existem, como o parágrafo diz", () => {
+    // Até a #455 o glossário afirmava que elas **não existiam** — era verdade em
+    // 11/12/2026 e deixou de ser quando a #130 fechou, e ninguém reparou. Agora o
+    // parágrafo afirma o contrário, e afirmação nova apodrece igual à antiga:
+    // apagar uma destas telas deixaria o glossário a mentir outra vez, na direção
+    // oposta.
+    for (const rota of ["terms", "privacy"]) {
+      expect(
+        existeSync(`src/app/[locale]/${rota}/page.tsx`),
+        `\`/en/${rota}\` sumiu, e o \`GLOSSARIO.md\` diz que ela existe (#455)`
+      ).toBe(true);
+    }
+  });
+
+  it("não há irmão `_PT` do texto jurídico, e o parágrafo diz por quê", () => {
+    // A outra metade da afirmação. `juridico.ts` é o único dicionário desta pasta
+    // sem `*_PT`, nem em preparo, e isso é decisão: traduzir aquele texto exige
+    // decidir qual lei ele afirma, que é a #451 e é do dono.
+    //
+    // No dia em que a #451 responder e o `JURIDICO_PT` entrar, esta prova fica
+    // vermelha — e é isso que se quer, porque o parágrafo do glossário passa a
+    // estar desactualizado no mesmo instante.
+    const fonte = readFileSync("src/texto/juridico.ts", "utf8");
+    expect(
+      /export const JURIDICO_PT\b/.test(fonte),
+      "entrou um `JURIDICO_PT`: actualize o parágrafo do `GLOSSARIO.md` sobre a #451"
+    ).toBe(false);
+
+    expect(GLOSSARIO, "o parágrafo deixou de nomear a #451 como o que falta").toMatch(
+      /qual lei ele afirma[^.]*#451/
+    );
   });
 });

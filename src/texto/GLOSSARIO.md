@@ -480,9 +480,18 @@ Brasil**: a frase oferecia, em inglês, ajuda que não atendia quem a lia.
 > FAQ aponta para Londres. `juridico.ts` fica em inglês pela #451, e por isso
 > continua a citar os serviços britânicos.
 
-O que esta tradução continua não resolvendo são as **páginas de termos e
-privacidade**, que não existem — `/en/terms` e `/en/privacy` davam 404 em
-11/12/2026. Essas são o que sobrou da #130.
+O que esta tradução continua não resolvendo é o **texto jurídico** — e não as
+páginas, que já existem. Até a #455 este parágrafo dizia que `/en/terms` e
+`/en/privacy` davam 404, o que era verdade em 11/12/2026 e deixou de ser quando a
+#130 fechou. Conferido em 17/12/2026, direto no site no ar: as duas devolvem
+**200**.
+
+O que sobrou é outra coisa. `juridico.ts` tem só a chave `en`, como todo
+dicionário desta pasta, e ao contrário de vinte e um deles **não tem irmão
+`_PT`** — nem em preparo. Não é esquecimento: traduzir aquele texto exige decidir
+**qual lei ele afirma**, que é a #451, e essa decisão é do dono. Por isso as duas
+páginas citam os serviços britânicos em qualquer idioma que o site venha a servir,
+até a #451 responder.
 
 Traduzir sem avisar isto seria pior do que deixar em português: em português
 pelo menos fica evidente para quem lê que o aviso é de outro país.
