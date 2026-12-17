@@ -271,9 +271,9 @@ const HOME = {
   /**
    * O contador do carrossel: "01 / 05".
    *
-   * Uma entrada, e é a única coisa que `CarrosselProfundidade` escreve — as
-   * 275 linhas dele são rolagem, desfoque e escala. O componente é só desta
-   * tela, então entra aqui.
+   * Uma entrada, e é a única coisa que `CarrosselProfundidade` escreve — o
+   * resto dele é rolagem, desfoque e escala. O componente é só desta tela,
+   * então entra aqui.
    *
    * Recebe os dois números **já com o zero à esquerda**: a casa decimal é
    * desenho, e quem a escolheu foi o componente. Daqui sai a barra e os

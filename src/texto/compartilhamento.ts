@@ -1,7 +1,7 @@
 /**
  * O texto da imagem que aparece quando alguém manda o link do site.
  *
- * Cinco entradas, tiradas das 216 linhas de `src/app/opengraph-image.tsx`.
+ * Cinco entradas, tiradas do texto de `src/app/opengraph-image.tsx`.
  *
  * É a primeira coisa que alguém vê de um link mandado no grupo, e a única
  * "tela" do site que não é HTML: o Satori desenha tudo em PNG. Isso muda duas

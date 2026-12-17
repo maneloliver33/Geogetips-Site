@@ -5,7 +5,7 @@ import { contagem, type Periodo, type Trecho } from "./forma";
 /**
  * O texto da tela de Estatísticas.
  *
- * Quarenta e cinco entradas, tiradas das 708 linhas de
+ * Quarenta e cinco entradas, tiradas do texto de
  * `src/app/[locale]/stats/page.tsx`: a rosca de distribuição, as médias de odd,
  * os dois cartões de Top, e os dois diálogos de detalhe com uma tabela cada.
  *

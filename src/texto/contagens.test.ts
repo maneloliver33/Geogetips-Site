@@ -1,3 +1,6 @@
+import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
 import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 
@@ -49,6 +52,19 @@ import { textoDoTelegram } from "./telegram";
  * número por extenso do docblock — "Noventa e três" continua sendo texto, e
  * quem mudar a contagem tem de atualizar os dois lados. A mensagem de falha diz
  * isso.
+ *
+ * ## A contagem de linhas saiu da prosa (#513)
+ *
+ * Os docblocks diziam também de quantas **linhas** do componente o texto foi
+ * tirado — "tiradas das 411 linhas de". Treze dessas contagens existiam, em onze
+ * arquivos, e **todas estavam erradas**, todas na mesma direção: o arquivo
+ * cresceu, a prosa não. A #509 já tinha tirado a primeira, pelo mesmo motivo.
+ *
+ * Saíram em vez de ganharem cerca, porque o número não respondia à pergunta que
+ * interessa. Ele dizia "a extracção desta tela terminou", mas não prova nada: um
+ * dicionário pode cobrir uma tela de 443 linhas e ter deixado texto para trás. A
+ * trava que mede isso a sério é a contagem de entradas, que é esta aqui. Pôr
+ * cerca na contagem de linhas seria cercar um número que não responde à pergunta.
  */
 function contar(valor: unknown): number {
   if (Array.isArray(valor)) return 1;
@@ -77,7 +93,37 @@ const DECLARADO: [string, unknown, number][] = [
   ["telegram", textoDoTelegram(IDIOMA_PADRAO), 10],
 ];
 
+/**
+ * A proveniência escrita em cada docblock, com as quebras de comentário
+ * desfeitas.
+ *
+ * `tiradas das 411 linhas de` chegava partido em duas linhas, com ` * ` no meio.
+ * Juntar antes de medir é o que faz a cerca abaixo ver a frase inteira em vez de
+ * duas metades — foi assim que a primeira versão dela passou verde com o defeito
+ * ainda lá.
+ */
+const PROSA_DE_TEXTO = execSync("git ls-files src/texto", { encoding: "utf8" })
+  .split("\n")
+  .filter((f) => f.endsWith(".ts") && !f.includes(".test."))
+  .map((f) => [f, readFileSync(f, "utf8").replace(/\n\s*\*/g, " ")] as const);
+
 describe("as contagens dos dicionários", () => {
+  it("nenhum docblock volta a dizer de quantas linhas a tela tem (#513)", () => {
+    // Só a forma da proveniência: número, "linhas", e o arquivo de onde veio.
+    // Não acusa "2.452 linhas na tela" de `bets/page.tsx`, que é contagem de
+    // **linhas desenhadas** e não de arquivo, nem a citação histórica que o
+    // docblock de `home.ts` guarda da #509 — ali o número errado é o assunto da
+    // frase, não uma afirmação.
+    const culpados = PROSA_DE_TEXTO.filter(([, prosa]) =>
+      /\d+ linhas (?:de +`src\/|dele\b)/.test(prosa)
+    ).map(([f]) => f);
+
+    expect(
+      culpados,
+      `docblock com contagem de linhas de arquivo, que cerca nenhuma mede:\n- ${culpados.join("\n- ")}`
+    ).toEqual([]);
+  });
+
   it("a lista cobre todos os dicionários de texto", () => {
     // Controle positivo, e cerca contra lista que apodrece: dicionário novo em
     // `src/texto/` que não entre aqui passaria sem contagem nenhuma, que é

@@ -12,11 +12,11 @@ import { contagem, type Periodo, type Trecho } from "./forma";
 /**
  * O texto da tela do Painel.
  *
- * Noventa e três entradas, tiradas de três arquivos: as 1513 linhas de
- * `src/app/[locale]/dashboard/page.tsx`, as 278 de `components/BlocoDeRisco.tsx` e as 313
- * de `components/CalendarioDeLucro.tsx`. Uma delas é lista de sete pares — os
- * dias da semana —, então as oitenta e seis somam noventa e nove frases. Nove
- * são montadas por ternário porque mudam quando há intervalo de datas na tela.
+ * Noventa e três entradas, tiradas do texto de três arquivos:
+ * `src/app/[locale]/dashboard/page.tsx`, `components/BlocoDeRisco.tsx` e
+ * `components/CalendarioDeLucro.tsx`. Uma delas é lista de sete pares — os dias
+ * da semana. Nove são montadas por ternário porque mudam quando há intervalo de
+ * datas na tela.
  *
  * Os dois blocos entraram aqui, e não em arquivo próprio, porque aparecem **só
  * nesta tela**: a regra que este diretório segue é um arquivo por tela, e

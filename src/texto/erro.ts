@@ -1,7 +1,7 @@
 /**
  * O texto da tela que aparece quando outra tela quebra.
  *
- * Cinco entradas, tiradas das 72 linhas de `src/app/[locale]/error.tsx`.
+ * Cinco entradas, tiradas do texto de `src/app/[locale]/error.tsx`.
  *
  * É irmã de `naoEncontrada.ts`: as duas são telas de rota que ninguém procura
  * de propósito, e as duas precisam dizer o que houve e oferecer saída. A

@@ -7,7 +7,7 @@ import { contagem, type Periodo, type Trecho } from "./forma";
 /**
  * O texto de `src/app/[locale]/bets/page.tsx`.
  *
- * Cinquenta e duas entradas, onze delas montadas, tiradas das 1161 linhas de
+ * Cinquenta e duas entradas, onze delas montadas, tiradas do texto de
  * `src/app/[locale]/bets/page.tsx`.
  *
  * É a seção mais amarrada à suíte de tela: **dez** arquivos de `e2e/` acham
@@ -370,7 +370,7 @@ const APOSTAS = {
   /**
    * O diálogo de detalhe, que é o que o cartão existe para abrir.
    *
-   * Dezesseis entradas, tiradas das 188 linhas de
+   * Dezesseis entradas, tiradas do texto de
    * `src/components/DetalheAposta.tsx`. O componente é só desta tela — nenhuma
    * outra o abre —, então entra aqui, e não em arquivo próprio. A tabela no
    * topo deste arquivo já o listava como pendente.
