@@ -37,6 +37,11 @@
  * passa no molde português sem reclamar. Isso é trabalho de
  * `preparo.test.ts`, que lê os dicionários em preparo e cobra o que o
  * compilador não tem como ver.
+ *
+ * A convenção inteira — o que `*_PT` quer dizer, o que aquela bateria cobra,
+ * como as listas de exceção funcionam e como se acrescenta o próximo — está em
+ * `GLOSSARIO.md`, na seção "O irmão em preparo". Aqui fica só o tipo; lá fica a
+ * decisão, que é onde este projeto a põe (#471).
  */
 
 /**

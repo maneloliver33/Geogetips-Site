@@ -781,6 +781,9 @@ const frases = (
  */
 const GLOSSARIO = readFileSync("src/texto/GLOSSARIO.md", "utf8");
 
+/** A fonte desta própria prova, para a #471 cobrar que o glossário a liste. */
+const FONTE_DA_PROVA = readFileSync("src/texto/preparo.test.ts", "utf8");
+
 /**
  * Os pares termo a termo, lidos das duas tabelas de duas colunas.
  *
@@ -1148,6 +1151,35 @@ describe("dicionários em preparo", () => {
       });
     });
   }
+
+  it("o GLOSSARIO lista todas as provas que esta bateria corre (#471)", () => {
+    // O glossário é onde este projeto põe decisão de texto, e a #471 pôs lá a
+    // convenção do dicionário em preparo. Tabela de documentação apodrece calada:
+    // prova nova entra aqui, ninguém se lembra da tabela, e quem for escrever a
+    // próxima área da #449 lê uma lista incompleta a anunciar-se completa.
+    //
+    // Por isso a cobrança é por **nome**, e não por contagem — contagem escrita ao
+    // lado de uma tabela apodrece na primeira linha nova, que é a doença que a
+    // #513 tirou de treze frases deste repitório.
+    // As provas deste arquivo moram em duas profundidades — as por dicionário
+    // dentro do laço, as globais um nível acima —, então o recuo não serve de
+    // filtro. A primeira versão deste padrão prendia `^ {6}it\(` e achou **zero**;
+    // e o `async?` que eu escrevi exigia literalmente "asyn".
+    const nomes = [
+      ...FONTE_DA_PROVA.matchAll(/^\s+it\("(.+?)",\s*(?:async\s*)?\(/gm),
+    ].map(([, nome]) => nome.replace(/\s*\(#[\d, #]+\)$/, ""));
+
+    expect(
+      nomes.length,
+      "nenhuma prova foi encontrada: o padrão deixou de casar"
+    ).toBeGreaterThan(10);
+
+    const ausentes = nomes.filter((nome) => !GLOSSARIO.includes(nome));
+    expect(
+      ausentes,
+      `prova que o \`GLOSSARIO.md\` não lista:\n- ${ausentes.join("\n- ")}`
+    ).toEqual([]);
+  });
 
   it("a travessia ganha frases em pelo menos um terço dos dicionários (#499)", () => {
     // A prova por dicionário é `>=`, que sozinha ficaria verde se a travessia
