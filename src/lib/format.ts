@@ -929,13 +929,17 @@ export const DEGRAUS_LARGO: readonly DegrauDoValor[] = [
  *
  * ## O que a ponta da base promete, e a partir de onde
  *
- * A partir de **375 px**, e não abaixo. Entre 320 e 639 px a largura do cartão
- * varia quase três vezes, e um número só não pode descrever isso: a 320 px o
- * compacto tem 103 px de miolo e o largo 242,5. Com os valores de 375, o pior
- * caso passa da borda a 320. É limite conhecido, não acidente: a régua de
- * caractere que havia antes também não o cobria, e cobri-lo com um número só
- * custaria um degrau de fonte em **todo** telemóvel de 375 a 639 px para servir
- * um de 320. Fica na #519.
+ * A partir de `PISO_DE_LARGURA_PX`, e não abaixo — **decidido**, e não herdado.
+ *
+ * Entre 320 e 639 px a largura do cartão varia quase três vezes, e um número só
+ * não pode descrever isso: a 320 px o compacto tem 103 px de miolo e o largo
+ * 242,5. Com os valores do piso, o pior caso passa da borda a 320.
+ *
+ * Cobri-lo custaria um terceiro degrau de breakpoint nas duas famílias — dobrar
+ * esta tabela e a de `DEGRAUS`, mais uma variante por degrau — ou, com um número
+ * só, um degrau de fonte a menos em **todo** telemóvel de 375 a 639 px para
+ * servir um de 320. A #519 mediu os dois caminhos e o dono escolheu o piso, em
+ * 17/12/2026.
  *
  * ## Por que os valores aqui ficam abaixo do medido
  *
@@ -943,6 +947,25 @@ export const DEGRAUS_LARGO: readonly DegrauDoValor[] = [
  * cartão volta inteiro; um px a menos (ou um e meio, no largo) tira a prova de
  * tela da casa do empate, onde ela ficaria intermitente sem defeito nenhum.
  */
+/**
+ * A largura mínima que o site se propõe a servir, em px (#519).
+ *
+ * Mora aqui porque é a ponta da base de `MIOLO_DO_CARTAO` que a promete: os 130
+ * e os 296 ali abaixo foram medidos **nesta** largura, e abaixo dela o número
+ * grande pode passar da borda do cartão.
+ *
+ * É uma constante, e não um número escrito em cada lugar, para a promessa ter um
+ * só dono: `e2e/largura-do-valor.spec.ts` importa-a para medir exactamente no
+ * piso, e o docblock acima aponta para ela em vez de a repetir. Duas contagens
+ * datilografadas são duas coisas a apodrecer, e neste repitório isso já custou
+ * treze frases erradas de uma vez (#513).
+ *
+ * Os 375 da tabela de medição logo acima continuam escritos à mão de propósito:
+ * ali são o **registo de uma medição datada**, e não a promessa. Medição não
+ * muda quando a promessa muda.
+ */
+export const PISO_DE_LARGURA_PX = 375;
+
 export const MIOLO_DO_CARTAO = {
   compacto: { base: 130, sm: 176.5 },
   largo: { base: 296, sm: 187 },

@@ -8,6 +8,7 @@ import {
   LARGURA_DO_GLIFO,
   LOCALE_DE_ENTRADA,
   MIOLO_DO_CARTAO,
+  PISO_DE_LARGURA_PX,
   MOEDA_PADRAO,
   UNIDADE_MAXIMA,
   larguraDoValorEm,
@@ -1046,6 +1047,7 @@ describe("a convenção de formatação", () => {
     DEGRAUS_COMPACTO: "não formata",
     DEGRAUS_LARGO: "não formata",
     MIOLO_DO_CARTAO: "não formata",
+    PISO_DE_LARGURA_PX: "não formata",
     tempoDecorrido: "não formata",
     percentuaisRedondos: "não formata",
   } as const;
@@ -1334,5 +1336,44 @@ describe("quem pode medir o degrau", () => {
     const fonte = readFileSync("src/components/ValorGrande.tsx", "utf8");
     expect(fonte).toContain("tamanhoDoValor(cadeiaDoNumero(numero), compacto)");
     expect(fonte).toContain("<NumeroAnimado {...numero} />");
+  });
+});
+
+describe("o piso de largura", () => {
+  const SPEC = "e2e/largura-do-valor.spec.ts";
+  // Junta os espaços em volta da pontuação antes de medir: a asserção passa a
+  // valer para a forma que o Biome produzir, e não para a de hoje.
+  const APERTADO = readFileSync(SPEC, "utf8").replace(/\s*([(){}:,])\s*/g, "$1");
+
+  it("a prova de tela mede no piso, e não numa largura datilografada", () => {
+    // A promessa tem um dono só, `PISO_DE_LARGURA_PX`. Se alguém voltar a
+    // escrever o número à mão na prova, o dia em que o piso mudar deixa a prosa
+    // a prometer uma largura e a prova a medir outra — e as duas verdes.
+    expect(
+      APERTADO,
+      `\`${SPEC}\` voltou a datilografar a largura do piso em vez de importar a constante`
+    ).not.toMatch(new RegExp(`(?:width|largura):${PISO_DE_LARGURA_PX}\\b`));
+
+    // Cada ponta separada, e não "alguma delas". Auditei a versão frouxa: com uma
+    // asserção só, trocar o `setViewportSize` para outra largura passava verde,
+    // porque as linhas do `MIOLO_ASSUMIDO` ainda usavam a constante. A prova
+    // continuava a chamar-se "mede no piso" e já não media.
+    expect(
+      (APERTADO.match(/largura:PISO_DE_LARGURA_PX\b/g) ?? []).length,
+      `\`${SPEC}\` deixou de assumir o miolo no piso nas duas famílias`
+    ).toBe(2);
+
+    expect(
+      APERTADO,
+      `\`${SPEC}\` deixou de pôr o viewport no piso antes de conferir que o número cabe`
+    ).toMatch(/width:PISO_DE_LARGURA_PX\b/);
+  });
+
+  it("é o degrau de breakpoint de que o Tailwind parte, e não um número solto", () => {
+    // 375 é a largura do iPhone de referência, e o ponto onde a grade do cartão
+    // passa a duas colunas no Painel. Abaixo dele não há degrau nenhum na base —
+    // e é por isso que a promessa começa aqui, e não em 320.
+    expect(PISO_DE_LARGURA_PX).toBeGreaterThan(320);
+    expect(PISO_DE_LARGURA_PX).toBeLessThan(640);
   });
 });
