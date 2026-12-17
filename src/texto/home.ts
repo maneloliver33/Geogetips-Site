@@ -366,8 +366,9 @@ export const HOME_PT: Molde<typeof HOME> = {
     },
     acerto: {
       titulo: "Taxa de acerto",
-      placar: (d: { greens: string; reds: string }) =>
-        `${d.greens} green · ${d.reds} red`,
+      // Só a ordem das peças, sem palavra nenhuma: aponta para o inglês em vez
+      // de copiar o corpo (#489).
+      placar: HOME.previa.acerto.placar,
       semDado: "das apostas finalizadas",
     },
     roi: {
@@ -441,7 +442,9 @@ export const HOME_PT: Molde<typeof HOME> = {
   },
 
   carrossel: {
-    contador: (d: { atual: string; total: string }) => `${d.atual} / ${d.total}`,
+    // Só a ordem das peças, sem palavra nenhuma: aponta para o inglês em vez de
+    // copiar o corpo (#489).
+    contador: HOME.carrossel.contador,
   },
 };
 
