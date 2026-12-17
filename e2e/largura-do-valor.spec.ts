@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { escolherMoeda } from "./ajudantes";
+import { PISO_DE_LARGURA_PX } from "../src/lib/format";
 import { ROTA } from "./rotas";
 
 /**
@@ -108,9 +109,9 @@ const FOLGA_RELATIVA = 0.02;
  */
 const MIOLO_ASSUMIDO = [
   { chave: "painelEmLargura", rota: "painel", largura: 1280, assumido: 176.5 },
-  { chave: "painelEmCelular", rota: "painel", largura: 375, assumido: 130 },
+  { chave: "painelEmCelular", rota: "painel", largura: PISO_DE_LARGURA_PX, assumido: 130 },
   { chave: "historicoApertado", rota: "historico", largura: 1024, assumido: 187 },
-  { chave: "historicoEmCelular", rota: "historico", largura: 375, assumido: 296 },
+  { chave: "historicoEmCelular", rota: "historico", largura: PISO_DE_LARGURA_PX, assumido: 296 },
 ] as const;
 
 /**
@@ -367,10 +368,12 @@ test.describe("a largura do número do cartão", () => {
     await esperarOCasoApertado(page);
     await conferirQueCabem(page, "1280 px");
 
-    // E no celular, onde o miolo cai para 131 px e as classes da base entram.
-    await page.setViewportSize({ width: 375, height: 812 });
+    // E no piso, onde o miolo cai para 131 px e as classes da base entram. A
+    // largura vem da constante porque é a promessa que se mede aqui: medir numa
+    // largura que não seja o piso deixaria o piso por conferir.
+    await page.setViewportSize({ width: PISO_DE_LARGURA_PX, height: 812 });
     await esperarOCasoApertado(page);
-    await conferirQueCabem(page, "375 px");
+    await conferirQueCabem(page, `${PISO_DE_LARGURA_PX} px, o piso`);
 
     // A escolha fica guardada, então o Histórico abre já na moeda e na unidade.
     await page.setViewportSize({ width: 1280, height: 720 });
