@@ -1024,3 +1024,64 @@ describe("a rota declarada existe no disco", () => {
     }
   });
 });
+
+describe("a bandeira não alcança `public/` (#538)", () => {
+  /**
+   * Isto não é prova de defeito — é prova de **decisão**.
+   *
+   * A bandeira esconde a rota e não os arquivos dela. Ficou decidido em
+   * 18/12/2026 que assim fica, porque barrar estático custaria um ramo a mais
+   * em todo pedido para proteger o que ninguém devia pôr ali.
+   *
+   * O que estas provas impedem é a decisão mudar sozinha nos dois sentidos:
+   * se alguém passar a barrar estático, elas reprovam e obrigam a corrigir os
+   * docblocks que hoje prometem o contrário; e se alguém apagar a explicação,
+   * também reprovam. Antes da #538 não havia nada aqui, e a suposição errada
+   * — de que a bandeira escondia as imagens — chegou a mudar uma decisão de
+   * produto na #510.
+   */
+  const ARQUIVOS_PUBLICOS = [
+    "/oddlogger/logo.png",
+    "/oddlogger/fechamento-mensal.png",
+    "/fontes/dm-serif-display.ttf",
+    "/casas/bet365.svg",
+  ];
+
+  it("nenhum arquivo de `public/` é visto como rota de bandeira", () => {
+    for (const arquivo of ARQUIVOS_PUBLICOS) {
+      expect(
+        rotaDeBandeira(arquivo),
+        `\`${arquivo}\` passou a ser rota de bandeira: se foi de propósito, os ` +
+          "docblocks de `bandeiras.ts` e `rotaDeBandeira` prometem o contrário"
+      ).toBeNull();
+    }
+  });
+
+  it("o que distingue é o segmento de idioma, e não a pasta", () => {
+    // `/en/products` é rota de bandeira; `/products` não é, nem `/oddlogger`.
+    // Dizer isto aqui evita a leitura de que a regra é "tudo que mencione
+    // oddlogger": ela é `/<idioma>/<slug>`, e só.
+    expect(rotaDeBandeira("/en/products")).not.toBeNull();
+    expect(rotaDeBandeira("/products")).toBeNull();
+    expect(rotaDeBandeira("/oddlogger")).toBeNull();
+  });
+
+  it("os dois docblocks dizem que `public/` fica de fora, e por que decisão", () => {
+    // Varredura de prosa, que esta casa sabe ser frágil — mas o que ela
+    // guarda aqui não é um número: é a frase sem a qual a prova acima parece
+    // defeito tolerado em vez de decisão tomada.
+    const bandeiras = readFileSync("src/lib/bandeiras.ts", "utf8").replace(
+      /\n\s*\*/g,
+      " "
+    );
+    const caminhos = readFileSync("src/lib/caminhos.ts", "utf8").replace(/\n\s*\*/g, " ");
+
+    for (const [nome, prosa] of [
+      ["bandeiras.ts", bandeiras],
+      ["caminhos.ts", caminhos],
+    ] as const) {
+      expect(prosa, `\`${nome}\` deixou de citar a decisão da #538`).toContain("#538");
+      expect(prosa, `\`${nome}\` deixou de nomear \`public/\``).toMatch(/public\//);
+    }
+  });
+});
