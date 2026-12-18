@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { escreverConsulta, lerConsulta } from "@/lib/endereco";
 
@@ -91,6 +92,11 @@ export function useEstadoNaUrl(
   const aplicarRef = useRef(aplicar);
   aplicarRef.current = aplicar;
 
+  // A rota desta tela, segundo o roteador — e não segundo `window.location`.
+  // Durante uma navegação do cliente as duas discordam, e é dessa discordância
+  // que nasceu a #530. Ver a guarda no efeito de escrita.
+  const minhaRota = usePathname();
+
   useEffect(() => {
     const lidos = lerConsulta(window.location.search);
     if (Object.keys(lidos).length > 0) aplicarRef.current(lidos);
@@ -102,6 +108,26 @@ export function useEstadoNaUrl(
   useEffect(() => {
     if (!pronto || !habilitado) return;
     const { pathname, search, hash } = window.location;
+
+    // Só escreve se o endereço do navegador ainda for o desta tela (#530).
+    //
+    // `replaceState` troca a entrada **atual** do histórico, seja qual for o
+    // endereço que se lhe passe. Numa navegação do cliente, o React monta a
+    // tela nova — e corre os efeitos dela — antes de o Next empurrar o
+    // endereço novo: efeito de filho corre antes de efeito de pai, e quem
+    // escreve o endereço é o `app-router`, que é o pai de toda a gente.
+    //
+    // Sem esta guarda, o gancho da tela que CHEGA montava
+    // `${pathname}${consulta}` com o `pathname` da tela que SAI, e gravava-o
+    // por cima da entrada dela. Medido: filtrar em /en/bets, ir ao Painel e
+    // voltar devolvia /en/bets sem recorte — às vezes com a janela do Painel
+    // colada, `/en/bets?janela=30D`, que é o dedo digital do defeito.
+    //
+    // Discordando as duas, não há nada a escrever: esta tela ainda não é a do
+    // endereço. Quando passar a ser, qualquer mudança de estado dela traz o
+    // efeito de volta, e aí a escrita acontece no sítio certo.
+    if (pathname !== minhaRota) return;
+
     if (search === consulta) return;
     window.history.replaceState(
       window.history.state,
@@ -111,5 +137,5 @@ export function useEstadoNaUrl(
     // `replaceState` é mudo. Quem está fora da página — o seletor de idioma, no
     // cabeçalho e no rodapé — não tem outro jeito de saber que o recorte mudou.
     window.dispatchEvent(new Event(AVISO_DE_ENDERECO));
-  }, [pronto, habilitado, consulta]);
+  }, [pronto, habilitado, consulta, minhaRota]);
 }

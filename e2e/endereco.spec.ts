@@ -30,6 +30,24 @@ test("voltar do navegador devolve o filtro que estava na tela", async ({ page })
   await expect(page).toHaveURL(dentro("painel"));
   await page.goBack();
 
+  // O ENDEREÇO primeiro, e não é ordem solta (#530).
+  //
+  // Esta prova reprovava uma vez em quinze, e o corpo da issue dizia que o
+  // endereço mantinha o recorte enquanto o botão lia `false`. O rastro mostrou
+  // o contrário: em dez de onze falhas o endereço voltava **sem** o recorte, e
+  // o botão só repetia o que havia para ler.
+  //
+  // O defeito era plantado na IDA, e não na volta: o gancho da tela que chega
+  // escrevia `${pathname}${consulta}` com o `pathname` da tela que sai, porque
+  // o React corre os efeitos do filho antes de o Next empurrar o endereço
+  // novo. Como `replaceState` troca a entrada ATUAL, isso gravava por cima da
+  // entrada das apostas — às vezes com a janela do Painel colada,
+  // `/en/bets?janela=30D`, que foi o dedo digital que o denunciou.
+  //
+  // Cobrar o endereço antes do botão faz a falha dizer o que se partiu. Cobrar
+  // só o botão deixava a mensagem a apontar para o gancho, que estava certo.
+  await expect(page).toHaveURL(/resultado=green/);
+
   await esperarFeed(page);
   await expect(page.getByRole("button", { name: "Green", exact: true })).toHaveAttribute(
     "aria-pressed",
