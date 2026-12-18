@@ -197,7 +197,7 @@ técnico contra.
 
 ## O plural, e por que não mudou nada
 
-`contagem(n, uma, varias)` em `forma.ts` usa `n === 1 ? uma : varias`, e isso
+`contagem(n, uma, varias, idioma)` em `forma.ts` usa `n === 1 ? uma : varias`, e isso
 **já é a regra do inglês**: `1 bet`, `0 bets`, `2 bets`. O docblock dela
 previa que a virada mudaria a saída no caso zero; não muda, porque a função
 congelou a semântica que o inglês também tem. Em português o site escrevia
@@ -402,12 +402,12 @@ saiu inteiro, de todos eles. Nenhum dicionário escreve mais sinal de moeda, e
 
 | onde era | o que escreve agora |
 | --- | --- |
-| o adorno do campo de 1u (`controles.ts`) | `simboloDa(moeda)` |
-| os três rótulos do eixo (`painel.ts`) | o prefixo de `prefixoDeMoeda(moeda)` |
+| o adorno do campo de 1u (`controles.ts`) | `simboloDa(idioma, moeda)` |
+| os três rótulos do eixo (`painel.ts`) | o prefixo de `prefixoDeMoeda(idioma, moeda)` |
 | os botões `R$ 1` e `R$ 5` (`calculadora.ts`) | o mesmo prefixo, e por isso `R$1`, sem o espaço |
 | o `(R$)` do campo de investimento | o **código** da moeda: `(BRL)`, `(USD)` |
 
-Os botões continuam sendo **rótulo**, e não dinheiro formatado: `formatarReais(1)`
+Os botões continuam sendo **rótulo**, e não dinheiro formatado: `formatarReais(1, idioma)`
 devolveria `R$1.00`, que é outra coisa na tela. O que mudou é de onde vem o
 sinal — e o espaço, que o `Intl` põe quando o símbolo é o próprio código
 (`CHF 1`, `SEK 1`) e não põe em real nem em euro. Datilografar um espaço
@@ -453,10 +453,15 @@ outra: o separador sai de `localeDosNumeros(idioma)`, e o idioma vem da rota.
 
 O parâmetro é **obrigatório**, sem valor por omissão, e isso foi decisão e não
 descuido: com omissão, uma chamada que esquecesse o idioma compilaria e
-escreveria no idioma padrão, calada — e a varredura de `PENDENTES` não a veria,
-porque ela acusa quem **lê** `IDIOMA_PADRAO`, não quem omite argumento. Obrigado,
-o compilador é a trava: a mudança atravessou 45 arquivos, e cada chamada que
-faltava foi ele a apontar — nenhuma foi procurada à mão.
+escreveria no idioma padrão, calada.
+
+Dava para fechar esse buraco por varredura — é o que `caminhos.test.ts` já faz
+com `caminho()`, com uma prova a medir **aridade** e outra a apanhar quem
+escreve `IDIOMA_PADRAO` para se calar. Funciona, e custa uma prova por função:
+aqui seriam vinte e seis, cada uma a contar argumentos de uma assinatura
+diferente, e nenhuma a dizer se o idioma passado é o certo. Obrigatório, o
+compilador dá a mesma garantia de graça e para todas de uma vez: a mudança
+atravessou 45 arquivos, e cada chamada que faltava foi ele a apontar.
 
 Três coisas foram medidas antes de virar código, porque nenhuma é óbvia a ler o
 nome de um locale:
@@ -472,9 +477,17 @@ nome de um locale:
   natural — "português e espanhol usam vírgula" — vale para `pt-BR` e falha para
   `es-419`.
 
-Os rótulos de faixa de odd continuam datilografados, e agora a prova que os
-amarra ao formatador compara **cada dicionário com o separador do seu próprio
-idioma**, e não todos com o do inglês.
+Os rótulos de faixa de odd continuam datilografados, e a prova que os amarra ao
+formatador continua a derivar **um** separador — o do idioma padrão — e a cobrar
+os dois dicionários contra ele. Isso é o certo enquanto houver um idioma só, e
+passa a ser errado no instante em que houver dois: o dicionário português
+escreveria vírgula e a prova exigiria ponto.
+
+O que entrou na #468 não foi a conferência por idioma; foi a **cerca** que a
+torna obrigatória antes de ser precisa. `expect(IDIOMAS.length).toBe(1)` fica
+vermelha no commit que acrescenta um idioma, com a frase a dizer o que fazer.
+Vale a distinção porque a primeira versão desta entrada dava o trabalho como
+feito, e quem a lesse nesse dia procuraria uma conferência que não existe.
 
 ---
 

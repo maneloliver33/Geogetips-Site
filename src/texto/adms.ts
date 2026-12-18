@@ -145,7 +145,7 @@ const ADMS = {
  * ## A previsão do "s" colado foi testada, e o "s" serve
  *
  * O docblock inglês avisa que o plural de um rótulo de selo é um "s" colado
- * (`contagem(n, rotulo, \`${rotulo}s\`)`, idioma) e que isso "quebra na primeira língua
+ * (`contagem(n, rotulo, \`${rotulo}s\`, idioma)`) e que isso "quebra na primeira língua
  * que pluralize de outro jeito". O português é a primeira a testar a previsão, e
  * a resposta é: **não quebra, e ainda encurta um rótulo.**
  *
@@ -171,7 +171,8 @@ const ADMS = {
  *
  * Em inglês as duas formas de `contagem(d.pendentes, ..., idioma)` são a mesma palavra,
  * porque "pending" não flexiona. Em português flexionam — é o mesmo que
- * `estatisticas.ts:236` registra —, e a frase que dizia "1 pendentes" na suíte de
+ * a secção "Pending" de `estatisticas.ts` registra —, e a frase que dizia
+ * "1 pendentes" na suíte de
  * tela antes da #180 não pode voltar por esta porta.
  *
  * ## O que não se traduz

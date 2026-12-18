@@ -147,9 +147,9 @@ export default defineConfig({
     timezoneId: "Asia/Tokyo",
     // Desde a #218 o site serve inglês, e o navegador da suíte declara o
     // mesmo. É declaração, não comportamento: o site não lê `Accept-Language`
-    // nem `navigator.language` — o formato de número sai de
-    // `LOCALE_DOS_NUMEROS`, e ler o cabeçalho num layout de raiz tornaria as
-    // todas as páginas dinâmicas. Está aqui para o navegador não dizer uma coisa
+    // nem `navigator.language` — desde a #468 o formato de número sai do idioma
+    // da ROTA, e ler o cabeçalho num layout de raiz tornaria todas as páginas
+    // dinâmicas. Está aqui para o navegador não dizer uma coisa
     // enquanto a página diz outra.
     locale: "en-US",
   },

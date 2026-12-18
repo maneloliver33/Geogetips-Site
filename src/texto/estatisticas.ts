@@ -247,7 +247,7 @@ const ESTATISTICAS_POR_IDIOMA = { en: ESTATISTICAS } satisfies Record<
  *
  * ## "Pending" tem plural igual em inglês e não em português
  *
- * `contagem(d.pendentes, "pending", "pending")` repetia a mesma palavra nas
+ * `contagem(d.pendentes, "pending", "pending", idioma)` repetia a mesma palavra nas
  * duas formas, porque em inglês "pending" não flexiona. Em português flexiona:
  * "pendente" e "pendentes". É exatamente o tipo de diferença que a `contagem`
  * existe para deixar o chamador resolver.

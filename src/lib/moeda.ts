@@ -153,7 +153,7 @@ export function moedaGuardada(bruto: string | null): Moeda {
 /**
  * O nome por extenso de uma moeda, perguntado ao `Intl`.
  *
- * Pelo mesmo motivo que `DECIMAL` sai do locale e que as casas saem de
+ * Pelo mesmo motivo que o separador sai do locale e que as casas saem de
  * `casasDaMoeda`: trinta e sete nomes datilografados ao lado de trinta e sete
  * códigos são trinta e sete chances de os dois discordarem — e o `Intl` já os
  * tem.

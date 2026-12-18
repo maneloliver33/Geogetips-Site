@@ -445,7 +445,8 @@ const APOSTAS = {
  * `escopo`, `vazio.naAba` e `tabela.legenda` abrem num ternário entre a aba de
  * um mês e a agregação de todos. O inglês separa as pontas com "over" e "in"; o
  * português separa com **"ao longo de"** e **"em"**, exatamente pelo motivo que
- * `estatisticas.ts:218` já escreveu: traduzir as duas por "em" funde os ramos, a
+ * o docblock de `estatisticas.ts` já escreveu: traduzir as duas por "em" funde os
+ * ramos, a
  * contagem da sonda cai e o ternário vira código morto.
  *
  * ## O artigo volta a concordar, e `csv.titulo` volta a ter razão de ser

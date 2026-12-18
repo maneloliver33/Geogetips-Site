@@ -39,10 +39,16 @@ import type { Idioma } from "@/lib/caminhos";
  * ## Por que o idioma é obrigatório, e não tem valor por omissão
  *
  * Com omissão, uma chamada que esquecesse o idioma continuaria a compilar e a
- * escrever no idioma padrão — calada. A varredura de `PENDENTES` também não a
- * veria: ela acusa quem **lê** `IDIOMA_PADRAO`, e quem omite o argumento não
- * lê nada. Obrigatório, o tsc é a trava, e foi ele que apontou cada chamada
- * quando esta mudança entrou.
+ * escrever no idioma padrão — calada.
+ *
+ * Dava para fechar isso por varredura: é o que `caminhos.test.ts` faz com
+ * `caminho()`, onde uma prova mede **aridade** — chamada de um argumento só — e
+ * outra apanha quem escreve `IDIOMA_PADRAO` para se calar. Funciona, e custa
+ * uma prova por função: aqui seriam vinte e seis, cada uma a contar argumentos
+ * de uma assinatura diferente, e nenhuma a dizer se o idioma passado é o certo.
+ *
+ * Obrigatório, o compilador dá a mesma garantia de graça e para todas de uma
+ * vez — e foi ele que apontou cada chamada quando esta mudança entrou.
  *
  * O padrão vizinho é `nomeDaMoeda` em `moeda.ts`, que tem omissão — e tem
  * porque ali o custo de errar é uma palavra em inglês numa tela portuguesa,
@@ -347,7 +353,8 @@ export function formatarTaxa(valor: number, idioma: Idioma): string {
  * Decimal sem separador de milhar, com o arredondamento do `toFixed` — que é o
  * que a tela já mostrava. `(1.4, 1)` -> "1.4", `(2, 2)` -> "2.00".
  *
- * É o **único** lugar do módulo que escreve o separador, e ele vem de `DECIMAL`.
+ * É o **único** lugar do módulo que escreve o separador, e ele vem de
+ * `decimalDe(idioma)`.
  */
 export function formatarDecimal(valor: number, idioma: Idioma, casas = 2): string {
   return valor.toFixed(casas).replace(".", decimalDe(idioma));
@@ -437,7 +444,8 @@ export const UNIDADE_MAXIMA = 1_000_000;
  * em real, **um iene** em iene, um milésimo em dinar.
  *
  * Era a constante `UNIDADE_MINIMA = 0.01`, que é o centavo do real e nada
- * mais. Em iene `formatarReais(0.01, "JPY")` é `"¥0"`, e a frase de recusa do
+ * mais. Em iene `formatarReais(0.01, idioma, "JPY")` é `"¥0"`, e a frase de
+ * recusa do
  * campo de 1u passava a mandar "usar algo entre ¥0 e ¥1,000,000" — um piso de
  * zero, num campo que recusa zero.
  *
@@ -519,7 +527,7 @@ export const EXEMPLO_DE_MILHAR = 1000;
 /**
  * Os dois separadores de um locale, perguntados a ele.
  *
- * Mesmo princípio do `DECIMAL` lá em cima, e pela mesma razão: separador
+ * Mesmo princípio do `decimalDe` lá em cima, e pela mesma razão: separador
  * literal ao lado de um nome de locale é a forma mais fácil de os dois
  * discordarem. A diferença é que quem **lê** precisa dos dois, e não de um —
  * precisa saber qual símbolo descartar como milhar e qual respeitar como
@@ -565,7 +573,7 @@ export function separadoresDe(locale: string): { milhar: string; decimal: string
  * **recusado**, porque o "€" não está no conjunto de permitidos e a função
  * devolve `null`.
  *
- * O símbolo sai do `Intl` pelo mesmo motivo que `DECIMAL` sai do locale —
+ * O símbolo sai do `Intl` pelo mesmo motivo que o separador sai do locale —
  * símbolo escrito à mão ao lado de um código de moeda é a forma mais fácil de
  * os dois discordarem. E ele não é só sinal: para mais da metade das moedas da
  * lista o símbolo **é** o próprio código ("SEK 1,500.50", "ZAR 1,500.50"), o
@@ -661,12 +669,18 @@ const escaparParaRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
  * sob teste, e que inventar módulo só para isso seria desenhar o código em
  * função do teste. Aqui não é invenção: a função passou a **derivar** as regras
  * de um locale, então recebê-lo é a forma dela. O padrão é a constante, e
- * nenhum chamador de **produção** passa o segundo argumento — só o teste deste
- * módulo, que é justamente quem precisa do outro locale.
+ * nenhum chamador de **produção** passa o locale — só o teste deste módulo, que
+ * é justamente quem precisa do outro.
  *
- * O **terceiro** a produção passa: o campo de 1u e o de investimento da
- * calculadora mandam a moeda, porque dela saem o símbolo a descartar e o piso
- * a respeitar.
+ * Depois da #468 a ordem é `(texto, idioma, locale, moeda)`, e vale escrevê-la
+ * porque errá-la **compila**: `lerNumeroDigitado(texto, idioma, moeda)` põe o
+ * código da moeda onde vai o locale, `separadoresDe` cai na reserva e o símbolo
+ * descartado passa a ser o do real em qualquer moeda — tudo sem uma queixa.
+ *
+ * O idioma é o **segundo** e a produção passa-o sempre: dele sai o símbolo a
+ * descartar, que é o que a tela escreveu. A moeda é o **quarto**, e a produção
+ * passa-a no campo de 1u e no de investimento da calculadora, porque dela saem
+ * o símbolo e o piso a respeitar.
  *
  * O que sobra fora das três regras é malformado, e `parseFloat` decide, como
  * sempre decidiu. Em `pt-BR` esse resto ainda é útil — "1.2345" vale 1.2345 —,

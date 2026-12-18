@@ -7,7 +7,6 @@ import { cadeiaDoNumero, localeDosNumeros, tamanhoDoValor } from "@/lib/format";
 
 interface ValorGrandeProps {
   value: number;
-  locales?: string;
   format?: Format;
   prefix?: string;
   suffix?: string;

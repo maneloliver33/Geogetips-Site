@@ -1115,7 +1115,7 @@ describe("a convenção de formatação", () => {
     // escrever `.replace(".", "…")` com literal, não que uma função honre a
     // constante. É modesto, e é exatamente a regressão que aconteceu 22 vezes.
     //
-    // Os dois sítios legítimos passam porque não usam literal: o `DECIMAL`
+    // Os dois sítios legítimos passam porque não usam literal: o `decimalDe`
     // deste módulo e o `FORMATO_DO_EXCEL.decimal` do csv.ts, que é de
     // propósito um formato à parte.
     const culpados: string[] = [];
@@ -1341,10 +1341,24 @@ describe("cadeiaDoNumero", () => {
    * `localeDosNumeros`: a linha de importação sozinha satisfaria a palavra, e
    * trocar a chamada por um locale datilografado passaria calado.
    */
-  it("o NumeroAnimado tira o locale do idioma da tela, não de uma prop", () => {
-    const fonte = readFileSync("src/components/NumeroAnimado.tsx", "utf8");
-    expect(fonte).toContain("const locales = localeDosNumeros(useIdioma());");
-    expect(fonte).not.toContain("locales?:");
+  it("os dois tiram o locale do idioma da tela, não de uma prop", () => {
+    // Os DOIS arquivos, e não só o que mudou primeiro: o `ValorGrande` repassa
+    // `{...numero}` ao `NumeroAnimado`, então uma prop `locales` que sobrasse
+    // ali seria aceite pelo tipo, engolida pelo `locales` calculado — que vem
+    // depois do spread — e repassada a um componente que já não a declara.
+    // Três silêncios em fila, e a primeira versão desta trava via só um deles.
+    for (const arquivo of [
+      "src/components/NumeroAnimado.tsx",
+      "src/components/ValorGrande.tsx",
+    ]) {
+      const fonte = readFileSync(arquivo, "utf8");
+      expect(fonte, `${arquivo} deixou de tirar o locale do idioma`).toContain(
+        "localeDosNumeros(useIdioma())"
+      );
+      expect(fonte, `${arquivo} voltou a aceitar locale por propriedade`).not.toContain(
+        "locales?:"
+      );
+    }
   });
 
   it("escreve no locale que lhe dão", () => {

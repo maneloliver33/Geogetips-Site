@@ -329,11 +329,15 @@ const PERGUNTAS = {
  *
  * ## Duas coisas que parecem erro e não são
  *
- * O ponto decimal de "1.5" fica. `formatarOdd` escreve em `en-US` em todo o
- * site, e o glossário registra que os rótulos de faixa de odd de `apostas.ts`
- * escrevem o ponto dentro da string de propósito. Uma odd citada em prosa com
- * vírgula brigaria com a mesma odd impressa no feed logo ao lado. A #468 é
- * quem decide virar isso, e quando virar, vira nos dois lugares.
+ * O ponto decimal de "1.5" fica. Em inglês `formatarOdd` escreve com ponto, e o
+ * glossário registra que os rótulos de faixa de odd de `apostas.ts` escrevem o
+ * ponto dentro da string de propósito. Uma odd citada em prosa com vírgula
+ * brigaria com a mesma odd impressa no feed logo ao lado.
+ *
+ * A #468 decidiu que o separador segue o idioma, e isto é o dicionário inglês:
+ * aqui o ponto é o certo e fica. É o dicionário português, no dia em que for
+ * ligado, que escreve vírgula nos dois lugares — nesta prosa e nos rótulos de
+ * faixa —, e a prova de `apostas.test.ts` é quem manda fazê-lo junto.
  *
  * As duas respostas em real seguem em real, como as inglesas: elas falam da
  * unidade DO GRUPO, que é R$ 100,00 na planilha, e não da moeda que o visitante
