@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dadoDoPainel, intervaloDaTela } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -40,9 +41,10 @@ test("o intervalo recorta a tela e esconde a janela do gráfico", async ({ page 
   // depender de que datas a planilha de demonstração tem hoje.
   const de = page.locator("#periodo-de");
   const ate = page.locator("#periodo-ate");
-  const primeiroDia = await de.getAttribute("min");
-  const ultimoDia = await ate.getAttribute("max");
-  test.skip(!primeiroDia || !ultimoDia, "a aba não trouxe datas");
+  // O salto decide-se pelo **dado**, e não pela tela (#541): dado sem datas é
+  // motivo legítimo para saltar; tela sem datas havendo dado é vermelho.
+  test.skip(!(await dadoDoPainel(page)).temDatas, "o dado da aba não trouxe datas");
+  const { primeiro: primeiroDia, ultimo: ultimoDia } = await intervaloDaTela(page);
 
   await de.fill(primeiroDia as string);
   await ate.fill(ultimoDia as string);
@@ -73,8 +75,8 @@ test("um dia só é o intervalo com as duas pontas iguais", async ({ page }) => 
   });
 
   const ate = page.locator("#periodo-ate");
-  const ultimoDia = await ate.getAttribute("max");
-  test.skip(!ultimoDia, "a aba não trouxe datas");
+  test.skip(!(await dadoDoPainel(page)).temDatas, "o dado da aba não trouxe datas");
+  const { ultimo: ultimoDia } = await intervaloDaTela(page);
 
   // É o que o seletor de dia fazia, e continua possível.
   await page.locator("#periodo-de").fill(ultimoDia as string);

@@ -122,8 +122,17 @@ export default defineConfig({
   // aqui, e deixar de fora o ambiente de quem desenvolve faria a falha chegar
   // como surpresa no pull request (#346).
   reporter: process.env.CI
-    ? [["github"], ["list"], ["./scripts/relator-de-gritos.mjs"]]
-    : [["list"], ["./scripts/relator-de-gritos.mjs"]],
+    ? [
+        ["github"],
+        ["list"],
+        ["./scripts/relator-de-gritos.mjs"],
+        ["./scripts/relator-de-saltos.mjs"],
+      ]
+    : [
+        ["list"],
+        ["./scripts/relator-de-gritos.mjs"],
+        ["./scripts/relator-de-saltos.mjs"],
+      ],
 
   use: {
     baseURL: BASE,

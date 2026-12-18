@@ -571,3 +571,61 @@ export async function telaHidratada(page: Page) {
     { timeout: 15_000 }
   );
 }
+
+/**
+ * O que o **dado** tem, lido da API — e não o que a tela mostra (#541).
+ *
+ * Cinco provas saltavam-se sozinhas quando não achavam datas nos campos de
+ * período. A condição vinha da tela, e a coisa sob prova também: uma regressão
+ * que deixasse de desenhar as datas não as punha vermelhas, fazia-as
+ * **desaparecer**, e a rodada seguia verde com uma afirmação a menos.
+ *
+ * Perguntando à API, os dois lados separam-se. Dado sem datas é motivo
+ * legítimo para saltar — a planilha de demonstração muda. Dado **com** datas e
+ * tela sem elas é defeito, e tem de ficar vermelho.
+ *
+ * Sem parâmetro de aba de propósito: a API serve `abaDoMesAtual()` por
+ * omissão, que é a mesma que o Painel carrega ao abrir. Pedir outra aqui
+ * compararia o dado de uma com a tela de outra.
+ */
+export async function dadoDoPainel(page: Page): Promise<{
+  temDatas: boolean;
+  quantasAbas: number;
+}> {
+  const resposta = await page.request.get("/api/bets");
+  if (!resposta.ok()) return { temDatas: false, quantasAbas: 0 };
+
+  const json = (await resposta.json()) as {
+    data?: { data?: string }[];
+    tabs?: string[];
+  };
+  return {
+    temDatas: (json.data ?? []).some((aposta) => Boolean(aposta.data)),
+    quantasAbas: (json.tabs ?? []).length,
+  };
+}
+
+/**
+ * Lê `min` e `max` dos campos de período, exigindo que existam.
+ *
+ * Quem chama já perguntou ao dado e sabe que há datas; se a tela não as
+ * mostra, isto é vermelho e não salto. A mensagem nomeia a #541 porque a
+ * pessoa que a vir vai primeiro pensar que o teste é que está errado.
+ */
+export async function intervaloDaTela(
+  page: Page
+): Promise<{ primeiro: string; ultimo: string }> {
+  const primeiro = await page.locator("#periodo-de").getAttribute("min");
+  const ultimo = await page.locator("#periodo-ate").getAttribute("max");
+
+  expect(
+    primeiro,
+    "o dado tem datas e `#periodo-de` não trouxe `min`: a tela deixou de as desenhar (#541)"
+  ).toBeTruthy();
+  expect(
+    ultimo,
+    "o dado tem datas e `#periodo-ate` não trouxe `max`: a tela deixou de as desenhar (#541)"
+  ).toBeTruthy();
+
+  return { primeiro: primeiro as string, ultimo: ultimo as string };
+}

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { dadoDoPainel, intervaloDaTela } from "./ajudantes";
 import { ROTA, dentro, fim } from "./rotas";
 
 /**
@@ -69,8 +70,8 @@ test("o Painel guarda o intervalo no endereço", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Period indicators" })).toBeVisible({
     timeout: 15_000,
   });
-  const ultimo = await page.locator("#periodo-ate").getAttribute("max");
-  test.skip(!ultimo, "a aba não trouxe datas");
+  test.skip(!(await dadoDoPainel(page)).temDatas, "o dado da aba não trouxe datas");
+  const { ultimo } = await intervaloDaTela(page);
 
   await de.fill(ultimo as string);
   await expect(page).toHaveURL(new RegExp(`de=${ultimo}`));
