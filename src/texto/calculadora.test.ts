@@ -92,7 +92,7 @@ describe("texto da calculadora", () => {
   });
 
   it("os arredondamentos são o nome do passo, não a quantia", () => {
-    const emReal = T.surebet.passos(prefixoDeMoeda("BRL"));
+    const emReal = T.surebet.passos(prefixoDeMoeda(IDIOMA_PADRAO, "BRL"));
     expect(emReal(0.01)).toBe("Cent");
     expect(emReal(1)).toBe("R$1");
     expect(emReal(5)).toBe("R$5");
@@ -121,13 +121,13 @@ describe("texto da calculadora", () => {
     // vem separado — por **espaço duro** (U+00A0), que é o que o ` `
     // abaixo escreve. Colar à mão escreveria "CHF1" ao lado de cartões com
     // "CHF 1,234.50"; datilografar " " escreveria o espaço errado.
-    const emFranco = T.surebet.passos(prefixoDeMoeda("CHF"));
+    const emFranco = T.surebet.passos(prefixoDeMoeda(IDIOMA_PADRAO, "CHF"));
     expect(emFranco(1)).toBe("CHF 1");
     expect(emFranco(0.01)).toBe("Cent");
 
     // Em iene não há centavo, e "Cent" não é nome de passo nenhum: o menor
     // que a tela oferece é o próprio iene, e o rótulo dele é a quantia (#241).
-    const emIene = T.surebet.passos(prefixoDeMoeda("JPY"));
+    const emIene = T.surebet.passos(prefixoDeMoeda(IDIOMA_PADRAO, "JPY"));
     expect(passosDaSurebet(pisoDaUnidade("JPY")).map(emIene)).toEqual(["¥1", "¥5"]);
     expect(passosDaSurebet(pisoDaUnidade("JPY")).map(emIene)).not.toContain("Cent");
   });
@@ -176,7 +176,7 @@ describe("texto da calculadora", () => {
     // Então são estas asserções que seguram "Centavo" e "o centavo". Sem elas,
     // as duas palavras ficariam na tela sem prova nenhuma a lê-las — que é o
     // mesmo buraco que a #478 tapou nos avisos e a #482 no selo do painel.
-    const emReal = CALCULADORA_PT.surebet.passos(prefixoDeMoeda("BRL"));
+    const emReal = CALCULADORA_PT.surebet.passos(prefixoDeMoeda(IDIOMA_PADRAO, "BRL"));
     expect(emReal(0.01)).toBe("Centavo");
     expect(emReal(1)).toBe("R$1");
     expect(emReal(1)).not.toMatch(/[.,]/);
@@ -186,17 +186,25 @@ describe("texto da calculadora", () => {
     // errado — o motivo é da moeda, não da língua. O `\u00a0` está escapado de
     // propósito: espaço duro e espaço comum são indistinguíveis a olho, e esta
     // asserção falhou uma vez a dizer "expected 'CHF 1' to be 'CHF 1'".
-    expect(CALCULADORA_PT.surebet.passos(prefixoDeMoeda("CHF"))(1)).toBe("CHF\u00a01");
+    expect(CALCULADORA_PT.surebet.passos(prefixoDeMoeda(IDIOMA_PADRAO, "CHF"))(1)).toBe(
+      "CHF\u00a01"
+    );
 
     expect(
-      CALCULADORA_PT.surebet.menorDegrau(prefixoDeMoeda("BRL"), pisoDaUnidade("BRL"))
+      CALCULADORA_PT.surebet.menorDegrau(
+        prefixoDeMoeda(IDIOMA_PADRAO, "BRL"),
+        pisoDaUnidade("BRL")
+      )
     ).toBe("o centavo");
 
     // E em moeda sem subunidade é a quantia nos dois idiomas, pela razão da
     // #241: em iene o menor degrau é o próprio iene, e "o centavo" mandaria
     // descer a um degrau que a moeda não tem.
     expect(
-      CALCULADORA_PT.surebet.menorDegrau(prefixoDeMoeda("JPY"), pisoDaUnidade("JPY"))
+      CALCULADORA_PT.surebet.menorDegrau(
+        prefixoDeMoeda(IDIOMA_PADRAO, "JPY"),
+        pisoDaUnidade("JPY")
+      )
     ).toBe("¥1");
     expect(passosDaSurebet(pisoDaUnidade("JPY")).map(emReal)).not.toContain("Centavo");
 
@@ -204,7 +212,10 @@ describe("texto da calculadora", () => {
     // "até o centavo" tem de ler como português e não como tradução colada.
     expect(
       CALCULADORA_PT.surebet.investir.descricao(
-        CALCULADORA_PT.surebet.menorDegrau(prefixoDeMoeda("BRL"), pisoDaUnidade("BRL"))
+        CALCULADORA_PT.surebet.menorDegrau(
+          prefixoDeMoeda(IDIOMA_PADRAO, "BRL"),
+          pisoDaUnidade("BRL")
+        )
       )
     ).toBe(
       "O total que você quer dividir entre os resultados. Aposta em valor " +
@@ -216,16 +227,18 @@ describe("texto da calculadora", () => {
     // As duas frases que diziam "the cent" datilografado passaram a pedir
     // isto (#241). Nas trinta moedas do seletor sai exatamente a palavra de
     // antes, porque todas têm subunidade de 1/100.
-    expect(T.surebet.menorDegrau(prefixoDeMoeda("BRL"), pisoDaUnidade("BRL"))).toBe(
-      "the cent"
-    );
-    expect(T.surebet.menorDegrau(prefixoDeMoeda("EUR"), pisoDaUnidade("EUR"))).toBe(
-      "the cent"
-    );
+    expect(
+      T.surebet.menorDegrau(prefixoDeMoeda(IDIOMA_PADRAO, "BRL"), pisoDaUnidade("BRL"))
+    ).toBe("the cent");
+    expect(
+      T.surebet.menorDegrau(prefixoDeMoeda(IDIOMA_PADRAO, "EUR"), pisoDaUnidade("EUR"))
+    ).toBe("the cent");
 
     // E em moeda sem subunidade é o próprio valor, com o sinal: "the cent" ali
     // mandava o visitante descer a um degrau que a moeda não tem.
-    expect(T.surebet.menorDegrau(prefixoDeMoeda("JPY"), pisoDaUnidade("JPY"))).toBe("¥1");
+    expect(
+      T.surebet.menorDegrau(prefixoDeMoeda(IDIOMA_PADRAO, "JPY"), pisoDaUnidade("JPY"))
+    ).toBe("¥1");
   });
 
   it("o conselho da aposta redonda aponta o menor degrau da moeda", () => {
@@ -233,7 +246,7 @@ describe("texto da calculadora", () => {
     // preservar em real.
     expect(
       T.surebet.investir.descricao(
-        T.surebet.menorDegrau(prefixoDeMoeda("BRL"), pisoDaUnidade("BRL"))
+        T.surebet.menorDegrau(prefixoDeMoeda(IDIOMA_PADRAO, "BRL"), pisoDaUnidade("BRL"))
       )
     ).toBe(
       "The total you want to split across the results. A bet in a round amount " +
@@ -242,7 +255,7 @@ describe("texto da calculadora", () => {
 
     expect(
       T.surebet.investir.descricao(
-        T.surebet.menorDegrau(prefixoDeMoeda("JPY"), pisoDaUnidade("JPY"))
+        T.surebet.menorDegrau(prefixoDeMoeda(IDIOMA_PADRAO, "JPY"), pisoDaUnidade("JPY"))
       )
     ).toContain("broken down to ¥1.");
   });
@@ -255,10 +268,12 @@ describe("texto da calculadora", () => {
 
     // No exemplo é o contrário: ali o número é dinheiro, e dinheiro leva o
     // sinal que o `Intl` põe antes dele.
-    expect(T.surebet.ajuda3(prefixoDeMoeda("BRL"))).toBe(
+    expect(T.surebet.ajuda3(prefixoDeMoeda(IDIOMA_PADRAO, "BRL"))).toBe(
       "Example: R$100 on over/under, 2.08 at one bookmaker and 2.02 at the other."
     );
-    expect(T.surebet.ajuda3(prefixoDeMoeda("EUR"))).toContain("Example: €100 ");
+    expect(T.surebet.ajuda3(prefixoDeMoeda(IDIOMA_PADRAO, "EUR"))).toContain(
+      "Example: €100 "
+    );
   });
 
   it("nenhuma frase pronta da calculadora nomeia a moeda", () => {
@@ -277,7 +292,7 @@ describe("texto da calculadora", () => {
     // chama nada — ela sairia da varredura sem ninguém notar. Volta montada, e
     // em real, que é o caso em que a palavra e o sinal poderiam reaparecer.
     const aQueVirouFuncao = T.surebet.investir.descricao(
-      T.surebet.menorDegrau(prefixoDeMoeda("BRL"), pisoDaUnidade("BRL"))
+      T.surebet.menorDegrau(prefixoDeMoeda(IDIOMA_PADRAO, "BRL"), pisoDaUnidade("BRL"))
     );
 
     for (const frase of [...frases(T), aQueVirouFuncao]) {
@@ -336,7 +351,10 @@ describe("texto da calculadora", () => {
           soma: "98.82%",
           investimento: "¥2,000",
           arredondado: true,
-          menorDegrau: T.surebet.menorDegrau(prefixoDeMoeda("JPY"), pisoDaUnidade("JPY")),
+          menorDegrau: T.surebet.menorDegrau(
+            prefixoDeMoeda(IDIOMA_PADRAO, "JPY"),
+            pisoDaUnidade("JPY")
+          ),
         })
       )
     ).toBe(

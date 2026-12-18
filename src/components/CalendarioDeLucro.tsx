@@ -32,7 +32,7 @@ import type { BetItem } from "@/lib/types";
  */
 function emUnidades(reais: number, idioma: Idioma): string {
   return textoDoPainel(idioma).calendario.unidades(
-    formatarUnidadesSemSinal(reaisParaUnidades(reais))
+    formatarUnidadesSemSinal(reaisParaUnidades(reais), idioma)
   );
 }
 
@@ -256,7 +256,7 @@ export function CalendarioDeLucro({
                                 rótulo do eixo do gráfico, que já escreve em
                                 9,5 px. */}
                             <span className="block lg:hidden font-mono text-[9px] sm:text-xs font-bold mt-0.5 truncate">
-                              {compacto(lucroDoDia)}
+                              {compacto(lucroDoDia, idioma)}
                             </span>
                             <span className="hidden lg:flex flex-wrap items-baseline gap-x-1 mt-0.5 font-mono">
                               <span className="text-xs font-bold whitespace-nowrap">

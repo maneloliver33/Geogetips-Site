@@ -67,7 +67,7 @@ export function SeletorUnidade() {
    * 20,5 e a frase ao lado dizia "¥21". Três números para a mesma unidade.
    */
   function aplicar(texto: string) {
-    const n = lerNumeroDigitado(texto, LOCALE_DE_ENTRADA, moeda);
+    const n = lerNumeroDigitado(texto, idioma, LOCALE_DE_ENTRADA, moeda);
     if (n === null) {
       setRecusado(true);
       setRascunho(escreverUnidade(unidade, LOCALE_DE_ENTRADA, casas));
@@ -104,7 +104,7 @@ export function SeletorUnidade() {
                 As duas pontas desta seção são de moedas diferentes de
                 propósito — ver o aviso de simulação, lá embaixo. */}
             <p className="text-xs text-[var(--text-2)] mt-0.5">
-              {T.explicacao(formatarReais(VALOR_UNIDADE), modo === "unidade")}
+              {T.explicacao(formatarReais(VALOR_UNIDADE, idioma), modo === "unidade")}
             </p>
           </div>
         </div>
@@ -255,8 +255,8 @@ export function SeletorUnidade() {
           className="mt-3 text-[11.5px] font-medium text-[var(--amber)]"
         >
           {T.recusado({
-            minimo: formatarReais(pisoDaUnidade(moeda), moeda),
-            maximo: formatarReais(UNIDADE_MAXIMA, moeda),
+            minimo: formatarReais(pisoDaUnidade(moeda), idioma, moeda),
+            maximo: formatarReais(UNIDADE_MAXIMA, idioma, moeda),
             exemplo: escreverUnidade(EXEMPLO_DE_MILHAR),
           })}
         </p>
@@ -276,8 +276,8 @@ export function SeletorUnidade() {
               // `original` é a unidade do grupo, em real, porque a planilha é
               // em real; `escolhida` é a de quem lê, na moeda de quem lê. As
               // duas lado a lado é o que a frase existe para dizer.
-              original: formatarReais(VALOR_UNIDADE),
-              escolhida: formatarReais(unidade, moeda),
+              original: formatarReais(VALOR_UNIDADE, idioma),
+              escolhida: formatarReais(unidade, idioma, moeda),
             }).map((parte, i) =>
               typeof parte === "string" ? (
                 parte

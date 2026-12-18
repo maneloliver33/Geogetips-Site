@@ -223,8 +223,8 @@ export default function EstatisticasPage() {
                     className="w-full h-full -rotate-90"
                     role="img"
                     aria-label={T.distribuicao.aria({
-                      greens: formatarInteiro(greens),
-                      reds: formatarInteiro(reds),
+                      greens: formatarInteiro(greens, idioma),
+                      reds: formatarInteiro(reds, idioma),
                       anuladas: voids,
                       pendentes: pendings,
                       total: totalBets,
@@ -341,7 +341,10 @@ export default function EstatisticasPage() {
                         className="font-mono font-bold text-xs"
                         style={{ color: linha.cor }}
                       >
-                        {T.distribuicao.linha(formatarInteiro(linha.n), linha.pct)}
+                        {T.distribuicao.linha(
+                          formatarInteiro(linha.n, idioma),
+                          linha.pct
+                        )}
                       </span>
                     </div>
                   ))}
@@ -480,7 +483,7 @@ export default function EstatisticasPage() {
                           >
                             {formatarValorComSinal(sport.lucro)}
                             <span className="text-[10.5px] text-[var(--text-3)] font-medium">
-                              {T.esportes.roi(formatarPorcentagem(sport.roi))}
+                              {T.esportes.roi(formatarPorcentagem(sport.roi, idioma))}
                             </span>
                           </span>
                         </div>
@@ -538,7 +541,7 @@ export default function EstatisticasPage() {
                           <span className="text-[10.5px] text-[var(--text-3)] font-medium">
                             {T.casas.linha({
                               apostas: b.apostas,
-                              roi: formatarPorcentagem(b.roi),
+                              roi: formatarPorcentagem(b.roi, idioma),
                             })}
                           </span>
                         </span>
@@ -612,17 +615,17 @@ export default function EstatisticasPage() {
                       <SportBadge idioma={idioma} sport={s.esporte} />
                     </td>
                     <td className="py-2.5 px-1.5 sm:px-3 text-right font-mono text-[var(--text-2)]">
-                      {formatarInteiro(s.apostas)}
+                      {formatarInteiro(s.apostas, idioma)}
                     </td>
                     <td className="py-2.5 px-1.5 sm:px-3 text-right font-mono text-[var(--text-2)] hidden sm:table-cell">
-                      {formatarTaxa(s.taxaAcerto)}
+                      {formatarTaxa(s.taxaAcerto, idioma)}
                     </td>
                     <td
                       className={`py-2.5 px-1.5 sm:px-3 text-right font-mono font-bold ${corDoValor(
                         s.roi
                       )}`}
                     >
-                      {formatarPorcentagem(s.roi)}
+                      {formatarPorcentagem(s.roi, idioma)}
                     </td>
                     <td
                       className={`py-2.5 pl-1.5 sm:pl-3 text-right font-mono font-bold whitespace-nowrap ${corDoValor(
@@ -697,7 +700,7 @@ export default function EstatisticasPage() {
                       <BookieBadge idioma={idioma} bookie={b.casa} />
                     </td>
                     <td className="py-2.5 px-1.5 sm:px-3 text-right font-mono text-[var(--text-2)]">
-                      {formatarInteiro(b.apostas)}
+                      {formatarInteiro(b.apostas, idioma)}
                     </td>
                     <td className="py-2.5 px-1.5 sm:px-3 text-right font-mono text-[var(--text-2)] whitespace-nowrap hidden sm:table-cell">
                       {formatarValor(b.apostado)}
@@ -707,7 +710,7 @@ export default function EstatisticasPage() {
                         b.roi
                       )}`}
                     >
-                      {formatarPorcentagem(b.roi)}
+                      {formatarPorcentagem(b.roi, idioma)}
                     </td>
                     <td
                       className={`py-2.5 pl-1.5 sm:pl-3 text-right font-mono font-bold whitespace-nowrap ${corDoValor(

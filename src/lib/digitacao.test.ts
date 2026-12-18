@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import {
   DIGITACAO,
@@ -70,7 +71,7 @@ describe("digitandoDecimal", () => {
    */
   it("o sinal de teclar e o de sair do campo são o mesmo", () => {
     for (const digitado of ["1.85", "1,85", "1.875", "2.10"]) {
-      expect(odd(digitado)).toBe(oddAoSair(digitado));
+      expect(odd(digitado)).toBe(oddAoSair(digitado, IDIOMA_PADRAO));
     }
     for (const digitado of ["4.5", "4,5"]) {
       expect(digitandoDecimal(digitado, 2, 2)).toBe(porcentagemAoSair(digitado));
@@ -132,7 +133,9 @@ describe("digitandoValor", () => {
       ["1,500.50", 1500.5],
       ["2,500", 2500],
     ] as const) {
-      expect(lerNumeroDigitado(digitandoValor(digitado, "en-US"), "en-US")).toBe(valor);
+      expect(
+        lerNumeroDigitado(digitandoValor(digitado, "en-US"), IDIOMA_PADRAO, "en-US")
+      ).toBe(valor);
     }
   });
 });
@@ -148,17 +151,17 @@ describe("ao sair do campo", () => {
    * constante é o que o campo **devolve**, não o que ele aceita.
    */
   it("odd com duas casas, ou três quando a terceira existe", () => {
-    expect(oddAoSair("2")).toBe("2.00");
-    expect(oddAoSair("2.1")).toBe("2.10");
-    expect(oddAoSair("2,1")).toBe("2.10");
-    expect(oddAoSair("1.850")).toBe("1.85");
-    expect(oddAoSair("1.875")).toBe("1.875");
+    expect(oddAoSair("2", IDIOMA_PADRAO)).toBe("2.00");
+    expect(oddAoSair("2.1", IDIOMA_PADRAO)).toBe("2.10");
+    expect(oddAoSair("2,1", IDIOMA_PADRAO)).toBe("2.10");
+    expect(oddAoSair("1.850", IDIOMA_PADRAO)).toBe("1.85");
+    expect(oddAoSair("1.875", IDIOMA_PADRAO)).toBe("1.875");
   });
 
   it("odd inválida fica como foi digitada, para o erro apontar o que está lá", () => {
-    expect(oddAoSair("1")).toBe("1");
-    expect(oddAoSair("0.5")).toBe("0.5");
-    expect(oddAoSair("")).toBe("");
+    expect(oddAoSair("1", IDIOMA_PADRAO)).toBe("1");
+    expect(oddAoSair("0.5", IDIOMA_PADRAO)).toBe("0.5");
+    expect(oddAoSair("", IDIOMA_PADRAO)).toBe("");
   });
 
   it("porcentagem sem zero sobrando", () => {
@@ -169,27 +172,29 @@ describe("ao sair do campo", () => {
   });
 
   it("reais com milhar e centavos", () => {
-    expect(reaisAoSair("1000")).toBe("1,000.00");
-    expect(reaisAoSair("1,000")).toBe("1,000.00");
-    expect(reaisAoSair("99.9")).toBe("99.90");
-    expect(reaisAoSair("")).toBe("");
+    expect(reaisAoSair("1000", IDIOMA_PADRAO)).toBe("1,000.00");
+    expect(reaisAoSair("1,000", IDIOMA_PADRAO)).toBe("1,000.00");
+    expect(reaisAoSair("99.9", IDIOMA_PADRAO)).toBe("99.90");
+    expect(reaisAoSair("", IDIOMA_PADRAO)).toBe("");
   });
 
   it("em moeda sem subunidade, o campo sai inteiro", () => {
     // Em iene não existe meio iene: o campo que mostrava "2,000.50" ao lado de
     // um resultado "¥2,001" contradizia o próprio resultado.
-    expect(reaisAoSair("2000", 0)).toBe("2,000");
-    expect(reaisAoSair("2000.5", 0)).toBe("2,001");
-    expect(reaisAoSair("99.4", 0)).toBe("99");
+    expect(reaisAoSair("2000", IDIOMA_PADRAO, 0)).toBe("2,000");
+    expect(reaisAoSair("2000.5", IDIOMA_PADRAO, 0)).toBe("2,001");
+    expect(reaisAoSair("99.4", IDIOMA_PADRAO, 0)).toBe("99");
     // E o padrão continua o centavo, que é o do real.
-    expect(reaisAoSair("2000")).toBe(reaisAoSair("2000", 2));
+    expect(reaisAoSair("2000", IDIOMA_PADRAO)).toBe(
+      reaisAoSair("2000", IDIOMA_PADRAO, 2)
+    );
   });
 
   it("unidades com milhar e sem zero sobrando", () => {
-    expect(unidadesAoSair("100")).toBe("100");
-    expect(unidadesAoSair("1000")).toBe("1,000");
-    expect(unidadesAoSair("50.50")).toBe("50.5");
-    expect(unidadesAoSair("x")).toBe("x");
+    expect(unidadesAoSair("100", IDIOMA_PADRAO)).toBe("100");
+    expect(unidadesAoSair("1000", IDIOMA_PADRAO)).toBe("1,000");
+    expect(unidadesAoSair("50.50", IDIOMA_PADRAO)).toBe("50.5");
+    expect(unidadesAoSair("x", IDIOMA_PADRAO)).toBe("x");
   });
 });
 
@@ -197,8 +202,8 @@ describe("DIGITACAO", () => {
   it("liga cada tipo de campo às suas duas funções", () => {
     expect(DIGITACAO.odd.digitando("1.8756", 2)).toBe("1.875");
     expect(DIGITACAO.porcentagem.digitando("4.567", 2)).toBe("4.56");
-    expect(DIGITACAO.reais.aoSair("1000", 2)).toBe("1,000.00");
-    expect(DIGITACAO.unidades.aoSair("1000", 2)).toBe("1,000");
+    expect(DIGITACAO.reais.aoSair("1000", IDIOMA_PADRAO, 2)).toBe("1,000.00");
+    expect(DIGITACAO.unidades.aoSair("1000", IDIOMA_PADRAO, 2)).toBe("1,000");
   });
 
   /**
@@ -211,12 +216,12 @@ describe("DIGITACAO", () => {
    */
   it("zero casa encurta só o campo de dinheiro", () => {
     expect(DIGITACAO.reais.digitando("2000.50", 0)).toBe("2000");
-    expect(DIGITACAO.reais.aoSair("2000.50", 0)).toBe("2,001");
+    expect(DIGITACAO.reais.aoSair("2000.50", IDIOMA_PADRAO, 0)).toBe("2,001");
 
     expect(DIGITACAO.odd.digitando("1.8756", 0)).toBe("1.875");
     expect(DIGITACAO.porcentagem.digitando("4.567", 0)).toBe("4.56");
     expect(DIGITACAO.unidades.digitando("100.55", 0)).toBe("100.55");
-    expect(DIGITACAO.unidades.aoSair("100.55", 0)).toBe("100.55");
+    expect(DIGITACAO.unidades.aoSair("100.55", IDIOMA_PADRAO, 0)).toBe("100.55");
   });
 
   /**
@@ -239,6 +244,8 @@ describe("DIGITACAO", () => {
       expect(campo.digitando("1,000", 2)).toBe("1,000");
     }
     // E o que sai daqui chega inteiro ao leitor, que é o que a #222 promete.
-    expect(lerNumeroDigitado(DIGITACAO.reais.digitando("10,000.00", 2))).toBe(10000);
+    expect(
+      lerNumeroDigitado(DIGITACAO.reais.digitando("10,000.00", 2), IDIOMA_PADRAO)
+    ).toBe(10000);
   });
 });

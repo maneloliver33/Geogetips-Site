@@ -1,15 +1,16 @@
+import type { Idioma } from "@/lib/caminhos";
+
 /**
  * Formatação de número centralizada.
  *
  * ## A decisão mora aqui, e num lugar só
  *
- * `LOCALE_DOS_NUMEROS` decide separador decimal, separador de milhar e símbolo
- * de moeda de tudo que o site **escreve**. Virar essa linha vira a página
- * inteira — é para isso que ela existe, e é por isso que nenhum outro arquivo
- * de `src` escreve locale literal.
+ * `localeDosNumeros(idioma)` decide separador decimal, separador de milhar e
+ * símbolo de moeda de tudo que o site **escreve**. Nenhum outro arquivo de
+ * `src` escreve locale literal.
  *
- * `DECIMAL` é **derivado** do locale, nunca escrito à mão: separador literal ao
- * lado de um nome de locale é a forma mais fácil de os dois discordarem.
+ * O separador é **derivado** do locale, nunca escrito à mão: separador literal
+ * ao lado de um nome de locale é a forma mais fácil de os dois discordarem.
  *
  * ## Por que o `toFixed` continua aqui, em vez de virar `Intl`
  *
@@ -28,10 +29,26 @@
  */
 
 /**
- * A única decisão: virar esta linha vira separador, milhar e símbolo de moeda.
+ * O separador segue o **idioma da tela** — decidido em 18/12/2026, na #468.
  *
- * Virou na #224, com o site em inglês. Duas consequências medidas, que valem
- * estar escritas aqui porque não são óbvias ao ler o nome do locale:
+ * Era `en-US` fixo, e a escolha estava tomada por omissão em vez de escrita.
+ * As duas saídas eram defensáveis: número fixo é copiável entre idiomas, e há
+ * sites de dados que o fazem de propósito. Ficou a outra — quem lê um
+ * parágrafo em português lê `11.771,29`, e não `11,771.29` no meio da frase.
+ *
+ * ## Por que o idioma é obrigatório, e não tem valor por omissão
+ *
+ * Com omissão, uma chamada que esquecesse o idioma continuaria a compilar e a
+ * escrever no idioma padrão — calada. A varredura de `PENDENTES` também não a
+ * veria: ela acusa quem **lê** `IDIOMA_PADRAO`, e quem omite o argumento não
+ * lê nada. Obrigatório, o tsc é a trava, e foi ele que apontou cada chamada
+ * quando esta mudança entrou.
+ *
+ * O padrão vizinho é `nomeDaMoeda` em `moeda.ts`, que tem omissão — e tem
+ * porque ali o custo de errar é uma palavra em inglês numa tela portuguesa,
+ * não um número com o separador trocado.
+ *
+ * ## Duas consequências medidas, que não são óbvias ao ler o nome do locale
  *
  * - **o `Intl` tira o espaço do símbolo.** `pt-BR` escreve `R$ 11.771,29`, com
  *   espaço duro; `en-US` escreve `R$11,771.29`, colado. Não é defeito e não se
@@ -45,15 +62,33 @@
  * português de ponta a ponta, e o gerador dele fixava `pt-BR` no bundle. O
  * painel saiu, e com ele a única superfície que formatava número noutro locale.
  *
- * Isso **não** quer dizer que todo número do projeto passe por aqui. Três dos
- * quatro rótulos de faixa de odd em `src/texto/apostas.ts` escrevem o separador
- * decimal dentro da string — `"< 1.8"`, `"1.8 – 3.0"` e `"> 3.0"`; o quarto é
- * `"All"`, sem número. Os quatro estão presos assim em `apostas.test.ts`.
+ * ## A tabela é exaustiva de propósito
  *
- * Quem virar esta constante tem de ir lá à mão, e o docblock de lá avisa que
- * nada avisa.
+ * `Record<Idioma, string>` obriga a entrada no dia em que `IDIOMAS` crescer:
+ * acrescentar `"pt"` à lista sem decidir o locale dele não compila. É a mesma
+ * ideia da lista de moedas em `moeda.ts` — o tipo faz a pergunta antes de a
+ * tela a fazer.
  */
-export const LOCALE_DOS_NUMEROS = "en-US";
+const LOCALE_POR_IDIOMA: Record<Idioma, string> = {
+  en: "en-US",
+};
+
+/**
+ * O locale de quem pergunta coisa que **não** depende de locale.
+ *
+ * Quantas casas decimais uma moeda escreve sai do ISO 4217, não do idioma de
+ * quem lê. Medido antes de confiar, em `en-US`, `pt-BR` e `es-419`: BRL dá 2
+ * nos três, JPY dá 0 nos três. Por isso `casasDaMoeda` não pede idioma — pedir
+ * seria espalhar um parâmetro que não muda resposta nenhuma.
+ *
+ * Qual locale se usa para perguntar é indiferente, e é por isso que esta linha
+ * pode ser `en-US` sem escolher nada: ela não chega à tela.
+ */
+const LOCALE_PARA_PERGUNTA_ISO = LOCALE_POR_IDIOMA.en;
+
+export function localeDosNumeros(idioma: Idioma): string {
+  return LOCALE_POR_IDIOMA[idioma];
+}
 
 /**
  * O locale que os **campos** leem e escrevem, separado do de exibição de
@@ -89,8 +124,21 @@ export const LOCALE_DE_ENTRADA = "en-US";
  */
 export const MOEDA_PADRAO = "BRL";
 
-/** O separador decimal do locale, perguntado a ele: "1.1" sem os dígitos. */
-const DECIMAL = (1.1).toLocaleString(LOCALE_DOS_NUMEROS).replace(/\d/g, "");
+/**
+ * O separador decimal do locale, perguntado a ele: "1.1" sem os dígitos.
+ *
+ * Guardado por idioma porque é chamado em laço — o feed formata uma vez por
+ * aposta — e porque `toLocaleString` constrói um formatador a cada chamada.
+ */
+const DECIMAL_POR_IDIOMA = new Map<Idioma, string>();
+
+function decimalDe(idioma: Idioma): string {
+  const guardado = DECIMAL_POR_IDIOMA.get(idioma);
+  if (guardado !== undefined) return guardado;
+  const feito = (1.1).toLocaleString(localeDosNumeros(idioma)).replace(/\d/g, "");
+  DECIMAL_POR_IDIOMA.set(idioma, feito);
+  return feito;
+}
 
 /**
  * Quantas casas decimais esta moeda escreve — perguntado ao `Intl`, nunca
@@ -114,7 +162,7 @@ export function casasDaMoeda(moeda: string = MOEDA_PADRAO): number {
   // `style: "currency"` o CLDR sempre resolve uma. O `?? 2` é o padrão do
   // próprio ISO 4217 para moeda desconhecida, e é o que o `Intl` usaria.
   const casas =
-    new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
+    new Intl.NumberFormat(LOCALE_PARA_PERGUNTA_ISO, {
       style: "currency",
       currency: moeda,
     }).resolvedOptions().maximumFractionDigits ?? 2;
@@ -132,22 +180,43 @@ export function casasDaMoeda(moeda: string = MOEDA_PADRAO): number {
 const DINHEIRO = new Map<string, Intl.NumberFormat>();
 const DINHEIRO_COM_SINAL = new Map<string, Intl.NumberFormat>();
 
-function formatadorDe(moeda: string, comSinal: boolean): Intl.NumberFormat {
+/**
+ * A chave do cache leva o idioma, e não só a moeda.
+ *
+ * Com a chave só na moeda, a primeira tela a formatar BRL decidiria o
+ * separador de todas as outras até o processo reiniciar — no servidor isso
+ * atravessa visitantes. É o tipo de defeito que não aparece em tela nenhuma
+ * enquanto houver um idioma só.
+ */
+function chaveDe(idioma: Idioma, moeda: string): string {
+  return `${idioma}|${moeda}`;
+}
+
+function formatadorDe(
+  moeda: string,
+  comSinal: boolean,
+  idioma: Idioma
+): Intl.NumberFormat {
   const cache = comSinal ? DINHEIRO_COM_SINAL : DINHEIRO;
-  const guardado = cache.get(moeda);
+  const chave = chaveDe(idioma, moeda);
+  const guardado = cache.get(chave);
   if (guardado) return guardado;
-  const feito = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
+  const feito = new Intl.NumberFormat(localeDosNumeros(idioma), {
     style: "currency",
     currency: moeda,
     ...(comSinal ? { signDisplay: "exceptZero" as const } : {}),
   });
-  cache.set(moeda, feito);
+  cache.set(chave, feito);
   return feito;
 }
 
 /** 9.22 -> "R$9.22"  ·  (9.22, "JPY") -> "¥9" */
-export function formatarReais(valor: number, moeda: string = MOEDA_PADRAO): string {
-  return formatadorDe(moeda, false).format(valor);
+export function formatarReais(
+  valor: number,
+  idioma: Idioma,
+  moeda: string = MOEDA_PADRAO
+): string {
+  return formatadorDe(moeda, false, idioma).format(valor);
 }
 
 /**
@@ -160,9 +229,10 @@ export function formatarReais(valor: number, moeda: string = MOEDA_PADRAO): stri
  */
 export function formatarReaisComSinal(
   valor: number,
+  idioma: Idioma,
   moeda: string = MOEDA_PADRAO
 ): string {
-  return formatadorDe(moeda, true).format(valor);
+  return formatadorDe(moeda, true, idioma).format(valor);
 }
 
 /**
@@ -241,14 +311,19 @@ export function varDoValor(valor: number): string {
   return valor > 0 ? "var(--green)" : "var(--red)";
 }
 
-const PORCENTAGEM = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, FORMATO_ROI);
+const PORCENTAGEM = new Map<Idioma, Intl.NumberFormat>();
 
 /** "+9.69%", "-9.17%" e "0.00%" — o zero sem sinal, como nos reais. */
-export function formatarPorcentagem(valor: number): string {
-  return `${PORCENTAGEM.format(valor)}%`;
+export function formatarPorcentagem(valor: number, idioma: Idioma): string {
+  let feito = PORCENTAGEM.get(idioma);
+  if (!feito) {
+    feito = new Intl.NumberFormat(localeDosNumeros(idioma), FORMATO_ROI);
+    PORCENTAGEM.set(idioma, feito);
+  }
+  return `${feito.format(valor)}%`;
 }
 
-const TAXA = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, FORMATO_TAXA);
+const TAXA = new Map<Idioma, Intl.NumberFormat>();
 
 /**
  * 68.2 -> "68.2%". O mesmo `FORMATO_TAXA` do KPI animado, para o número da
@@ -259,8 +334,13 @@ const TAXA = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, FORMATO_TAXA);
  * arredondar de novo. Conferido contra o `toFixed(1)` que estava espalhado pelas
  * telas, em 160.801 combinações de green e red: nenhuma divergência.
  */
-export function formatarTaxa(valor: number): string {
-  return `${TAXA.format(valor)}%`;
+export function formatarTaxa(valor: number, idioma: Idioma): string {
+  let feito = TAXA.get(idioma);
+  if (!feito) {
+    feito = new Intl.NumberFormat(localeDosNumeros(idioma), FORMATO_TAXA);
+    TAXA.set(idioma, feito);
+  }
+  return `${feito.format(valor)}%`;
 }
 
 /**
@@ -269,8 +349,8 @@ export function formatarTaxa(valor: number): string {
  *
  * É o **único** lugar do módulo que escreve o separador, e ele vem de `DECIMAL`.
  */
-export function formatarDecimal(valor: number, casas = 2): string {
-  return valor.toFixed(casas).replace(".", DECIMAL);
+export function formatarDecimal(valor: number, idioma: Idioma, casas = 2): string {
+  return valor.toFixed(casas).replace(".", decimalDe(idioma));
 }
 
 /**
@@ -320,7 +400,7 @@ export function arredondarPara(valor: number, casas = 2): number {
   return Number.parseFloat(valor.toFixed(casas));
 }
 
-const INTEIRO = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, { maximumFractionDigits: 0 });
+const INTEIRO = new Map<Idioma, Intl.NumberFormat>();
 
 /**
  * Contagem inteira com separador de milhar.
@@ -328,8 +408,15 @@ const INTEIRO = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, { maximumFractionDigit
  * Os valores em real já saíam pelo Intl, mas as contagens iam cruas ao lado
  * deles: a home mostrava "+R$ 39.867,60" e, no mesmo cartão, "1970 green".
  */
-export function formatarInteiro(valor: number): string {
-  return INTEIRO.format(valor);
+export function formatarInteiro(valor: number, idioma: Idioma): string {
+  let feito = INTEIRO.get(idioma);
+  if (!feito) {
+    feito = new Intl.NumberFormat(localeDosNumeros(idioma), {
+      maximumFractionDigits: 0,
+    });
+    INTEIRO.set(idioma, feito);
+  }
+  return feito.format(valor);
 }
 
 /**
@@ -486,17 +573,18 @@ export function separadoresDe(locale: string): { milhar: string; decimal: string
  */
 const SIMBOLO_POR_MOEDA = new Map<string, string>();
 
-export function simboloDa(moeda: string = MOEDA_PADRAO): string {
-  const guardado = SIMBOLO_POR_MOEDA.get(moeda);
+export function simboloDa(idioma: Idioma, moeda: string = MOEDA_PADRAO): string {
+  const chave = chaveDe(idioma, moeda);
+  const guardado = SIMBOLO_POR_MOEDA.get(chave);
   if (guardado !== undefined) return guardado;
   const simbolo =
-    new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
+    new Intl.NumberFormat(localeDosNumeros(idioma), {
       style: "currency",
       currency: moeda,
     })
       .formatToParts(0)
       .find((p) => p.type === "currency")?.value ?? "";
-  SIMBOLO_POR_MOEDA.set(moeda, simbolo);
+  SIMBOLO_POR_MOEDA.set(chave, simbolo);
   return simbolo;
 }
 
@@ -516,14 +604,16 @@ export function simboloDa(moeda: string = MOEDA_PADRAO): string {
  *
  * Pressupõe símbolo **à frente** do número, que é o que `en-US` faz em todas
  * as 37. Num locale que o ponha atrás — e há — o eixo precisa de outra forma,
- * não só de outro valor. Quem trocar `LOCALE_DOS_NUMEROS` olha para cá.
+ * não só de outro valor. Quem acrescentar idioma a `LOCALE_POR_IDIOMA` olha
+ * para cá.
  */
 const PREFIXO_POR_MOEDA = new Map<string, string>();
 
-export function prefixoDeMoeda(moeda: string = MOEDA_PADRAO): string {
-  const guardado = PREFIXO_POR_MOEDA.get(moeda);
+export function prefixoDeMoeda(idioma: Idioma, moeda: string = MOEDA_PADRAO): string {
+  const chave = chaveDe(idioma, moeda);
+  const guardado = PREFIXO_POR_MOEDA.get(chave);
   if (guardado !== undefined) return guardado;
-  const partes = new Intl.NumberFormat(LOCALE_DOS_NUMEROS, {
+  const partes = new Intl.NumberFormat(localeDosNumeros(idioma), {
     style: "currency",
     currency: moeda,
   }).formatToParts(0);
@@ -532,12 +622,12 @@ export function prefixoDeMoeda(moeda: string = MOEDA_PADRAO): string {
     .slice(0, ondeComeca === -1 ? partes.length : ondeComeca)
     .map((p) => p.value)
     .join("");
-  PREFIXO_POR_MOEDA.set(moeda, prefixo);
+  PREFIXO_POR_MOEDA.set(chave, prefixo);
   return prefixo;
 }
 
-function semSimbolo(texto: string, moeda: string): string {
-  const simbolo = simboloDa(moeda);
+function semSimbolo(texto: string, moeda: string, idioma: Idioma): string {
+  const simbolo = simboloDa(idioma, moeda);
   return simbolo ? texto.split(simbolo).join("") : texto;
 }
 
@@ -584,11 +674,12 @@ const escaparParaRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
  */
 export function lerNumeroDigitado(
   texto: string,
+  idioma: Idioma,
   locale: string = LOCALE_DE_ENTRADA,
   moeda: string = MOEDA_PADRAO
 ): number | null {
   const { milhar, decimal } = separadoresDe(locale);
-  const limpo = semSimbolo(texto.replace(/\s/g, "").trim(), moeda);
+  const limpo = semSimbolo(texto.replace(/\s/g, "").trim(), moeda, idioma);
   if (!/\d/.test(limpo)) return null;
 
   const permitidos = new Set([..."0123456789-", ...milhar, ...decimal]);
@@ -647,8 +738,8 @@ export function escreverUnidade(
 }
 
 /** 1.72 -> "1.72" */
-export function formatarOdd(odd: number): string {
-  return formatarDecimal(odd, 2);
+export function formatarOdd(odd: number, idioma: Idioma): string {
+  return formatarDecimal(odd, idioma, 2);
 }
 
 /**
@@ -656,8 +747,8 @@ export function formatarOdd(odd: number): string {
  * 2 -> "2.00", 1.875 -> "1.875", 1.85 -> "1.85". É a odd digitada na
  * calculadora, que aceita três casas: com duas, 1,875 viraria "1,88".
  */
-export function formatarOddExata(odd: number): string {
-  return formatarDecimal(odd, casasDaOdd(odd));
+export function formatarOddExata(odd: number, idioma: Idioma): string {
+  return formatarDecimal(odd, idioma, casasDaOdd(odd));
 }
 
 /**
@@ -668,8 +759,8 @@ export function formatarOddExata(odd: number): string {
  * "No value" para uma odd de 2,78 e, na mesma frase, "There's value in any odd
  * above 2,78".
  */
-export function formatarOddJusta(odd: number): string {
-  return formatarDecimal(odd, 3);
+export function formatarOddJusta(odd: number, idioma: Idioma): string {
+  return formatarDecimal(odd, idioma, 3);
 }
 
 /**
@@ -682,8 +773,8 @@ export function formatarOddJusta(odd: number): string {
  * (`abs.toFixed(2) === "0.00"` vale exatamente para `abs < 0,005`), então esta
  * troca não muda nada na tela; ela só tira o literal do caminho.
  */
-export function formatarUnidades(unidades: number): string {
-  const tamanho = formatarDecimal(Math.abs(unidades), 2);
+export function formatarUnidades(unidades: number, idioma: Idioma): string {
+  const tamanho = formatarDecimal(Math.abs(unidades), idioma, 2);
   if (ehZero(unidades)) return `${tamanho}u`;
   return `${unidades > 0 ? "+" : "-"}${tamanho}u`;
 }
@@ -692,8 +783,8 @@ export function formatarUnidades(unidades: number): string {
  * -9.35 -> "9.35u": o tamanho, para ir ao lado de um valor em reais que já
  * leva o sinal e a cor. "-R$935.00 (-9.35u)" diria o sinal duas vezes.
  */
-export function formatarUnidadesSemSinal(unidades: number): string {
-  return `${formatarDecimal(Math.abs(unidades), 2)}u`;
+export function formatarUnidadesSemSinal(unidades: number, idioma: Idioma): string {
+  return `${formatarDecimal(Math.abs(unidades), idioma, 2)}u`;
 }
 
 /**
@@ -705,8 +796,8 @@ export function formatarUnidadesSemSinal(unidades: number): string {
  * resultado. Diferente também de `formatarUnidades`, que acrescenta "+" ao
  * positivo — isso é para onde o ganho precisa saltar, não para todo valor.
  */
-export function formatarUnidadesSimples(unidades: number): string {
-  const tamanho = formatarDecimal(Math.abs(unidades), 2);
+export function formatarUnidadesSimples(unidades: number, idioma: Idioma): string {
+  const tamanho = formatarDecimal(Math.abs(unidades), idioma, 2);
   if (ehZero(unidades) || unidades > 0) return `${tamanho}u`;
   return `-${tamanho}u`;
 }
@@ -1103,13 +1194,13 @@ function degrauQueCabe(
  */
 export function cadeiaDoNumero({
   value,
-  locales = LOCALE_DOS_NUMEROS,
+  locales,
   format,
   prefix = "",
   suffix = "",
 }: {
   value: number;
-  locales?: string;
+  locales: string;
   format?: Intl.NumberFormatOptions;
   prefix?: string;
   suffix?: string;

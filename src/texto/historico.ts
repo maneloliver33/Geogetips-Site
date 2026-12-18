@@ -2,6 +2,18 @@ import type { Idioma } from "@/lib/caminhos";
 import type { Molde } from "./molde";
 import { formatarInteiro, formatarUnidades } from "@/lib/format";
 import { contagem } from "./forma";
+/**
+ * O idioma que os números deste arquivo seguem.
+ *
+ * Cada dicionário escreve um idioma só, então o idioma dos números dele é
+ * constante — não vem de fora, como vem nas telas. O do português ainda não
+ * existe: `IDIOMAS` tem só `"en"`, e o dicionário português não está ligado no
+ * mapa por idioma. Enquanto for assim, ele aponta ao mesmo `"en"`, e é o
+ * `Record<Idioma, …>` do mapa que obriga a voltar aqui no dia em que `"pt"`
+ * entrar na lista — sem ele, o texto viraria e os números ficariam para trás.
+ */
+const NUMEROS_EN = "en" satisfies Idioma;
+const NUMEROS_PT = NUMEROS_EN;
 
 /**
  * O texto da tela de Histórico.
@@ -60,7 +72,7 @@ const HISTORICO = {
   consolidado: {
     rotulo: "Overall Result",
     legenda: (d: { unidades: number; meses: number }) =>
-      `${formatarUnidades(d.unidades)} over ${contagem(d.meses, "month", "months")}`,
+      `${formatarUnidades(d.unidades, NUMEROS_EN)} over ${contagem(d.meses, "month", "months", NUMEROS_EN)}`,
     /** O sufixo âmbar. O espaço da frente continua no JSX, como `{" "}`. */
     emAndamento: (mes: string) => `· ${mes} in progress`,
   },
@@ -74,8 +86,10 @@ const HISTORICO = {
     rotulo: "Bets",
     /** O ramo do Void sai do JSX e vem para cá, inteiro. */
     legenda: (d: { greens: number; reds: number; voids: number }) => {
-      const base = `${formatarInteiro(d.greens)} Green · ${formatarInteiro(d.reds)} Red`;
-      return d.voids > 0 ? `${base} · ${formatarInteiro(d.voids)} Void` : base;
+      const base = `${formatarInteiro(d.greens, NUMEROS_EN)} Green · ${formatarInteiro(d.reds, NUMEROS_EN)} Red`;
+      return d.voids > 0
+        ? `${base} · ${formatarInteiro(d.voids, NUMEROS_EN)} Void`
+        : base;
     },
   },
 
@@ -84,7 +98,7 @@ const HISTORICO = {
     legenda: (negativos: number) =>
       negativos === 0
         ? "No negative months"
-        : contagem(negativos, "negative month", "negative months"),
+        : contagem(negativos, "negative month", "negative months", NUMEROS_EN),
   },
 
   barras: {
@@ -103,7 +117,7 @@ const HISTORICO = {
       // alcançável em `/en/history?grupo=sigma`, onde o atraso deixa um mês — a
       // frase dizia "Result for 1 months". É a #180.
       involucro: (d: { meses: number; lista: string }) =>
-        `Result for ${contagem(d.meses, "month", "months")}: ${d.lista}`,
+        `Result for ${contagem(d.meses, "month", "months", NUMEROS_EN)}: ${d.lista}`,
       /**
        * O número chega FORMATADO de fora (#256).
        *
@@ -162,7 +176,7 @@ const HISTORICO_POR_IDIOMA = { en: HISTORICO } satisfies Record<
  *
  * ## As quatro `contagem`, e a #180
  *
- * `contagem(n, uma, varias)` é neutra de propósito: quem chama é que fornece as
+ * `contagem(n, uma, varias, idioma)` é neutra de propósito: quem chama é que fornece as
  * duas formas, porque o português e o inglês flexionam em sítios diferentes.
  * Aqui são "mês"/"meses" e "mês negativo"/"meses negativos".
  *
@@ -196,7 +210,7 @@ export const HISTORICO_PT: Molde<typeof HISTORICO> = {
   consolidado: {
     rotulo: "Resultado consolidado",
     legenda: (d: { unidades: number; meses: number }) =>
-      `${formatarUnidades(d.unidades)} em ${contagem(d.meses, "mês", "meses")}`,
+      `${formatarUnidades(d.unidades, NUMEROS_PT)} em ${contagem(d.meses, "mês", "meses", NUMEROS_PT)}`,
 
     emAndamento: (mes: string) => `· ${mes} em andamento`,
   },
@@ -208,8 +222,10 @@ export const HISTORICO_PT: Molde<typeof HISTORICO> = {
     rotulo: "Apostas",
 
     legenda: (d: { greens: number; reds: number; voids: number }) => {
-      const base = `${formatarInteiro(d.greens)} Green · ${formatarInteiro(d.reds)} Red`;
-      return d.voids > 0 ? `${base} · ${formatarInteiro(d.voids)} anuladas` : base;
+      const base = `${formatarInteiro(d.greens, NUMEROS_PT)} Green · ${formatarInteiro(d.reds, NUMEROS_PT)} Red`;
+      return d.voids > 0
+        ? `${base} · ${formatarInteiro(d.voids, NUMEROS_PT)} anuladas`
+        : base;
     },
   },
   taxa: {
@@ -217,7 +233,7 @@ export const HISTORICO_PT: Molde<typeof HISTORICO> = {
     legenda: (negativos: number) =>
       negativos === 0
         ? "Nenhum mês negativo"
-        : contagem(negativos, "mês negativo", "meses negativos"),
+        : contagem(negativos, "mês negativo", "meses negativos", NUMEROS_PT),
   },
   barras: {
     titulo: "Resultado por mês",
@@ -226,7 +242,7 @@ export const HISTORICO_PT: Molde<typeof HISTORICO> = {
 
     aria: {
       involucro: (d: { meses: number; lista: string }) =>
-        `Resultado de ${contagem(d.meses, "mês", "meses")}: ${d.lista}`,
+        `Resultado de ${contagem(d.meses, "mês", "meses", NUMEROS_PT)}: ${d.lista}`,
 
       // Só a ordem das peças, sem palavra nenhuma: aponta para o inglês em vez
       // de copiar o corpo (#489).

@@ -2,6 +2,18 @@ import type { Idioma } from "@/lib/caminhos";
 import type { Molde } from "./molde";
 import { formatarUnidades } from "@/lib/format";
 import { contagem, type Periodo, type Trecho } from "./forma";
+/**
+ * O idioma que os números deste arquivo seguem.
+ *
+ * Cada dicionário escreve um idioma só, então o idioma dos números dele é
+ * constante — não vem de fora, como vem nas telas. O do português ainda não
+ * existe: `IDIOMAS` tem só `"en"`, e o dicionário português não está ligado no
+ * mapa por idioma. Enquanto for assim, ele aponta ao mesmo `"en"`, e é o
+ * `Record<Idioma, …>` do mapa que obriga a voltar aqui no dia em que `"pt"`
+ * entrar na lista — sem ele, o texto viraria e os números ficariam para trás.
+ */
+const NUMEROS_EN = "en" satisfies Idioma;
+const NUMEROS_PT = NUMEROS_EN;
 
 /**
  * O texto da tela de Adms.
@@ -53,7 +65,7 @@ const ADMS = {
     acerto: "Win rate",
     volume: "Volume",
     roi: "ROI",
-    apostas: (n: number) => contagem(n, "bet", "bets"),
+    apostas: (n: number) => contagem(n, "bet", "bets", NUMEROS_EN),
     composicao: "Tip breakdown",
     oddMedia: (odd: string) => `average odd ${odd}`,
 
@@ -86,9 +98,9 @@ const ADMS = {
       total: number;
     }) =>
       `${d.adm}: ${d.greens} green, ${d.reds} red, ` +
-      `${contagem(d.anuladas, "void", "voids")}, ` +
-      `${contagem(d.pendentes, "pending", "pending")}, ` +
-      `of ${contagem(d.total, "bet", "bets")}`,
+      `${contagem(d.anuladas, "void", "voids", NUMEROS_EN)}, ` +
+      `${contagem(d.pendentes, "pending", "pending", NUMEROS_EN)}, ` +
+      `of ${contagem(d.total, "bet", "bets", NUMEROS_EN)}`,
 
     /** Os rótulos dos quatro selos, na ordem em que a barra os desenha. */
     fatias: {
@@ -105,22 +117,22 @@ const ADMS = {
      * sempre pelo menos 1 — e o `n > 1 ? "s" : ""` que estava no JSX é um
      * plural comum escrito de outro jeito.
      */
-    fatia: (n: number, rotulo: string) => contagem(n, rotulo, `${rotulo}s`),
+    fatia: (n: number, rotulo: string) => contagem(n, rotulo, `${rotulo}s`, NUMEROS_EN),
   },
 
   detalhe: {
     rotulo: (adm: string) => `Performance of ${adm} by bookmaker and by sport`,
     resumo: (d: { apostas: number; periodo: Periodo; unidades: number }) =>
       d.periodo.agregado
-        ? `${contagem(d.apostas, "bet", "bets")} over all months · ` +
-          `${formatarUnidades(d.unidades)}`
-        : `${contagem(d.apostas, "bet", "bets")} in ${d.periodo.nome} · ` +
-          `${formatarUnidades(d.unidades)}`,
+        ? `${contagem(d.apostas, "bet", "bets", NUMEROS_EN)} over all months · ` +
+          `${formatarUnidades(d.unidades, NUMEROS_EN)}`
+        : `${contagem(d.apostas, "bet", "bets", NUMEROS_EN)} in ${d.periodo.nome} · ` +
+          `${formatarUnidades(d.unidades, NUMEROS_EN)}`,
     porCasa: "By bookmaker",
     porEsporte: "By sport",
     vazio: "Nothing in this period.",
     linha: (d: { apostas: number; acerto: string; roi: string }) =>
-      `${contagem(d.apostas, "bet", "bets")} · ${d.acerto} win rate · ROI ${d.roi}`,
+      `${contagem(d.apostas, "bet", "bets", NUMEROS_EN)} · ${d.acerto} win rate · ROI ${d.roi}`,
     fechar: "Close",
   },
 } as const;
@@ -133,7 +145,7 @@ const ADMS = {
  * ## A previsão do "s" colado foi testada, e o "s" serve
  *
  * O docblock inglês avisa que o plural de um rótulo de selo é um "s" colado
- * (`contagem(n, rotulo, \`${rotulo}s\`)`) e que isso "quebra na primeira língua
+ * (`contagem(n, rotulo, \`${rotulo}s\`)`, idioma) e que isso "quebra na primeira língua
  * que pluralize de outro jeito". O português é a primeira a testar a previsão, e
  * a resposta é: **não quebra, e ainda encurta um rótulo.**
  *
@@ -150,14 +162,14 @@ const ADMS = {
  *
  * ## As duas pontas de "void" continuam casadas
  *
- * A barra falada diz `contagem(d.anuladas, "anulada", "anuladas")` e o selo diz
+ * A barra falada diz `contagem(d.anuladas, "anulada", "anuladas", idioma)` e o selo diz
  * `fatias.void: "anulada"`: a mesma palavra nos dois sítios, que é o que a
  * virada para inglês uniformizou sem ninguém decidir. `adms.test.ts` prende as
  * duas pontas ao mesmo tempo em inglês, e passa a prendê-las em português.
  *
  * ## O adjetivo volta a flexionar
  *
- * Em inglês as duas formas de `contagem(d.pendentes, ...)` são a mesma palavra,
+ * Em inglês as duas formas de `contagem(d.pendentes, ..., idioma)` são a mesma palavra,
  * porque "pending" não flexiona. Em português flexionam — é o mesmo que
  * `estatisticas.ts:236` registra —, e a frase que dizia "1 pendentes" na suíte de
  * tela antes da #180 não pode voltar por esta porta.
@@ -191,7 +203,7 @@ export const ADMS_PT: Molde<typeof ADMS> = {
     acerto: "Taxa de acerto",
     volume: "Volume",
     roi: "ROI",
-    apostas: (n: number) => contagem(n, "aposta", "apostas"),
+    apostas: (n: number) => contagem(n, "aposta", "apostas", NUMEROS_PT),
     composicao: "Composição das tips",
     oddMedia: (odd: string) => `odd média ${odd}`,
 
@@ -204,9 +216,9 @@ export const ADMS_PT: Molde<typeof ADMS> = {
       total: number;
     }) =>
       `${d.adm}: ${d.greens} green, ${d.reds} red, ` +
-      `${contagem(d.anuladas, "anulada", "anuladas")}, ` +
-      `${contagem(d.pendentes, "pendente", "pendentes")}, ` +
-      `de ${contagem(d.total, "aposta", "apostas")}`,
+      `${contagem(d.anuladas, "anulada", "anuladas", NUMEROS_PT)}, ` +
+      `${contagem(d.pendentes, "pendente", "pendentes", NUMEROS_PT)}, ` +
+      `de ${contagem(d.total, "aposta", "apostas", NUMEROS_PT)}`,
 
     fatias: {
       green: "green",
@@ -224,15 +236,15 @@ export const ADMS_PT: Molde<typeof ADMS> = {
     rotulo: (adm: string) => `Desempenho de ${adm} por casa e por esporte`,
     resumo: (d: { apostas: number; periodo: Periodo; unidades: number }) =>
       d.periodo.agregado
-        ? `${contagem(d.apostas, "aposta", "apostas")} ao longo de todos os meses · ` +
-          `${formatarUnidades(d.unidades)}`
-        : `${contagem(d.apostas, "aposta", "apostas")} em ${d.periodo.nome} · ` +
-          `${formatarUnidades(d.unidades)}`,
+        ? `${contagem(d.apostas, "aposta", "apostas", NUMEROS_PT)} ao longo de todos os meses · ` +
+          `${formatarUnidades(d.unidades, NUMEROS_PT)}`
+        : `${contagem(d.apostas, "aposta", "apostas", NUMEROS_PT)} em ${d.periodo.nome} · ` +
+          `${formatarUnidades(d.unidades, NUMEROS_PT)}`,
     porCasa: "Por casa",
     porEsporte: "Por esporte",
     vazio: "Nada neste período.",
     linha: (d: { apostas: number; acerto: string; roi: string }) =>
-      `${contagem(d.apostas, "aposta", "apostas")} · ${d.acerto} de acerto · ROI ${d.roi}`,
+      `${contagem(d.apostas, "aposta", "apostas", NUMEROS_PT)} · ${d.acerto} de acerto · ROI ${d.roi}`,
     fechar: "Fechar",
   },
 };

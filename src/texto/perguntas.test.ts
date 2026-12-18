@@ -24,7 +24,7 @@ import { PERGUNTAS_PT, textoDasPerguntas } from "./perguntas";
  */
 
 const T = textoDasPerguntas(IDIOMA_PADRAO);
-const C = T.conteudo(valoresDaUnidade());
+const C = T.conteudo(valoresDaUnidade(IDIOMA_PADRAO));
 
 /**
  * Os idiomas preparados desta tela, com o `AVISO` de cada um.
@@ -60,7 +60,7 @@ const IDIOMAS_DO_FAQ = [
 const prosaDe = (
   conteudo: (valores: ValoresDaUnidade) => Record<string, TextoDaPergunta>
 ) =>
-  Object.values(conteudo(valoresDaUnidade()))
+  Object.values(conteudo(valoresDaUnidade(IDIOMA_PADRAO)))
     .flatMap((entrada) => entrada.resposta)
     .join(" ");
 
@@ -94,7 +94,7 @@ describe("texto da tela de perguntas", () => {
       varrer(texto, `${idioma}`);
       // O conteúdo é função, e a varredura acima não entra em função nenhuma.
       // Sem esta linha as quarenta e quatro escapariam da conferência.
-      varrer(texto.conteudo(valoresDaUnidade()), `${idioma}.conteudo`);
+      varrer(texto.conteudo(valoresDaUnidade(IDIOMA_PADRAO)), `${idioma}.conteudo`);
     }
     expect(sobrando).toEqual([]);
   });
@@ -212,7 +212,7 @@ describe("o que esta tela cita de outras", () => {
     const canal = `@${TELEGRAM_URL.split("/").pop()}`;
 
     for (const { idioma, texto, quadro, selo } of IDIOMAS_DO_FAQ) {
-      const conteudo = texto.conteudo(valoresDaUnidade());
+      const conteudo = texto.conteudo(valoresDaUnidade(IDIOMA_PADRAO));
 
       for (const { id, paragrafo, alvo } of CITACOES) {
         // As aspas são curvas (“ ”) nos dois idiomas, e fazem parte da citação:
@@ -243,7 +243,7 @@ describe("as dezessete perguntas", () => {
     // "?" e uma resposta vazia quebram o `FAQPage` igual em qualquer língua, e
     // antes desta volta só o idioma padrão era medido.
     for (const { idioma, texto } of IDIOMAS_DO_FAQ) {
-      const conteudo = texto.conteudo(valoresDaUnidade());
+      const conteudo = texto.conteudo(valoresDaUnidade(IDIOMA_PADRAO));
       for (const id of ORDEM_DO_FAQ) {
         const { pergunta, resposta } = conteudo[id];
         expect(pergunta.endsWith("?"), `${idioma}/${id}: ${pergunta}`).toBe(true);
@@ -296,7 +296,7 @@ describe("as frases que a biblioteca ainda alimenta", () => {
    * A ordem dos buracos continua escrita aqui, e é o que estes dois provam. Os
    * valores em si estão presos em `src/lib/perguntas.test.ts`.
    */
-  const v = valoresDaUnidade();
+  const v = valoresDaUnidade(IDIOMA_PADRAO);
 
   it("a resposta da unidade escreve os quatro valores que recebeu", () => {
     expect(C.unidade.resposta[0]).toBe(

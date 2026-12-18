@@ -123,7 +123,7 @@ export default function PainelPage() {
   const emUnidade = modo === "unidade";
   // O que o `Intl` põe antes do número, para o eixo poder desenhá-lo à mão sem
   // datilografar símbolo nenhum. Ver `prefixoDeMoeda`.
-  const prefixo = prefixoDeMoeda(moeda);
+  const prefixo = prefixoDeMoeda(idioma, moeda);
 
   const [period, setPeriod] = useState<"7D" | "30D" | "90D" | "120D" | "Tudo">("30D");
   const [de, setDe] = useState("");
@@ -776,9 +776,9 @@ export default function PainelPage() {
             <ValorGrande value={totalBets} compacto className="text-[var(--text)]" />
             <div className="text-xs font-medium text-[var(--text-2)] pt-1 border-t border-tinta/[0.04]">
               {T.indicadores.apostas.rodape({
-                greens: formatarInteiro(greens),
-                reds: formatarInteiro(reds),
-                voids: formatarInteiro(voids),
+                greens: formatarInteiro(greens, idioma),
+                reds: formatarInteiro(reds, idioma),
+                voids: formatarInteiro(voids, idioma),
                 temVoids: voids > 0,
               })}
             </div>
@@ -1055,7 +1055,8 @@ export default function PainelPage() {
                     naEscalaDaTela(chartData.yMax),
                     emUnidade,
                     prefixo,
-                    casasDaMoeda(moeda)
+                    casasDaMoeda(moeda),
+                    idioma
                   )}
                 </text>
 
@@ -1275,7 +1276,7 @@ export default function PainelPage() {
                       <div className="text-[11px] text-[var(--text-3)]">
                         {T.esportes.linha({
                           apostas: sport.apostas,
-                          acerto: formatarTaxa(sport.taxaAcerto),
+                          acerto: formatarTaxa(sport.taxaAcerto, idioma),
                         })}
                       </div>
                     </div>
@@ -1377,7 +1378,7 @@ export default function PainelPage() {
                   <span className="text-[11px] text-[var(--text-3)] whitespace-nowrap">
                     {T.casas.linha({
                       apostas: b.apostas,
-                      roi: formatarPorcentagem(b.roi),
+                      roi: formatarPorcentagem(b.roi, idioma),
                     })}
                   </span>
                 </div>
@@ -1503,7 +1504,7 @@ export default function PainelPage() {
                       <span className="truncate">{bet.tip || F.campoVazio.tip}</span>
                       <span className="shrink-0">·</span>
                       <strong className="font-mono shrink-0">
-                        @{formatarOddExata(bet.odd)}
+                        @{formatarOddExata(bet.odd, idioma)}
                       </strong>
                       {bet.casa && (
                         <BookieBadge
@@ -1571,7 +1572,7 @@ export default function PainelPage() {
                       <div className="text-[10.5px] text-[var(--text-3)]">
                         {T.ranking.linha({
                           apostas: t.totalApostas,
-                          acerto: formatarTaxa(t.taxaAcerto),
+                          acerto: formatarTaxa(t.taxaAcerto, idioma),
                         })}
                       </div>
                     </div>
@@ -1583,7 +1584,7 @@ export default function PainelPage() {
                         t.lucroUnidades
                       )}`}
                     >
-                      {formatarUnidades(t.lucroUnidades)}
+                      {formatarUnidades(t.lucroUnidades, idioma)}
                     </div>
                     <div className="text-[10px] text-[var(--text-3)] uppercase tracking-wider">
                       {T.ranking.unidades}

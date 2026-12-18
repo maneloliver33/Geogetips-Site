@@ -162,19 +162,19 @@ export interface ValoresDaUnidade {
  * ("2u" e "9,35u"), e a regra fica aqui para o dicionário não ter de saber
  * dela.
  */
-function exemplo(unidades: number): ExemploDeUnidade {
+function exemplo(unidades: number, idioma: Idioma): ExemploDeUnidade {
   return {
-    unidades: formatarDecimal(unidades, Number.isInteger(unidades) ? 0 : 2),
-    reais: formatarReais(unidades * VALOR_UNIDADE),
+    unidades: formatarDecimal(unidades, idioma, Number.isInteger(unidades) ? 0 : 2),
+    reais: formatarReais(unidades * VALOR_UNIDADE, idioma),
   };
 }
 
-export function valoresDaUnidade(): ValoresDaUnidade {
+export function valoresDaUnidade(idioma: Idioma): ValoresDaUnidade {
   return {
-    uma: formatarReais(VALOR_UNIDADE),
+    uma: formatarReais(VALOR_UNIDADE, idioma),
     fator: VALOR_UNIDADE.toFixed(0),
-    aposta: exemplo(2),
-    lucro: exemplo(9.35),
+    aposta: exemplo(2, idioma),
+    lucro: exemplo(9.35, idioma),
   };
 }
 

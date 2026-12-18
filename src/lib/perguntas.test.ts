@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import type { Idioma } from "./caminhos";
 import { VALOR_UNIDADE } from "./constants";
@@ -48,28 +49,28 @@ describe("as contas da unidade", () => {
   // dicionário, e o "× 2" fosse conta, aqui, trocar o exemplo na tradução
   // deixaria o valor para trás sem nada ficar vermelho.
   it("cada exemplo tem as unidades e os reais de acordo", () => {
-    const v = valoresDaUnidade();
+    const v = valoresDaUnidade(IDIOMA_PADRAO);
     for (const exemplo of [v.aposta, v.lucro]) {
       const unidades = Number(exemplo.unidades.replace(",", "."));
       expect(Number.isNaN(unidades)).toBe(false);
-      expect(exemplo.reais).toBe(formatarReais(unidades * VALOR_UNIDADE));
+      expect(exemplo.reais).toBe(formatarReais(unidades * VALOR_UNIDADE, IDIOMA_PADRAO));
     }
   });
 
   it("inteiro sai sem casas e fracionário com duas, como as frases escrevem", () => {
-    const v = valoresDaUnidade();
+    const v = valoresDaUnidade(IDIOMA_PADRAO);
     expect(v.aposta.unidades).toBe("2");
     // O fracionário vem pelo formatador, e não como "9,35" literal: o que esta
     // linha prende é a regra de `exemplo()` — duas casas quando há centavos —, e
     // não o separador, que é de `format.ts` e muda com o idioma. Com o literal,
     // a virada do separador deixaria vermelho um teste que não fala de idioma.
-    expect(v.lucro.unidades).toBe(formatarDecimal(9.35, 2));
+    expect(v.lucro.unidades).toBe(formatarDecimal(9.35, IDIOMA_PADRAO, 2));
     expect(v.lucro.unidades).toMatch(/^9[.,]35$/);
   });
 
   it("a base e o fator saem da mesma constante", () => {
-    const v = valoresDaUnidade();
-    expect(v.uma).toBe(formatarReais(VALOR_UNIDADE));
+    const v = valoresDaUnidade(IDIOMA_PADRAO);
+    expect(v.uma).toBe(formatarReais(VALOR_UNIDADE, IDIOMA_PADRAO));
     expect(v.fator).toBe(VALOR_UNIDADE.toFixed(0));
   });
 });

@@ -88,7 +88,7 @@ describe("a lista de moedas", () => {
 
   it("o Intl formata todas as trinta e sete, e com símbolo", () => {
     for (const moeda of MOEDAS) {
-      const escrito = formatarReais(1234.5, moeda);
+      const escrito = formatarReais(1234.5, IDIOMA_PADRAO, moeda);
       expect(escrito).toMatch(/\d/);
       // O símbolo pode ser o próprio código (SEK, ZAR, CHF) ou um sinal (€,
       // ₪). O que não pode é não haver nada antes do número.
@@ -165,7 +165,7 @@ describe("a lista de moedas", () => {
       // veio da planilha em real e passou pela conversão. Em iene a tela
       // escreve "¥1,235" — e o que não pode aparecer é separador decimal.
       for (const moeda of SEM_SUBUNIDADE) {
-        const escrito = formatarReais(1234.56, moeda);
+        const escrito = formatarReais(1234.56, IDIOMA_PADRAO, moeda);
         expect(escrito).toMatch(/\d/);
         // O ponto é o separador decimal do locale dos números (en-US); a
         // vírgula é o milhar, e essa pode aparecer.
@@ -177,8 +177,8 @@ describe("a lista de moedas", () => {
       // Os dois números do docblock de `moeda.ts`, agora alcançáveis pelo
       // seletor: é o que distingue "a porta está destrancada" de "alguém
       // passou por ela".
-      expect(formatarReais(333, "JPY")).toBe("¥333");
-      expect(formatarReais(1000, "JPY")).toBe("¥1,000");
+      expect(formatarReais(333, IDIOMA_PADRAO, "JPY")).toBe("¥333");
+      expect(formatarReais(1000, IDIOMA_PADRAO, "JPY")).toBe("¥1,000");
     });
   });
 });
@@ -220,7 +220,9 @@ describe("a guarda do que vem do navegador", () => {
     // A trava das duas pontas: a guarda só vale se o que ela recusa não
     // chegar ao formatador. Sem ela, isto escreveria "XYZ 1,234.50".
     const escolhida = moedaGuardada("XYZ");
-    expect(formatarReais(1234.5, escolhida)).toBe(formatarReais(1234.5, MOEDA_PADRAO));
+    expect(formatarReais(1234.5, IDIOMA_PADRAO, escolhida)).toBe(
+      formatarReais(1234.5, IDIOMA_PADRAO, MOEDA_PADRAO)
+    );
   });
 
   it("uma moeda válida de fora da lista também volta ao padrão", () => {

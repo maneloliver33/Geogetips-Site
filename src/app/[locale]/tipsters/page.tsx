@@ -224,7 +224,7 @@ export default function AdmsPage() {
                               : "text-[var(--red)]"
                         }`}
                       >
-                        {formatarUnidades(adm.lucroUnidades)}
+                        {formatarUnidades(adm.lucroUnidades, idioma)}
                       </span>
                       <div className="text-[10px] text-[var(--text-3)] uppercase tracking-wider font-semibold">
                         {T.cartao.lucro}
@@ -238,7 +238,7 @@ export default function AdmsPage() {
                         {T.cartao.acerto}
                       </div>
                       <div className="font-mono text-base font-bold text-[var(--text)] mt-0.5">
-                        {formatarTaxa(adm.taxaAcerto)}
+                        {formatarTaxa(adm.taxaAcerto, idioma)}
                       </div>
                     </div>
                     <div>
@@ -258,7 +258,7 @@ export default function AdmsPage() {
                           adm.roi
                         )}`}
                       >
-                        {formatarPorcentagem(adm.roi)}
+                        {formatarPorcentagem(adm.roi, idioma)}
                       </div>
                     </div>
                   </div>
@@ -280,7 +280,7 @@ export default function AdmsPage() {
                       <span>{T.cartao.composicao}</span>
                       {adm.oddMedia > 0 && (
                         <span className="font-normal">
-                          {T.cartao.oddMedia(formatarOdd(adm.oddMedia))}
+                          {T.cartao.oddMedia(formatarOdd(adm.oddMedia, idioma))}
                         </span>
                       )}
                     </div>
@@ -290,8 +290,8 @@ export default function AdmsPage() {
                       role="img"
                       aria-label={T.cartao.ariaDaBarra({
                         adm: adm.nome || F.campoVazio.tipster,
-                        greens: formatarInteiro(adm.greens),
-                        reds: formatarInteiro(adm.reds),
+                        greens: formatarInteiro(adm.greens, idioma),
+                        reds: formatarInteiro(adm.reds, idioma),
                         anuladas: adm.voids,
                         pendentes: adm.pendentes,
                         total: adm.totalApostas,
@@ -422,8 +422,8 @@ function Recorte({
                 <div className="text-[10.5px] text-[var(--text-3)] whitespace-nowrap">
                   {textoDosAdms(idioma).detalhe.linha({
                     apostas: i.apostas,
-                    acerto: formatarTaxa(i.taxaAcerto),
-                    roi: formatarPorcentagem(i.roi),
+                    acerto: formatarTaxa(i.taxaAcerto, idioma),
+                    roi: formatarPorcentagem(i.roi, idioma),
                   })}
                 </div>
               </div>

@@ -432,12 +432,49 @@ constante e o painel sair em inglês sem ninguém notar.
 A #309 aposentou o painel: a Vercel saiu, e ele existia "enquanto a Vercel não
 sai". Com ele foi embora a única superfície que formatava número noutro locale.
 
-O que **não** mudou: `LOCALE_DOS_NUMEROS` nunca foi o único caminho. Três dos
+O que **não** mudou: o locale dos números nunca foi o único caminho. Três dos
 quatro rótulos de faixa de odd de `apostas.ts` escrevem o ponto decimal dentro
 da string, de propósito, e continuam assim — o quarto é `"All"`, sem número.
 
-Fica registrado porque a pergunta "por que o site todo é `en-US` e havia uma
-exceção?" tem resposta, e quem a fizer daqui a um ano merece achá-la.
+Fica registrado porque a pergunta "por que havia uma exceção ao locale do site?"
+tem resposta, e quem a fizer daqui a um ano merece achá-la.
+
+### O separador segue o idioma da tela, decidido em 18/12/2026
+
+A constante fixa saiu na #468. Antes, `LOCALE_DOS_NUMEROS` era `en-US` para toda
+tela, e a escolha estava tomada por omissão em vez de escrita: ninguém decidira
+que o número ficaria inglês num parágrafo português, só nunca ninguém tinha
+precisado de decidir.
+
+As duas saídas eram defensáveis, e vale dizer qual se rejeitou. **Formato fixo**
+mantém o mesmo número copiável entre idiomas, e há sites de dados que o fazem de
+propósito — o custo é `11,771.29` no meio de uma frase em português. Ficou a
+outra: o separador sai de `localeDosNumeros(idioma)`, e o idioma vem da rota.
+
+O parâmetro é **obrigatório**, sem valor por omissão, e isso foi decisão e não
+descuido: com omissão, uma chamada que esquecesse o idioma compilaria e
+escreveria no idioma padrão, calada — e a varredura de `PENDENTES` não a veria,
+porque ela acusa quem **lê** `IDIOMA_PADRAO`, não quem omite argumento. Obrigado,
+o compilador é a trava: a mudança atravessou 45 arquivos, e cada chamada que
+faltava foi ele a apontar — nenhuma foi procurada à mão.
+
+Três coisas foram medidas antes de virar código, porque nenhuma é óbvia a ler o
+nome de um locale:
+
+- **as casas decimais não dependem do locale.** BRL dá 2 em `en-US`, `pt-BR` e
+  `es-419`; JPY dá 0 nos três. Vêm do ISO 4217. Por isso `casasDaMoeda` não pede
+  idioma — pedir seria espalhar um parâmetro que não muda resposta nenhuma;
+- **o símbolo depende, e mais do que se supunha.** O aviso antigo falava só do
+  espaço (`R$ 11.771,29` contra `R$11,771.29`). Em espanhol latino-americano o
+  `Intl` troca o símbolo pelo **código**: `BRL 11,771.29`, `USD 11,771.29`. No dia
+  em que o espanhol entrar, os cartões dizem "BRL" e não "R$";
+- **o espanhol latino-americano usa ponto decimal**, como o inglês. A suposição
+  natural — "português e espanhol usam vírgula" — vale para `pt-BR` e falha para
+  `es-419`.
+
+Os rótulos de faixa de odd continuam datilografados, e agora a prova que os
+amarra ao formatador compara **cada dicionário com o separador do seu próprio
+idioma**, e não todos com o do inglês.
 
 ---
 

@@ -8,6 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useIdioma } from "@/hooks/useIdioma";
 import { reaisParaUnidades, VALOR_UNIDADE } from "@/lib/constants";
 import {
   FORMATO_UNIDADE_COM_SINAL,
@@ -175,6 +176,7 @@ function guardarUnidade(valor: number | null) {
 }
 
 export function UnidadeProvider({ children }: { children: React.ReactNode }) {
+  const idioma = useIdioma();
   // Começa sempre na unidade do grupo para que servidor e cliente rendam igual;
   // a preferência salva entra depois da hidratação. Vale igual para o modo.
   const [unidade, setUnidade] = useState<number>(VALOR_UNIDADE);
@@ -338,7 +340,7 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       personalizada: unidade !== VALOR_UNIDADE || moeda !== MOEDA_PADRAO,
       moeda,
       definirMoeda,
-      simbolo: simboloDa(moeda),
+      simbolo: simboloDa(idioma, moeda),
       casas,
       converter,
       modo,
@@ -350,12 +352,12 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
       // precisava do número por fora não tinha o que chamar.
       formatarValor: (v: number) =>
         modo === "unidade"
-          ? formatarUnidadesSimples(naEscalaDaTela(v))
-          : formatarReais(naEscalaDaTela(v), moeda),
+          ? formatarUnidadesSimples(naEscalaDaTela(v), idioma)
+          : formatarReais(naEscalaDaTela(v), idioma, moeda),
       formatarValorComSinal: (v: number) =>
         modo === "unidade"
-          ? formatarUnidades(naEscalaDaTela(v))
-          : formatarReaisComSinal(naEscalaDaTela(v), moeda),
+          ? formatarUnidades(naEscalaDaTela(v), idioma)
+          : formatarReaisComSinal(naEscalaDaTela(v), idioma, moeda),
       numeroAnimado: (v: number) =>
         modo === "unidade"
           ? {
@@ -369,7 +371,16 @@ export function UnidadeProvider({ children }: { children: React.ReactNode }) {
               suffix: "",
             },
     };
-  }, [unidade, modo, moeda, definirUnidade, restaurarPadrao, definirModo, definirMoeda]);
+  }, [
+    unidade,
+    modo,
+    moeda,
+    idioma,
+    definirUnidade,
+    restaurarPadrao,
+    definirModo,
+    definirMoeda,
+  ]);
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

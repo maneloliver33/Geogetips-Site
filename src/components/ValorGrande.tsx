@@ -2,7 +2,8 @@
 
 import type { Format } from "@number-flow/react";
 import { NumeroAnimado } from "@/components/NumeroAnimado";
-import { cadeiaDoNumero, tamanhoDoValor } from "@/lib/format";
+import { useIdioma } from "@/hooks/useIdioma";
+import { cadeiaDoNumero, localeDosNumeros, tamanhoDoValor } from "@/lib/format";
 
 interface ValorGrandeProps {
   value: number;
@@ -52,7 +53,8 @@ export function ValorGrande({
   className = "",
   ...numero
 }: ValorGrandeProps) {
-  const degrau = tamanhoDoValor(cadeiaDoNumero(numero), compacto);
+  const locales = localeDosNumeros(useIdioma());
+  const degrau = tamanhoDoValor(cadeiaDoNumero({ ...numero, locales }), compacto);
 
   return (
     <div className={`font-serif ${degrau} tracking-tight leading-none ${className}`}>

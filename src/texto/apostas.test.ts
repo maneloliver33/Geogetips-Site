@@ -1,4 +1,4 @@
-import { IDIOMA_PADRAO } from "@/lib/caminhos";
+import { IDIOMA_PADRAO, IDIOMAS } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { formatarOdd } from "@/lib/format";
 import { APOSTAS_PT, textoDasApostas } from "./apostas";
@@ -83,7 +83,7 @@ describe("texto das apostas", () => {
     );
     // O milhar vem com separador, porque a entrada recebe número cru e formata
     // aqui dentro. **Qual** separador é da camada de formatação
-    // (`LOCALE_DOS_NUMEROS`, em `src/lib/format.ts`), e não deste arquivo — e é
+    // (`localeDosNumeros`, em `src/lib/format.ts`), e não deste arquivo — e é
     // por isso que a frase fica datilografada e só o separador é classe de
     // caracteres. Chamar `formatarInteiro` dos dois lados, como esta linha fazia,
     // deixava a parte numérica tautológica: ficaria verde até se o separador
@@ -122,7 +122,7 @@ describe("texto das apostas", () => {
 
   it("o separador das faixas de odd é o que o formatador escreve", () => {
     // Estes três rótulos escrevem o separador decimal **dentro da string**, e
-    // são os únicos números da tela que não saem de `LOCALE_DOS_NUMEROS`. O
+    // são os únicos números da tela que não saem de `localeDosNumeros`. O
     // `GLOSSARIO.md:402-404` decidiu que o ponto fica — mas a decisão não era
     // conferida por nada, nos dois idiomas.
     //
@@ -133,10 +133,26 @@ describe("texto das apostas", () => {
     //
     // A conferência não é contra um sinal datilografado aqui — isso só mudava o
     // lugar do problema. É contra o que o formatador de odds de facto escreve:
-    // no dia em que `LOCALE_DOS_NUMEROS` virar, é este teste que manda vir
+    // no dia em que o locale de um idioma virar, é este teste que manda vir
     // mexer nos rótulos, que é exactamente o aviso que o topo de `apostas.ts`
     // dava em prosa e ninguém executava.
-    const separador = formatarOdd(1.8).replace(/\d/g, "");
+    //
+    // Desde a #468 o separador segue o **idioma**, então cada dicionário tem de
+    // bater com o separador do idioma dele — e não todos com o do inglês, que é
+    // o que esta prova cobrava antes. Enquanto `IDIOMAS` tiver um idioma só não
+    // há segundo separador para comparar, e o dicionário português é cobrado
+    // contra o mesmo: ele ainda não está ligado em `APOSTAS_POR_IDIOMA`.
+    //
+    // A asserção de tamanho de `IDIOMAS` é a cerca disso. Sem ela, acrescentar
+    // "pt" à lista deixaria esta prova a exigir ponto decimal num dicionário
+    // que passaria a escrever vírgula — verde contra o defeito que ela existe
+    // para apanhar.
+    expect(
+      IDIOMAS.length,
+      "IDIOMAS cresceu: cada dicionário aqui tem de passar a ser cobrado contra o separador do idioma dele"
+    ).toBe(1);
+
+    const separador = formatarOdd(1.8, IDIOMA_PADRAO).replace(/\d/g, "");
     expect(separador).toHaveLength(1);
 
     for (const [idioma, faixas] of [
@@ -160,7 +176,7 @@ describe("texto das apostas", () => {
 
   it("os rótulos das faixas de odd trazem os limiares e a meia-risca", () => {
     // O decimal é ponto, como o resto dos números em inglês, e está escrito à
-    // mão: estes quatro não passam por `LOCALE_DOS_NUMEROS`.
+    // mão: estes quatro não passam por `localeDosNumeros`.
     expect(T.odd.faixas).toEqual({
       TODAS: "All",
       BAIXA: "< 1.8",

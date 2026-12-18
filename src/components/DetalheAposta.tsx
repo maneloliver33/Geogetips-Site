@@ -108,7 +108,7 @@ export function DetalheAposta({
               {T.odd}
             </div>
             <div className="font-mono text-base font-bold text-[var(--text)] mt-0.5">
-              {formatarOddExata(bet.odd)}
+              {formatarOddExata(bet.odd, idioma)}
             </div>
           </div>
 
@@ -120,7 +120,7 @@ export function DetalheAposta({
               {formatarValor(bet.valor)}
             </div>
             <div className="text-[10px] text-[var(--text-3)] mt-0.5">
-              {formatarUnidadesSemSinal(bet.unidades)}
+              {formatarUnidadesSemSinal(bet.unidades, idioma)}
             </div>
           </div>
 

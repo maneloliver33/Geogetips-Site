@@ -143,7 +143,7 @@ export default async function ProdutosPage({ params }: ParamsDeIdioma) {
                 <span className="mt-auto flex items-center justify-between pt-4 text-sm">
                   <span className="text-[var(--text)]">
                     <span className="font-semibold">
-                      {formatarReais(produto.preco.valor, MOEDA_DO_PRECO)}
+                      {formatarReais(produto.preco.valor, locale, MOEDA_DO_PRECO)}
                     </span>{" "}
                     <span className="text-[var(--text-2)]">{produto.preco.periodo}</span>
                   </span>

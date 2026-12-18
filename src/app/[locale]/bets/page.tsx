@@ -542,7 +542,7 @@ export default function ApostasPage() {
   async function handleCopyBet(bet: BetItem) {
     const texto =
       `${bet.partida || F.campoVazio.partida} - ${bet.tip || F.campoVazio.tip} ` +
-      `@${formatarOddExata(bet.odd)} (${bet.casa || F.campoVazio.casa})`;
+      `@${formatarOddExata(bet.odd, idioma)} (${bet.casa || F.campoVazio.casa})`;
     try {
       await navigator.clipboard.writeText(texto);
       setCopied(true);
@@ -688,12 +688,16 @@ export default function ApostasPage() {
             {T.resumo.greenRed}
           </div>
           <div className="font-mono text-xl sm:text-2xl font-bold mt-1 tracking-tight">
-            <span className="text-[var(--green)]">{formatarInteiro(resumo.greens)}</span>{" "}
+            <span className="text-[var(--green)]">
+              {formatarInteiro(resumo.greens, idioma)}
+            </span>{" "}
             <span className="text-[var(--text-3)] font-normal text-sm">/</span>{" "}
-            <span className="text-[var(--red)]">{formatarInteiro(resumo.reds)}</span>
+            <span className="text-[var(--red)]">
+              {formatarInteiro(resumo.reds, idioma)}
+            </span>
             {resumo.voids > 0 && (
               <span className="text-[var(--text-2)] text-sm font-normal">
-                {T.resumo.voids(formatarInteiro(resumo.voids))}
+                {T.resumo.voids(formatarInteiro(resumo.voids, idioma))}
               </span>
             )}
           </div>
@@ -734,7 +738,7 @@ export default function ApostasPage() {
           </div>
           <div className="text-[10.5px] text-[var(--text-3)] mt-0.5">
             {T.resumo.oddMedia(
-              resumo.odd > 0 ? formatarOdd(resumo.odd) : T.resumo.semValor
+              resumo.odd > 0 ? formatarOdd(resumo.odd, idioma) : T.resumo.semValor
             )}
           </div>
         </div>
@@ -1051,7 +1055,7 @@ export default function ApostasPage() {
                                 )}
 
                                 <span className="text-xs font-mono font-bold text-[var(--text)] bg-[var(--bg)] px-2 py-0.5 rounded border border-tinta/[0.04] shrink-0">
-                                  {T.linha.odd(formatarOddExata(bet.odd))}
+                                  {T.linha.odd(formatarOddExata(bet.odd, idioma))}
                                 </span>
 
                                 <span className="text-xs font-mono text-[var(--text-2)] shrink-0">
@@ -1168,7 +1172,7 @@ export default function ApostasPage() {
                           <BookieBadge idioma={idioma} bookie={bet.casa} />
                         </td>
                         <td className="py-2.5 px-3 font-mono font-bold text-right text-[var(--text)]">
-                          {formatarOddExata(bet.odd)}
+                          {formatarOddExata(bet.odd, idioma)}
                         </td>
                         <td className="py-2.5 px-3 font-mono text-right text-[var(--text-2)] whitespace-nowrap">
                           {formatarValor(bet.valor)}
@@ -1222,8 +1226,8 @@ export default function ApostasPage() {
             </button>
             <p className="text-[11px] text-[var(--text-3)]">
               {T.mais.quantos({
-                exibindo: formatarInteiro(betsVisiveis.length),
-                total: formatarInteiro(filteredBets.length),
+                exibindo: formatarInteiro(betsVisiveis.length, idioma),
+                total: formatarInteiro(filteredBets.length, idioma),
               })}
             </p>
           </div>

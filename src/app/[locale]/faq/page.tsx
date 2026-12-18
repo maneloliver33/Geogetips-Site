@@ -68,7 +68,7 @@ function LinkDaResposta({ acao, T }: { acao: Acao; T: Texto }) {
 export default async function PerguntasPage({ params }: ParamsDeIdioma) {
   const idioma = await idiomaDaRota(params);
   const T = textoDasPerguntas(idioma);
-  const CONTEUDO = T.conteudo(valoresDaUnidade());
+  const CONTEUDO = T.conteudo(valoresDaUnidade(idioma));
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12 animate-entrada">
       <header>

@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { execSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -38,7 +39,7 @@ import {
   separadoresDe,
   cadeiaDoNumero,
   FORMATO_ROI,
-  LOCALE_DOS_NUMEROS,
+  localeDosNumeros,
   tamanhoDoValor,
   tempoDecorrido,
   unidadeNaFaixa,
@@ -55,6 +56,9 @@ import { reaisParaUnidades } from "./constants";
 // e é por isso que contar caractere não servia.
 import { MOEDAS } from "./moeda";
 
+/** O locale do idioma padrão, para as cadeias desta bateria. */
+const LOCALE = localeDosNumeros(IDIOMA_PADRAO);
+
 /**
  * Como o número aparece na tela.
  *
@@ -67,18 +71,18 @@ import { MOEDAS } from "./moeda";
  * o valor, e as comparações daqui precisavam escrevê-lo — espaço comum fazia o
  * teste falhar por um motivo invisível na tela. Em `en-US` não há espaço
  * nenhum: `R$11,771.29`. Não é defeito nem descuido de quem escreveu estas
- * linhas; é o CLDR de cada locale, e quem virar `LOCALE_DOS_NUMEROS` de novo
- * tem de reler estas asserções com o `Intl` na mão, não com a intuição.
+ * linhas; é o CLDR de cada locale, e quem mexer em `LOCALE_POR_IDIOMA` tem de
+ * reler estas asserções com o `Intl` na mão, não com a intuição.
  */
 
 describe("formatarReais", () => {
   it("usa o padrão brasileiro", () => {
-    expect(formatarReais(9.22)).toBe("R$9.22");
-    expect(formatarReais(11771.29)).toBe("R$11,771.29");
+    expect(formatarReais(9.22, IDIOMA_PADRAO)).toBe("R$9.22");
+    expect(formatarReais(11771.29, IDIOMA_PADRAO)).toBe("R$11,771.29");
   });
 
   it("mostra centavo mesmo em valor redondo", () => {
-    expect(formatarReais(100)).toBe("R$100.00");
+    expect(formatarReais(100, IDIOMA_PADRAO)).toBe("R$100.00");
   });
 });
 
@@ -86,47 +90,47 @@ describe("formatarReaisComSinal", () => {
   it("põe o sinal sempre, inclusive no positivo", () => {
     // Num painel de resultado, "R$9.22" e "+R$9.22" contam histórias
     // diferentes: o sinal é a informação.
-    expect(formatarReaisComSinal(9.22)).toBe("+R$9.22");
-    expect(formatarReaisComSinal(-9.22)).toBe("-R$9.22");
+    expect(formatarReaisComSinal(9.22, IDIOMA_PADRAO)).toBe("+R$9.22");
+    expect(formatarReaisComSinal(-9.22, IDIOMA_PADRAO)).toBe("-R$9.22");
   });
 });
 
 describe("formatarInteiro", () => {
   it("separa o milhar", () => {
     // A home mostrava "+R$39,867.60" ao lado de "1970 green".
-    expect(formatarInteiro(1970)).toBe("1,970");
-    expect(formatarInteiro(758)).toBe("758");
+    expect(formatarInteiro(1970, IDIOMA_PADRAO)).toBe("1,970");
+    expect(formatarInteiro(758, IDIOMA_PADRAO)).toBe("758");
   });
 
   it("não deixa casa decimal aparecer numa contagem", () => {
-    expect(formatarInteiro(1970.4)).toBe("1,970");
+    expect(formatarInteiro(1970.4, IDIOMA_PADRAO)).toBe("1,970");
   });
 });
 
 describe("formatarOddExata e formatarOddJusta", () => {
   it("a odd digitada sai com a terceira casa só quando ela existe", () => {
-    expect(formatarOddExata(2)).toBe("2.00");
-    expect(formatarOddExata(1.85)).toBe("1.85");
-    expect(formatarOddExata(1.875)).toBe("1.875");
+    expect(formatarOddExata(2, IDIOMA_PADRAO)).toBe("2.00");
+    expect(formatarOddExata(1.85, IDIOMA_PADRAO)).toBe("1.85");
+    expect(formatarOddExata(1.875, IDIOMA_PADRAO)).toBe("1.875");
   });
 
   it("a odd justa sai sempre com três casas", () => {
-    expect(formatarOddJusta(2.7811)).toBe("2.781");
-    expect(formatarOddJusta(2)).toBe("2.000");
+    expect(formatarOddJusta(2.7811, IDIOMA_PADRAO)).toBe("2.781");
+    expect(formatarOddJusta(2, IDIOMA_PADRAO)).toBe("2.000");
   });
 });
 
 describe("formatarOdd", () => {
   it("usa o separador do locale e duas casas", () => {
-    expect(formatarOdd(1.72)).toBe("1.72");
-    expect(formatarOdd(2)).toBe("2.00");
+    expect(formatarOdd(1.72, IDIOMA_PADRAO)).toBe("1.72");
+    expect(formatarOdd(2, IDIOMA_PADRAO)).toBe("2.00");
   });
 });
 
 describe("formatarUnidadesSimples", () => {
   it("mostra o sinal negativo e não acrescenta o positivo", () => {
-    expect(formatarUnidadesSimples(2.5)).toBe("2.50u");
-    expect(formatarUnidadesSimples(-1.25)).toBe("-1.25u");
+    expect(formatarUnidadesSimples(2.5, IDIOMA_PADRAO)).toBe("2.50u");
+    expect(formatarUnidadesSimples(-1.25, IDIOMA_PADRAO)).toBe("-1.25u");
   });
 
   /**
@@ -136,26 +140,28 @@ describe("formatarUnidadesSimples", () => {
    * aqui o número aparece sozinho.
    */
   it("não transforma prejuízo em lucro", () => {
-    expect(formatarUnidadesSimples(-17.491)).not.toBe(formatarUnidadesSemSinal(-17.491));
-    expect(formatarUnidadesSimples(-17.491)).toBe("-17.49u");
+    expect(formatarUnidadesSimples(-17.491, IDIOMA_PADRAO)).not.toBe(
+      formatarUnidadesSemSinal(-17.491, IDIOMA_PADRAO)
+    );
+    expect(formatarUnidadesSimples(-17.491, IDIOMA_PADRAO)).toBe("-17.49u");
   });
 
   it("zero não recebe sinal", () => {
-    expect(formatarUnidadesSimples(0)).toBe("0.00u");
-    expect(formatarUnidadesSimples(-0.001)).toBe("0.00u");
+    expect(formatarUnidadesSimples(0, IDIOMA_PADRAO)).toBe("0.00u");
+    expect(formatarUnidadesSimples(-0.001, IDIOMA_PADRAO)).toBe("0.00u");
   });
 });
 
 describe("formatarUnidades", () => {
   it("marca o positivo e fecha com u", () => {
-    expect(formatarUnidades(2.5)).toBe("+2.50u");
-    expect(formatarUnidades(-1.25)).toBe("-1.25u");
+    expect(formatarUnidades(2.5, IDIOMA_PADRAO)).toBe("+2.50u");
+    expect(formatarUnidades(-1.25, IDIOMA_PADRAO)).toBe("-1.25u");
   });
 
   it("zero sai sem sinal, como nos reais", () => {
-    expect(formatarUnidades(0)).toBe("0.00u");
-    expect(formatarUnidades(-0.001)).toBe("0.00u");
-    expect(formatarUnidades(0.004)).toBe("0.00u");
+    expect(formatarUnidades(0, IDIOMA_PADRAO)).toBe("0.00u");
+    expect(formatarUnidades(-0.001, IDIOMA_PADRAO)).toBe("0.00u");
+    expect(formatarUnidades(0.004, IDIOMA_PADRAO)).toBe("0.00u");
   });
 });
 
@@ -167,10 +173,10 @@ describe("zero em reais", () => {
     // `en-US` não põe nada. O que esta asserção prende é o SINAL, não o
     // espaçamento — deixá-la exigir um espaço faria o locale derrubá-la por um
     // motivo que não é o dela.
-    expect(formatarReaisComSinal(0)).toMatch(/^R\$\s?0\.00$/);
-    expect(formatarReaisComSinal(-0)).toMatch(/^R\$\s?0\.00$/);
-    expect(formatarReaisComSinal(-0.001)).toMatch(/^R\$\s?0\.00$/);
-    expect(formatarReaisComSinal(-0.01)).toMatch(/^-R\$\s?0\.01$/);
+    expect(formatarReaisComSinal(0, IDIOMA_PADRAO)).toMatch(/^R\$\s?0\.00$/);
+    expect(formatarReaisComSinal(-0, IDIOMA_PADRAO)).toMatch(/^R\$\s?0\.00$/);
+    expect(formatarReaisComSinal(-0.001, IDIOMA_PADRAO)).toMatch(/^R\$\s?0\.00$/);
+    expect(formatarReaisComSinal(-0.01, IDIOMA_PADRAO)).toMatch(/^-R\$\s?0\.01$/);
   });
 
   it("corDoValor não pinta o zero", () => {
@@ -194,11 +200,11 @@ describe("zero em reais", () => {
   });
 
   it("formatarPorcentagem marca o sinal, menos no zero", () => {
-    expect(formatarPorcentagem(9.69)).toBe("+9.69%");
-    expect(formatarPorcentagem(-9.17)).toBe("-9.17%");
-    expect(formatarPorcentagem(3.5)).toBe("+3.50%");
-    expect(formatarPorcentagem(0)).toBe("0.00%");
-    expect(formatarPorcentagem(-0)).toBe("0.00%");
+    expect(formatarPorcentagem(9.69, IDIOMA_PADRAO)).toBe("+9.69%");
+    expect(formatarPorcentagem(-9.17, IDIOMA_PADRAO)).toBe("-9.17%");
+    expect(formatarPorcentagem(3.5, IDIOMA_PADRAO)).toBe("+3.50%");
+    expect(formatarPorcentagem(0, IDIOMA_PADRAO)).toBe("0.00%");
+    expect(formatarPorcentagem(-0, IDIOMA_PADRAO)).toBe("0.00%");
   });
 
   it("ehZero vale até meio centavo, que é o padrão de duas casas", () => {
@@ -252,7 +258,9 @@ describe("a moeda e as casas que ela escreve", () => {
   it("o padrão é a moeda do grupo", () => {
     expect(MOEDA_PADRAO).toBe("BRL");
     expect(casasDaMoeda()).toBe(casasDaMoeda(MOEDA_PADRAO));
-    expect(formatarReais(9.22)).toBe(formatarReais(9.22, MOEDA_PADRAO));
+    expect(formatarReais(9.22, IDIOMA_PADRAO)).toBe(
+      formatarReais(9.22, IDIOMA_PADRAO, MOEDA_PADRAO)
+    );
   });
 
   /**
@@ -279,7 +287,7 @@ describe("a moeda e as casas que ela escreve", () => {
 
     // E a ponta de verdade: o que o Intl escreve para cada um dos dois.
     const semSinalNemSimbolo = (v: number) =>
-      formatarReais(v, moeda).replace(/[^\d]/g, "");
+      formatarReais(v, IDIOMA_PADRAO, moeda).replace(/[^\d]/g, "");
     expect(Number(semSinalNemSimbolo(zero))).toBe(0);
     expect(Number(semSinalNemSimbolo(naoZero))).toBeGreaterThan(0);
   });
@@ -299,7 +307,7 @@ describe("a moeda e as casas que ela escreve", () => {
     ["BHD", 0.001],
   ] as const)("o piso em %s é %f", (moeda, piso) => {
     expect(pisoDaUnidade(moeda)).toBe(piso);
-    const digitos = formatarReais(piso, moeda).replace(/[^\d]/g, "");
+    const digitos = formatarReais(piso, IDIOMA_PADRAO, moeda).replace(/[^\d]/g, "");
     expect(Number(digitos)).toBeGreaterThan(0);
   });
 
@@ -314,11 +322,13 @@ describe("a moeda e as casas que ela escreve", () => {
   it("o campo recusa abaixo do piso da moeda, e aceita o piso", () => {
     // A ponta que importa: o piso tem de chegar a `lerNumeroDigitado`, que é
     // quem recusa. Em iene, meio iene não existe.
-    expect(lerNumeroDigitado("1", LOCALE_DE_ENTRADA, "JPY")).toBe(1);
-    expect(lerNumeroDigitado("0.5", LOCALE_DE_ENTRADA, "JPY")).toBeNull();
+    expect(lerNumeroDigitado("1", IDIOMA_PADRAO, LOCALE_DE_ENTRADA, "JPY")).toBe(1);
+    expect(lerNumeroDigitado("0.5", IDIOMA_PADRAO, LOCALE_DE_ENTRADA, "JPY")).toBeNull();
     // E em real nada mudou: o centavo entra, meio centavo não.
-    expect(lerNumeroDigitado("0.01", LOCALE_DE_ENTRADA, "BRL")).toBe(0.01);
-    expect(lerNumeroDigitado("0.005", LOCALE_DE_ENTRADA, "BRL")).toBeNull();
+    expect(lerNumeroDigitado("0.01", IDIOMA_PADRAO, LOCALE_DE_ENTRADA, "BRL")).toBe(0.01);
+    expect(
+      lerNumeroDigitado("0.005", IDIOMA_PADRAO, LOCALE_DE_ENTRADA, "BRL")
+    ).toBeNull();
   });
 
   /**
@@ -375,7 +385,9 @@ describe("a moeda e as casas que ela escreve", () => {
       ]) {
         // O que `useUnidade.converter` faz, e é o que a tela recebe.
         const convertido = arredondarPara(bruto, casas);
-        const impresso = Number(formatarReais(convertido, moeda).replace(/[^\d]/g, ""));
+        const impresso = Number(
+          formatarReais(convertido, IDIOMA_PADRAO, moeda).replace(/[^\d]/g, "")
+        );
         expect(ehZero(convertido)).toBe(impresso === 0);
       }
     }
@@ -393,7 +405,9 @@ describe("a moeda e as casas que ela escreve", () => {
     // Os dígitos, e não o texto: o `Intl` separa código e número com espaço
     // DURO (U+00A0), e comparar com um espaço comum reprova por um motivo que
     // não tem nada a ver com o que se quer provar.
-    expect(formatarReais(convertido, "BHD").replace(/[^\d]/g, "")).toBe("0004");
+    expect(formatarReais(convertido, IDIOMA_PADRAO, "BHD").replace(/[^\d]/g, "")).toBe(
+      "0004"
+    );
     // Um ganho de verdade que o padrão da cor chamaria de zero:
     expect(ehZero(convertido)).toBe(true);
     // E com as casas certas, não chamaria.
@@ -406,23 +420,25 @@ describe("a moeda e as casas que ela escreve", () => {
       const impresso = reaisParaUnidades(bruto);
       // Os dígitos do que a tela escreve, como na trava das moedas acima: o
       // texto leva sinal e "u", e o que se compara é se ele é zero.
-      const escreveZero = Number(formatarUnidades(impresso).replace(/[^\d]/g, "")) === 0;
-      expect(ehZero(impresso), `${bruto} -> ${formatarUnidades(impresso)}`).toBe(
-        escreveZero
-      );
+      const escreveZero =
+        Number(formatarUnidades(impresso, IDIOMA_PADRAO).replace(/[^\d]/g, "")) === 0;
+      expect(
+        ehZero(impresso),
+        `${bruto} -> ${formatarUnidades(impresso, IDIOMA_PADRAO)}`
+      ).toBe(escreveZero);
     }
 
     // E a distância entre as duas réguas, que é o defeito quando a decisão sai
     // de `converter` e a escrita sai da unidade: trinta centavos imprimem
     // "0.00u" e o convertido jura que não é zero.
-    expect(formatarUnidades(reaisParaUnidades(0.3))).toBe("0.00u");
+    expect(formatarUnidades(reaisParaUnidades(0.3), IDIOMA_PADRAO)).toBe("0.00u");
     expect(ehZero(reaisParaUnidades(0.3))).toBe(true);
     expect(ehZero(arredondarPara(0.3, casasDaMoeda("BRL")))).toBe(false);
 
     // A ponta de cima da janela: meio real é o primeiro valor que a unidade
     // impressa deixa de chamar de zero.
-    expect(formatarUnidades(reaisParaUnidades(0.49))).toBe("0.00u");
-    expect(formatarUnidades(reaisParaUnidades(0.5))).toBe("+0.01u");
+    expect(formatarUnidades(reaisParaUnidades(0.49), IDIOMA_PADRAO)).toBe("0.00u");
+    expect(formatarUnidades(reaisParaUnidades(0.5), IDIOMA_PADRAO)).toBe("+0.01u");
   });
 
   it("arredondarPara não inventa nem come casa", () => {
@@ -439,22 +455,26 @@ describe("a moeda e as casas que ela escreve", () => {
     // O campo de 1u desenha o símbolo ao lado do número, então colar o valor
     // de volta com símbolo é o caso normal. Era um `R\$` literal no corpo:
     // quem lesse em euro e digitasse "€20" era recusado, com `null`.
-    expect(lerNumeroDigitado("R$ 20", LOCALE_DE_ENTRADA, "BRL")).toBe(20);
-    expect(lerNumeroDigitado("€20", LOCALE_DE_ENTRADA, "EUR")).toBe(20);
-    expect(lerNumeroDigitado("¥2,000", LOCALE_DE_ENTRADA, "JPY")).toBe(2000);
-    expect(lerNumeroDigitado("£1,500.50", LOCALE_DE_ENTRADA, "GBP")).toBe(1500.5);
+    expect(lerNumeroDigitado("R$ 20", IDIOMA_PADRAO, LOCALE_DE_ENTRADA, "BRL")).toBe(20);
+    expect(lerNumeroDigitado("€20", IDIOMA_PADRAO, LOCALE_DE_ENTRADA, "EUR")).toBe(20);
+    expect(lerNumeroDigitado("¥2,000", IDIOMA_PADRAO, LOCALE_DE_ENTRADA, "JPY")).toBe(
+      2000
+    );
+    expect(lerNumeroDigitado("£1,500.50", IDIOMA_PADRAO, LOCALE_DE_ENTRADA, "GBP")).toBe(
+      1500.5
+    );
 
     // O símbolo de OUTRA moeda continua recusado: não é número, e aceitar
     // seria adivinhar o que a pessoa quis dizer.
-    expect(lerNumeroDigitado("€20", LOCALE_DE_ENTRADA, "BRL")).toBeNull();
+    expect(lerNumeroDigitado("€20", IDIOMA_PADRAO, LOCALE_DE_ENTRADA, "BRL")).toBeNull();
   });
 });
 
 describe("formatarUnidadesSemSinal", () => {
   it("dá só o tamanho, porque o sinal já está no valor em reais ao lado", () => {
-    expect(formatarUnidadesSemSinal(9.35)).toBe("9.35u");
-    expect(formatarUnidadesSemSinal(-38.24)).toBe("38.24u");
-    expect(formatarUnidadesSemSinal(0)).toBe("0.00u");
+    expect(formatarUnidadesSemSinal(9.35, IDIOMA_PADRAO)).toBe("9.35u");
+    expect(formatarUnidadesSemSinal(-38.24, IDIOMA_PADRAO)).toBe("38.24u");
+    expect(formatarUnidadesSemSinal(0, IDIOMA_PADRAO)).toBe("0.00u");
   });
 });
 
@@ -537,16 +557,22 @@ describe("o degrau cabe no cartão", () => {
     const fora: string[] = [];
     for (const moeda of MOEDAS) {
       for (const v of ORDENS) {
-        fora.push(formatarReaisComSinal(v, moeda), formatarReaisComSinal(-v, moeda));
+        fora.push(
+          formatarReaisComSinal(v, IDIOMA_PADRAO, moeda),
+          formatarReaisComSinal(-v, IDIOMA_PADRAO, moeda)
+        );
       }
     }
     for (const v of ORDENS) {
-      fora.push(formatarUnidades(v), formatarUnidades(-v));
-      fora.push(formatarInteiro(Math.round(v)));
+      fora.push(formatarUnidades(v, IDIOMA_PADRAO), formatarUnidades(-v, IDIOMA_PADRAO));
+      fora.push(formatarInteiro(Math.round(v), IDIOMA_PADRAO));
     }
     // O ROI e a taxa de acerto, que são o outro par de cartões.
     for (const r of [-99.99, -44.44, 0, 44.44, 444.44]) {
-      fora.push(formatarPorcentagem(r), formatarTaxa(Math.abs(r)));
+      fora.push(
+        formatarPorcentagem(r, IDIOMA_PADRAO),
+        formatarTaxa(Math.abs(r), IDIOMA_PADRAO)
+      );
     }
     return fora;
   }
@@ -747,7 +773,9 @@ describe("lerNumeroDigitado", () => {
    */
   it("sem locale, lê pelo LOCALE_DE_ENTRADA", () => {
     for (const texto of ["1,000", "1.000", "1500.50", "1.500,50", "250"]) {
-      expect(lerNumeroDigitado(texto)).toBe(lerNumeroDigitado(texto, LOCALE_DE_ENTRADA));
+      expect(lerNumeroDigitado(texto, IDIOMA_PADRAO)).toBe(
+        lerNumeroDigitado(texto, IDIOMA_PADRAO, LOCALE_DE_ENTRADA)
+      );
     }
   });
 
@@ -776,19 +804,19 @@ describe("lerNumeroDigitado", () => {
     [" 80 ", 80],
     ["0,01", 0.01],
   ])("em pt-BR lê %s como %s", (texto, esperado) => {
-    expect(lerNumeroDigitado(texto as string, "pt-BR")).toBe(esperado);
+    expect(lerNumeroDigitado(texto as string, IDIOMA_PADRAO, "pt-BR")).toBe(esperado);
   });
 
   it.each([["0"], ["-5"], ["abc"], [""], ["99999999999"], ["1e9"], ["0,001"]])(
     "em pt-BR recusa %s",
     (texto) => {
-      expect(lerNumeroDigitado(texto, "pt-BR")).toBeNull();
+      expect(lerNumeroDigitado(texto, IDIOMA_PADRAO, "pt-BR")).toBeNull();
     }
   );
 
   it("em pt-BR recusa acima do teto e aceita o teto exato", () => {
-    expect(lerNumeroDigitado("1.000.000", "pt-BR")).toBe(UNIDADE_MAXIMA);
-    expect(lerNumeroDigitado("1.000.001", "pt-BR")).toBeNull();
+    expect(lerNumeroDigitado("1.000.000", IDIOMA_PADRAO, "pt-BR")).toBe(UNIDADE_MAXIMA);
+    expect(lerNumeroDigitado("1.000.001", IDIOMA_PADRAO, "pt-BR")).toBeNull();
   });
 
   /**
@@ -819,19 +847,19 @@ describe("lerNumeroDigitado", () => {
     // pt-BR é concessão ao teclado de celular; aqui é só simetria.
     ["1,5", 1.5],
   ])("em en-US lê %s como %s", (texto, esperado) => {
-    expect(lerNumeroDigitado(texto as string, "en-US")).toBe(esperado);
+    expect(lerNumeroDigitado(texto as string, IDIOMA_PADRAO, "en-US")).toBe(esperado);
   });
 
   it.each([["0"], ["-5"], ["abc"], [""], ["99999999999"], ["1e9"], ["0.001"]])(
     "em en-US recusa %s",
     (texto) => {
-      expect(lerNumeroDigitado(texto, "en-US")).toBeNull();
+      expect(lerNumeroDigitado(texto, IDIOMA_PADRAO, "en-US")).toBeNull();
     }
   );
 
   it("o teto vale igual nos dois locales, escrito como cada um escreve", () => {
-    expect(lerNumeroDigitado("1,000,000", "en-US")).toBe(UNIDADE_MAXIMA);
-    expect(lerNumeroDigitado("1,000,001", "en-US")).toBeNull();
+    expect(lerNumeroDigitado("1,000,000", IDIOMA_PADRAO, "en-US")).toBe(UNIDADE_MAXIMA);
+    expect(lerNumeroDigitado("1,000,001", IDIOMA_PADRAO, "en-US")).toBeNull();
   });
 
   /**
@@ -846,7 +874,9 @@ describe("lerNumeroDigitado", () => {
     "ida e volta fecha em %s",
     (locale) => {
       for (const v of [0.01, 1, 1.5, 80, 250, 1000, 1500.5, 12345.67, 1_000_000]) {
-        expect(lerNumeroDigitado(escreverUnidade(v, locale), locale)).toBe(v);
+        expect(lerNumeroDigitado(escreverUnidade(v, locale), IDIOMA_PADRAO, locale)).toBe(
+          v
+        );
       }
     }
   );
@@ -875,9 +905,9 @@ describe("lerNumeroDigitado", () => {
     // enquanto 1500 saía certo por acidente do ramo de grupos — os dois na
     // mesma tela, que é o que tornava a coisa traiçoeira.
     for (const locale of ["es-ES", "pt-PT", "it-IT", "pl-PL"]) {
-      expect(lerNumeroDigitado("250", locale)).toBe(250);
-      expect(lerNumeroDigitado("80", locale)).toBe(80);
-      expect(lerNumeroDigitado("1500", locale)).toBe(1500);
+      expect(lerNumeroDigitado("250", IDIOMA_PADRAO, locale)).toBe(250);
+      expect(lerNumeroDigitado("80", IDIOMA_PADRAO, locale)).toBe(80);
+      expect(lerNumeroDigitado("1500", IDIOMA_PADRAO, locale)).toBe(1500);
     }
   });
 });
@@ -939,9 +969,13 @@ describe("unidadeNaFaixa", () => {
     // asserção prende que continuam concordando nos extremos.
     for (const moeda of [MOEDA_PADRAO, "JPY", "BHD", "USD"]) {
       const piso = pisoDaUnidade(moeda);
-      expect(lerNumeroDigitado(String(piso), "en-US", moeda), moeda).toBe(piso);
+      expect(lerNumeroDigitado(String(piso), IDIOMA_PADRAO, "en-US", moeda), moeda).toBe(
+        piso
+      );
       expect(unidadeNaFaixa(piso, moeda), moeda).toBe(piso);
-      expect(lerNumeroDigitado(String(UNIDADE_MAXIMA + 1), "en-US", moeda)).toBeNull();
+      expect(
+        lerNumeroDigitado(String(UNIDADE_MAXIMA + 1), IDIOMA_PADRAO, "en-US", moeda)
+      ).toBeNull();
       expect(unidadeNaFaixa(UNIDADE_MAXIMA + 1, moeda)).toBeNull();
     }
   });
@@ -979,7 +1013,7 @@ describe("tamanhoDoValor compacto", () => {
  * A guarda da convenção (#126).
  *
  * O módulo promete uma coisa: a decisão de separador, milhar e moeda mora em
- * `LOCALE_DOS_NUMEROS`, e nenhum outro arquivo de `src` escreve separador à
+ * `localeDosNumeros`, e nenhum outro arquivo de `src` escreve separador à
  * mão. A promessa sozinha não basta — o comentário do topo do arquivo dizia
  * exatamente isso desde o começo, e mesmo assim 22 sítios nasceram fora dele.
  *
@@ -1008,7 +1042,7 @@ describe("a convenção de formatação", () => {
     // Lê o que o visitante digitou.
     lerNumeroDigitado: "lê",
     // Carregam a decisão de formato.
-    LOCALE_DOS_NUMEROS: "decide",
+    localeDosNumeros: "decide",
     LOCALE_DE_ENTRADA: "decide",
     MOEDA_PADRAO: "decide",
     casasDaMoeda: "decide",
@@ -1071,8 +1105,8 @@ describe("a convenção de formatação", () => {
     // tela diria "1,50" num cartão e "R$ 1.50" no outro. Vale em qualquer
     // locale, não só no de hoje — é comparação entre os dois caminhos, não
     // contra um literal.
-    const doIntl = formatarReais(1.5).slice(-3, -2);
-    const daConstante = formatarDecimal(1.5, 2).slice(-3, -2);
+    const doIntl = formatarReais(1.5, IDIOMA_PADRAO).slice(-3, -2);
+    const daConstante = formatarDecimal(1.5, IDIOMA_PADRAO, 2).slice(-3, -2);
     expect(daConstante).toBe(doIntl);
   });
 
@@ -1116,7 +1150,9 @@ describe("a convenção de formatação", () => {
         // pelas dez telas. O separador tem travas próprias acima, e escrevê-lo
         // aqui só faria esta asserção quebrar a cada virada de locale por um
         // motivo que não é o dela.
-        expect(formatarTaxa(taxa).replace(/[.,]/g, ".")).toBe(`${taxa.toFixed(1)}%`);
+        expect(formatarTaxa(taxa, IDIOMA_PADRAO).replace(/[.,]/g, ".")).toBe(
+          `${taxa.toFixed(1)}%`
+        );
       }
     }
   });
@@ -1125,15 +1161,16 @@ describe("a convenção de formatação", () => {
     // Antes, `formatarUnidades` comparava o texto contra "0,00": o separador
     // estava no fluxo de controle, e trocá-lo faria o zero voltar a receber
     // sinal. As bordas abaixo são as mesmas de `ehZero`.
-    expect(formatarUnidades(0)).toBe("0.00u");
-    expect(formatarUnidades(-0)).toBe("0.00u");
-    expect(formatarUnidades(0.004)).toBe("0.00u");
-    expect(formatarUnidades(-0.004)).toBe("0.00u");
-    expect(formatarUnidades(0.005)).toBe("+0.01u");
-    expect(formatarUnidades(-0.005)).toBe("-0.01u");
+    expect(formatarUnidades(0, IDIOMA_PADRAO)).toBe("0.00u");
+    expect(formatarUnidades(-0, IDIOMA_PADRAO)).toBe("0.00u");
+    expect(formatarUnidades(0.004, IDIOMA_PADRAO)).toBe("0.00u");
+    expect(formatarUnidades(-0.004, IDIOMA_PADRAO)).toBe("0.00u");
+    expect(formatarUnidades(0.005, IDIOMA_PADRAO)).toBe("+0.01u");
+    expect(formatarUnidades(-0.005, IDIOMA_PADRAO)).toBe("-0.01u");
     for (const u of [0, -0, 0.0049, -0.0049, 0.005, -0.005, 1, -1, 1000, -1000]) {
       expect(
-        formatarUnidades(u).startsWith("+") || formatarUnidades(u).startsWith("-")
+        formatarUnidades(u, IDIOMA_PADRAO).startsWith("+") ||
+          formatarUnidades(u, IDIOMA_PADRAO).startsWith("-")
       ).toBe(!ehZero(u));
     }
   });
@@ -1217,9 +1254,9 @@ describe("degrauDoEixo", () => {
   it("o número devolvido é o que vai impresso, e não o de entrada", () => {
     const { degrau, valor, casas } = degrauDoEixo(5_018_800, DINHEIRO);
     expect(degrau).toBe("milhao");
-    expect(formatarDecimal(valor, casas)).toBe("5.0");
+    expect(formatarDecimal(valor, IDIOMA_PADRAO, casas)).toBe("5.0");
     // O defeito que a #272 abriu, do outro lado: seis dígitos antes da letra.
-    expect(formatarDecimal(5_018_800 / 1_000, 1)).toBe("5018.8");
+    expect(formatarDecimal(5_018_800 / 1_000, IDIOMA_PADRAO, 1)).toBe("5018.8");
   });
 
   it("nenhum degrau escreve número que não cabe, até o teto da escada", () => {
@@ -1235,7 +1272,7 @@ describe("degrauDoEixo", () => {
       for (let v = 1; v < 1e10; v = Math.ceil(v * 1.07)) {
         for (const valor of [v, -v, v - 0.05, v + 0.04]) {
           const { valor: saiu, casas } = degrauDoEixo(valor, casasDoExato);
-          const impresso = Math.abs(Number(formatarDecimal(saiu, casas)));
+          const impresso = Math.abs(Number(formatarDecimal(saiu, IDIOMA_PADRAO, casas)));
           expect(impresso, `${valor} saiu como ${impresso}`).toBeLessThan(1000);
         }
       }
@@ -1269,19 +1306,19 @@ describe("cadeiaDoNumero", () => {
   it("difere das cadeias que os cartões montavam à mão", () => {
     // Contagem: `String(n)` não põe o separador de milhar que o Intl põe.
     expect(String(1663)).toBe("1663");
-    expect(cadeiaDoNumero({ value: 1663 })).toBe("1,663");
+    expect(cadeiaDoNumero({ value: 1663, locales: LOCALE })).toBe("1,663");
 
     // ROI positivo: o "+" só aparece depois do Intl, com o FORMATO_ROI.
     expect(`${(1.67).toFixed(2)}%`).toBe("1.67%");
-    expect(cadeiaDoNumero({ value: 1.67, format: FORMATO_ROI, suffix: "%" })).toBe(
-      "+1.67%"
-    );
+    expect(
+      cadeiaDoNumero({ value: 1.67, format: FORMATO_ROI, suffix: "%", locales: LOCALE })
+    ).toBe("+1.67%");
 
     // O negativo nunca teve o defeito: o toFixed já traz o sinal.
     expect(`${(-1.67).toFixed(2)}%`).toBe("-1.67%");
-    expect(cadeiaDoNumero({ value: -1.67, format: FORMATO_ROI, suffix: "%" })).toBe(
-      "-1.67%"
-    );
+    expect(
+      cadeiaDoNumero({ value: -1.67, format: FORMATO_ROI, suffix: "%", locales: LOCALE })
+    ).toBe("-1.67%");
   });
 
   it("é o mesmo que o NumeroAnimado escreve no sr-only", () => {
@@ -1289,19 +1326,37 @@ describe("cadeiaDoNumero", () => {
     // aqui divergir do de lá, as duas cadeias voltam a existir.
     const fonte = readFileSync("src/components/NumeroAnimado.tsx", "utf8");
     expect(fonte).toContain("cadeiaDoNumero({ value, locales, format, prefix, suffix })");
-    expect(fonte).toContain("locales = LOCALE_DOS_NUMEROS");
     expect(fonte).toContain('prefix = ""');
     expect(fonte).toContain('suffix = ""');
   });
 
-  it("usa o locale dos números quando não lhe dão um", () => {
-    expect(cadeiaDoNumero({ value: 1234.5 })).toBe(
-      new Intl.NumberFormat(LOCALE_DOS_NUMEROS).format(1234.5)
+  /**
+   * O `locales` deixou de ser propriedade com valor por omissão (#468).
+   *
+   * Antes o componente aceitava `locales` de fora e caía num padrão fixo; como
+   * ninguém o passava, o padrão é que mandava — e virar o idioma da tela não
+   * mexia no número. Agora ele sai do idioma, dentro do componente.
+   *
+   * A trava cobra o nome que **recebe** o idioma, e não só a palavra
+   * `localeDosNumeros`: a linha de importação sozinha satisfaria a palavra, e
+   * trocar a chamada por um locale datilografado passaria calado.
+   */
+  it("o NumeroAnimado tira o locale do idioma da tela, não de uma prop", () => {
+    const fonte = readFileSync("src/components/NumeroAnimado.tsx", "utf8");
+    expect(fonte).toContain("const locales = localeDosNumeros(useIdioma());");
+    expect(fonte).not.toContain("locales?:");
+  });
+
+  it("escreve no locale que lhe dão", () => {
+    expect(cadeiaDoNumero({ value: 1234.5, locales: LOCALE })).toBe(
+      new Intl.NumberFormat(LOCALE).format(1234.5)
     );
   });
 
   it("prefixo e sufixo entram colados, nas pontas", () => {
-    expect(cadeiaDoNumero({ value: 7, prefix: "~", suffix: "%" })).toBe("~7%");
+    expect(cadeiaDoNumero({ value: 7, prefix: "~", suffix: "%", locales: LOCALE })).toBe(
+      "~7%"
+    );
   });
 });
 
@@ -1347,7 +1402,9 @@ describe("quem pode medir o degrau", () => {
     // A linha inteira, e não só os dois nomes: `tamanhoDoValor(outraCoisa)` ao
     // lado de um `cadeiaDoNumero` qualquer passaria por uma busca mais frouxa.
     const fonte = readFileSync("src/components/ValorGrande.tsx", "utf8");
-    expect(fonte).toContain("tamanhoDoValor(cadeiaDoNumero(numero), compacto)");
+    expect(fonte).toContain(
+      "tamanhoDoValor(cadeiaDoNumero({ ...numero, locales }), compacto)"
+    );
     expect(fonte).toContain("<NumeroAnimado {...numero} />");
   });
 });
