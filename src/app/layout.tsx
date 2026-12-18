@@ -5,12 +5,9 @@ import { textoDaMoldura } from "@/texto/moldura";
 import { textoDasRotas } from "@/texto/rotas";
 import { SCRIPT_TEMA_INICIAL } from "@/lib/tema";
 import type { Metadata, Viewport } from "next";
-import { Fragment } from "react";
 import { DM_Serif_Display, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { Navigation } from "@/components/Navigation";
 import { ProvedorDeMovimento } from "@/components/ProvedorDeMovimento";
-import { Footer } from "@/components/Footer";
 import { UnidadeProvider } from "@/hooks/useUnidade";
 import { Analytics } from "@vercel/analytics/next";
 import { MEDIR_AUDIENCIA } from "@/lib/bandeiras";
@@ -41,7 +38,11 @@ const jetbrainsMono = JetBrains_Mono({
 const { titulo: TITULO, descricao: DESCRICAO } = textoDasRotas(IDIOMA_PADRAO).home;
 
 /**
- * O layout raiz: quem desenha `<html>`, `<body>` e a moldura do site.
+ * O layout raiz: quem desenha `<html>` e `<body>`.
+ *
+ * A moldura visível saiu daqui na #511 e vive agora em
+ * `[locale]/layout.tsx` e em `not-found.tsx` — o porquê está no
+ * comentário junto ao `<body>`, mais abaixo neste arquivo.
  *
  * ## Por que ele está aqui, e não em `[locale]/layout.tsx`
  *
@@ -57,8 +58,12 @@ const { titulo: TITULO, descricao: DESCRICAO } = textoDasRotas(IDIOMA_PADRAO).ho
  * WhatsApp, do Slack) o 404 era uma página branca anunciada como a home. Medido
  * com `curl`, não suposto: o teste de tela passava porque o navegador hidrata.
  *
- * Com o layout aqui, `/_not-found` volta a ser gerado no build, completo, e
- * `[locale]/layout.tsx` fica só com o que depende do idioma.
+ * Com o layout aqui, `/_not-found` volta a ser gerado no build, completo.
+ *
+ * O que `[locale]/layout.tsx` tem mudou na #511: deixou de devolver
+ * `children` pelado e passou a desenhar a moldura visível. O que fica
+ * nesta raiz é o que o `/_not-found` também precisa — e aquela rota não
+ * atravessa o segmento do idioma.
  *
  * ## O que isto NÃO consertou: a #390
  *
@@ -172,27 +177,23 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           {textoDaMoldura(IDIOMA_PADRAO).pularParaConteudo}
         </a>
+        {/* A moldura visível — `Navigation`, `<main id="conteudo">` e `Footer` —
+            saiu daqui na #511 e vive agora em `[locale]/layout.tsx` e em
+            `not-found.tsx`. O motivo é que quem está fora do segmento
+            `[locale]` não vê o parâmetro da rota, e por isso o rodapé não
+            conseguia seguir o idioma.
+
+            O que fica aqui é o que o `/_not-found` também precisa e o que não
+            depende de idioma de rota: `<html>`, o script de tema, o `<body>`,
+            o `<noscript>`, o atalho de pular, os dois provedores e o contador.
+
+            O `lang` continua a sair de `IDIOMA_PADRAO`, e isso é medido e não
+            esquecimento: no Next 15.5.29 não há arranjo suportado que dê o
+            idioma da rota a este arquivo e mantenha o `/_not-found` inteiro.
+            As quatro tentativas e o que cada uma quebra estão na #511. Por
+            isso `src/app/layout.tsx` **continua** em `PENDENTES`. */}
         <ProvedorDeMovimento>
-          <UnidadeProvider>
-            <Navigation />
-            <main id="conteudo" className="flex-1">
-              {/* O Fragment com chave não é enfeite (#86). Este `children` é o
-                  roteador do Next, que recebe o componente do error.tsx como
-                  propriedade: se o chunk dele ainda não carregou quando o React
-                  chega aqui, o elemento fica pendente e a hidratação suspende.
-                  Suspendendo direto no <main>, o React do Next 15 às vezes
-                  retoma sem voltar o cursor e acusa o erro 418 de hidratação
-                  (react/react#37584); no Fragment, que vira nó próprio, retomar
-                  não mexe no cursor. Sem a chave o React desfaz o Fragment e o
-                  defeito volta. Vale o mesmo para um error.tsx num segmento
-                  cujo layout ponha `children` dentro de um elemento HTML.
-                  Pode sair quando o react-dom embutido no Next já tiver
-                  `popHydrationStateOnInterruptedWork` (react/react#35494, no
-                  react-dom 19.3.0). */}
-              <Fragment key="pagina">{children}</Fragment>
-            </main>
-            <Footer />
-          </UnidadeProvider>
+          <UnidadeProvider>{children}</UnidadeProvider>
         </ProvedorDeMovimento>
         {/* A contagem de visitas (#428). Fica no fim do `<body>`, depois do
             conteúdo, porque é a única coisa aqui que não é página: assim ela

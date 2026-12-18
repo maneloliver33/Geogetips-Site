@@ -5,13 +5,14 @@ import { ROTA } from "./rotas";
  * A hidratação não pode quebrar por causa da ordem em que os chunks carregam
  * (#86).
  *
- * O `children` do layout raiz é o roteador do Next, que recebe o componente do
- * `error.tsx` como propriedade. Se o chunk dele ainda não carregou quando o
+ * O `children` do layout do idioma (`src/app/[locale]/layout.tsx`) é o
+ * roteador do Next, que recebe o componente do `error.tsx` como propriedade.
+ * Era o do layout raiz até a #511 descer a moldura para dentro do segmento. Se o chunk dele ainda não carregou quando o
  * React chega ao `<main>`, o elemento fica pendente e a hidratação suspende
  * ali. Suspendendo direto num elemento HTML, o React do Next 15 às vezes
  * retoma esse elemento sem voltar o cursor de hidratação, acusa o erro 418 e
- * remonta a página inteira (react/react#37584). O Fragment com chave no layout
- * tira a suspensão do `<main>`.
+ * remonta a página inteira (react/react#37584). O Fragment com chave que
+ * embrulha o `children` tira a suspensão do `<main>`.
  *
  * O defeito é uma corrida: o chunk precisa ficar pronto exatamente no
  * intervalo em que o React cede a vez. Mesmo atrasando o chunk de propósito,
@@ -154,7 +155,9 @@ for (const caminho of TELAS) {
       }
     }
     // Se isto falhar, ponha um Fragment com chave entre o elemento e o filho,
-    // como no <main> do layout raiz. Depois de atualizar o Next: se o
+    // como no <main> de src/app/[locale]/layout.tsx — que é onde o exemplo
+    // vivo mora desde a #511, e já não no layout raiz. Depois de atualizar o
+    // Next: se o
     // react-dom embutido já tiver `popHydrationStateOnInterruptedWork` (React
     // 19.3+), o Fragment e este teste podem sair.
     expect(problemas, "elemento HTML com filho que espera chunk").toEqual([]);

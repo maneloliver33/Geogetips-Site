@@ -18,7 +18,8 @@ import { type Chave, ROTA } from "./rotas";
  * Para o painel-ponte isso era irremediável: era HTML do `HtmlService`, não
  * subia nesta máquina nem no CI, e não havia endereço para abrir — e por isso o
  * verificador existia. O painel saiu na #309. **Para o site nunca foi
- * irremediável**: ele sobe aqui, em toda rota, e o rodapé vem do layout raiz. A
+ * irremediável**: ele sobe aqui, em toda rota, e o rodapé vem da moldura que
+ * `[locale]/layout.tsx` desenha (do layout raiz até a #511). A
  * tela pintada está de graça, esperando ser conferida, e é esta varredura.
  *
  * ## As frases são datilografadas, de propósito
@@ -83,7 +84,14 @@ const EXIGIDO = [
  */
 const PISO_DA_FONTE = 10;
 
-/** Todas as rotas do site. O rodapé vem do layout raiz, então são todas. */
+/**
+ * Todas as rotas do site. Todas têm rodapé, então são todas.
+ *
+ * Até a #511 era "o rodapé vem do layout raiz". Agora vem de
+ * `[locale]/layout.tsx`, e estas chaves estão todas sob `/en` — ou seja, sob
+ * aquele layout. Uma rota futura fora do segmento do idioma não herdaria o
+ * rodapé, e teria de o desenhar como o `not-found.tsx` desenha.
+ */
 const TODAS = Object.keys(ROTA) as Chave[];
 
 for (const chave of TODAS) {

@@ -1,5 +1,5 @@
 import { SeletorIdioma } from "@/components/SeletorIdioma";
-import { IDIOMA_PADRAO } from "@/lib/caminhos";
+import type { Idioma } from "@/lib/caminhos";
 import { Table2 } from "lucide-react";
 import { LinkInterno } from "@/components/LinkInterno";
 import { MarcaG } from "@/components/MarcaG";
@@ -12,28 +12,57 @@ import { textoDaMoldura } from "@/texto/moldura";
 // Lido no idioma padrão: a casca da raiz não vê parâmetro de segmento, e
 // `headers()` aqui tornaria todas as páginas dinâmicas. Está preso pela lista
 // `PENDENTES` de `src/lib/caminhos.test.ts`, que acusa no segundo idioma.
-const T = textoDaMoldura(IDIOMA_PADRAO);
+//
+// Saiu de lá na #511: o rodapé passou a receber o idioma por propriedade, e o
+// que o prendia nunca foi o corpo dele — era **o pai**. Desenhado no layout da
+// raiz, ele não via o parâmetro da rota, porque quem está fora do segmento
+// `[locale]` não o vê. Agora quem o desenha é `[locale]/layout.tsx`, que vê.
+//
+// Servidor com propriedade, e não componente de cliente com `useIdioma()`: é o
+// padrão que a #507 usou para `AvisoDados` e `Telegram`, e não manda a prosa
+// do rodapé para o pacote do cliente.
+function linksDoRodape(idioma: Idioma) {
+  const T = textoDaMoldura(idioma);
+  // O nome `LINKS` é exigido por `Footer.test.ts`, que lê este arquivo como
+  // texto e ancora nele. Devolver o array direto deixaria aquela trava cega, e
+  // ela avisou: três provas vermelhas quando o nome saiu (#511).
+  const LINKS = [
+    { label: T.rotas.painel, href: caminho("painel", idioma) },
+    { label: T.rotas.apostas, href: caminho("apostas", idioma) },
+    { label: T.rotas.historico, href: caminho("historico", idioma) },
+    { label: T.rotas.adms, href: caminho("adms", idioma) },
+    { label: T.rotas.estatisticas, href: caminho("estatisticas", idioma) },
+    { label: T.rotas.perguntas, href: caminho("perguntas", idioma) },
+    // A tela da #13, quando a bandeira liga — `src/lib/bandeiras.ts`. Antes dos
+    // dois documentos de propósito: link jurídico fecha a fila, e a tela de
+    // produto entra junto das outras telas, que é o que ela é.
+    ...(MOSTRAR_PRODUTOS
+      ? [{ label: T.rotas.produtos, href: caminho("produtos", idioma) }]
+      : []),
+    // Os dois documentos (#312). Na mesma fila que o resto, e não numa segunda
+    // lista: um segundo `<nav>` no rodapé pediria outro rótulo de região e daria
+    // ao leitor de tela dois pontos de referência onde há um. O rodapé é a única
+    // superfície que os lista — fora do menu de cima e fora dos atalhos do 404.
+    { label: T.rotas.termos, href: caminho("termos", idioma) },
+    { label: T.rotas.privacidade, href: caminho("privacidade", idioma) },
+  ];
 
-const LINKS = [
-  { label: T.rotas.painel, href: caminho("painel") },
-  { label: T.rotas.apostas, href: caminho("apostas") },
-  { label: T.rotas.historico, href: caminho("historico") },
-  { label: T.rotas.adms, href: caminho("adms") },
-  { label: T.rotas.estatisticas, href: caminho("estatisticas") },
-  { label: T.rotas.perguntas, href: caminho("perguntas") },
-  // A tela da #13, quando a bandeira liga — `src/lib/bandeiras.ts`. Antes dos
-  // dois documentos de propósito: link jurídico fecha a fila, e a tela de
-  // produto entra junto das outras telas, que é o que ela é.
-  ...(MOSTRAR_PRODUTOS ? [{ label: T.rotas.produtos, href: caminho("produtos") }] : []),
-  // Os dois documentos (#312). Na mesma fila que o resto, e não numa segunda
-  // lista: um segundo `<nav>` no rodapé pediria outro rótulo de região e daria
-  // ao leitor de tela dois pontos de referência onde há um. O rodapé é a única
-  // superfície que os lista — fora do menu de cima e fora dos atalhos do 404.
-  { label: T.rotas.termos, href: caminho("termos") },
-  { label: T.rotas.privacidade, href: caminho("privacidade") },
-];
+  return LINKS;
+}
 
-export function Footer() {
+type Props = {
+  /**
+   * O idioma da moldura. O `/_not-found` passa `IDIOMA_PADRAO` de propósito:
+   * aquela rota não tem segmento de idioma para ler, e o docblock de
+   * `useIdioma` nomeia esse caso.
+   */
+  idioma: Idioma;
+};
+
+export function Footer({ idioma }: Props) {
+  const T = textoDaMoldura(idioma);
+  const LINKS = linksDoRodape(idioma);
+
   return (
     <footer className="border-t border-tinta/[0.07] bg-[var(--bg-alt)] mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-7">

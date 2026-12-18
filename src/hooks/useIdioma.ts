@@ -16,8 +16,14 @@ import { type Idioma, IDIOMA_PADRAO, idiomaPublicado } from "@/lib/caminhos";
  * Um provedor seria mais um componente na árvore para carregar um dado que o
  * Next já carrega. `useParams` enxerga os parâmetros da **rota casada**, e não
  * os do layout que desenhou o componente — então ela serve também para
- * `Navigation`, que é desenhado pelo layout da raiz, acima de `[locale]`, e
- * ainda assim vê o `locale` da rota em que a pessoa está.
+ * `Navigation`, que é desenhado em dois sítios: `[locale]/layout.tsx`, dentro
+ * do segmento, e `not-found.tsx`, fora dele. Nos dois, o gancho vê o `locale`
+ * da rota em que a pessoa está, sem o componente receber propriedade nenhuma.
+ *
+ * Até a #511 o `Navigation` vinha só do layout da raiz, acima de `[locale]`, e
+ * era esse o exemplo escrito aqui. A moldura desceu para dentro do segmento, e
+ * o argumento não mudou: `useParams` lê a rota casada, não o layout que
+ * desenhou.
  *
  * ## Por que a reserva existe, e por que ela não é desculpa
  *

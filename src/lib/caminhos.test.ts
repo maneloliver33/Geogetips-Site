@@ -522,7 +522,13 @@ describe("destinoDoIdioma", () => {
  * completa.
  */
 const PENDENTES = [
-  "src/components/Footer.tsx — os nove links do rodapé, e o dicionário da moldura",
+  // O `Footer.tsx` saiu daqui na #511: passou a receber o idioma por
+  // propriedade de `[locale]/layout.tsx`, que vê o parâmetro da rota. O que o
+  // prendia nunca foi o corpo dele, era o pai.
+  //
+  // O `not-found.tsx` **fica**, e por motivo diferente do de antes: ele agora
+  // desenha a moldura, mas a rota `/_not-found` não tem segmento de idioma
+  // para ler. `IDIOMA_PADRAO` ali é a resposta certa, não uma dívida.
   "src/app/not-found.tsx — os seis atalhos, o botão de voltar, e dois dicionários",
   "src/app/layout.tsx — o `lang` do <html>, e os dicionários de moldura e de rotas",
   // As que a #444 trouxe: lugares onde o dicionário é lido no idioma padrão
@@ -570,8 +576,13 @@ const PENDENTES = [
  * `src/app/layout.tsx` tem **três** leituras que a varredura vê, e só uma é o
  * `lang`: a `textoDasRotas` dos metadados, a `textoEm` do `lang` e a
  * `textoDaMoldura` do atalho "pular para o conteúdo". Desculpar o arquivo
- * desculparia as três, e as outras duas saem no dia em que a moldura descer
- * para dentro do segmento — que é o resto da #511, e continua por fazer.
+ * desculparia as três.
+ *
+ * A moldura desceu para dentro do segmento na #511, e as outras duas **não**
+ * saíram — a previsão escrita aqui antes estava errada. Elas ficam porque o
+ * que as prende não é a moldura: os metadados e o atalho de pular moram no
+ * layout da raiz, e um layout de raiz nunca vê o parâmetro do segmento. Sair
+ * daqui exigiria tirá-los da raiz, e a raiz é o que o `/_not-found` tem.
  *
  * Por isso a desculpa é um padrão de fonte, e não um nome de arquivo. A prova
  * logo abaixo cobra que o padrão ainda case alguma coisa: desculpa que já não
@@ -933,7 +944,10 @@ describe("o que o segundo idioma vai cobrar", () => {
  * **datilografado** de `e2e/rotas.ts`, que não importa de `src/` de propósito.
  * Quem mexer no `SLUG` e esquecer aquele arquivo fica verde dos dois lados. E
  * `conformidade-na-tela` também não pega, por um motivo preciso: **o 404 desenha
- * o rodapé**, porque ele vem do layout da raiz.
+ * o rodapé**. Vinha do layout da raiz até a #511; hoje é uma linha escrita no
+ * próprio `src/app/not-found.tsx`. O facto que esta trava precisa continua de
+ * pé, mas por decisão daquele arquivo, e não por herança — tirar o rodapé de lá
+ * tornaria esta explicação falsa.
  *
  * ### Por que no disco, e não por rota pedida
  *
