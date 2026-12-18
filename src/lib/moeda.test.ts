@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 import { IDIOMA_PADRAO } from "./caminhos";
 import { MOEDA_PADRAO, casasDaMoeda, formatarReais } from "./format";
@@ -12,6 +14,48 @@ import { MOEDAS, type Moeda, ehMoeda, moedaGuardada, nomeDaMoeda } from "./moeda
  * trigrama e escreve lixo, ou recusa o que não é trigrama e derruba a página.
  */
 describe("a lista de moedas", () => {
+  it("nenhuma prosa volta a afirmar o tamanho da lista do ICU (#528)", () => {
+    // O 162 que estava escrito aqui e no docblock de `moeda.ts` não é um
+    // número do projeto: é o tamanho de `Intl.supportedValuesOf("currency")`,
+    // que vem da versão do ICU do runtime. Muda numa actualização de Node sem
+    // ninguém tocar no repositório, e nenhuma prova o acusaria — a desta
+    // bateria usa a lista como peneira, de propósito, sem medir o tamanho dela.
+    //
+    // A cerca da #513 não o apanha porque mede contagem de **linhas de
+    // arquivo**, e está declarado no PR dela que o deixa passar.
+    //
+    // As quebras de comentário são desfeitas antes de medir, como lá: uma
+    // frase partida em duas linhas com ` * ` no meio escapou à primeira versão
+    // daquela cerca, e passou verde com o defeito ainda no lugar.
+    //
+    // O que fica permitido é a nota datada — "Era 162 em 18/12/2026" —, onde
+    // o número é história e não afirmação. Ela não casa com o padrão por
+    // não trazer a unidade colada.
+    //
+    // O `[\s*\`]{0,4}` entre o número e a unidade não é zelo: a primeira
+    // versão desta cerca exigia espaço directo, e **passou verde** quando eu
+    // repus o defeito original — onde o número vinha em negrito de markdown,
+    // com os asteriscos entre ele e a palavra. A cerca parava nos asteriscos e
+    // seguia em frente. Medido, não imaginado.
+    //
+    // Por isso também não se escreve aqui o texto velho tal e qual: a própria
+    // cerca o leria e reprovaria este arquivo. Já aconteceu, nesta linha.
+    const arquivos = ["src/lib/moeda.ts", "src/lib/moeda.test.ts"];
+
+    const culpados = arquivos
+      .map((f) => [f, readFileSync(f, "utf8").replace(/\n\s*\*/g, " ")] as const)
+      .filter(([, prosa]) =>
+        /\b\d+[\s*`]{0,4}(?:códigos|opções|moedas|linhas)\b/.test(prosa)
+      )
+      .map(([f]) => f);
+
+    expect(
+      culpados,
+      "prosa que afirma um tamanho que o ICU decide, e cerca nenhuma mede:\n" +
+        `- ${culpados.join("\n- ")}`
+    ).toEqual([]);
+  });
+
   it("é o que diz ser: trinta e sete códigos ISO, sem repetição", () => {
     expect(MOEDAS.length).toBe(37);
     expect(new Set(MOEDAS).size).toBe(MOEDAS.length);
@@ -32,8 +76,8 @@ describe("a lista de moedas", () => {
     // A peneira que o `Intl.NumberFormat` NÃO faz: ele aceita qualquer
     // trigrama e escreve `XYZ 1,234.50` sem reclamar, então um código
     // datilografado errado na lista passaria por todos os outros testes deste
-    // arquivo. `supportedValuesOf` é a lista do CLDR — 162 códigos, sem `XYZ`
-    // — e serve de peneira aqui, no teste, onde um dígito trocado tem de ficar
+    // arquivo. `supportedValuesOf` é a lista do CLDR — que não tem `XYZ` — e
+    // serve de peneira aqui, no teste, onde um dígito trocado tem de ficar
     // vermelho. Fora daqui o site não a usa: ver o docblock de `moeda.ts`.
     const iso = Intl.supportedValuesOf("currency");
     expect(iso).not.toContain("XYZ");

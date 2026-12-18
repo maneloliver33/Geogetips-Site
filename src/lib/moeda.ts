@@ -6,16 +6,21 @@ import { MOEDA_PADRAO } from "./format";
  *
  * ## Por que uma lista curada, se o `Intl` tem a dele
  *
- * `Intl.supportedValuesOf("currency")` existe e devolve **162** códigos, e é
- * tentador usá-lo. Três motivos para não:
+ * `Intl.supportedValuesOf("currency")` existe e devolve a lista inteira do
+ * CLDR, e é tentador usá-lo. Três motivos para não:
  *
  * 1. **Ele não dá tipo.** Devolve `string[]`, então `Moeda` seria `string` e
  *    `ehMoeda` não seria guarda de tipo nenhuma. É o `as const` daqui que faz
  *    o `tsc` recusar `formatarValor` com moeda que o seletor não oferece, e
  *    que faz o `<select>` ser exaustivo por construção.
- * 2. **162 opções não são um menu.** Quem só quer dizer "euro" rola uma lista
- *    de 162 linhas. Trinta e sete já é muito; 162 é uma tabela de referência
- *    disfarçada de controle.
+ * 2. **O CLDR inteiro não é um menu.** Quem só quer dizer "euro" rolaria
+ *    uma lista de mais de uma centena de linhas. Trinta e sete já é muito; o
+ *    CLDR é uma tabela de referência disfarçada de controle.
+ *
+ *    O tamanho exacto dessa lista não se escreve aqui de propósito (#528):
+ *    ele vem da versão do ICU do runtime, muda numa actualização de Node sem
+ *    ninguém tocar no repositório, e não há prova que o acuse. Era 162 em
+ *    18/12/2026, e o argumento não precisa do número para se sustentar.
  * 3. **A lista decide o que o resto do código precisa aguentar** — e é o
  *    motivo que vale mais, porque é medido. Ver a seção seguinte.
  *
