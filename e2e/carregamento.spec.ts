@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dadoDoPainel } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
@@ -75,7 +76,14 @@ test("trocar de aba troca o conteúdo pelo esqueleto", async ({ page }) => {
     .locator("option")
     .evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
   const outra = valores.find((v) => v !== atual);
-  test.skip(!outra, "a planilha de demonstração só tem uma aba");
+  // Pelo dado, e não pela tela (#541): se a API serve mais de uma aba e o
+  // seletor só desenha uma, isso é defeito e não motivo para saltar.
+  const { quantasAbas } = await dadoDoPainel(page);
+  test.skip(quantasAbas < 2, "o dado só trouxe uma aba");
+  expect(
+    outra,
+    "a API serve mais de uma aba e o seletor só desenha uma (#541)"
+  ).toBeTruthy();
 
   await seletor.selectOption(outra as string);
   await expect(page.locator(".animate-shimmer").first()).toBeVisible();

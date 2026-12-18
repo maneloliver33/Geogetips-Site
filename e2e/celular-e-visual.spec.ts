@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { dadoDoPainel, intervaloDaTela } from "./ajudantes";
 import { ROTA, fim } from "./rotas";
 
 /**
@@ -260,9 +261,8 @@ test("intervalo invertido se explica e se conserta num clique", async ({ page })
 
   const de = page.locator("#periodo-de");
   const ate = page.locator("#periodo-ate");
-  const primeiro = await de.getAttribute("min");
-  const ultimo = await ate.getAttribute("max");
-  test.skip(!primeiro || !ultimo, "a aba não trouxe datas");
+  test.skip(!(await dadoDoPainel(page)).temDatas, "o dado da aba não trouxe datas");
+  const { primeiro, ultimo } = await intervaloDaTela(page);
 
   await de.fill(ultimo as string);
   await ate.fill(primeiro as string);
