@@ -101,7 +101,10 @@ export default defineConfig({
   // Antes da primeira tela: a suíte está medindo o build deste diretório, e
   // desta edição? Roda depois de o `webServer` subir — medido no 1.65.1 —, e
   // é por isso que ela pode perguntar ao servidor em vez de ao disco (#189).
-  globalSetup: "./scripts/conferir-build-da-suite.mjs",
+  // Dois, e **nesta ordem**: conferir que o servidor serve o build de agora
+  // vem antes de aquecer, porque aquecer um servidor errado é só perder tempo
+  // com mais convicção (#133).
+  globalSetup: ["./scripts/conferir-build-da-suite.mjs", "./e2e/aquecimento.ts"],
   testDir: "./e2e",
   // Um navegador só. O site não usa nada que o Chromium renderize diferente do
   // resto, e três navegadores triplicariam o tempo do CI sem achar mais nada.

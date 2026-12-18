@@ -60,16 +60,6 @@ for (const idioma of IDIOMAS_DA_SUITE) {
     test(`o idioma declarado é o idioma do texto: ${idioma} ${chave}`, async ({
       page,
     }) => {
-      // Estas provas passaram a ser as primeiras do primeiro arquivo da suíte
-      // em ordem alfabética, e por isso são elas que absorvem a partida fria
-      // do servidor — a #133, medida em duas entregas antes desta: a primeira
-      // navegação de uma rodada fria passa de 30 s e as seguintes voltam para
-      // a casa dos 400-800 ms.
-      //
-      // `test.slow()` triplica o limite em vez de mascarar: página realmente
-      // quebrada continua reprovando, só que depois de 90 s. Tirar isto quando
-      // a #133 fechar.
-      test.slow();
       await page.goto(endereco);
       const lang = await page.locator("html").getAttribute("lang");
       const texto = (await page.locator("main").innerText()).toLowerCase();
