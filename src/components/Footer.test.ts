@@ -206,17 +206,34 @@ function classificarEntradas(fonte: string, abridor: string, onde: string) {
       naoLidos: [`${abridor} não existe em ${onde}`],
     };
 
-  const corpo = fonte.slice(inicio + abridor.length, fonte.indexOf("\n];", inicio));
+  // O fecho acha-se pelo **recuo do próprio abridor**, e não por `"\n];"`.
+  // Procurar o fecho na coluna zero valia enquanto a lista morava no escopo do
+  // módulo; na #511 o rodapé passou a montá-la dentro de uma função, para
+  // receber o idioma, e o fecho recuou dois espaços. `indexOf("\n];")` passou a
+  // apanhar o fecho de outra coisa mais abaixo — ou nenhum.
+  //
+  // Medir o recuo é o mesmo princípio que `porEntrada` já usa, e pela mesma
+  // razão: recuo é o que o formatador mexe, e a trava tem de seguir o que ele
+  // produz em vez de uma forma que ela deseja.
+  const linhaDoAbridor = fonte.lastIndexOf("\n", inicio) + 1;
+  const recuo = fonte.slice(linhaDoAbridor, inicio).match(/^\s*/)?.[0] ?? "";
+  const fecho = fonte.indexOf(`\n${recuo}];`, inicio);
+  const corpo = fonte.slice(inicio + abridor.length, fecho < 0 ? undefined : fecho);
 
   const chaves: string[] = [];
   const condicionais: string[] = [];
   const naoLidos: string[] = [];
   for (const entrada of porEntrada(corpo)) {
-    // O segundo argumento é opcional na regex porque é opcional no código: o
-    // menu passou a escrever `caminho(chave, idioma)` na #501, e o rodapé ainda
-    // escreve `caminho(chave)` — ele é componente de servidor desenhado pelo
-    // `layout.tsx`, que fica fora do segmento `[locale]`, e por isso continua em
-    // `PENDENTES`. Quando ele também passar, a regex não precisa de voltar aqui.
+    // O segundo argumento é opcional na regex porque já foi opcional no código: o
+    // menu passou a escrever `caminho(chave, idioma)` na #501, e o rodapé só na
+    // #511, quando deixou de ser desenhado pelo layout da raiz e passou a receber
+    // o idioma por propriedade de `[locale]/layout.tsx`. Hoje as duas listas
+    // escrevem o segundo argumento, e o rodapé saiu de `PENDENTES`.
+    //
+    // O grupo fica opcional mesmo assim: tirá-lo faria esta trava exigir uma
+    // forma em vez de a medir, e a próxima lista de moldura a nascer — ou uma
+    // que volte a não ter idioma de rota, como teria uma no `/_not-found` —
+    // cairia em `naoLidos` sem haver defeito nenhum.
     //
     // Sem o grupo opcional, a entrada do menu deixava de casar e caía em
     // `naoLidos` — que é falha alta, e não silêncio. Foi assim que a #501 soube

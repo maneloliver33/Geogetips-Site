@@ -647,14 +647,20 @@ desestruturação um padrão pode referir nome ligado antes no mesmo molde, e
 
 ### O que ficou no padrão, e está preso
 
-Seis arquivos continuam escolhendo pelo `IDIOMA_PADRAO`, agora **escrito** em
-vez de implícito. Eram sete até a #454 tirar a calculadora de lá:
+Cinco arquivos continuam escolhendo pelo `IDIOMA_PADRAO`, agora **escrito** em
+vez de implícito. Eram sete até a #454 tirar a calculadora de lá, e seis até a
+#511 tirar o rodapé:
 
-- `src/app/layout.tsx`, `src/app/not-found.tsx`, `src/app/opengraph-image.tsx`,
-  `src/components/Footer.tsx` — a casca da raiz. Um layout de raiz não vê
-  parâmetro de segmento, e `headers()` ali tornaria todas as páginas dinâmicas.
-  Mover a moldura para dentro de `[locale]` tiraria cabeçalho e rodapé de
-  `/_not-found`, que hoje funciona.
+- `src/app/layout.tsx`, `src/app/not-found.tsx`, `src/app/opengraph-image.tsx`
+  — a casca da raiz. Um layout de raiz não vê parâmetro de segmento, e
+  `headers()` ali tornaria todas as páginas dinâmicas.
+
+  Esta entrada previa que mover a moldura para dentro de `[locale]` tiraria
+  cabeçalho e rodapé do `/_not-found`. A #511 moveu-a e **isso não aconteceu**:
+  o `not-found.tsx` passou a desenhar a sua própria moldura, que é barato
+  porque o `Navigation` não recebe propriedade nenhuma e o rodapé aceita
+  `IDIOMA_PADRAO` — ali é a resposta certa, não uma dívida, porque aquela rota
+  não tem segmento de idioma para ler.
 - `src/components/AvisoDados.tsx`, `src/components/Telegram.tsx` — desenhados
   tanto por tela de idioma quanto pela casca.
 Escrever `IDIOMA_PADRAO` não é desistir: é o que faz a varredura de

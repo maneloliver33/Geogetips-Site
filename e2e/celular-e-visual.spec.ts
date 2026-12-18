@@ -249,6 +249,59 @@ test("a sonda e o idioma errado recebem o 404 com a casca do site", async ({
   expect((await request.get("/en")).status()).toBe(200);
 });
 
+/**
+ * A moldura do 404, nos bytes (#511).
+ *
+ * A #511 tirou `Navigation`, `<main>` e `Footer` do layout da raiz e pô-los em
+ * `[locale]/layout.tsx` — que a rota `/_not-found` **não atravessa**. Se o
+ * `not-found.tsx` deixar de os desenhar, o 404 perde o menu, o rodapé e o
+ * landmark, e nada mais o acusaria: as duas provas acima cobram `lang`,
+ * título e texto, e todas as três continuariam verdes.
+ *
+ * Medido nos bytes, e não pelo navegador, porque é a casca servida que
+ * importa: o rastreador e o robô de prévia de link não correm JS.
+ *
+ * Cobra `<footer` e não o papel `contentinfo`: o elemento não leva atributo de
+ * papel, e exigir um faria a prova pedir marcação que o site não escreve.
+ */
+test("o 404 traz o menu e o rodapé na casca, sem depender de JS", async ({ request }) => {
+  /** O rótulo do `<nav>` principal, como a casca o escreve. */
+  const rotuloDoMenu = (html: string) => html.match(/<nav[^>]*aria-label="([^"]+)"/)?.[1];
+
+  // O nome sai da **home**, e não datilografado aqui. A issue pede o `<nav>`
+  // principal "pelo nome", e escrever "Main navigation" na prova prendia-a ao
+  // inglês — a doença que a #453 e a #468 descrevem noutros sítios. Comparando
+  // as duas cascas, o nome é o que o site disser, no idioma que ele falar.
+  //
+  // A home é também o controle positivo: sem ela, uma mudança que tirasse a
+  // moldura de TODA a gente deixaria só o 404 vermelho, e a leitura seria "o
+  // 404 está partido" em vez de "a moldura saiu do site".
+  const home = await (await request.get("/en")).text();
+  const naHome = rotuloDoMenu(home);
+
+  expect(
+    naHome,
+    "a home perdeu o <nav> principal: a prova do 404 ficou sem régua"
+  ).toBeTruthy();
+  expect(home, "a home perdeu o rodapé").toMatch(/<footer[\s>]/);
+  expect(home, 'a home perdeu o <main id="conteudo">').toMatch(/<main[^>]*id="conteudo"/);
+
+  for (const endereco of ["/index.html", "/xx", "/nada.png"]) {
+    const resposta = await request.get(endereco);
+    expect(resposta.status(), endereco).toBe(404);
+    const html = await resposta.text();
+
+    expect(rotuloDoMenu(html), `${endereco}: o 404 perdeu o <nav> principal`).toBe(
+      naHome
+    );
+    expect(html, `${endereco}: o 404 perdeu o rodapé`).toMatch(/<footer[\s>]/);
+    expect(
+      html,
+      `${endereco}: o 404 perdeu o <main id="conteudo">, alvo do atalho de pular`
+    ).toMatch(/<main[^>]*id="conteudo"/);
+  }
+});
+
 test("intervalo invertido se explica e se conserta num clique", async ({ page }) => {
   await page.goto(ROTA.apostas);
   // Os campos existem antes dos dados, e os limites do calendário só chegam com

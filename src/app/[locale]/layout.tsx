@@ -1,4 +1,7 @@
 import { caminho, type Idioma, IDIOMAS, idiomaPublicado, textoEm } from "@/lib/caminhos";
+import { Fragment } from "react";
+import { Footer } from "@/components/Footer";
+import { Navigation } from "@/components/Navigation";
 import { idiomasAlternativos } from "@/lib/metadados";
 import { textoDasRotas } from "@/texto/rotas";
 import type { Metadata, ResolvingMetadata } from "next";
@@ -73,10 +76,38 @@ export async function generateMetadata(
 }
 
 /**
- * O segmento do idioma não desenha nada: `<html>`, `<body>` e a moldura estão
- * no layout da raiz (ver o docblock de `src/app/layout.tsx`, que explica por
- * que eles voltaram para lá). Aqui ficam `generateStaticParams`,
- * `dynamicParams` e os metadados que dependem do idioma.
+ * O segmento do idioma desenha a moldura visível (#511).
+ *
+ * Até esta issue ele devolvia `children` pelado, e `Navigation`, `<main>` e
+ * `Footer` viviam no layout da raiz. Quem está fora de `[locale]` não vê o
+ * parâmetro da rota, então o rodapé não conseguia seguir o idioma por mais
+ * que se mexesse nele — o que o prendia era o pai.
+ *
+ * `<html>`, `<body>`, o script de tema, o atalho de pular e os dois
+ * provedores ficam na raiz, porque o `/_not-found` também precisa deles e
+ * aquela rota não tem segmento de idioma.
+ *
+ * ## O Fragment com chave veio junto, e tinha de vir
+ *
+ * Este `children` é o roteador do Next, que recebe o componente do `error.tsx`
+ * por propriedade. Pô-lo dentro de um `<main>` sem o Fragment é a forma que o
+ * docblock da raiz avisava ser perigosa.
+ *
+ * Medido nas duas formas que faltariam, com a moldura já aqui: `{children}`
+ * direto no `<main>`, e `<>{children}</>`. As duas põem vermelhas, em
+ * `e2e/hidratacao.spec.ts`, a prova *"nenhum elemento HTML hidrata um filho
+ * que espera chunk"* — que corre uma vez por entrada de `TELAS` — e *"com o
+ * chunk do error.tsx atrasado, a Home hidrata sem erro"*.
+ *
+ * Pelo nome e não pelo número, porque número de linha num comentário apodrece
+ * à primeira edição do arquivo ao lado.
+ *
+ * Antes havia dois Fragments entre o `<main>` e o roteador, e um era do
+ * próprio Next. Com a moldura aqui, o do Next passou a estar **acima** do
+ * `<main>`: a proteção de brinde desapareceu, e por isso o nosso desceu.
+ *
+ * A chave é obrigatória. `<>{children}</>` não serve: o React desfaz Fragment
+ * de filho único e não sobra fibra para segurar o cursor.
  */
 export default async function LayoutDoIdioma({ children, params }: Props) {
   const { locale } = await params;
@@ -84,5 +115,13 @@ export default async function LayoutDoIdioma({ children, params }: Props) {
   // existe para o tipo: sem ela `locale` seria `string`.
   if (!idiomaPublicado(locale)) notFound();
 
-  return children;
+  return (
+    <>
+      <Navigation />
+      <main id="conteudo" className="flex-1">
+        <Fragment key="pagina">{children}</Fragment>
+      </main>
+      <Footer idioma={locale} />
+    </>
+  );
 }
