@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { conferirQueMediu, textosSemContraste } from "./ajudantes";
+import { dataDoDado, limiteEmDias } from "../scripts/janela-de-dias.mjs";
 import { ROTA, dentro } from "./rotas";
 
 /**
@@ -11,18 +12,18 @@ import { ROTA, dentro } from "./rotas";
  * legíveis no JSON.
  */
 
-/** Meia-noite de hoje menos `dias`, como número comparável com a data da aposta. */
-function limite(dias: number): number {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - dias);
-  return d.getTime();
-}
-
-function timestamp(data: string): number {
-  const [d, m, a] = data.split("/").map(Number);
-  return new Date(a, m - 1, d).getTime();
-}
+/**
+ * A conta dos dias mora em `scripts/janela-de-dias.mjs`, e o porquê está lá
+ * (#542). Resumo: a suíte corre em Tóquio, o dado é escrito em São Paulo, e
+ * contar no relógio do processo afrouxava a janela de três para dois dias
+ * entre as 21h e a meia-noite de São Paulo — sem nunca ficar vermelho.
+ *
+ * Está em `scripts/` porque é lá que o Vitest chega. Aqui dentro de `e2e/`
+ * nenhuma bateria de unidade a mediria, e esta é exatamente a classe de conta
+ * que precisa de ser medida nos dois lados da fronteira do dia.
+ */
+const limite = (dias: number) => limiteEmDias(dias);
+const timestamp = dataDoDado;
 
 const seletor = (page: Page) => page.getByRole("group", { name: "Group" });
 
