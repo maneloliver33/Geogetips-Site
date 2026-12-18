@@ -66,6 +66,7 @@ const EM_PREPARO = {
  * tem de se justificar sozinha.
  */
 const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
+  ["OddLogger", "o nome do produto, uma marca, que fica igual em qualquer idioma"],
   ["Tipsters", "é a palavra da comunidade de apostas em português do Brasil"],
   [
     "tipsters",
@@ -197,8 +198,7 @@ const IGUAIS_DE_PROPOSITO: ReadonlyArray<readonly [string, string]> = [
  * o motivo for sobre língua, a entrada é da outra lista.
  */
 const NAO_SAO_FRASE: ReadonlyArray<readonly [string, string]> = [
-  ["painel", "chave de rota: `destino` de um cartão de produto, lida por `caminho()`"],
-  ["telegram", "chave de rota, como acima"],
+  ["oddlogger", "chave de produto: `destino` de um cartão, lida por `caminho()`"],
 ];
 
 /**

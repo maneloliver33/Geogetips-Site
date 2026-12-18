@@ -60,6 +60,9 @@ const FIACAO_PROPRIA = {
   produtos:
     "declara o próprio metadata com robots.index = false, fica fora do sitemap, " +
     "e com NEXT_PUBLIC_SHOW_PRODUCTS desligada redireciona para a home (#13)",
+  oddlogger:
+    "o manual do primeiro produto: atrás da mesma bandeira de `produtos`, pede " +
+    "robots.index = false e redireciona para a home com ela desligada",
 } as const;
 
 function pastaDe(chave: (typeof CHAVES_DE_ROTA)[number]): string {
@@ -217,6 +220,11 @@ const FIACAO_A_MAO: Readonly<
     chave: "produtos",
     motivo:
       "pede robots.index = false pelo mesmo motivo da calculadora, e com NEXT_PUBLIC_SHOW_PRODUCTS desligada redireciona para a home — metadado completo para rota que não está publicada é metadado de página que não existe (#13)",
+  },
+  "src/app/[locale]/oddlogger/page.tsx": {
+    chave: "oddlogger",
+    motivo:
+      "é filha de `produtos` e herda dela a bandeira e o `robots.index = false`: com NEXT_PUBLIC_SHOW_PRODUCTS desligada redireciona para a home, e metadado completo para rota que não está publicada é metadado de página que não existe",
   },
   "src/app/not-found.tsx": {
     chave: null,

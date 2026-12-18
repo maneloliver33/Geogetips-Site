@@ -119,8 +119,15 @@ const ROTAS = {
   produtos: {
     titulo: "Products & Services",
     descricao:
-      "What GeogeTips offers beyond the free record of results. Nothing is for sale " +
-      "yet: each product appears here once it exists, with its price and what it includes.",
+      "What GeogeTips offers beyond the free record of results. Each product has its " +
+      "own page, with what it does, what it costs and a manual.",
+  },
+
+  oddlogger: {
+    titulo: "OddLogger manual",
+    descricao:
+      "How the OddLogger Telegram bot works: what it needs, how to write a tip it can " +
+      "read, the commands, the reports and the reaction counter.",
   },
 } as const;
 
@@ -211,8 +218,15 @@ export const ROTAS_PT: Molde<typeof ROTAS> = {
   produtos: {
     titulo: "Produtos e Serviços",
     descricao:
-      "O que o GeogeTips oferece além do registro gratuito de resultados. Nada está à " +
-      "venda ainda: cada produto aparece aqui quando existir, com preço e o que inclui.",
+      "O que o GeogeTips oferece além do registro gratuito de resultados. Cada produto " +
+      "tem a própria página, com o que faz, quanto custa e um manual.",
+  },
+
+  oddlogger: {
+    titulo: "Manual do OddLogger",
+    descricao:
+      "Como o bot OddLogger do Telegram funciona: o que ele precisa, como escrever uma " +
+      "tip que ele leia, os comandos, os relatórios e o contador de reações.",
   },
 };
 

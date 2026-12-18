@@ -143,6 +143,7 @@ const SLUG = {
   termos: "/terms",
   privacidade: "/privacy",
   produtos: "/products",
+  oddlogger: "/oddlogger",
 } as const;
 
 export type ChaveDeRota = keyof typeof SLUG;
@@ -212,7 +213,10 @@ export const FORA_DO_IDIOMA = ["api", "_next", "icon", "opengraph-image"] as con
  * caminho não sabe de ambiente. A fronteira é a mesma que o docblock do topo
  * fixou — o que muda com o pedido fica fora daqui, testável sem servidor.
  */
-export const ROTAS_DE_BANDEIRA = ["produtos"] as const satisfies readonly ChaveDeRota[];
+export const ROTAS_DE_BANDEIRA = [
+  "produtos",
+  "oddlogger",
+] as const satisfies readonly ChaveDeRota[];
 
 /**
  * De que rota é este caminho — a volta de `caminho()`.

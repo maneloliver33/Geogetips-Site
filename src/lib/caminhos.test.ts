@@ -70,6 +70,7 @@ describe("caminho", () => {
       "termos",
       "privacidade",
       "produtos",
+      "oddlogger",
     ];
 
     expect([...CONFERIDAS].sort()).toEqual([...CHAVES_DE_ROTA].sort());
@@ -81,10 +82,10 @@ describe("caminho", () => {
     // faria o teste conferir a lista contra ela mesma, e apagar uma chave
     // ficaria verde. Quem acrescenta rota vem mexer aqui, que é o pedido.
     //
-    // Onze desde a #13, e a décima primeira é a única que pode redirecionar
-    // com a chave declarada — ela depende de bandeira de ambiente, e o mapa de
+    // Doze desde o manual do OddLogger. A décima primeira (`produtos`) e a décima
+    // segunda (`manualOddlogger`) são as que podem redirecionar com a chave declarada — ela depende de bandeira de ambiente, e o mapa de
     // caminhos não consulta bandeira. O docblock de `SLUG` diz por quê.
-    expect(todos).toHaveLength(11);
+    expect(todos).toHaveLength(12);
     expect(new Set(todos).size).toBe(todos.length);
     for (const c of todos) expect(c.startsWith(`/${IDIOMA_PADRAO}`)).toBe(true);
   });
@@ -352,7 +353,7 @@ describe("rotaDeBandeira", () => {
     // chave que saiu do `SLUG` nem compila, e lista vazia deixaria os dois
     // testes de cima sem o que reconhecer — o primeiro ficaria vermelho, mas o
     // segundo passaria calado, que é o que este pega.
-    expect(ROTAS_DE_BANDEIRA.length, "a lista de rotas de bandeira veio vazia").toBe(1);
+    expect(ROTAS_DE_BANDEIRA.length, "a lista de rotas de bandeira veio vazia").toBe(2);
 
     for (const chave of ROTAS_DE_BANDEIRA) {
       expect(CHAVES_DE_ROTA, `${chave} não é rota`).toContain(chave);

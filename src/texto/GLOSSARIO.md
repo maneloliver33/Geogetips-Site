@@ -183,6 +183,7 @@ Pede para não ser indexada e fica fora do sitemap, como a calculadora.
 | rota | título em inglês |
 | --- | --- |
 | `/en/products` | Products & Services |
+| `/en/oddlogger` | OddLogger manual |
 
 ## O slogan
 
