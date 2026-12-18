@@ -13,6 +13,27 @@
  * renderização — e os links para ela não são desenhados. Não é página
  * escondida com aviso: é página que não está publicada.
  *
+ * ## O que a bandeira **não** cobre: `public/` (#538)
+ *
+ * Ela esconde a **rota**, e não os arquivos que a rota desenha. Com a bandeira
+ * desligada, `/en/products` sai 307 — e `/oddlogger/fechamento-mensal.png` sai
+ * **200**. Medido no site no ar, não deduzido.
+ *
+ * O motivo é de desenho e está no `rotaDeBandeira`: ela casa `/<idioma>/<slug>`
+ * e o caminho inteiro. `/oddlogger/logo.png` não tem segmento de idioma, não é
+ * um slug, devolve `null`, e o `middleware` deixa passar — o `matcher` dele
+ * exclui só `_next/*`, então o pedido chega e é servido.
+ *
+ * **Decidido em 18/12/2026 que fica assim**, e não que se conserta: barrar
+ * estático custaria um ramo a mais em todo pedido e uma lista de prefixos a
+ * manter em dia, para proteger o que ninguém devia pôr ali de qualquer forma.
+ *
+ * A consequência é esta, e tem de ser lida antes de commitar imagem: **arquivo
+ * em `public/` de rota atrás de bandeira está publicado no momento em que entra
+ * na `main`**, e também no github.com, que é público. Foi por isso que os prints
+ * do OddLogger foram borrados na #510 — a suposição de que a bandeira os
+ * escondia era falsa.
+ *
  * Responder erro seria o desenho óbvio, e não funciona: a casca completa do
  * documento é a do `/_not-found` que o build gera como arquivo, e nada que
  * passe por renderização chega nela. Medido três vezes, e registrado na

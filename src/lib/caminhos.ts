@@ -289,6 +289,16 @@ export function rotaDoCaminho(
  * Esta função é só o reconhecimento do caminho, e fica aqui — e não no
  * `middleware` — para ser testada sem subir servidor, como `destinoDoIdioma`.
  * Quem lê a bandeira e decide o que fazer é o `middleware`.
+ *
+ * ## Ela não vê `public/`, e isso é decidido (#538)
+ *
+ * Casa `/<idioma>/<slug>`, logo `/oddlogger/logo.png` devolve `null` e o
+ * arquivo é servido mesmo com a bandeira desligada. Medido no site no ar.
+ *
+ * Não é esquecimento: foi decidido em 18/12/2026 que a bandeira é de rota, e
+ * que isto fica dito em vez de consertado. Quem puser arquivo em `public/`
+ * para uma tela ainda não publicada está a publicar esse arquivo. O porquê
+ * inteiro está no docblock de `src/lib/bandeiras.ts`.
  */
 export function rotaDeBandeira(
   pathname: string
