@@ -125,3 +125,68 @@ describe("quem lê o endereço", () => {
     expect(FONTE, "voltou o `useSearchParams`").not.toContain("useSearchParams");
   });
 });
+
+/**
+ * A escrita não sai da rota desta tela (#530).
+ *
+ * `replaceState` troca a entrada **atual** do histórico, seja qual for o
+ * endereço que se lhe passe. Numa navegação do cliente o React monta a tela
+ * nova e corre os efeitos dela **antes** de o Next empurrar o endereço novo —
+ * efeito de filho antes de efeito de pai, e quem escreve o endereço é o
+ * `app-router`, pai de toda a gente.
+ *
+ * Sem guarda, o gancho da tela que chega montava `pathname` + `consulta` com o
+ * `pathname` da tela que sai, e gravava por cima da entrada dela. Quem filtrava
+ * em /en/bets, ia ao Painel e voltava, voltava sem recorte. O dedo digital
+ * media-se no histórico: `/en/bets?janela=30D`, com a janela do Painel colada
+ * ao caminho das apostas.
+ *
+ * Isto era vermelho uma vez em quinze na suíte, e dezanove em trinta quando a
+ * máquina satura. Auditado nas mesmas condições: sem a guarda, vermelho; com
+ * ela, verde.
+ *
+ * A trava é de fonte porque o vitest deste projeto não monta React — o que se
+ * cobra é que a comparação exista, que ela venha do roteador e não de outra
+ * leitura de `window.location`, e que a rota esteja nas dependências, senão a
+ * escrita adiada nunca voltaria.
+ */
+describe("a escrita fica na rota desta tela", () => {
+  it("compara o caminho do navegador com o do roteador antes de escrever", () => {
+    // Amarra as duas pontas: o nome que a guarda compara TEM de ser o que
+    // recebeu `usePathname()`.
+    //
+    // A primeira versão desta trava cobrava só a palavra `usePathname` no
+    // arquivo, e passou verde com o defeito: a linha de importação continua lá
+    // quando se troca a chamada por `window.location.pathname`. E essa troca é
+    // pior do que tirar a guarda, porque a deixa a comparar uma leitura
+    // consigo mesma — nunca dispara, e não há nada na tela a dizê-lo.
+    const vemDoRoteador = FONTE.match(/const\s+(\w+)\s*=\s*usePathname\(\);/);
+    expect(
+      vemDoRoteador?.[1],
+      "o caminho desta tela deixou de vir do roteador"
+    ).toBeTruthy();
+
+    const nome = vemDoRoteador?.[1] ?? "(nenhum)";
+    expect(FONTE, "a guarda da #530 saiu, ou passou a comparar outra coisa").toContain(
+      `pathname !== ${nome}) return;`
+    );
+  });
+
+  it("a rota entra nas dependências do efeito que escreve", () => {
+    // Sem ela, a tela que adiou a escrita por discordância nunca a retomaria:
+    // o efeito não voltaria a correr quando o endereço a alcançasse.
+    const deps = FONTE.match(/\}, \[pronto, habilitado, consulta[^\]]*\]\);/);
+    expect(
+      deps?.[0],
+      "as dependências do efeito de escrita mudaram de forma"
+    ).toBeTruthy();
+    expect(deps?.[0], "a rota saiu das dependências").toMatch(/consulta,\s*\w+\]/);
+  });
+
+  it("a guarda vem antes de escrever, e não depois", () => {
+    const i = FONTE.indexOf("pathname !==");
+    const j = FONTE.indexOf("window.history.replaceState");
+    expect(i, "a guarda da #530 saiu").toBeGreaterThan(-1);
+    expect(i, "a guarda ficou depois da escrita, onde não serve").toBeLessThan(j);
+  });
+});
