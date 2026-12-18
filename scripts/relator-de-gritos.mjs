@@ -31,13 +31,57 @@
  * o que alguém precisa fazer de qualquer forma, porque a suíte estaria medindo
  * um build que não é o do momento.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import {
   ARQUIVO_DE_GRITOS,
   CARIMBO_DE_CAPTURA,
   lerGritos,
 } from "./gritos-do-servidor.mjs";
+
+/** Onde o build da suíte grava o identificador dele. */
+export const CARIMBO_DO_BUILD = ".next-e2e/BUILD_ID";
+
+/**
+ * O conselho a dar quando a captura do stderr não aconteceu (#536).
+ *
+ * O sintoma — arquivo de gritos sem carimbo — tem **duas** causas que não se
+ * parecem em nada, e até esta issue a mensagem afirmava só uma delas:
+ *
+ * 1. **servidor velho reaproveitado na porta.** O `webServer.command` não rodou,
+ *    então ninguém capturou nada — e a suíte está medindo outro build;
+ * 2. **o servidor nunca subiu.** O build estourou o teto do `webServer`, e aí
+ *    não há servidor nenhum a quem culpar.
+ *
+ * O que as separa é o build existir em disco. No caso 1 ele existe, de uma
+ * rodada anterior; no caso 2 não, porque `preparar-e2e.mjs` refaz a pasta e o
+ * `BUILD_ID` só aparece no fim.
+ *
+ * Isto não é hipótese: em 17/12/2026 o teto estourou duas vezes nesta máquina,
+ * e nas duas a mensagem mandou caçar um servidor velho que o `netstat` dizia não
+ * existir. Conselho que aponta para a causa errada custa mais que nenhum.
+ */
+export function conselhoDaCapturaAusente(temBuild) {
+  const cabeca =
+    `\n[gritos] A captura do stderr do servidor NÃO aconteceu: ${ARQUIVO_DE_GRITOS} ` +
+    "não tem o carimbo.\n" +
+    "  Isto não quer dizer 'servidor quieto' — quer dizer que esta trava não mediu nada.\n";
+
+  if (!temBuild) {
+    return (
+      cabeca +
+      `  E não há \`${CARIMBO_DO_BUILD}\`: o build não chegou ao fim, então o servidor\n` +
+      "  nunca subiu. Procure acima por `Timed out waiting ... from config.webServer`\n" +
+      "  ou pelo erro do próprio build — não é servidor velho na porta (#536).\n"
+    );
+  }
+
+  return (
+    cabeca +
+    "  Causa comum: servidor velho reaproveitado na porta, de antes desta mudança.\n" +
+    "  Derrube-o e rode de novo; a suíte estaria medindo um build que não é o de agora.\n"
+  );
+}
 
 export default class RelatorDeGritos {
   onEnd(resultado) {
@@ -49,13 +93,7 @@ export default class RelatorDeGritos {
     }
 
     if (!bruto.includes(CARIMBO_DE_CAPTURA)) {
-      console.error(
-        `\n[gritos] A captura do stderr do servidor NÃO aconteceu: ${ARQUIVO_DE_GRITOS} ` +
-          "não tem o carimbo.\n" +
-          "  Isto não quer dizer 'servidor quieto' — quer dizer que esta trava não mediu nada.\n" +
-          "  Causa comum: servidor velho reaproveitado na porta, de antes desta mudança.\n" +
-          "  Derrube-o e rode de novo; a suíte estaria medindo um build que não é o de agora.\n"
-      );
+      console.error(conselhoDaCapturaAusente(existsSync(CARIMBO_DO_BUILD)));
       return { status: "failed" };
     }
 

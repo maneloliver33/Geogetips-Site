@@ -164,7 +164,21 @@ export default defineConfig({
       TZ: "Asia/Tokyo",
     },
     reuseExistingServer: !process.env.CI,
-    timeout: 5 * 60 * 1000,
+    // O teto cobre **build mais subida**, e não só a subida: o `command` acima
+    // começa por `preparar-e2e.mjs`, que roda um `next build` do zero a cada
+    // rodada. Dizer isto não é preciosismo — com cinco minutos escritos aqui sem
+    // explicação, o número parecia generoso para subir um servidor, e era
+    // apertado para compilar o site.
+    //
+    // Medido em 17/12/2026, nesta árvore, com a máquina carregada: o build levou
+    // **6m45s** e a subida **8s**. Com o teto em cinco minutos, `npm run e2e`
+    // morria em `Timed out waiting 300000ms` **antes do primeiro teste** — duas
+    // vezes seguidas, e não por culpa de teste nenhum.
+    //
+    // Quinze dá pouco mais do dobro da pior medida. Não esconde lentidão de
+    // navegação, que é o que a #133 proíbe esconder: aqui o teto não mede tela,
+    // mede compilação, e compilação leva minutos por natureza (#536).
+    timeout: 15 * 60 * 1000,
     // As duas são o **padrão** do Playwright, e estão escritas de propósito.
     //
     // A #346 nasceu da leitura de que `stderr: "pipe"` era um cano que ninguém
