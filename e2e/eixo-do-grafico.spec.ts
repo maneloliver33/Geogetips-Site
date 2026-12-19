@@ -80,13 +80,19 @@ test("em unidade, o topo do eixo não muda com o valor de 1u", async ({ page }) 
 test("o eixo abrevia no degrau do milhão quando o número passa de um milhão", async ({
   page,
 }) => {
-  // A #272, na tela. Com 1u = R$ 1.000.000 — que é o teto do campo
-  // (`UNIDADE_MAXIMA`) — o topo do eixo em dinheiro passa dos cinco milhões, e
-  // antes desta mudança ele escrevia `R$5018.8k`: seis dígitos antes da letra,
-  // que é o que a abreviação existe para evitar.
+  // A #272, na tela. Com 1u = R$ 1.000.000 o topo do eixo em dinheiro passa dos
+  // cinco milhões, e antes desta mudança ele escrevia `R$5018.8k`: seis dígitos
+  // antes da letra, que é o que a abreviação existe para evitar.
   //
-  // O degrau do bilhão não é alcançável daqui, e é de propósito: exigiria 1u
-  // acima do teto do campo. Ele está preso em `src/texto/painel.test.ts`.
+  // Um milhão deixou de ser o teto do campo na #240, que o mediu em dígitos e o
+  // pôs em 9 999 999. O valor aqui fica, porque o assunto desta prova é o
+  // degrau do milhão e não o extremo do campo — e porque o `yMax` do mock anda
+  // em cinco unidades, então mesmo no teto novo o topo chega a uns cinquenta
+  // milhões.
+  //
+  // O degrau do bilhão continua inalcançável daqui, e agora por margem menor:
+  // pediria `yMax` acima de cem unidades. Ele está preso em
+  // `src/texto/painel.test.ts`.
   await page.goto(ROTA.painel);
   await comUnidadeDe(page, "1,000,000");
   await verEmDinheiro(page);

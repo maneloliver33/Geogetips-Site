@@ -36,8 +36,15 @@ import { ROTA } from "./rotas";
  * Quem trocar a fonte do cartão vê isto vermelho, e aí re-mede os dois lados.
  */
 
-/** O teto que o campo aceita (`UNIDADE_MAXIMA`), para o número crescer o máximo. */
-const UNIDADE_NO_TETO = "1000000";
+/**
+ * O teto que o campo aceita (`UNIDADE_MAXIMA`), para o número crescer o máximo.
+ *
+ * Era "1000000" até a #240 medir o teto em dígitos em vez de o escolher redondo.
+ * O nome desta constante promete o teto, então ela sobe junto — senão a prova
+ * do caso apertado deixa de medir o caso apertado, e fica verde por folga que o
+ * campo já não dá.
+ */
+const UNIDADE_NO_TETO = "9999999";
 
 /** A moeda mais larga das 37: três letras, e o `M` é o glifo mais largo da fonte. */
 const MOEDA_LARGA = "MYR";

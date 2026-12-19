@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEGRAUS_COMPACTO,
   DEGRAUS_LARGO,
+  FOLGA_DE_RENDERIZACAO,
   LARGURA_DO_GLIFO,
   LOCALE_DE_ENTRADA,
   FURO_DA_ROSCA,
@@ -543,13 +544,19 @@ describe("o degrau cabe no cartão", () => {
    * As ordens de grandeza, com o dígito mais largo da fonte.
    *
    * Tudo "4" porque o `4` ocupa 0,538 em e o `1` ocupa 0,350: um valor só de
-   * quatros é o pior caso daquele número de dígitos. Vai até dez porque é mais
-   * do que a conta alcança — `UNIDADE_MAXIMA` deixa cada unidade valer um
-   * milhão e o consolidado anda na casa das centenas de unidades, o que dá
-   * nove —, e um a mais é a folga de quem cresce.
+   * quatros é o pior caso daquele número de dígitos. Vai até **onze** porque é
+   * mais do que a conta alcança: `UNIDADE_MAXIMA` deixa cada unidade valer
+   * 9 999 999 e o consolidado anda na casa das centenas de unidades, o que dá
+   * dez — e um a mais é a folga de quem cresce.
+   *
+   * Eram dez, quando o teto era um milhão e a conta dava nove. A #240 subiu o
+   * teto, e a margem desta lista tinha de subir junto, ou a frase acima passava
+   * a descrever uma folga que já não existia. Onze é também o orçamento que a
+   * prova do teto mede: doze dígitos já não cabem no cartão mais estreito.
    */
   const ORDENS = [
     4.44, 44.4, 444, 4444, 44444, 444444, 4444444, 44444444, 444444444, 4444444444,
+    44444444444,
   ];
 
   /** Toda cadeia que um cartão de KPI consegue desenhar. */
@@ -815,8 +822,10 @@ describe("lerNumeroDigitado", () => {
   );
 
   it("em pt-BR recusa acima do teto e aceita o teto exato", () => {
-    expect(lerNumeroDigitado("1.000.000", IDIOMA_PADRAO, "pt-BR")).toBe(UNIDADE_MAXIMA);
-    expect(lerNumeroDigitado("1.000.001", IDIOMA_PADRAO, "pt-BR")).toBeNull();
+    expect(lerNumeroDigitado("9.999.999", IDIOMA_PADRAO, "pt-BR")).toBe(UNIDADE_MAXIMA);
+    expect(lerNumeroDigitado("10.000.000", IDIOMA_PADRAO, "pt-BR")).toBeNull();
+    // Um milhão continua a passar: a #240 subiu o teto, não o mudou de lugar.
+    expect(lerNumeroDigitado("1.000.000", IDIOMA_PADRAO, "pt-BR")).toBe(1_000_000);
   });
 
   /**
@@ -858,8 +867,9 @@ describe("lerNumeroDigitado", () => {
   );
 
   it("o teto vale igual nos dois locales, escrito como cada um escreve", () => {
-    expect(lerNumeroDigitado("1,000,000", IDIOMA_PADRAO, "en-US")).toBe(UNIDADE_MAXIMA);
-    expect(lerNumeroDigitado("1,000,001", IDIOMA_PADRAO, "en-US")).toBeNull();
+    expect(lerNumeroDigitado("9,999,999", IDIOMA_PADRAO, "en-US")).toBe(UNIDADE_MAXIMA);
+    expect(lerNumeroDigitado("10,000,000", IDIOMA_PADRAO, "en-US")).toBeNull();
+    expect(lerNumeroDigitado("1,000,000", IDIOMA_PADRAO, "en-US")).toBe(1_000_000);
   });
 
   /**
@@ -931,6 +941,77 @@ describe("unidadeNaFaixa", () => {
     // 0,4 arredonda para 0 e não existe.
     expect(unidadeNaFaixa(0.5, "JPY")).toBe(1);
     expect(unidadeNaFaixa(0.4, "JPY")).toBeNull();
+  });
+
+  it("o teto sai das três medições, e não de um número escolhido (#240)", () => {
+    // Esta prova refaz a conta do docblock de `DIGITOS_DA_UNIDADE` a partir das
+    // constantes de verdade. Existe porque o teto antigo, 1_000_000, era um
+    // número redondo sem derivação — e um número assim envelhece calado quando
+    // a geometria do cartão ou a lista de moedas muda debaixo dele.
+
+    // 1. A borda de cada família: o último degrau, com a folga já descontada.
+    //    Em `em`, para comparar com `larguraDoValorEm`.
+    const bordaDe = (
+      degraus: readonly { base: number; sm: number }[],
+      miolo: { readonly base: number; readonly sm: number }
+    ) => {
+      const menor = degraus[degraus.length - 1];
+      return Math.min(
+        (miolo.base * FOLGA_DE_RENDERIZACAO) / menor.base,
+        (miolo.sm * FOLGA_DE_RENDERIZACAO) / menor.sm
+      );
+    };
+    const compacto = bordaDe(DEGRAUS_COMPACTO, MIOLO_DO_CARTAO.compacto);
+    const largo = bordaDe(DEGRAUS_LARGO, MIOLO_DO_CARTAO.largo);
+
+    // O docblock afirma estes dois números e afirma qual é o menor. A intuição
+    // erra aqui: o cartão "compacto" é o que tem MAIS folga.
+    expect(compacto).toBeCloseTo(10.9778, 3);
+    expect(largo).toBeCloseTo(10.5274, 3);
+    expect(largo, "a superfície mais estreita deixou de ser o cartão largo").toBeLessThan(
+      compacto
+    );
+    const borda = Math.min(compacto, largo);
+
+    // 2. A moeda mais larga das que o site oferece, medida e não suposta.
+    const escrever = (valor: number, moeda: string) =>
+      cadeiaDoNumero({
+        value: valor,
+        locales: LOCALE,
+        format: { style: "currency", currency: moeda },
+        prefix: "+",
+      });
+    const maisLarga = [...MOEDAS].sort(
+      (a, b) =>
+        larguraDoValorEm(escrever(444_444_444_444, b)) -
+        larguraDoValorEm(escrever(444_444_444_444, a))
+    )[0];
+    expect(maisLarga, "a moeda mais larga mudou; o docblock nomeia a MYR").toBe("MYR");
+
+    // 3. Quantos dígitos inteiros o PRODUTO (agregado × unidade) carrega nela.
+    let cabem = 0;
+    for (let d = 1; d <= 20; d++) {
+      if (larguraDoValorEm(escrever(10 ** d - 1, maisLarga)) <= borda) cabem = d;
+      else break;
+    }
+    expect(cabem, "o orçamento de dígitos do produto mudou").toBe(11);
+
+    // 4. E quanto desse orçamento o agregado leva. Quem multiplica a unidade é
+    //    o lucro consolidado — 617,02u em 19/12/2026 —, não o apostado.
+    const RESERVA_DO_AGREGADO = 4;
+    expect(
+      10 ** (cabem - RESERVA_DO_AGREGADO) - 1,
+      "o teto deixou de bater com a medição: refaça a conta do docblock"
+    ).toBe(UNIDADE_MAXIMA);
+
+    // O teto tem de ser inteiro, ou a troca de moeda apaga a unidade em
+    // silêncio: `unidadeNaFaixa` arredonda antes de medir.
+    expect(Number.isInteger(UNIDADE_MAXIMA), "teto com casas decimais").toBe(true);
+    for (const moeda of MOEDAS) {
+      expect(unidadeNaFaixa(UNIDADE_MAXIMA, moeda), `o teto some em ${moeda}`).toBe(
+        UNIDADE_MAXIMA
+      );
+    }
   });
 
   it("recusa o que está acima do teto", () => {
@@ -1063,6 +1144,9 @@ describe("a convenção de formatação", () => {
     ehZero: "não formata",
     arredondarPara: "não formata",
     UNIDADE_MAXIMA: "não formata",
+    // A fração do miolo que o degrau se permite usar. Sai do módulo para a
+    // prova do teto (#240) poder refazer a medição em vez de a copiar.
+    FOLGA_DE_RENDERIZACAO: "não formata",
     pisoDaUnidade: "não formata",
     // Mede a unidade guardada contra a faixa e devolve número arredondado à
     // casa da moeda. Arredondar é mexer no valor, não em separador — continua
@@ -1267,7 +1351,7 @@ describe("degrauDoEixo", () => {
     // A faixa para em dez bilhões porque a escada tem teto: no bilhão o laço
     // não sobe mais, e medido, `1e12` sai "1000.0" com a letra do bilhão. Não
     // há degrau acima, e não é alcançável — o topo é o `yMax` da planilha
-    // vezes 1u, e 1u tem teto de um milhão.
+    // vezes 1u, e 1u tem teto de 9 999 999: `1e12` pediria cem mil unidades.
     for (const casasDoExato of [DINHEIRO, UNIDADE]) {
       for (let v = 1; v < 1e10; v = Math.ceil(v * 1.07)) {
         for (const valor of [v, -v, v - 0.05, v + 0.04]) {

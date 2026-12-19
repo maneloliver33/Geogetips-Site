@@ -58,10 +58,12 @@ import { MOEDA_PADRAO } from "./format";
  * motivo de a lista ser curada vale para elas como vale para as 125 de duas
  * casas que também ficaram fora.
  *
- * O que a #268 **não** mudou, e vale saber antes de mexer: `UNIDADE_MAXIMA` é
- * um milhão, e é teto em real. Em dongue e em rupia um milhão são uns quarenta
- * dólares, e lá o teto aperta uma banca comum — é a #240, e ela deixou de ser
- * hipótese no dia em que estas sete entraram.
+ * O que a #268 **não** mudou, e vale saber antes de mexer: `UNIDADE_MAXIMA` é o
+ * mesmo **número** em todas as moedas, não o mesmo valor. A #240 mediu-o em
+ * dígitos e subiu-o de um milhão para 9 999 999, o que tirou a recusa sem
+ * explicação que as moedas fracas sofriam — em dongue o teto era uns quarenta
+ * dólares. Igualar poder de compra continua fora de alcance: exigiria cotação,
+ * que a #228 proibiu.
  *
  * **Três casas** está de fora por uma propriedade medida na #239: os 57 pontos
  * de JSX que decidem zero e cor usam o padrão de duas casas, e isso só está

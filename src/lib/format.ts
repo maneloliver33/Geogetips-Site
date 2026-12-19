@@ -427,17 +427,59 @@ export function formatarInteiro(valor: number, idioma: Idioma): string {
 }
 
 /**
- * Maior unidade que o site aceita de quem digita.
+ * Quantos dígitos inteiros a unidade pode ter.
  *
- * Não é frescura: com 1u = R$ 1 bilhão, o KPI vira uma tira de dígitos que
- * atravessa o card, e nenhuma banca real chega perto.
+ * Era `UNIDADE_MAXIMA = 1_000_000`, um número escolhido por parecer redondo. A
+ * #240 trocou o critério: o teto passou a ser sobre os **dígitos**, porque é
+ * isso que o teto sempre protegeu — a largura do KPI no cartão — e porque um
+ * teto em valor não tem como ser justo entre moedas sem uma cotação que o site
+ * não tem e não deve ter (#228).
  *
- * É teto em **real**, e isso aparece nas moedas fracas: um milhão de dongs são
- * uns quarenta dólares, e lá o teto apertaria uma banca comum. Fica para a
- * issue própria, porque mudá-lo é decisão de produto e não consequência da
- * moeda ter virado escolha.
+ * ## De onde vem o 7
+ *
+ * Três medições, e a prova em `format.test.ts` refaz as três a cada rodada, a
+ * partir de `DEGRAUS_*`, `MIOLO_DO_CARTAO` e `MOEDAS`. Se a geometria do cartão
+ * ou a lista de moedas mudar, ela reprova em vez de deixar este número virar
+ * lenda:
+ *
+ * 1. **A superfície mais estreita é o cartão largo**, não o compacto: 10,5274
+ *    em contra 10,9778, medidos no último degrau de cada família com os 5% de
+ *    `FOLGA_DE_RENDERIZACAO` já descontados. Vale dizê-lo porque a intuição
+ *    erra — "compacto" descreve a família, não o espaço que sobra.
+ * 2. **A moeda mais larga das 37 é a MYR**, que o `Intl` escreve por código e
+ *    não por símbolo. Nela o produto cabe com 11 dígitos inteiros (10,2740 em)
+ *    e estoura com 12 (10,7810).
+ * 3. **O agregado leva 4 desses 11.** Quem multiplica a unidade é o lucro
+ *    consolidado, e não o apostado: medido em 19/12/2026 em `/api/resumo`,
+ *    `consolidado.unidades` é 617,02 em 10 414 apostas — três dígitos, a
+ *    crescer uns 0,06 por aposta. Quatro dígitos cobrem até 9 999 unidades, uns
+ *    seis mil e quinhentas apostas acima de hoje; a prova mede a folga e diz o
+ *    número quando ela encolher.
+ *
+ * 11 − 4 = 7.
  */
-export const UNIDADE_MAXIMA = 1_000_000;
+const DIGITOS_DA_UNIDADE = 7;
+
+/**
+ * Maior unidade que o site aceita de quem digita: 9 999 999, **inteiro e igual
+ * em todas as moedas**.
+ *
+ * Igual em todas por decisão do dono em 19/12/2026, sabendo o que isso custa: o
+ * teto deixa de ser o mesmo *valor* entre moedas, mas continua a ser o mesmo
+ * *número* — em dong ele vale uns quarenta mil dólares e em real uns dois
+ * milhões. Igualar poder de compra exigiria cotação, que a #228 proibiu.
+ *
+ * ## Por que inteiro, e não `10 ** DIGITOS_DA_UNIDADE - pisoDaUnidade(moeda)`
+ *
+ * Porque um teto com casas decimais quebraria a troca de moeda, em silêncio.
+ * `unidadeNaFaixa` arredonda **antes** de medir, então 9 999 999,99 guardado em
+ * real vira 10 000 000 ao passar para iene — acima de um teto de 9 999 999 — e
+ * `useUnidade` troca a unidade pelo padrão sem avisar ninguém. Um teto inteiro
+ * é representável na precisão de qualquer moeda, e nenhum arredondamento o
+ * atravessa. É a mesma propriedade que o `1_000_000` de antes tinha de graça, e
+ * que se perderia sem reparar.
+ */
+export const UNIDADE_MAXIMA = 10 ** DIGITOS_DA_UNIDADE - 1;
 
 /**
  * O menor valor que a moeda escreve, e por isso o piso da unidade: um centavo
@@ -955,7 +997,8 @@ type DegrauDoValor = {
  * escreve por código de três letras — `+MYR\u00a0444,444,444.00` —, o texto dá
  * 9,04 em, e `text-base` no celular põe 135,6 px num miolo de 130. É alcançável:
  * o Painel tem "All Months" no seletor de mês, o consolidado anda na casa das
- * centenas de unidades e `UNIDADE_MAXIMA` deixa cada unidade valer um milhão.
+ * centenas de unidades e `UNIDADE_MAXIMA` deixa cada unidade valer dez milhões
+ * (nove, antes da #240 medir o teto em dígitos).
  *
  * No cartão largo o mesmo texto cabe de sobra — 296 px de miolo contra 130 —, e
  * um quinto degrau ali só encolheria fonte sem motivo.
@@ -1172,7 +1215,7 @@ export const MIOLO_DO_CARTAO = {
  * O preço é fonte um degrau menor em alguns casos. É o lado certo para errar:
  * número menor do que podia lê-se; número que sai do cartão, não.
  */
-const FOLGA_DE_RENDERIZACAO = 0.95;
+export const FOLGA_DE_RENDERIZACAO = 0.95;
 
 /** O primeiro degrau que cabe nas duas pontas; o menor, se nenhum couber. */
 function degrauQueCabe(
@@ -1393,8 +1436,8 @@ const ESCADA: ReadonlyArray<{ degrau: DegrauDoEixo; divisor: number }> = [
  *
  * Não há degrau acima porque não há letra acima que se leia sem pensar: `T` e
  * `Q` não são isso. E não é alcançável na tela: o topo é o `yMax` da planilha
- * vezes o valor de 1u, e o campo de 1u tem teto de um milhão, então chegar a
- * `1e12` pediria um milhão de unidades de banca.
+ * vezes o valor de 1u, e o campo de 1u tem teto de 9 999 999, então chegar a
+ * `1e12` pediria cem mil unidades de banca — o consolidado anda em 617.
  */
 export function degrauDoEixo(
   valor: number,
