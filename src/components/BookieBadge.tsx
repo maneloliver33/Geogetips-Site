@@ -80,7 +80,7 @@ interface Casa {
 /**
  * Registro das casas usadas pelo grupo.
  *
- * As 99 casas têm logo. O `bg` de cada uma deixou de ser enfeite e virou o
+ * As 103 casas têm logo. O `bg` de cada uma deixou de ser enfeite e virou o
  * fundo sobre o qual a logo precisa ser lida: as marcadas com "cor da marca"
  * são as em que a cor real da casa já dá esse contraste; nas demais é uma
  * versão escurecida do mesmo matiz. Trocar qualquer uma é editar um hex aqui,
@@ -453,6 +453,15 @@ const CASAS: Casa[] = [
     logoRatio: 192.6 / 38.3,
   },
   {
+    nome: "Cloudbet",
+    // O roxo e o laranja saem do arquivo oficial que a casa publica, e ali a
+    // arte dá 6,2 sobre o fundo.
+    bg: "#2E072F",
+    fg: "#FFFFFF",
+    logo: "cloudbet.svg",
+    logoRatio: 774.4 / 64,
+  }, // cor da marca
+  {
     nome: "Donald",
     // Verde só um tom mais escuro que o da marca: leva o branco de 3,8 a 4,8.
     bg: "#047F58",
@@ -570,6 +579,16 @@ const CASAS: Casa[] = [
     logoRatio: 154.8 / 27.8,
   },
   {
+    nome: "Golazo",
+    // Verde da marca: o amarelo do balão dá 6,4 e o branco do nome 10,2. O
+    // verde escuro de dentro do balão não encosta na pílula — fica sobre o
+    // amarelo, e contra ele vale os mesmos 6,4.
+    bg: "#0B4A3A",
+    fg: "#FFFFFF",
+    logo: "golazo.svg",
+    logoRatio: 393.6 / 104,
+  }, // cor da marca
+  {
     nome: "Gorillas",
     // Verde-limão sobre verde-limão: sumia inteira. Escurecido, 4,8.
     bg: "#587000",
@@ -603,6 +622,14 @@ const CASAS: Casa[] = [
     logo: "jogo-de-ouro.svg",
     logoRatio: 174.2 / 31.2,
   },
+  {
+    nome: "Kalshi",
+    // Preto do site da casa: o verde da marca dá 9,5 sobre ele.
+    bg: "#0A0C0F",
+    fg: "#FFFFFF",
+    logo: "kalshi.svg",
+    logoRatio: 772 / 226,
+  }, // cor da marca
   {
     nome: "King Panda",
     // Fica no creme da marca: a logo do King Panda é preta, não negativa, e
@@ -764,6 +791,15 @@ const CASAS: Casa[] = [
     logo: "pixbet.svg",
     logoRatio: 112.5 / 39.3,
   },
+  {
+    nome: "Polymarket",
+    // Azul da marca, o mesmo que o site declara no `mask-icon`. A logo é
+    // monocromática e sai em branco: 6,0.
+    bg: "#1652F0",
+    fg: "#FFFFFF",
+    logo: "polymarket.svg",
+    logoRatio: 911 / 164.4,
+  }, // cor da marca
   {
     nome: "R7",
     // A moldura dourada em volta do nome era da cor do fundo e sumia.
@@ -984,8 +1020,8 @@ const ALTURA_LOGO = 15;
 /**
  * Faixa de largura da logo.
  *
- * As proporções vão de quadrada (Aposta1, 1:1) a 11:1 (Aposta Ganha e Bravo).
- * Só respeitando a altura, as pílulas iam de 15px a 167px — variação de 11x,
+ * As proporções vão de quadrada (Aposta1, 1:1) a 12,1:1 (Cloudbet).
+ * Só respeitando a altura, as pílulas iam de 15px a 182px — variação de 12x,
  * que deixava o alinhamento do feed visivelmente irregular.
  *
  * A faixa aperta isso para 1,45x. Logo estreita ganha folga em vez de virar um
@@ -997,7 +1033,9 @@ const ALTURA_LOGO = 15;
  * recortados até a arte. A maioria dos arquivos vem com margem — a Betboo
  * chegava a 62% e a Bravo a 70% — o que encolhia a logo e falseava a proporção
  * usada nesta conta. O preço de uma logo muito comprida é a altura: a Bravo,
- * a 11:1, fica com 6px contra os 15px de quem é mais quadrada.
+ * a 11,1:1, fica com 6px contra os 15px de quem é mais quadrada, e a Cloudbet,
+ * a 12,1:1, com 5px. São cinco casas abaixo de 8px, contra 51 que saem com a
+ * altura cheia; se 5px ainda é preço aceitável é o que a #554 decide.
  */
 const LARGURA_MIN_LOGO = 44;
 const LARGURA_MAX_LOGO = 64;
@@ -1091,7 +1129,7 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
            da aposta saía "Casa:" e mais nada. Por isso o alt é vazio: com os
            dois, o nome seria lido duas vezes. */
         <>
-          {/* biome-ignore lint/performance/noImgElement: next/image não otimiza SVG sem `dangerouslyAllowSVG`, e estas são 99 logos estáticas de poucos KB, já com loading lazy e decoding async — o componente só acrescentaria um servidor de imagem no caminho. */}
+          {/* biome-ignore lint/performance/noImgElement: next/image não otimiza SVG sem `dangerouslyAllowSVG`, e estas são 103 logos estáticas de poucos KB, já com loading lazy e decoding async — o componente só acrescentaria um servidor de imagem no caminho. */}
           <img
             src={`/casas/${casa.logo}`}
             alt=""
