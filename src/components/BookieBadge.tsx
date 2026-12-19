@@ -40,25 +40,35 @@ interface Casa {
    * nítido em qualquer densidade de tela. Todo arquivo precisa de viewBox —
    * sem ele o Chrome ainda escala, mas Safari e Firefox recortam a arte.
    *
-   * A logo vai direto na pílula colorida, sem círculo branco atrás. Quando a
-   * casa publica a negativa, o fundo é a cor da marca: a da Betano sobre
-   * branco dá 1,08 de contraste — some; sobre o laranja da própria marca dá
-   * 3,29. Quando só existe a colorida, o `bg` é uma versão escurecida do
-   * mesmo matiz, medida até a cor dominante da logo passar de 4,5:1 — os
-   * comentários de cada casa registram o número.
+   * A logo vai direto na pílula colorida, sem círculo branco atrás. O `bg` é
+   * a cor da marca quando a arte da casa já separa dela, e uma versão da
+   * mesma cor movida em luminosidade quando não separa — matiz e saturação
+   * ficam, que é o que mantém a pílula reconhecível. O chão é 4,5:1 contra a
+   * cor dominante da logo, e os comentários de cada casa registram o número.
    *
-   * Sete pílulas são claras, e não por descuido. Quatro casas publicam a logo
+   * COMO SE MEDE, porque a régua decide a resposta. À largura fixa de 512 px,
+   * não ao tamanho de desenho: entre 1x e 12x o mesmo ficheiro mexe até 0,8.
+   * Juntando as cores vizinhas antes de as pesar: sem isso, um balde de
+   * antialias com 3% da arte declarava 4,11 numa logo que dá 3,89. E lendo o
+   * MELHOR ponto substancial da arte, não o pior — a Casa de Apostas tem a
+   * metade escura a 4,3 e a clara a 15,6, e lê-se pela clara.
+   *
+   * Dez pílulas são claras, e não por descuido. Quatro casas publicam a logo
    * em PRETO, não em negativa — Betfair, Fullt, King Panda e Vai de Bet — e
    * ficam na cor clara da própria marca, onde chegam a 10 ou 19 de contraste;
-   * num fundo escuro sumiriam. Outras três misturam preto com uma cor: a
-   * Aposta Ganha, a Bravo e a B2X. Nelas o preto exige fundo claro e a cor
-   * exige fundo escuro, e o branco é o único ponto em que as duas metades
-   * passam.
+   * num fundo escuro sumiriam. Três misturam preto com uma cor: Aposta Ganha,
+   * Bravo e B2X. Nelas o preto exige fundo claro e a cor exige fundo escuro, e
+   * o branco é o único ponto em que as duas metades passam. As outras três —
+   * KTO, Betfast e Vbet — têm a logo num tom médio saturado, que contra
+   * escuro não sobe de 4,1; contra claro chega a 4,8.
    *
-   * Onde nem o claro nem o escuro chegam a 4,5, o comentário da casa diz qual
-   * é o teto e onde ela parou. Acontece quando a logo é um tom médio saturado
-   * — vermelho da KTO, magenta da Vbet, cinza da Warrior — que não separa o
-   * bastante de nenhum fundo.
+   * Essas três estiveram escuras muito tempo com o comentário a dizer que não
+   * havia saída. Havia: só tinham sido medidas contra fundos escuros. Antes de
+   * escrever que uma casa não passa, convém varrer os dois lados.
+   *
+   * Onde o matiz tem mesmo teto, o comentário diz qual é. O magenta da Vbet
+   * não passa de 4,9 contra cor nenhuma, porque é a luminância dele que manda;
+   * por isso ali o fundo é branco puro, que é onde esse teto está.
    *
    * Quando existe, substitui monograma E nome: a logo já diz quem é.
    */
@@ -196,19 +206,25 @@ const CASAS: Casa[] = [
   {
     nome: "Betaki",
     // Verde-limão sobre verde-limão: a logo sumia inteira, a 1,0. Escurecido,
-    // 4,7.
-    bg: "#405F0C",
+    // 4,8.
+    bg: "#3A560B",
     fg: "#FFFFFF",
     logo: "betaki.svg",
     logoRatio: 467.3 / 165.1,
   },
   {
     nome: "Betano",
-    bg: "#FF3C00",
+    // A logo é a negativa branca, e o laranja da marca só lhe dá 3,3. Este
+    // laranja mais escuro leva-a a 5,0 sem sair do matiz da casa.
+    //
+    // Parou um degrau abaixo do mínimo que passava: no degrau exato ficava a
+    // 1 de distância do fundo da Ultra, e o eixo deste matiz passa mesmo por
+    // cima dela. Aqui fica a 3,2, como o par Betfair/Fullt que já existia.
+    bg: "#C93000",
     fg: "#16131F",
     logo: "betano.svg",
     logoRatio: 775 / 169,
-  }, // cor da marca
+  },
   {
     nome: "Betao",
     bg: "#0F2425",
@@ -259,10 +275,15 @@ const CASAS: Casa[] = [
   {
     nome: "Betfast",
     // A logo é vermelha e o fundo era o mesmo vermelho: 1,0 de contraste, a
-    // pílula ficava vazia. O vermelho da marca não passa de 4,2 sobre nenhum
-    // fundo escuro — este quase-preto chega a 4,0, o teto prático.
-    bg: "#120305",
-    fg: "#FFFFFF",
+    // pílula ficava vazia. O quase-preto que veio a seguir só chegou a 3,9 —
+    // este vermelho é um tom médio e não sobe mais contra escuro nenhum.
+    // Contra claro sobe: neste branco-rosado dá 4,8.
+    //
+    // Se a casa publica negativa, não dá para saber daqui: betfast.io devolve
+    // 403 a tudo o que não seja navegador de pessoa, e betfast.bet.br foi para
+    // a página de bloqueio do governo. Se um dia abrir, vale ver o rodapé.
+    bg: "#FDF5F6",
+    fg: "#16131F",
     logo: "betfast.svg",
     logoRatio: 201.6 / 38.4,
   },
@@ -303,8 +324,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Betsson",
-    // Laranja sobre o mesmo laranja: 1,0. Este marrom queimado dá 4,7.
-    bg: "#492208",
+    // Laranja sobre o mesmo laranja: 1,0. Este marrom queimado dá 4,8.
+    bg: "#3E1D07",
     fg: "#FFFFFF",
     logo: "betsson.svg",
     logoRatio: 126.5 / 24.3,
@@ -349,8 +370,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Brasil Bet",
-    // Amarelo sobre amarelo: some inteira. Este ocre escuro dá 4,6.
-    bg: "#6E620C",
+    // Amarelo sobre amarelo: some inteira. Este ocre escuro dá 4,9.
+    bg: "#685C0C",
     fg: "#FFFFFF",
     logo: "brasil-bet.svg",
     logoRatio: 176.5 / 45.7,
@@ -433,8 +454,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Donald",
-    // Verde só um tom mais escuro que o da marca: leva o branco de 3,8 a 4,6.
-    bg: "#04855D",
+    // Verde só um tom mais escuro que o da marca: leva o branco de 3,8 a 4,8.
+    bg: "#047F58",
     fg: "#FFFFFF",
     logo: "donald.svg",
     logoRatio: 156.5 / 36.3,
@@ -458,8 +479,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Esportiva",
-    // Laranja um tom mais fechado: leva o branco de 3,6 a 4,6.
-    bg: "#E03100",
+    // Laranja um tom mais fechado: leva o branco de 3,6 a 4,8.
+    bg: "#D32F00",
     fg: "#FFFFFF",
     logo: "esportiva.svg",
     logoRatio: 230.9 / 23.5,
@@ -541,8 +562,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Gol de Bet",
-    // Logo branca sobre o amarelo da marca: 1,5. Escurecido, 4,6.
-    bg: "#8D7202",
+    // Logo branca sobre o amarelo da marca: 1,5. Escurecido, 4,9.
+    bg: "#846B02",
     fg: "#FFFFFF",
     alias: ["GoldeBet"],
     logo: "gol-de-bet.svg",
@@ -593,13 +614,18 @@ const CASAS: Casa[] = [
   },
   {
     nome: "KTO",
-    // A logo é um vermelho sólido e o fundo era o mesmo vermelho: 1,0 de
-    // contraste, a pílula ficava vazia. Esse vermelho não passa de 4,0 sobre
-    // fundo escuro nenhum; este quase-preto chega a 3,9.
-    bg: "#1A0000",
-    fg: "#FFFFFF",
+    // Trocada a arte: a nossa era um bitmap traçado de 8,4 KB com 27 vermelhos
+    // diferentes, e a casa publica um vetor limpo de um caminho só. Agora são
+    // 0,6 KB num vermelho uniforme, #DA0000.
+    //
+    // E trocou de lado. Esse vermelho não passa de 4,0 sobre fundo escuro
+    // nenhum — é teto do matiz, não falta de tentativa —, mas sobre claro
+    // chega a 5,3; neste branco-rosado dá 4,8. A casa não publica negativa:
+    // no ícone da própria aplicação assenta o vermelho sobre preto, a 4,0.
+    bg: "#FFF2F2",
+    fg: "#16131F",
     logo: "kto.svg",
-    logoRatio: 143.8 / 37.2,
+    logoRatio: 120 / 29,
   },
   {
     nome: "Lance de Sorte",
@@ -716,8 +742,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Pagol",
-    // Verde-água sobre verde-água: sumia inteira. Escurecido, 4,6.
-    bg: "#07503A",
+    // Verde-água sobre verde-água: sumia inteira. Escurecido, 4,8.
+    bg: "#074B37",
     fg: "#FFFFFF",
     logo: "pagol.svg",
     logoRatio: 96.5 / 25.8,
@@ -849,12 +875,22 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Vbet",
-    // Magenta sobre o mesmo magenta: 1,0, a pílula ficava vazia. Este
-    // quase-preto chega a 4,2 — o teto desse magenta é 4,4.
-    bg: "#1A0210",
-    fg: "#FFFFFF",
+    // Trocada a arte, como na KTO: a nossa era um traço automático com 32
+    // magentas e 32 opacidades diferentes, e a casa publica um vetor de seis
+    // caminhos num magenta só, #D80D83. A mão deixou de sair borrada.
+    //
+    // Magenta sobre o mesmo magenta dava 1,0 e a pílula ficava vazia; o
+    // quase-preto que veio depois só chegou a 4,1. Este magenta tem teto de
+    // 4,9 contra QUALQUER cor — é a luminância dele que manda —, e o branco é
+    // onde esse teto está. Daí o branco puro, e não um tom escolhido: aqui
+    // não há margem para gastar.
+    //
+    // A casa tem negativa branca, mas só a publica a 2% de opacidade, como
+    // marca de água de uma página de erro 403. Não serve de fonte.
+    bg: "#FFFFFF",
+    fg: "#16131F",
     logo: "v-bet.svg",
-    logoRatio: 117.3 / 40.3,
+    logoRatio: 170 / 58,
   },
   {
     nome: "Vera",
@@ -883,21 +919,22 @@ const CASAS: Casa[] = [
   {
     nome: "Vupi",
     // Logo branca sobre o lilás claro da marca: 2,2. Num lilás mais fechado,
-    // 4,5 — foi o suficiente, sem precisar escurecer até o quase preto.
-    bg: "#9657D6",
+    // 4,8 — foi o suficiente, sem precisar escurecer até o quase preto.
+    bg: "#904DD4",
     fg: "#FFFFFF",
     logo: "vupi.svg",
     logoRatio: 96.2 / 51.7,
   },
   {
     nome: "Warrior",
-    // A logo vem em cinza médio, não em branco: no marrom do registro dava 2,1.
-    // Esse cinza não passa de 3,6 sobre fundo escuro nenhum; este quase-preto
-    // chega a 3,5.
-    bg: "#160500",
+    // Trocada pela negativa branca que a própria casa publica: a colorida vinha
+    // em cinza médio e não passava de 3,6 sobre fundo escuro nenhum. O branco
+    // sobre o laranja da marca (#FF3900) ainda dá só 3,6 — neste laranja 7,5%
+    // mais escuro chega a 4,8.
+    bg: "#D93000",
     fg: "#FFFFFF",
     logo: "warrior.svg",
-    logoRatio: 149.7 / 23.8,
+    logoRatio: 720.1 / 135.2,
   },
   {
     nome: "ZeroUm",
