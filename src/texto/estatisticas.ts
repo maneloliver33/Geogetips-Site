@@ -1,6 +1,18 @@
 import type { Idioma } from "@/lib/caminhos";
 import type { Molde } from "./molde";
 import { contagem, type Periodo, type Trecho } from "./forma";
+/**
+ * O idioma que os números deste arquivo seguem.
+ *
+ * Cada dicionário escreve um idioma só, então o idioma dos números dele é
+ * constante — não vem de fora, como vem nas telas. O do português ainda não
+ * existe: `IDIOMAS` tem só `"en"`, e o dicionário português não está ligado no
+ * mapa por idioma. Enquanto for assim, ele aponta ao mesmo `"en"`, e é o
+ * `Record<Idioma, …>` do mapa que obriga a voltar aqui no dia em que `"pt"`
+ * entrar na lista — sem ele, o texto viraria e os números ficariam para trás.
+ */
+const NUMEROS_EN = "en" satisfies Idioma;
+const NUMEROS_PT = NUMEROS_EN;
 
 /**
  * O texto da tela de Estatísticas.
@@ -95,9 +107,9 @@ const ESTATISTICAS = {
       total: number;
     }) =>
       `${d.greens} green, ${d.reds} red, ` +
-      `${contagem(d.anuladas, "void", "voids")}, ` +
-      `${contagem(d.pendentes, "pending", "pending")}, ` +
-      `of ${contagem(d.total, "bet", "bets")}`,
+      `${contagem(d.anuladas, "void", "voids", NUMEROS_EN)}, ` +
+      `${contagem(d.pendentes, "pending", "pending", NUMEROS_EN)}, ` +
+      `of ${contagem(d.total, "bet", "bets", NUMEROS_EN)}`,
 
     /** O rótulo sob o número no meio da rosca. Cabeçalho, não contagem. */
     total: "Bets",
@@ -125,11 +137,11 @@ const ESTATISTICAS = {
      * aparece assim no cabeçalho curto das tabelas desta tela.
      */
     green: "Bets with GREEN",
-    greenSub: (n: number) => contagem(n, "winning tip", "winning tips"),
+    greenSub: (n: number) => contagem(n, "winning tip", "winning tips", NUMEROS_EN),
     red: "Bets with RED",
-    redSub: (n: number) => contagem(n, "losing tip", "losing tips"),
+    redSub: (n: number) => contagem(n, "losing tip", "losing tips", NUMEROS_EN),
     geral: "Overall Average",
-    geralSub: (n: number) => contagem(n, "tip in total", "tips in total"),
+    geralSub: (n: number) => contagem(n, "tip in total", "tips in total", NUMEROS_EN),
 
     /** Quando não há odd para mostrar. Travessão, como o resto do site. */
     semValor: "—",
@@ -152,7 +164,7 @@ const ESTATISTICAS = {
     descricao: "Profit and ROI by bookmaker — the bar shows the volume",
     vazio: "No bookmaker data in this period.",
     linha: (d: { apostas: number; roi: string }) =>
-      `${contagem(d.apostas, "bet", "bets")} · ROI ${d.roi}`,
+      `${contagem(d.apostas, "bet", "bets", NUMEROS_EN)} · ROI ${d.roi}`,
   },
 
   /**
@@ -184,8 +196,8 @@ const ESTATISTICAS = {
     titulo: "All sports",
     resumo: (n: number, p: Periodo) =>
       p.agregado
-        ? `${contagem(n, "sport", "sports")} over all months`
-        : `${contagem(n, "sport", "sports")} in ${p.nome}`,
+        ? `${contagem(n, "sport", "sports", NUMEROS_EN)} over all months`
+        : `${contagem(n, "sport", "sports", NUMEROS_EN)} in ${p.nome}`,
     esporte: "Sport",
     acerto: "Win rate",
   },
@@ -196,8 +208,8 @@ const ESTATISTICAS = {
     titulo: "All bookmakers",
     resumo: (n: number, p: Periodo) =>
       p.agregado
-        ? `${contagem(n, "bookmaker", "bookmakers")} over all months`
-        : `${contagem(n, "bookmaker", "bookmakers")} in ${p.nome}`,
+        ? `${contagem(n, "bookmaker", "bookmakers", NUMEROS_EN)} over all months`
+        : `${contagem(n, "bookmaker", "bookmakers", NUMEROS_EN)} in ${p.nome}`,
     casa: "Bookmaker",
     apostado: "Staked",
   },
@@ -235,7 +247,7 @@ const ESTATISTICAS_POR_IDIOMA = { en: ESTATISTICAS } satisfies Record<
  *
  * ## "Pending" tem plural igual em inglês e não em português
  *
- * `contagem(d.pendentes, "pending", "pending")` repetia a mesma palavra nas
+ * `contagem(d.pendentes, "pending", "pending", idioma)` repetia a mesma palavra nas
  * duas formas, porque em inglês "pending" não flexiona. Em português flexiona:
  * "pendente" e "pendentes". É exatamente o tipo de diferença que a `contagem`
  * existe para deixar o chamador resolver.
@@ -266,9 +278,9 @@ export const ESTATISTICAS_PT: Molde<typeof ESTATISTICAS> = {
       total: number;
     }) =>
       `${d.greens} green, ${d.reds} red, ` +
-      `${contagem(d.anuladas, "anulada", "anuladas")}, ` +
-      `${contagem(d.pendentes, "pendente", "pendentes")}, ` +
-      `de ${contagem(d.total, "aposta", "apostas")}`,
+      `${contagem(d.anuladas, "anulada", "anuladas", NUMEROS_PT)}, ` +
+      `${contagem(d.pendentes, "pendente", "pendentes", NUMEROS_PT)}, ` +
+      `de ${contagem(d.total, "aposta", "apostas", NUMEROS_PT)}`,
 
     total: "Apostas",
 
@@ -288,11 +300,11 @@ export const ESTATISTICAS_PT: Molde<typeof ESTATISTICAS> = {
     descricao: "Comparação entre apostas ganhas e perdidas",
 
     green: "Apostas com GREEN",
-    greenSub: (n: number) => contagem(n, "tip ganha", "tips ganhas"),
+    greenSub: (n: number) => contagem(n, "tip ganha", "tips ganhas", NUMEROS_PT),
     red: "Apostas com RED",
-    redSub: (n: number) => contagem(n, "tip perdida", "tips perdidas"),
+    redSub: (n: number) => contagem(n, "tip perdida", "tips perdidas", NUMEROS_PT),
     geral: "Média geral",
-    geralSub: (n: number) => contagem(n, "tip no total", "tips no total"),
+    geralSub: (n: number) => contagem(n, "tip no total", "tips no total", NUMEROS_PT),
 
     semValor: "—",
   },
@@ -314,7 +326,7 @@ export const ESTATISTICAS_PT: Molde<typeof ESTATISTICAS> = {
     descricao: "Lucro e ROI por casa — a barra mostra o volume",
     vazio: "Nenhum dado de casa neste período.",
     linha: (d: { apostas: number; roi: string }) =>
-      `${contagem(d.apostas, "aposta", "apostas")} · ROI ${d.roi}`,
+      `${contagem(d.apostas, "aposta", "apostas", NUMEROS_PT)} · ROI ${d.roi}`,
   },
 
   tabela: {
@@ -332,8 +344,8 @@ export const ESTATISTICAS_PT: Molde<typeof ESTATISTICAS> = {
     titulo: "Todos os esportes",
     resumo: (n: number, p: Periodo) =>
       p.agregado
-        ? `${contagem(n, "esporte", "esportes")} ao longo de todos os meses`
-        : `${contagem(n, "esporte", "esportes")} em ${p.nome}`,
+        ? `${contagem(n, "esporte", "esportes", NUMEROS_PT)} ao longo de todos os meses`
+        : `${contagem(n, "esporte", "esportes", NUMEROS_PT)} em ${p.nome}`,
     esporte: "Esporte",
     acerto: "Taxa de acerto",
   },
@@ -345,8 +357,8 @@ export const ESTATISTICAS_PT: Molde<typeof ESTATISTICAS> = {
     titulo: "Todas as casas",
     resumo: (n: number, p: Periodo) =>
       p.agregado
-        ? `${contagem(n, "casa", "casas")} ao longo de todos os meses`
-        : `${contagem(n, "casa", "casas")} em ${p.nome}`,
+        ? `${contagem(n, "casa", "casas", NUMEROS_PT)} ao longo de todos os meses`
+        : `${contagem(n, "casa", "casas", NUMEROS_PT)} em ${p.nome}`,
     casa: "Casa",
     apostado: "Apostado",
   },

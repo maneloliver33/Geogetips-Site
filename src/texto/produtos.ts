@@ -20,7 +20,8 @@
  *
  * É o único número do dicionário, e é `number` porque a camada de texto não
  * escreve sinal de moeda (`forma.test.ts`, #228): a tela o formata com
- * `formatarReais(valor, MOEDA_DO_PRECO)`. Trocar o preço é trocar `preco.valor`
+ * `formatarReais(valor, idioma, MOEDA_DO_PRECO)`. Trocar o preço é trocar
+ * `preco.valor`
  * nos **dois** dicionários, o inglês e o irmão em preparo.
  *
  * Quem os cobra iguais é `produtos.test.ts`, e **não** `preparo.test.ts`:

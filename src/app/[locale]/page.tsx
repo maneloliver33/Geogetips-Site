@@ -181,7 +181,7 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
         >
           <div className="flex items-center gap-2">
             <span className="font-mono font-bold text-[var(--text-2)] text-sm">
-              {formatarInteiro(stats.totalBets)}
+              {formatarInteiro(stats.totalBets, idioma)}
             </span>
             {periodo
               ? T.numeros.apostas({
@@ -195,7 +195,7 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
               <div className="w-1 h-1 rounded-full bg-tinta/15 hidden sm:block" />
               <div className="flex items-center gap-2">
                 <span className="font-mono font-bold text-[var(--text-2)] text-sm">
-                  {formatarInteiro(periodo.diasComAposta)}
+                  {formatarInteiro(periodo.diasComAposta, idioma)}
                 </span>
                 {T.numeros.dias(periodo.diasComAposta)}
               </div>
@@ -204,14 +204,14 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
           <div className="w-1 h-1 rounded-full bg-tinta/15 hidden sm:block" />
           <div className="flex items-center gap-2">
             <span className="font-mono font-bold text-[var(--text-2)] text-sm">
-              {formatarTaxa(stats.taxaAcerto)}
+              {formatarTaxa(stats.taxaAcerto, idioma)}
             </span>
             {T.numeros.acerto}
           </div>
           <div className="w-1 h-1 rounded-full bg-tinta/15 hidden sm:block" />
           <div className="flex items-center gap-2">
             <span className={`font-mono font-bold text-sm ${corDoValor(stats.roi)}`}>
-              {formatarPorcentagem(stats.roi)}
+              {formatarPorcentagem(stats.roi, idioma)}
             </span>
             {T.numeros.roi}
           </div>
@@ -280,7 +280,7 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
                     se um dia incomodar ver dinheiro no Painel e unidade na
                     home, este cartão vira componente de cliente. */}
                 {temNumeros && stats
-                  ? formatarUnidades(stats.totalUnidades)
+                  ? formatarUnidades(stats.totalUnidades, idioma)
                   : T.previa.semValor}
               </div>
               <div className="text-xs font-medium text-[var(--text-2)] mt-1.5 flex items-center gap-1">
@@ -295,7 +295,9 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
                 )}
                 <span>
                   {temNumeros && stats
-                    ? T.previa.lucro.unidades(formatarDecimal(stats.totalUnidades, 2))
+                    ? T.previa.lucro.unidades(
+                        formatarDecimal(stats.totalUnidades, idioma, 2)
+                      )
                     : T.previa.lucro.semDado}
                 </span>
               </div>
@@ -306,13 +308,15 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
                 {T.previa.acerto.titulo}
               </div>
               <div className="font-serif text-3xl text-[var(--text)] tracking-tight">
-                {temNumeros && stats ? formatarTaxa(stats.taxaAcerto) : T.previa.semValor}
+                {temNumeros && stats
+                  ? formatarTaxa(stats.taxaAcerto, idioma)
+                  : T.previa.semValor}
               </div>
               <div className="text-xs font-medium text-[var(--text-2)] mt-1.5">
                 {temNumeros && stats
                   ? T.previa.acerto.placar({
-                      greens: formatarInteiro(stats.greens),
-                      reds: formatarInteiro(stats.reds),
+                      greens: formatarInteiro(stats.greens, idioma),
+                      reds: formatarInteiro(stats.reds, idioma),
                     })
                   : T.previa.acerto.semDado}
               </div>
@@ -333,11 +337,13 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
                         : "text-[var(--text)]"
                 }`}
               >
-                {temNumeros && stats ? formatarPorcentagem(stats.roi) : T.previa.semValor}
+                {temNumeros && stats
+                  ? formatarPorcentagem(stats.roi, idioma)
+                  : T.previa.semValor}
               </div>
               <div className="text-xs font-medium text-[var(--text-2)] mt-1.5">
                 {temNumeros && stats
-                  ? T.previa.roi.oddMedia(formatarOdd(stats.oddMediaGeral))
+                  ? T.previa.roi.oddMedia(formatarOdd(stats.oddMediaGeral, idioma))
                   : T.previa.roi.semDado}
               </div>
             </div>

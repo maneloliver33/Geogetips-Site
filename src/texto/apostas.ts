@@ -3,6 +3,18 @@ import type { Molde } from "./molde";
 import { formatarInteiro } from "@/lib/format";
 import type { FiltroDeResultado } from "@/lib/types";
 import { contagem, type Periodo, type Trecho } from "./forma";
+/**
+ * O idioma que os números deste arquivo seguem.
+ *
+ * Cada dicionário escreve um idioma só, então o idioma dos números dele é
+ * constante — não vem de fora, como vem nas telas. O do português ainda não
+ * existe: `IDIOMAS` tem só `"en"`, e o dicionário português não está ligado no
+ * mapa por idioma. Enquanto for assim, ele aponta ao mesmo `"en"`, e é o
+ * `Record<Idioma, …>` do mapa que obriga a voltar aqui no dia em que `"pt"`
+ * entrar na lista — sem ele, o texto viraria e os números ficariam para trás.
+ */
+const NUMEROS_EN = "en" satisfies Idioma;
+const NUMEROS_PT = NUMEROS_EN;
 
 /**
  * O texto de `src/app/[locale]/bets/page.tsx`.
@@ -92,7 +104,7 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  * `1.8` e `3.0`. Nada liga os dois: mudar o limiar sem mudar o rótulo deixa a
  * tela prometendo uma faixa que o código não aplica, e não quebra nada.
  *
- * São também os únicos números desta tela que não saem de `LOCALE_DOS_NUMEROS`,
+ * São também os únicos números desta tela que não saem de `localeDosNumeros`,
  * de `src/lib/format.ts` — o separador decimal deles está escrito na string.
  * Escreviam vírgula, e na virada de idioma passaram a escrever ponto, à mão. A
  * #224 virou a constante atrás deles, então hoje os dois concordam: a odd da
@@ -187,7 +199,7 @@ const APOSTAS = {
     titulo: (quantas: number) =>
       quantas === 1
         ? "Download the 1 bet in the filter, to open in Excel or Google Sheets"
-        : `Download the ${formatarInteiro(quantas)} bets in the filter, to open ` +
+        : `Download the ${formatarInteiro(quantas, NUMEROS_EN)} bets in the filter, to open ` +
           "in Excel or Google Sheets",
   },
 
@@ -313,7 +325,7 @@ const APOSTAS = {
     expandir: "Expand all",
     recolher: "Collapse all",
     /** "(3 bets)", com os parênteses. O ternário de plural estava no JSX. */
-    contagem: (apostas: number) => `(${contagem(apostas, "bet", "bets")})`,
+    contagem: (apostas: number) => `(${contagem(apostas, "bet", "bets", NUMEROS_EN)})`,
   },
 
   /** As duas ausências são frases separadas: uma fala da aba, a outra do filtro. */
@@ -433,7 +445,8 @@ const APOSTAS = {
  * `escopo`, `vazio.naAba` e `tabela.legenda` abrem num ternário entre a aba de
  * um mês e a agregação de todos. O inglês separa as pontas com "over" e "in"; o
  * português separa com **"ao longo de"** e **"em"**, exatamente pelo motivo que
- * `estatisticas.ts:218` já escreveu: traduzir as duas por "em" funde os ramos, a
+ * o docblock de `estatisticas.ts` já escreveu: traduzir as duas por "em" funde os
+ * ramos, a
  * contagem da sonda cai e o ternário vira código morto.
  *
  * ## O artigo volta a concordar, e `csv.titulo` volta a ter razão de ser
@@ -456,7 +469,7 @@ const APOSTAS = {
  * - **Os três rótulos de faixa de odd escrevem o ponto decimal**, de propósito e
  *   sem mudar: é a decisão de `GLOSSARIO.md:402-404`. Vírgula aqui deixaria o
  *   rótulo a discordar da odd formatada ao lado — que sai de
- *   `LOCALE_DOS_NUMEROS`, não daqui — sem nenhuma prova a acusar, porque estes
+ *   `localeDosNumeros`, não daqui — sem nenhuma prova a acusar, porque estes
  *   três não têm letra e a sonda não os lê.
  * - **"Excel" e "Google Sheets"** são nomes de produto.
  * - **A caixa alta dos rótulos de `resumo` e dos cabeçalhos de `tabela` é CSS**,
@@ -475,7 +488,7 @@ export const APOSTAS_PT: Molde<typeof APOSTAS> = {
     titulo: (quantas: number) =>
       quantas === 1
         ? "Baixe a 1 aposta do filtro, para abrir no Excel ou no Google Sheets"
-        : `Baixe as ${formatarInteiro(quantas)} apostas do filtro, para abrir ` +
+        : `Baixe as ${formatarInteiro(quantas, NUMEROS_PT)} apostas do filtro, para abrir ` +
           "no Excel ou no Google Sheets",
   },
 
@@ -546,7 +559,8 @@ export const APOSTAS_PT: Molde<typeof APOSTAS> = {
   dias: {
     expandir: "Abrir todos",
     recolher: "Fechar todos",
-    contagem: (apostas: number) => `(${contagem(apostas, "aposta", "apostas")})`,
+    contagem: (apostas: number) =>
+      `(${contagem(apostas, "aposta", "apostas", NUMEROS_PT)})`,
   },
 
   vazio: {

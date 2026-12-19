@@ -78,7 +78,7 @@ export default async function OddloggerPage({ params }: ParamsDeIdioma) {
 
   const T = textoDoManual(locale);
   const produto = textoDosProdutos(locale).produtos[0];
-  const preco = `${formatarReais(produto.preco.valor, MOEDA_DO_PRECO)}`;
+  const preco = `${formatarReais(produto.preco.valor, locale, MOEDA_DO_PRECO)}`;
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12 animate-entrada">

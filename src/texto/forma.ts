@@ -69,8 +69,8 @@ import type { Molde } from "./molde";
  * Russo ou árabe exigiriam trocar a assinatura — e é o dia em que uma
  * biblioteca com ICU passa a se pagar.
  */
-export function contagem(n: number, uma: string, varias: string): string {
-  return `${formatarInteiro(n)} ${n === 1 ? uma : varias}`;
+export function contagem(n: number, uma: string, varias: string, idioma: Idioma): string {
+  return `${formatarInteiro(n, idioma)} ${n === 1 ? uma : varias}`;
 }
 
 /**
@@ -508,8 +508,8 @@ export function formaDe(p: Molde<typeof PALAVRAS_DA_FORMA>) {
    *
    * A hora fica em 24 horas, sem `Intl`: é o que o selo já mostrava, e o
    * glossário fixou inglês britânico, onde 24 horas é o normal. Pôr `Intl` aqui
-   * traria o "2:32:10 PM" americano junto do `en-US` de `LOCALE_DOS_NUMEROS`,
-   * que é decisão de **número**, não de relógio.
+   * traria o "2:32:10 PM" americano junto do `en-US` que `localeDosNumeros`
+   * devolve, e isso é decisão de **número**, não de relógio.
    */
   function dataEHoraDaLeitura(iso: string): string {
     const d = new Date(iso);

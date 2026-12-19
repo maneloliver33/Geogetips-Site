@@ -8,6 +8,18 @@ import {
   type TempoDecorrido,
 } from "@/lib/format";
 import { contagem, type Periodo, type Trecho } from "./forma";
+/**
+ * O idioma que os números deste arquivo seguem.
+ *
+ * Cada dicionário escreve um idioma só, então o idioma dos números dele é
+ * constante — não vem de fora, como vem nas telas. O do português ainda não
+ * existe: `IDIOMAS` tem só `"en"`, e o dicionário português não está ligado no
+ * mapa por idioma. Enquanto for assim, ele aponta ao mesmo `"en"`, e é o
+ * `Record<Idioma, …>` do mapa que obriga a voltar aqui no dia em que `"pt"`
+ * entrar na lista — sem ele, o texto viraria e os números ficariam para trás.
+ */
+const NUMEROS_EN = "en" satisfies Idioma;
+const NUMEROS_PT = NUMEROS_EN;
 
 /**
  * O texto da tela do Painel.
@@ -228,12 +240,13 @@ const ROTULO_DO_EIXO = (
   valorNaTela: number,
   emUnidade: boolean,
   prefixo: string,
-  casasDoDinheiro: number
+  casasDoDinheiro: number,
+  idioma: Idioma
 ): string => {
   const miudo = !ehZero(valorNaTela, casasDoDinheiro) && Math.abs(valorNaTela) < 1;
   const casasDoExato = emUnidade ? 2 : miudo ? casasDoDinheiro : 0;
   const { degrau, valor, casas } = degrauDoEixo(valorNaTela, casasDoExato);
-  return SELOS_DO_EIXO[degrau](formatarDecimal(valor, casas), emUnidade, prefixo);
+  return SELOS_DO_EIXO[degrau](formatarDecimal(valor, idioma, casas), emUnidade, prefixo);
 };
 
 const PAINEL = {
@@ -356,7 +369,7 @@ const PAINEL = {
       { forte: d.dia },
       ": cumulative ",
       { forte: d.acumulado, papel: "valor" },
-      ` (${d.noDia} on the day · ${contagem(d.apostas, "bet", "bets")})`,
+      ` (${d.noDia} on the day · ${contagem(d.apostas, "bet", "bets", NUMEROS_EN)})`,
     ],
 
     /** O que o parágrafo diz enquanto ninguém aponta a curva. */
@@ -541,7 +554,8 @@ const PAINEL = {
     piorDia: "Worst day",
     melhorDia: "Best day",
     /** O que vem depois da data, no cartão do pior e do melhor dia. */
-    apostasDoDia: (apostas: number) => ` · ${contagem(apostas, "bet", "bets")}`,
+    apostasDoDia: (apostas: number) =>
+      ` · ${contagem(apostas, "bet", "bets", NUMEROS_EN)}`,
 
     red: { rotulo: "Biggest red", vazio: "No reds in this view" },
     green: { rotulo: "Biggest green", vazio: "No greens in this view" },
@@ -558,7 +572,8 @@ const PAINEL = {
 
     porDia: {
       rotulo: "Bets per day",
-      media: (dias: number) => `average over ${contagem(dias, "day", "days")} with bets`,
+      media: (dias: number) =>
+        `average over ${contagem(dias, "day", "days", NUMEROS_EN)} with bets`,
     },
   },
 
@@ -630,7 +645,7 @@ const PAINEL = {
      * Entrada própria, e não a mesma de `risco.apostasDoDia`: aquela já vem com
      * o separador ` · ` na frente, porque lá a contagem vem depois da data.
      */
-    apostas: (apostas: number) => contagem(apostas, "bet", "bets"),
+    apostas: (apostas: number) => contagem(apostas, "bet", "bets", NUMEROS_EN),
 
     hoje: DIA_DE_HOJE,
     fora: FORA_DO_PERIODO,
@@ -651,7 +666,7 @@ const PAINEL = {
       fora: boolean;
     }) =>
       `${d.data}: ${[d.valor, d.unidades].filter(Boolean).join(" ")} from ` +
-      `${contagem(d.apostas, "bet", "bets")}` +
+      `${contagem(d.apostas, "bet", "bets", NUMEROS_EN)}` +
       `${d.hoje ? DIA_DE_HOJE : ""}${d.fora ? FORA_DO_PERIODO : ""}`,
 
     /**
@@ -671,8 +686,8 @@ const PAINEL = {
     }): Trecho[] => [
       `Total for ${d.mes}: `,
       { forte: d.valor },
-      `${d.unidades ? ` ${d.unidades}` : ""} · ${contagem(d.apostas, "bet", "bets")} over ` +
-        `${contagem(d.dias, "day", "days")}`,
+      `${d.unidades ? ` ${d.unidades}` : ""} · ${contagem(d.apostas, "bet", "bets", NUMEROS_EN)} over ` +
+        `${contagem(d.dias, "day", "days", NUMEROS_EN)}`,
       d.comIntervalo ? ". Days outside the chosen period appear without colour" : "",
       ".",
     ],
@@ -685,7 +700,7 @@ const PAINEL = {
       r.comIntervalo ? `Breakdown ${r.intervalo}` : "Breakdown by recorded sports",
     vazio: "No sports in this period.",
     linha: (d: { apostas: number; acerto: string }) =>
-      `${contagem(d.apostas, "bet", "bets")} · ${d.acerto} win rate`,
+      `${contagem(d.apostas, "bet", "bets", NUMEROS_EN)} · ${d.acerto} win rate`,
   },
 
   casas: {
@@ -699,7 +714,7 @@ const PAINEL = {
           : `Most used in ${r.aba.nome}`,
     vazio: "No bookmakers in this period.",
     linha: (d: { apostas: number; roi: string }) =>
-      `${contagem(d.apostas, "bet", "bets")} · ROI ${d.roi}`,
+      `${contagem(d.apostas, "bet", "bets", NUMEROS_EN)} · ROI ${d.roi}`,
   },
 
   ultimas: {
@@ -728,7 +743,7 @@ const PAINEL = {
           : `Who generated the most return in ${r.aba.nome}`,
     vazio: "No tipsters in this period.",
     linha: (d: { apostas: number; acerto: string }) =>
-      `${contagem(d.apostas, "bet", "bets")} · ${d.acerto} win rate`,
+      `${contagem(d.apostas, "bet", "bets", NUMEROS_EN)} · ${d.acerto} win rate`,
     unidades: "Units",
   },
 } as const;
@@ -861,7 +876,7 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
       { forte: d.dia },
       ": acumulado ",
       { forte: d.acumulado, papel: "valor" },
-      ` (${d.noDia} no dia · ${contagem(d.apostas, "aposta", "apostas")})`,
+      ` (${d.noDia} no dia · ${contagem(d.apostas, "aposta", "apostas", NUMEROS_PT)})`,
     ],
 
     semPonto: "Curva real, calculada a partir de cada aposta registrada",
@@ -923,7 +938,8 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
 
     piorDia: "Pior dia",
     melhorDia: "Melhor dia",
-    apostasDoDia: (apostas: number) => ` · ${contagem(apostas, "aposta", "apostas")}`,
+    apostasDoDia: (apostas: number) =>
+      ` · ${contagem(apostas, "aposta", "apostas", NUMEROS_PT)}`,
 
     red: { rotulo: "Maior red", vazio: "Nenhum red neste recorte" },
     green: { rotulo: "Maior green", vazio: "Nenhum green neste recorte" },
@@ -938,7 +954,8 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
 
     porDia: {
       rotulo: "Apostas por dia",
-      media: (dias: number) => `média em ${contagem(dias, "dia", "dias")} com apostas`,
+      media: (dias: number) =>
+        `média em ${contagem(dias, "dia", "dias", NUMEROS_PT)} com apostas`,
     },
   },
 
@@ -968,7 +985,7 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
     // copiar o corpo (#489).
     unidades: PAINEL.calendario.unidades,
 
-    apostas: (apostas: number) => contagem(apostas, "aposta", "apostas"),
+    apostas: (apostas: number) => contagem(apostas, "aposta", "apostas", NUMEROS_PT),
 
     hoje: DIA_DE_HOJE_PT,
     fora: FORA_DO_PERIODO_PT,
@@ -982,7 +999,7 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
       fora: boolean;
     }) =>
       `${d.data}: ${[d.valor, d.unidades].filter(Boolean).join(" ")} de ` +
-      `${contagem(d.apostas, "aposta", "apostas")}` +
+      `${contagem(d.apostas, "aposta", "apostas", NUMEROS_PT)}` +
       `${d.hoje ? DIA_DE_HOJE_PT : ""}${d.fora ? FORA_DO_PERIODO_PT : ""}`,
 
     total: (d: {
@@ -995,8 +1012,8 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
     }): Trecho[] => [
       `Total de ${d.mes}: `,
       { forte: d.valor },
-      `${d.unidades ? ` ${d.unidades}` : ""} · ${contagem(d.apostas, "aposta", "apostas")} ao longo de ` +
-        `${contagem(d.dias, "dia", "dias")}`,
+      `${d.unidades ? ` ${d.unidades}` : ""} · ${contagem(d.apostas, "aposta", "apostas", NUMEROS_PT)} ao longo de ` +
+        `${contagem(d.dias, "dia", "dias", NUMEROS_PT)}`,
       d.comIntervalo ? ". Dias fora do período escolhido aparecem sem cor" : "",
       ".",
     ],
@@ -1009,7 +1026,7 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
       r.comIntervalo ? `Desempenho ${r.intervalo}` : "Desempenho por esporte registrado",
     vazio: "Nenhum esporte neste período.",
     linha: (d: { apostas: number; acerto: string }) =>
-      `${contagem(d.apostas, "aposta", "apostas")} · taxa de acerto de ${d.acerto}`,
+      `${contagem(d.apostas, "aposta", "apostas", NUMEROS_PT)} · taxa de acerto de ${d.acerto}`,
   },
 
   casas: {
@@ -1023,7 +1040,7 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
           : `Mais usadas em ${r.aba.nome}`,
     vazio: "Nenhuma casa neste período.",
     linha: (d: { apostas: number; roi: string }) =>
-      `${contagem(d.apostas, "aposta", "apostas")} · ROI ${d.roi}`,
+      `${contagem(d.apostas, "aposta", "apostas", NUMEROS_PT)} · ROI ${d.roi}`,
   },
 
   ultimas: {
@@ -1051,7 +1068,7 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
           : `Quem gerou mais retorno em ${r.aba.nome}`,
     vazio: "Nenhum tipster neste período.",
     linha: (d: { apostas: number; acerto: string }) =>
-      `${contagem(d.apostas, "aposta", "apostas")} · taxa de acerto de ${d.acerto}`,
+      `${contagem(d.apostas, "aposta", "apostas", NUMEROS_PT)} · taxa de acerto de ${d.acerto}`,
     unidades: "Unidades",
   },
 };

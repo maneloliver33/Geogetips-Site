@@ -44,7 +44,9 @@ function rodape(): string {
  * causa disso.
  */
 function faq(): string {
-  return Object.values(textoDasPerguntas(IDIOMA_PADRAO).conteudo(valoresDaUnidade()))
+  return Object.values(
+    textoDasPerguntas(IDIOMA_PADRAO).conteudo(valoresDaUnidade(IDIOMA_PADRAO))
+  )
     .flatMap((p) => p.resposta)
     .join(" ");
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Idioma } from "@/lib/caminhos";
 import { useIdioma } from "@/hooks/useIdioma";
 import {
   type KeyboardEvent,
@@ -151,8 +152,8 @@ const MAXIMO_DE_SELECOES = 10;
  * `formatarPorcentagem` arredonda primeiro e só então decide, e por isso é ele
  * quem escreve os valores com sinal nesta tela.
  */
-function porcento(fracao: number, casas = 2): string {
-  return `${formatarDecimal(fracao * 100, casas)}%`;
+function porcento(fracao: number, idioma: Idioma, casas = 2): string {
+  return `${formatarDecimal(fracao * 100, idioma, casas)}%`;
 }
 
 /** Odd lida de um campo, e se o campo mostra erro: só quando há texto e ele não é odd. */
@@ -199,6 +200,7 @@ function useDigitacao(
   // saber de moeda para repassá-la — inclusive os de odd, que não têm nada com
   // isso. O provedor está na raiz (`app/layout.tsx`), então o hook alcança.
   const { casas } = useUnidade();
+  const idioma = useIdioma();
   const { digitando, aoSair } = DIGITACAO[tipo];
 
   useLayoutEffect(() => {
@@ -229,7 +231,7 @@ function useDigitacao(
       onChange(limpo);
     },
     onBlur: () => {
-      const final = aoSair(valor, casas);
+      const final = aoSair(valor, idioma, casas);
       if (final !== valor) onChange(final);
     },
     onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
@@ -478,10 +480,12 @@ function OddDeComparacao({
   campo,
   rotulo,
   odd,
+  idioma,
 }: {
   campo: Texto["campo"];
   rotulo: string;
   odd: number | null;
+  idioma: Idioma;
 }) {
   return (
     <div className="space-y-1.5 min-w-0">
@@ -490,7 +494,7 @@ function OddDeComparacao({
       </span>
       <div className="px-3.5 py-2.5 rounded-xl border border-dashed border-tinta/[0.14] text-sm font-mono font-bold text-[var(--text)]">
         {odd !== null ? (
-          formatarOddJusta(odd)
+          formatarOddJusta(odd, idioma)
         ) : (
           <span className="text-[var(--text-3)]">{campo.semOdd}</span>
         )}
@@ -548,10 +552,12 @@ function Veredito({
   veredito,
   valorEsperado,
   oddJusta,
+  idioma,
 }: {
   veredito: Texto["veredito"];
   valorEsperado: number;
   oddJusta: number;
+  idioma: Idioma;
 }) {
   const { moeda } = useUnidade();
   const temValor = valorEsperado > 0;
@@ -571,14 +577,14 @@ function Veredito({
           temValor ? "text-[var(--green)]" : "text-[var(--red)]"
         }`}
       >
-        {formatarPorcentagem(valorEsperado * 100)}
+        {formatarPorcentagem(valorEsperado * 100, idioma)}
       </div>
       <p className="text-xs text-[var(--text-2)] leading-relaxed">
         <Frase
           partes={veredito.frase({
-            aposta: formatarReais(100, moeda),
-            retorno: formatarReais(100 * (1 + valorEsperado), moeda),
-            oddJusta: formatarOddJusta(oddJusta),
+            aposta: formatarReais(100, idioma, moeda),
+            retorno: formatarReais(100 * (1 + valorEsperado), idioma, moeda),
+            oddJusta: formatarOddJusta(oddJusta, idioma),
           })}
         />
       </p>
@@ -615,6 +621,7 @@ function StakeRecomendada({
   probabilidade,
   gestao,
   onGestao,
+  idioma,
 }: {
   /**
    * A fatia do dicionário desta seção. Único lugar deste arquivo em que a prop
@@ -627,9 +634,10 @@ function StakeRecomendada({
   probabilidade: number;
   gestao: Gestao;
   onGestao: (gestao: Gestao) => void;
+  idioma: Idioma;
 }) {
   const { unidade, moeda } = useUnidade();
-  const bancaLida = lerNumeroDigitado(gestao.banca, LOCALE_DE_ENTRADA, moeda);
+  const bancaLida = lerNumeroDigitado(gestao.banca, idioma, LOCALE_DE_ENTRADA, moeda);
   const bancaValida = bancaLida !== null && bancaLida > 0;
   const stake = stakeDeKelly(
     odd,
@@ -657,20 +665,20 @@ function StakeRecomendada({
       ) : stake.unidades > 0 ? (
         <div className="space-y-1.5">
           <p className="font-mono text-3xl font-bold leading-none text-[var(--text)]">
-            {formatarUnidadesSemSinal(stake.unidades)}
+            {formatarUnidadesSemSinal(stake.unidades, idioma)}
           </p>
           <p className="text-xs text-[var(--text-2)] leading-relaxed">
             <Frase
               partes={textoDaStake.linha({
-                daBanca: porcento(stake.fracaoDaBanca),
-                emReais: formatarReais(stake.unidades * unidade, moeda),
-                unidade: formatarReais(unidade, moeda),
+                daBanca: porcento(stake.fracaoDaBanca, idioma),
+                emReais: formatarReais(stake.unidades * unidade, idioma, moeda),
+                unidade: formatarReais(unidade, idioma, moeda),
               })}
             />
           </p>
           {stake.fracaoDaBanca > STAKE_ALTA && (
             <p className="text-[11.5px] leading-snug font-semibold text-[var(--red)]">
-              {textoDaStake.alta(porcento(STAKE_ALTA, 0))}
+              {textoDaStake.alta(porcento(STAKE_ALTA, idioma, 0))}
             </p>
           )}
         </div>
@@ -773,10 +781,12 @@ function FaltaAEncontrada({
   faltaAOdd,
   oddJusta,
   campo = faltaAOdd.aEncontrada,
+  idioma,
 }: {
   faltaAOdd: Texto["faltaAOdd"];
   oddJusta: number;
   campo?: string;
+  idioma: Idioma;
 }) {
   return (
     <div className="space-y-2">
@@ -784,11 +794,14 @@ function FaltaAEncontrada({
         {faltaAOdd.titulo}
       </span>
       <div className="font-mono text-4xl font-bold leading-none text-[var(--text)]">
-        {formatarOddJusta(oddJusta)}
+        {formatarOddJusta(oddJusta, idioma)}
       </div>
       <p className="text-xs text-[var(--text-2)] leading-relaxed">
         <Frase
-          partes={faltaAOdd.frase({ campo, oddJusta: formatarOddJusta(oddJusta) })}
+          partes={faltaAOdd.frase({
+            campo,
+            oddJusta: formatarOddJusta(oddJusta, idioma),
+          })}
         />
       </p>
     </div>
@@ -836,6 +849,7 @@ function ResumoDeValor({
   odd,
   probabilidade,
   gestao,
+  idioma,
 }: {
   /** A sua, e a mesma que ela repassa ao `Resumo`. */
   resumo: Texto["resumo"];
@@ -843,18 +857,19 @@ function ResumoDeValor({
   odd: number;
   probabilidade: number;
   gestao: Gestao;
+  idioma: Idioma;
 }) {
   const { moeda } = useUnidade();
-  const banca = lerNumeroDigitado(gestao.banca, LOCALE_DE_ENTRADA, moeda);
+  const banca = lerNumeroDigitado(gestao.banca, idioma, LOCALE_DE_ENTRADA, moeda);
   const stake = stakeDeKelly(odd, probabilidade, gestao.fracao, banca ?? 0);
   return (
     <Resumo resumo={resumo} tom={valorEsperado > 0 ? "verde" : "vermelho"}>
       {valorEsperado > 0
         ? resumo.comValor({
-            valor: formatarPorcentagem(valorEsperado * 100),
-            unidades: banca ? formatarUnidadesSemSinal(stake.unidades) : "",
+            valor: formatarPorcentagem(valorEsperado * 100, idioma),
+            unidades: banca ? formatarUnidadesSemSinal(stake.unidades, idioma) : "",
           })
-        : resumo.semValor(porcento(valorEsperado, 2))}
+        : resumo.semValor(porcento(valorEsperado, idioma, 2))}
     </Resumo>
   );
 }
@@ -864,11 +879,13 @@ function ResultadoDaSurebet({
   investimento,
   odds,
   passo,
+  idioma,
 }: {
   surebet: Texto["surebet"];
   investimento: number;
   odds: number[];
   passo: number;
+  idioma: Idioma;
 }) {
   const { moeda } = useUnidade();
   const casas = casasDaMoeda(moeda);
@@ -877,7 +894,10 @@ function ResultadoDaSurebet({
   // do real (#241): em iene o menor degrau é 1, e apostas de ¥333 não estão
   // arredondadas coisa nenhuma.
   const arredondado = passo > pisoDaUnidade(moeda);
-  const menorDegrau = surebet.menorDegrau(prefixoDeMoeda(moeda), pisoDaUnidade(moeda));
+  const menorDegrau = surebet.menorDegrau(
+    prefixoDeMoeda(idioma, moeda),
+    pisoDaUnidade(moeda)
+  );
   if (r.existe && !r.ehSurebet) {
     // As odds fecham abaixo de 100%, mas as apostas arredondadas não: dizer
     // "No surebet" aqui seria mentir sobre o mercado.
@@ -889,8 +909,8 @@ function ResultadoDaSurebet({
         <p className="text-sm text-[var(--text-2)] leading-relaxed">
           <Frase
             partes={surebet.semLucro({
-              soma: porcento(1 + margem(odds)),
-              investimento: formatarReais(investimento, moeda),
+              soma: porcento(1 + margem(odds), idioma),
+              investimento: formatarReais(investimento, idioma, moeda),
               arredondado,
               menorDegrau,
             })}
@@ -908,8 +928,8 @@ function ResultadoDaSurebet({
         <p className="text-sm text-[var(--text-2)] leading-relaxed">
           <Frase
             partes={surebet.naoHa({
-              soma: porcento(1 + margem(odds)),
-              perda: formatarReais(Math.abs(r.lucro), moeda),
+              soma: porcento(1 + margem(odds), idioma),
+              perda: formatarReais(Math.abs(r.lucro), idioma, moeda),
             })}
           />
         </p>
@@ -923,15 +943,15 @@ function ResultadoDaSurebet({
           {surebet.selo.existe}
         </span>
         <div className="font-serif text-5xl tracking-tight leading-none text-[var(--green)]">
-          {formatarPorcentagem(r.roi * 100)}
+          {formatarPorcentagem(r.roi * 100, idioma)}
         </div>
         <p className="text-xs text-[var(--text-2)] leading-relaxed">
           <Frase
             partes={surebet.lucro({
-              lucro: formatarReais(r.lucro, moeda),
-              maximo: formatarReais(r.lucroMaximo, moeda),
+              lucro: formatarReais(r.lucro, idioma, moeda),
+              maximo: formatarReais(r.lucroMaximo, idioma, moeda),
               temMaximo: arredondado && r.lucroMaximo > r.lucro,
-              investido: formatarReais(r.investido, moeda),
+              investido: formatarReais(r.investido, idioma, moeda),
               temInvestido: r.investido !== investimento,
             })}
           />
@@ -964,13 +984,13 @@ function ResultadoDaSurebet({
                   {i + 1}
                 </td>
                 <td className="py-2 text-right text-[var(--text-2)]">
-                  {formatarOddExata(a.odd)}
+                  {formatarOddExata(a.odd, idioma)}
                 </td>
                 <td className="py-2 text-right font-bold text-[var(--text)]">
-                  {formatarReais(a.valor, moeda)}
+                  {formatarReais(a.valor, idioma, moeda)}
                 </td>
                 <td className="py-2 text-right text-[var(--text-2)]">
-                  {formatarReais(a.retorno, moeda)}
+                  {formatarReais(a.retorno, idioma, moeda)}
                 </td>
               </tr>
             ))}
@@ -994,7 +1014,8 @@ function ResultadoDaSurebet({
  * o que foi digitado. O modo vai para o endereço, para o link abrir nele.
  */
 export function CalculadoraEV() {
-  const T = textoDaCalculadora(useIdioma());
+  const idioma = useIdioma();
+  const T = textoDaCalculadora(idioma);
   const [modo, setModo] = useState<Modo>("justa");
 
   useEstadoNaUrl({ modo: modo === "justa" ? "" : modo }, (lidos) => {
@@ -1021,7 +1042,7 @@ export function CalculadoraEV() {
   const { moeda } = useUnidade();
   // O que o `Intl` põe antes do número nesta moeda, espaço incluído: é o que
   // os rótulos da surebet precisam, e não o símbolo cru. Ver `prefixoDeMoeda`.
-  const prefixo = prefixoDeMoeda(moeda);
+  const prefixo = prefixoDeMoeda(idioma, moeda);
   const rotulosDosPassos = T.surebet.passos(prefixo);
 
   /**
@@ -1113,6 +1134,7 @@ export function CalculadoraEV() {
               onChange={(v) => setJusta({ ...justa, encontrada: v })}
             />
             <OddDeComparacao
+              idioma={idioma}
               campo={T.campo}
               rotulo={T.mercado.oddJusta}
               odd={lida.oddJusta}
@@ -1148,11 +1170,13 @@ export function CalculadoraEV() {
       resultado = (
         <div className="space-y-5">
           <Veredito
+            idioma={idioma}
             veredito={T.veredito}
             valorEsperado={r.valorEsperado}
             oddJusta={r.oddJusta}
           />
           <StakeRecomendada
+            idioma={idioma}
             textoDaStake={T.stake}
             odd={encontrada.valor}
             probabilidade={r.probabilidadeJusta}
@@ -1160,18 +1184,22 @@ export function CalculadoraEV() {
             onGestao={mudarGestao}
           />
           <dl className="grid grid-cols-2 gap-2">
-            <Detalhe rotulo={T.detalhes.oddJusta} valor={formatarOddJusta(r.oddJusta)} />
+            <Detalhe
+              rotulo={T.detalhes.oddJusta}
+              valor={formatarOddJusta(r.oddJusta, idioma)}
+            />
             <Detalhe
               rotulo={T.detalhes.probabilidade}
-              valor={porcento(r.probabilidadeJusta, 1)}
+              valor={porcento(r.probabilidadeJusta, idioma, 1)}
             />
-            <Detalhe rotulo={T.detalhes.margem} valor={porcento(r.margem)} />
-            <Detalhe rotulo={T.detalhes.payout} valor={porcento(r.payout, 1)} />
+            <Detalhe rotulo={T.detalhes.margem} valor={porcento(r.margem, idioma)} />
+            <Detalhe rotulo={T.detalhes.payout} valor={porcento(r.payout, idioma, 1)} />
           </dl>
         </div>
       );
       resumo = (
         <ResumoDeValor
+          idioma={idioma}
           resumo={T.resumo}
           valorEsperado={r.valorEsperado}
           odd={encontrada.valor}
@@ -1180,7 +1208,13 @@ export function CalculadoraEV() {
         />
       );
     } else if (lida.oddJusta !== null) {
-      resultado = <FaltaAEncontrada faltaAOdd={T.faltaAOdd} oddJusta={lida.oddJusta} />;
+      resultado = (
+        <FaltaAEncontrada
+          faltaAOdd={T.faltaAOdd}
+          oddJusta={lida.oddJusta}
+          idioma={idioma}
+        />
+      );
     }
   } else if (modo === "hold") {
     const base = lerCampoDeOdd(hold.base);
@@ -1231,7 +1265,12 @@ export function CalculadoraEV() {
               erro={encontrada.erro}
               onChange={(v) => setHold({ ...hold, encontrada: v })}
             />
-            <OddDeComparacao campo={T.campo} rotulo={T.mercado.oddJusta} odd={oddJusta} />
+            <OddDeComparacao
+              campo={T.campo}
+              rotulo={T.mercado.oddJusta}
+              odd={oddJusta}
+              idioma={idioma}
+            />
           </div>
         </Bloco>
       </>
@@ -1251,11 +1290,13 @@ export function CalculadoraEV() {
       resultado = (
         <div className="space-y-5">
           <Veredito
+            idioma={idioma}
             veredito={T.veredito}
             valorEsperado={r.valorEsperado}
             oddJusta={r.oddJusta}
           />
           <StakeRecomendada
+            idioma={idioma}
             textoDaStake={T.stake}
             odd={encontrada.valor}
             probabilidade={r.probabilidadeJusta}
@@ -1263,21 +1304,28 @@ export function CalculadoraEV() {
             onGestao={mudarGestao}
           />
           <dl className="grid grid-cols-2 gap-2">
-            <Detalhe rotulo={T.detalhes.oddJusta} valor={formatarOddJusta(r.oddJusta)} />
+            <Detalhe
+              rotulo={T.detalhes.oddJusta}
+              valor={formatarOddJusta(r.oddJusta, idioma)}
+            />
             <Detalhe
               rotulo={T.detalhes.probabilidade}
-              valor={porcento(r.probabilidadeJusta, 1)}
+              valor={porcento(r.probabilidadeJusta, idioma, 1)}
             />
-            <Detalhe rotulo={T.detalhes.margem} valor={porcento(margemLida / 100)} />
+            <Detalhe
+              rotulo={T.detalhes.margem}
+              valor={porcento(margemLida / 100, idioma)}
+            />
             <Detalhe
               rotulo={T.detalhes.payout}
-              valor={porcento(1 / (1 + margemLida / 100), 1)}
+              valor={porcento(1 / (1 + margemLida / 100), idioma, 1)}
             />
           </dl>
         </div>
       );
       resumo = (
         <ResumoDeValor
+          idioma={idioma}
           resumo={T.resumo}
           valorEsperado={r.valorEsperado}
           odd={encontrada.valor}
@@ -1286,11 +1334,14 @@ export function CalculadoraEV() {
         />
       );
     } else if (oddJusta !== null) {
-      resultado = <FaltaAEncontrada faltaAOdd={T.faltaAOdd} oddJusta={oddJusta} />;
+      resultado = (
+        <FaltaAEncontrada faltaAOdd={T.faltaAOdd} oddJusta={oddJusta} idioma={idioma} />
+      );
     }
   } else if (modo === "surebet") {
     const investimento = lerNumeroDigitado(
       surebet.investimento,
+      idioma,
       LOCALE_DE_ENTRADA,
       moeda
     );
@@ -1406,6 +1457,7 @@ export function CalculadoraEV() {
       const valores = odds.map((o) => o.valor as number);
       resultado = (
         <ResultadoDaSurebet
+          idioma={idioma}
           surebet={T.surebet}
           investimento={investimento}
           odds={valores}
@@ -1417,8 +1469,8 @@ export function CalculadoraEV() {
         <Resumo resumo={T.resumo} tom={r.ehSurebet ? "verde" : "vermelho"}>
           {r.ehSurebet
             ? T.surebet.resumo.comLucro({
-                roi: formatarPorcentagem(r.roi * 100),
-                lucro: formatarReais(r.lucro, moeda),
+                roi: formatarPorcentagem(r.roi * 100, idioma),
+                lucro: formatarReais(r.lucro, idioma, moeda),
               })
             : r.existe
               ? T.surebet.resumo.semLucro
@@ -1492,7 +1544,7 @@ export function CalculadoraEV() {
                   <p className="text-right text-xs text-[var(--text-2)]">
                     <Frase
                       partes={T.multipla.oddJustaDaSelecao(
-                        formatarOddJusta(lidas[i].oddJusta as number)
+                        formatarOddJusta(lidas[i].oddJusta as number, idioma)
                       )}
                       forte="font-mono text-[var(--text)]"
                     />
@@ -1526,7 +1578,12 @@ export function CalculadoraEV() {
               erro={multipla.erro}
               onChange={setOddMultipla}
             />
-            <OddDeComparacao campo={T.campo} rotulo={T.mercado.oddJusta} odd={oddJusta} />
+            <OddDeComparacao
+              campo={T.campo}
+              rotulo={T.mercado.oddJusta}
+              odd={oddJusta}
+              idioma={idioma}
+            />
           </div>
         </Bloco>
       </>
@@ -1559,11 +1616,13 @@ export function CalculadoraEV() {
       resultado = (
         <div className="space-y-5">
           <Veredito
+            idioma={idioma}
             veredito={T.veredito}
             valorEsperado={r.valorEsperado}
             oddJusta={r.oddJusta}
           />
           <StakeRecomendada
+            idioma={idioma}
             textoDaStake={T.stake}
             odd={multipla.valor}
             probabilidade={r.probabilidadeJusta}
@@ -1571,10 +1630,13 @@ export function CalculadoraEV() {
             onGestao={mudarGestao}
           />
           <dl className="grid grid-cols-2 gap-2">
-            <Detalhe rotulo={T.detalhes.oddJusta} valor={formatarOddJusta(r.oddJusta)} />
+            <Detalhe
+              rotulo={T.detalhes.oddJusta}
+              valor={formatarOddJusta(r.oddJusta, idioma)}
+            />
             <Detalhe
               rotulo={T.detalhes.probabilidade}
-              valor={porcento(r.probabilidadeJusta, 1)}
+              valor={porcento(r.probabilidadeJusta, idioma, 1)}
             />
           </dl>
           <ul className="text-xs text-[var(--text-2)] space-y-1">
@@ -1583,7 +1645,7 @@ export function CalculadoraEV() {
               <li key={i} className="flex justify-between gap-3">
                 <span>{T.multipla.selecao(i + 1)}</span>
                 <span className="font-mono font-bold text-[var(--text)]">
-                  {T.multipla.oddJustaNaLista(formatarOddJusta(o))}
+                  {T.multipla.oddJustaNaLista(formatarOddJusta(o, idioma))}
                 </span>
               </li>
             ))}
@@ -1592,6 +1654,7 @@ export function CalculadoraEV() {
       );
       resumo = (
         <ResumoDeValor
+          idioma={idioma}
           resumo={T.resumo}
           valorEsperado={r.valorEsperado}
           odd={multipla.valor}
@@ -1602,6 +1665,7 @@ export function CalculadoraEV() {
     } else if (oddJusta !== null) {
       resultado = (
         <FaltaAEncontrada
+          idioma={idioma}
           faltaAOdd={T.faltaAOdd}
           oddJusta={oddJusta}
           campo={T.faltaAOdd.aDaMultipla}

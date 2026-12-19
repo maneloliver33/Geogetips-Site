@@ -153,16 +153,20 @@ export function moedaGuardada(bruto: string | null): Moeda {
 /**
  * O nome por extenso de uma moeda, perguntado ao `Intl`.
  *
- * Pelo mesmo motivo que `DECIMAL` sai do locale e que as casas saem de
+ * Pelo mesmo motivo que o separador sai do locale e que as casas saem de
  * `casasDaMoeda`: trinta e sete nomes datilografados ao lado de trinta e sete
  * códigos são trinta e sete chances de os dois discordarem — e o `Intl` já os
  * tem.
  *
- * O locale é o **idioma da página**, e não `LOCALE_DOS_NUMEROS`: nome de moeda
- * é palavra, e palavra segue o idioma; o locale dos números decide separador e
- * símbolo. Hoje os dois dizem inglês e o resultado é o mesmo, e é justamente
- * por isso que a distinção tem de estar no código — no dia em que o site
- * ganhar um segundo idioma, "US Dollar" tem de virar com ele.
+ * O locale é o **idioma da página**, e este arquivo pede o idioma em vez de o
+ * supor: nome de moeda é palavra, e palavra segue o idioma de quem lê.
+ *
+ * Até a #468 isto era um contraste: o nome da moeda seguia o idioma e o
+ * número seguia um locale fixo, e a distinção tinha de estar escrita porque
+ * os dois davam o mesmo resultado em inglês. Agora o separador também segue
+ * o idioma (`localeDosNumeros`, em `format.ts`), e o que resta é mais
+ * simples: palavra e número saem do mesmo idioma, por caminhos diferentes
+ * porque `Intl.DisplayNames` e `Intl.NumberFormat` são objetos diferentes.
  *
  * Só serve para quem está na lista: `Intl.DisplayNames` devolve o próprio
  * código quando não conhece (`XYZ` → `"XYZ"`), sem lançar, e é a lista que

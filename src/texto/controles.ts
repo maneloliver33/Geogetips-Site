@@ -1,6 +1,18 @@
 import type { Idioma } from "@/lib/caminhos";
 import type { Molde } from "./molde";
 import { contagem, type Trecho } from "./forma";
+/**
+ * O idioma que os números deste arquivo seguem.
+ *
+ * Cada dicionário escreve um idioma só, então o idioma dos números dele é
+ * constante — não vem de fora, como vem nas telas. O do português ainda não
+ * existe: `IDIOMAS` tem só `"en"`, e o dicionário português não está ligado no
+ * mapa por idioma. Enquanto for assim, ele aponta ao mesmo `"en"`, e é o
+ * `Record<Idioma, …>` do mapa que obriga a voltar aqui no dia em que `"pt"`
+ * entrar na lista — sem ele, o texto viraria e os números ficariam para trás.
+ */
+const NUMEROS_EN = "en" satisfies Idioma;
+const NUMEROS_PT = NUMEROS_EN;
 
 /**
  * O texto dos controles que aparecem em mais de uma tela.
@@ -166,7 +178,7 @@ const CONTROLES = {
       // Era latente — nenhum grupo tem atraso de um dia hoje —, e bastava
       // alguém pôr `atrasoDias: 1` para a frase quebrar nos dois lugares de uma
       // vez. É a #180.
-      const quantos = contagem(d.dias, "day", "days");
+      const quantos = contagem(d.dias, "day", "days", NUMEROS_EN);
       return [
         { forte: `Results from ${d.grupo} are delayed by ${quantos}.` },
         ` Each bet shows up here ${quantos} after the match date, so the group's ` +
@@ -391,7 +403,7 @@ export const CONTROLES_PT: Molde<typeof CONTROLES> = {
   grupo: {
     aria: "Grupo",
     atraso: (d: { grupo: string; dias: number; ate: string }): Trecho[] => {
-      const quantos = contagem(d.dias, "dia", "dias");
+      const quantos = contagem(d.dias, "dia", "dias", NUMEROS_PT);
       return [
         { forte: `Os resultados do ${d.grupo} saem com ${quantos} de atraso.` },
         ` Cada aposta aparece aqui ${quantos} depois da data do jogo, para as ` +

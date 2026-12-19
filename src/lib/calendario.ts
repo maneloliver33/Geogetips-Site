@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import { ordemDaAba } from "./constants";
 import { inicioDeHoje, paraISO, parseDateTimestamp } from "./date";
 import { formatarDecimal } from "./format";
@@ -161,7 +162,7 @@ const DEGRAUS_DA_CELULA: ReadonlyArray<{ divisor: number; letra: string }> = [
  * casa não cabe — e só quando ela diz alguma coisa: `2.3k` sim, `1.0k` não,
  * que é o mesmo `1k` com um caractere a mais.
  */
-function casasDoDegrau(dividido: number, degrau: number): number {
+function casasDoDegrau(dividido: number, degrau: number, idioma: Idioma): number {
   if (degrau === 0) return 0;
   if (Math.abs(dividido) >= 10) return 0;
   // A decisão olha o que o formatador **escreve**, e não uma conta paralela.
@@ -169,7 +170,7 @@ function casasDoDegrau(dividido: number, degrau: number): number {
   // em binário logo abaixo de 2,05, então a conta dizia "tem casa" e o
   // formatador escrevia "2.0" — a casa vazia que esta regra existe para
   // evitar, gastando um dos cinco caracteres. É a régua única da #272.
-  return /[.,]0$/.test(formatarDecimal(dividido, 1)) ? 0 : 1;
+  return /[.,]0$/.test(formatarDecimal(dividido, idioma, 1)) ? 0 : 1;
 }
 
 /**
@@ -208,7 +209,7 @@ function casasDoDegrau(dividido: number, degrau: number): number {
  *
  * O valor exato continua no nome acessível da célula, que não abrevia nada.
  */
-export function compacto(valor: number): string {
+export function compacto(valor: number, idioma: Idioma): string {
   const abs = Math.abs(valor);
 
   let degrau = 0;
@@ -216,13 +217,13 @@ export function compacto(valor: number): string {
   let casas = 0;
   for (;;) {
     dividido = abs / DEGRAUS_DA_CELULA[degrau].divisor;
-    casas = casasDoDegrau(dividido, degrau);
+    casas = casasDoDegrau(dividido, degrau, idioma);
     const impresso = Number(dividido.toFixed(casas));
     if (impresso < 1000 || degrau === DEGRAUS_DA_CELULA.length - 1) break;
     degrau += 1;
   }
 
-  const texto = formatarDecimal(dividido, casas);
+  const texto = formatarDecimal(dividido, idioma, casas);
   const zerou = Number(texto) === 0;
   const sinal = zerou ? "" : valor > 0 ? "+" : "-";
   return `${sinal}${texto}${zerou ? "" : DEGRAUS_DA_CELULA[degrau].letra}`;

@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { IDIOMAS } from "@/lib/caminhos";
@@ -100,8 +101,8 @@ describe("mesEAno", () => {
 
 describe("contagem", () => {
   it("usa o singular só no um", () => {
-    expect(contagem(1, "month", "months")).toBe("1 month");
-    expect(contagem(2, "month", "months")).toBe("2 months");
+    expect(contagem(1, "month", "months", IDIOMA_PADRAO)).toBe("1 month");
+    expect(contagem(2, "month", "months", IDIOMA_PADRAO)).toBe("2 months");
   });
 
   it("zero vem no plural, e em inglês o CLDR concorda", () => {
@@ -109,7 +110,7 @@ describe("contagem", () => {
     // que o site escrevia "0 apostas". Em `en` o CLDR devolve "other", então a
     // regra congelada aqui coincide com a do idioma — ver o docblock de
     // `forma.ts`, que antes previa saída mudando no caso zero.
-    expect(contagem(0, "bet", "bets")).toBe("0 bets");
+    expect(contagem(0, "bet", "bets", IDIOMA_PADRAO)).toBe("0 bets");
   });
 
   it("acima de mil, o número vem com separador de milhar", () => {
@@ -118,7 +119,7 @@ describe("contagem", () => {
     // "7,500 bets", sem que `contagem` mudasse uma letra. A frase é daqui, o
     // sinal é de lá — era exatamente o que a versão anterior deste comentário
     // previa que aconteceria.
-    expect(contagem(7500, "bet", "bets")).toBe("7,500 bets");
+    expect(contagem(7500, "bet", "bets", IDIOMA_PADRAO)).toBe("7,500 bets");
   });
 });
 
@@ -219,8 +220,8 @@ describe("dataEHoraDaLeitura", () => {
     const d = new Date(2026, 0, 5, 7, 4, 9);
     expect(dataEHoraDaLeitura(d.toISOString())).toBe("05 Jan 2026, 07:04:09");
     // Sem "AM"/"PM": o glossário fixou inglês britânico, e pôr `Intl` aqui
-    // traria o relógio americano junto do `en-US` de `LOCALE_DOS_NUMEROS`,
-    // que é decisão de número e não de relógio.
+    // traria o relógio americano junto do `en-US` que `localeDosNumeros` devolve,
+    // e isso é decisão de número e não de relógio.
     expect(dataEHoraDaLeitura(d.toISOString())).not.toMatch(/[AP]M/i);
   });
 

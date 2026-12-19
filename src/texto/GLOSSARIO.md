@@ -197,7 +197,7 @@ técnico contra.
 
 ## O plural, e por que não mudou nada
 
-`contagem(n, uma, varias)` em `forma.ts` usa `n === 1 ? uma : varias`, e isso
+`contagem(n, uma, varias, idioma)` em `forma.ts` usa `n === 1 ? uma : varias`, e isso
 **já é a regra do inglês**: `1 bet`, `0 bets`, `2 bets`. O docblock dela
 previa que a virada mudaria a saída no caso zero; não muda, porque a função
 congelou a semântica que o inglês também tem. Em português o site escrevia
@@ -402,12 +402,12 @@ saiu inteiro, de todos eles. Nenhum dicionário escreve mais sinal de moeda, e
 
 | onde era | o que escreve agora |
 | --- | --- |
-| o adorno do campo de 1u (`controles.ts`) | `simboloDa(moeda)` |
-| os três rótulos do eixo (`painel.ts`) | o prefixo de `prefixoDeMoeda(moeda)` |
+| o adorno do campo de 1u (`controles.ts`) | `simboloDa(idioma, moeda)` |
+| os três rótulos do eixo (`painel.ts`) | o prefixo de `prefixoDeMoeda(idioma, moeda)` |
 | os botões `R$ 1` e `R$ 5` (`calculadora.ts`) | o mesmo prefixo, e por isso `R$1`, sem o espaço |
 | o `(R$)` do campo de investimento | o **código** da moeda: `(BRL)`, `(USD)` |
 
-Os botões continuam sendo **rótulo**, e não dinheiro formatado: `formatarReais(1)`
+Os botões continuam sendo **rótulo**, e não dinheiro formatado: `formatarReais(1, idioma)`
 devolveria `R$1.00`, que é outra coisa na tela. O que mudou é de onde vem o
 sinal — e o espaço, que o `Intl` põe quando o símbolo é o próprio código
 (`CHF 1`, `SEK 1`) e não põe em real nem em euro. Datilografar um espaço
@@ -432,12 +432,62 @@ constante e o painel sair em inglês sem ninguém notar.
 A #309 aposentou o painel: a Vercel saiu, e ele existia "enquanto a Vercel não
 sai". Com ele foi embora a única superfície que formatava número noutro locale.
 
-O que **não** mudou: `LOCALE_DOS_NUMEROS` nunca foi o único caminho. Três dos
+O que **não** mudou: o locale dos números nunca foi o único caminho. Três dos
 quatro rótulos de faixa de odd de `apostas.ts` escrevem o ponto decimal dentro
 da string, de propósito, e continuam assim — o quarto é `"All"`, sem número.
 
-Fica registrado porque a pergunta "por que o site todo é `en-US` e havia uma
-exceção?" tem resposta, e quem a fizer daqui a um ano merece achá-la.
+Fica registrado porque a pergunta "por que havia uma exceção ao locale do site?"
+tem resposta, e quem a fizer daqui a um ano merece achá-la.
+
+### O separador segue o idioma da tela, decidido em 18/12/2026
+
+A constante fixa saiu na #468. Antes, `LOCALE_DOS_NUMEROS` era `en-US` para toda
+tela, e a escolha estava tomada por omissão em vez de escrita: ninguém decidira
+que o número ficaria inglês num parágrafo português, só nunca ninguém tinha
+precisado de decidir.
+
+As duas saídas eram defensáveis, e vale dizer qual se rejeitou. **Formato fixo**
+mantém o mesmo número copiável entre idiomas, e há sites de dados que o fazem de
+propósito — o custo é `11,771.29` no meio de uma frase em português. Ficou a
+outra: o separador sai de `localeDosNumeros(idioma)`, e o idioma vem da rota.
+
+O parâmetro é **obrigatório**, sem valor por omissão, e isso foi decisão e não
+descuido: com omissão, uma chamada que esquecesse o idioma compilaria e
+escreveria no idioma padrão, calada.
+
+Dava para fechar esse buraco por varredura — é o que `caminhos.test.ts` já faz
+com `caminho()`, com uma prova a medir **aridade** e outra a apanhar quem
+escreve `IDIOMA_PADRAO` para se calar. Funciona, e custa uma prova por função:
+aqui seriam vinte e seis, cada uma a contar argumentos de uma assinatura
+diferente, e nenhuma a dizer se o idioma passado é o certo. Obrigatório, o
+compilador dá a mesma garantia de graça e para todas de uma vez: a mudança
+atravessou 45 arquivos, e cada chamada que faltava foi ele a apontar.
+
+Três coisas foram medidas antes de virar código, porque nenhuma é óbvia a ler o
+nome de um locale:
+
+- **as casas decimais não dependem do locale.** BRL dá 2 em `en-US`, `pt-BR` e
+  `es-419`; JPY dá 0 nos três. Vêm do ISO 4217. Por isso `casasDaMoeda` não pede
+  idioma — pedir seria espalhar um parâmetro que não muda resposta nenhuma;
+- **o símbolo depende, e mais do que se supunha.** O aviso antigo falava só do
+  espaço (`R$ 11.771,29` contra `R$11,771.29`). Em espanhol latino-americano o
+  `Intl` troca o símbolo pelo **código**: `BRL 11,771.29`, `USD 11,771.29`. No dia
+  em que o espanhol entrar, os cartões dizem "BRL" e não "R$";
+- **o espanhol latino-americano usa ponto decimal**, como o inglês. A suposição
+  natural — "português e espanhol usam vírgula" — vale para `pt-BR` e falha para
+  `es-419`.
+
+Os rótulos de faixa de odd continuam datilografados, e a prova que os amarra ao
+formatador continua a derivar **um** separador — o do idioma padrão — e a cobrar
+os dois dicionários contra ele. Isso é o certo enquanto houver um idioma só, e
+passa a ser errado no instante em que houver dois: o dicionário português
+escreveria vírgula e a prova exigiria ponto.
+
+O que entrou na #468 não foi a conferência por idioma; foi a **cerca** que a
+torna obrigatória antes de ser precisa. `expect(IDIOMAS.length).toBe(1)` fica
+vermelha no commit que acrescenta um idioma, com a frase a dizer o que fazer.
+Vale a distinção porque a primeira versão desta entrada dava o trabalho como
+feito, e quem a lesse nesse dia procuraria uma conferência que não existe.
 
 ---
 

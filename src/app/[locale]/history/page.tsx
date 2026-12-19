@@ -90,13 +90,17 @@ export default function HistoricoPage() {
       cronologico.map((m) => ({
         ...m,
         mesCurto: F.mesDaAbaCurto(m.aba),
-        valor: formatarUnidades(m.unidades),
+        valor: formatarUnidades(m.unidades, idioma),
       })),
     // `F.mesDaAbaCurto` nas dependências (#467): o rótulo da barra é texto, e
     // muda com o idioma. O memo é refeito quando o cronológico muda, nunca
     // quando o idioma muda — então sem esta dependência o gráfico ficaria com
     // os meses do idioma anterior depois de trocar de língua.
-    [cronologico, F.mesDaAbaCurto]
+    //
+    // O `idioma` entrou na #468, e pelo mesmo motivo noutra camada: o valor da
+    // barra passou a sair formatado no idioma, e não num locale fixo. Sem ele
+    // aqui, o mês viria na língua nova e o número no separador da antiga.
+    [cronologico, F.mesDaAbaCurto, idioma]
   );
 
   const mesesNegativos = meses.filter((m) => m.lucro < 0).length;
@@ -438,19 +442,21 @@ export default function HistoricoPage() {
                         )}
                       </th>
                       <td className="py-3 px-3 font-mono text-right text-[var(--text-2)]">
-                        {formatarInteiro(m.apostas)}
+                        {formatarInteiro(m.apostas, idioma)}
                       </td>
                       <td className="py-3 px-3 font-mono text-right text-[var(--green)] font-bold">
-                        {formatarInteiro(m.greens)}
+                        {formatarInteiro(m.greens, idioma)}
                       </td>
                       <td className="py-3 px-3 font-mono text-right text-[var(--red)] font-bold">
-                        {formatarInteiro(m.reds)}
+                        {formatarInteiro(m.reds, idioma)}
                       </td>
                       <td className="py-3 px-3 font-mono text-right text-[var(--text-2)]">
-                        {formatarTaxa(m.taxaAcerto)}
+                        {formatarTaxa(m.taxaAcerto, idioma)}
                       </td>
                       <td className="py-3 px-3 font-mono text-right text-[var(--text-2)]">
-                        {m.oddMedia > 0 ? formatarOdd(m.oddMedia) : T.tabela.semValor}
+                        {m.oddMedia > 0
+                          ? formatarOdd(m.oddMedia, idioma)
+                          : T.tabela.semValor}
                       </td>
                       <td
                         className={`py-3 px-4 font-mono text-right font-bold whitespace-nowrap ${corDoValor(
@@ -464,7 +470,7 @@ export default function HistoricoPage() {
                           m.roi
                         )}`}
                       >
-                        {formatarPorcentagem(m.roi)}
+                        {formatarPorcentagem(m.roi, idioma)}
                       </td>
                     </tr>
                   ))}
@@ -476,20 +482,20 @@ export default function HistoricoPage() {
                         {T.tabela.total}
                       </th>
                       <td className="py-3 px-3 font-mono text-right font-bold text-[var(--text)]">
-                        {formatarInteiro(consolidado.apostas)}
+                        {formatarInteiro(consolidado.apostas, idioma)}
                       </td>
                       <td className="py-3 px-3 font-mono text-right font-bold text-[var(--green)]">
-                        {formatarInteiro(consolidado.greens)}
+                        {formatarInteiro(consolidado.greens, idioma)}
                       </td>
                       <td className="py-3 px-3 font-mono text-right font-bold text-[var(--red)]">
-                        {formatarInteiro(consolidado.reds)}
+                        {formatarInteiro(consolidado.reds, idioma)}
                       </td>
                       <td className="py-3 px-3 font-mono text-right font-bold text-[var(--text)]">
-                        {formatarTaxa(consolidado.taxaAcerto)}
+                        {formatarTaxa(consolidado.taxaAcerto, idioma)}
                       </td>
                       <td className="py-3 px-3 font-mono text-right font-bold text-[var(--text)]">
                         {consolidado.oddMedia > 0
-                          ? formatarOdd(consolidado.oddMedia)
+                          ? formatarOdd(consolidado.oddMedia, idioma)
                           : T.tabela.semValor}
                       </td>
                       <td
@@ -504,7 +510,7 @@ export default function HistoricoPage() {
                           consolidado.roi
                         )}`}
                       >
-                        {formatarPorcentagem(consolidado.roi)}
+                        {formatarPorcentagem(consolidado.roi, idioma)}
                       </td>
                     </tr>
                   </tfoot>

@@ -1,11 +1,11 @@
 "use client";
 
 import NumberFlow, { type Format } from "@number-flow/react";
-import { cadeiaDoNumero, LOCALE_DOS_NUMEROS } from "@/lib/format";
+import { cadeiaDoNumero, localeDosNumeros } from "@/lib/format";
+import { useIdioma } from "@/hooks/useIdioma";
 
 interface NumeroAnimadoProps {
   value: number;
-  locales?: string;
   format?: Format;
   prefix?: string;
   suffix?: string;
@@ -30,11 +30,13 @@ interface NumeroAnimadoProps {
  */
 export function NumeroAnimado({
   value,
-  locales = LOCALE_DOS_NUMEROS,
   format,
   prefix = "",
   suffix = "",
 }: NumeroAnimadoProps) {
+  // O locale sai do idioma da tela, e não de uma propriedade: ninguém o passava
+  // de fora, e com propriedade cada chamada nova podia esquecê-la em silêncio.
+  const locales = localeDosNumeros(useIdioma());
   const texto = cadeiaDoNumero({ value, locales, format, prefix, suffix });
 
   return (

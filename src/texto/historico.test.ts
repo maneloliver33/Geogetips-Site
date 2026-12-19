@@ -43,8 +43,8 @@ describe("texto do histórico", () => {
     // "ago/26 4.61 units": o mês positivo perdia o "+" que a barra mostra, e a
     // palavra "units" era datilografada aqui.
     const itens = [
-      T.barras.aria.item({ mes: "ago/26", valor: formatarUnidades(4.61) }),
-      T.barras.aria.item({ mes: "set/26", valor: formatarUnidades(-1.5) }),
+      T.barras.aria.item({ mes: "ago/26", valor: formatarUnidades(4.61, IDIOMA_PADRAO) }),
+      T.barras.aria.item({ mes: "set/26", valor: formatarUnidades(-1.5, IDIOMA_PADRAO) }),
     ];
     expect(itens).toEqual(["ago/26 +4.61u", "set/26 -1.50u"]);
 
@@ -61,12 +61,14 @@ describe("texto do histórico", () => {
     // chega a quem VÊ por três canais — sinal, cor e altura — e a quem OUVE só
     // por um. Zero continua neutro, sem sinal, que é a regra do projeto.
     for (const unidades of [2.4, -1.25, 0]) {
-      const naBarra = formatarUnidades(unidades);
+      const naBarra = formatarUnidades(unidades, IDIOMA_PADRAO);
       expect(T.barras.aria.item({ mes: "Aug", valor: naBarra })).toBe(`Aug ${naBarra}`);
     }
 
-    expect(formatarUnidades(2.4), "o mês positivo perdeu o sinal").toBe("+2.40u");
-    expect(formatarUnidades(0), "zero não é lucro").toBe("0.00u");
+    expect(formatarUnidades(2.4, IDIOMA_PADRAO), "o mês positivo perdeu o sinal").toBe(
+      "+2.40u"
+    );
+    expect(formatarUnidades(0, IDIOMA_PADRAO), "zero não é lucro").toBe("0.00u");
   });
 
   // Invertida na #180: cobrava "Result for 1 months", para o conserto ser uma
@@ -79,7 +81,7 @@ describe("texto do histórico", () => {
     expect(T.barras.aria.involucro({ meses: 1, lista: "ago/26 +4.61u" })).toBe(
       "Result for 1 month: ago/26 +4.61u"
     );
-    expect(contagem(1, "month", "months")).toBe("1 month");
+    expect(contagem(1, "month", "months", IDIOMA_PADRAO)).toBe("1 month");
     expect(T.barras.aria.involucro({ meses: 2, lista: "x" })).toContain("2 months");
   });
 

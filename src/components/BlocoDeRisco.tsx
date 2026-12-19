@@ -22,8 +22,8 @@ import { textoDaForma } from "@/texto/forma";
 import { textoDoPainel } from "@/texto/painel";
 import type { BetItem } from "@/lib/types";
 
-function unidades(reais: number): string {
-  return formatarUnidadesSemSinal(reaisParaUnidades(reais));
+function unidades(reais: number, idioma: Idioma): string {
+  return formatarUnidadesSemSinal(reaisParaUnidades(reais), idioma);
 }
 
 type Tom = "verde" | "vermelho" | "neutro";
@@ -180,7 +180,7 @@ export function BlocoDeRisco({
   /** A fase da curva: a mesma frase para a queda e para a alta. */
   const fase = (valor: number, de: string | null, ate: string | null, vazio: string) => {
     if (valor <= 0 || !ate) return vazio;
-    const medida = unidades(valor);
+    const medida = unidades(valor, idioma);
     return de
       ? T.fase.entre({ valor: medida, de: F.dataCurta(de), ate: F.dataCurta(ate) })
       : T.fase.doInicio({ valor: medida, ate: F.dataCurta(ate) });
@@ -293,18 +293,18 @@ export function BlocoDeRisco({
           <Medida
             rotulo={T.dias.rotulo}
             valor={T.dias.valor({
-              verde: formatarInteiro(risco.diasNoVerde),
-              total: formatarInteiro(risco.diasComAposta),
+              verde: formatarInteiro(risco.diasNoVerde, idioma),
+              total: formatarInteiro(risco.diasComAposta, idioma),
             })}
             tom="verde"
           >
-            {T.dias.vermelho(formatarInteiro(risco.diasNoVermelho))}
-            {zerados > 0 && T.dias.zero(formatarInteiro(zerados))}
+            {T.dias.vermelho(formatarInteiro(risco.diasNoVermelho, idioma))}
+            {zerados > 0 && T.dias.zero(formatarInteiro(zerados, idioma))}
           </Medida>
 
           <Medida
             rotulo={T.porDia.rotulo}
-            valor={formatarDecimal(risco.mediaDeApostasPorDia, 1)}
+            valor={formatarDecimal(risco.mediaDeApostasPorDia, idioma, 1)}
           >
             {T.porDia.media(risco.diasComAposta)}
           </Medida>

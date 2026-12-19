@@ -14,8 +14,8 @@ import { type BetItem, type FiltroDeResultado, SEM_RECORTE } from "./types";
 const BOM = "﻿";
 
 /**
- * O formato do arquivo, que é do Excel brasileiro e **não** segue o
- * `LOCALE_DOS_NUMEROS` da tela.
+ * O formato do arquivo, que é do Excel brasileiro e **não** segue o locale
+ * da tela.
  *
  * Os dois valores são um só assunto: o ponto e vírgula separa coluna porque a
  * vírgula já é o decimal. No dia em que a página virar o separador decimal,

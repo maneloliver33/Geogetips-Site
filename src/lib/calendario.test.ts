@@ -1,3 +1,4 @@
+import { IDIOMA_PADRAO } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { compacto, mesDaAba, mesesComAposta, mesmoMes, montarMes } from "./calendario";
 import type { BetItem, BetResult } from "./types";
@@ -111,12 +112,12 @@ describe("nomes e abas", () => {
 
 describe("compacto", () => {
   it("cabe numa célula", () => {
-    expect(compacto(459.4)).toBe("+459");
-    expect(compacto(-969)).toBe("-969");
-    expect(compacto(-2340)).toBe("-2.3k");
-    expect(compacto(12000)).toBe("+12k");
-    expect(compacto(999.6)).toBe("+1k");
-    expect(compacto(0)).toBe("0");
+    expect(compacto(459.4, IDIOMA_PADRAO)).toBe("+459");
+    expect(compacto(-969, IDIOMA_PADRAO)).toBe("-969");
+    expect(compacto(-2340, IDIOMA_PADRAO)).toBe("-2.3k");
+    expect(compacto(12000, IDIOMA_PADRAO)).toBe("+12k");
+    expect(compacto(999.6, IDIOMA_PADRAO)).toBe("+1k");
+    expect(compacto(0, IDIOMA_PADRAO)).toBe("0");
   });
 
   /**
@@ -138,7 +139,7 @@ describe("compacto", () => {
     // degrau — que é onde o arredondamento cruza e o texto cresce.
     for (let v = 0.01; v < 1e10; v *= 1.37) {
       for (const valor of [v, -v, Math.round(v), v - 0.5, v + 0.5]) {
-        const texto = compacto(valor);
+        const texto = compacto(valor, IDIOMA_PADRAO);
         expect(texto.length, `${valor} virou ${texto}`).toBeLessThanOrEqual(
           CABE_NA_CELULA
         );
@@ -150,11 +151,11 @@ describe("compacto", () => {
     // O defeito da #234: havia um degrau só, o do milhar, então com 1u grande
     // a célula recebia "+271.5k" — sete caracteres em 28 px, mais da metade
     // para fora, e sem reticências que avisassem do corte.
-    expect(compacto(271_500)).toBe("+272k");
-    expect(compacto(2_715_000)).toBe("+2.7M");
-    expect(compacto(-9_900_000)).toBe("-9.9M");
-    expect(compacto(12_000_000)).toBe("+12M");
-    expect(compacto(1_200_000_000)).toBe("+1.2B");
+    expect(compacto(271_500, IDIOMA_PADRAO)).toBe("+272k");
+    expect(compacto(2_715_000, IDIOMA_PADRAO)).toBe("+2.7M");
+    expect(compacto(-9_900_000, IDIOMA_PADRAO)).toBe("-9.9M");
+    expect(compacto(12_000_000, IDIOMA_PADRAO)).toBe("+12M");
+    expect(compacto(1_200_000_000, IDIOMA_PADRAO)).toBe("+1.2B");
   });
 
   it("decide o degrau pelo número já arredondado", () => {
@@ -162,30 +163,30 @@ describe("compacto", () => {
     // 999,999, que arredondados sem casa viram "1000" — e sairia "+1000k",
     // seis caracteres e quatro dígitos antes da letra. Quem decide o degrau
     // tem de olhar o número como ele vai ser impresso.
-    expect(compacto(999_999)).toBe("+1M");
-    expect(compacto(999_999_999)).toBe("+1B");
+    expect(compacto(999_999, IDIOMA_PADRAO)).toBe("+1M");
+    expect(compacto(999_999_999, IDIOMA_PADRAO)).toBe("+1B");
     // E um passo abaixo da borda não sobe.
-    expect(compacto(999_400)).toBe("+999k");
+    expect(compacto(999_400, IDIOMA_PADRAO)).toBe("+999k");
   });
 
   it("a casa decimal só aparece quando diz alguma coisa", () => {
     // Regra que já existia no milhar e agora vale em todos os degraus.
-    expect(compacto(2_340)).toBe("+2.3k");
-    expect(compacto(2_300_000)).toBe("+2.3M");
-    expect(compacto(1_000_000)).toBe("+1M");
-    expect(compacto(2_000_000)).toBe("+2M");
+    expect(compacto(2_340, IDIOMA_PADRAO)).toBe("+2.3k");
+    expect(compacto(2_300_000, IDIOMA_PADRAO)).toBe("+2.3M");
+    expect(compacto(1_000_000, IDIOMA_PADRAO)).toBe("+1M");
+    expect(compacto(2_000_000, IDIOMA_PADRAO)).toBe("+2M");
     // 2,04 escreve "2.0" com uma casa, que não diz nada que "2" não diga.
-    expect(compacto(2_040_000)).toBe("+2M");
+    expect(compacto(2_040_000, IDIOMA_PADRAO)).toBe("+2M");
   });
 
   it("não deixa sinal sozinho no que arredondou para zero", () => {
     // O sinal vinha do valor cru e a magnitude do arredondado: o dia de trinta
     // centavos virava "+0", e o de trinta centavos negativos, "-0".
-    expect(compacto(0.4)).toBe("0");
-    expect(compacto(-0.4)).toBe("0");
-    expect(compacto(0.49)).toBe("0");
-    expect(compacto(-0.49)).toBe("0");
-    expect(compacto(0.5)).toBe("+1");
-    expect(compacto(-0.5)).toBe("-1");
+    expect(compacto(0.4, IDIOMA_PADRAO)).toBe("0");
+    expect(compacto(-0.4, IDIOMA_PADRAO)).toBe("0");
+    expect(compacto(0.49, IDIOMA_PADRAO)).toBe("0");
+    expect(compacto(-0.49, IDIOMA_PADRAO)).toBe("0");
+    expect(compacto(0.5, IDIOMA_PADRAO)).toBe("+1");
+    expect(compacto(-0.5, IDIOMA_PADRAO)).toBe("-1");
   });
 });

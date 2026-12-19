@@ -1,3 +1,4 @@
+import type { Idioma } from "@/lib/caminhos";
 import { lerOdd, lerPorcentagem } from "./calculadora";
 import {
   LOCALE_DE_ENTRADA,
@@ -118,9 +119,9 @@ export function digitandoValor(
 }
 
 /** Odd com duas casas, ou três quando a terceira existe: "2" → "2.00", "1.875" fica. */
-export function oddAoSair(texto: string): string {
+export function oddAoSair(texto: string, idioma: Idioma): string {
   const odd = lerOdd(texto);
-  return odd === null ? texto : formatarOddExata(odd);
+  return odd === null ? texto : formatarOddExata(odd, idioma);
 }
 
 const CURTO = new Intl.NumberFormat(LOCALE_DE_ENTRADA, { maximumFractionDigits: 2 });
@@ -153,14 +154,14 @@ export function porcentagemAoSair(texto: string): string {
 }
 
 /** Dinheiro com milhar e as casas da moeda: "1000" → "1,000.00", ou "1,000". */
-export function reaisAoSair(texto: string, casas = 2): string {
-  const n = lerNumeroDigitado(texto);
+export function reaisAoSair(texto: string, idioma: Idioma, casas = 2): string {
+  const n = lerNumeroDigitado(texto, idioma);
   return n === null ? texto : comCasas(casas).format(n);
 }
 
 /** Unidades com milhar e sem zero sobrando: "1000" → "1,000", "100.50" → "100.5". */
-export function unidadesAoSair(texto: string): string {
-  const n = lerNumeroDigitado(texto);
+export function unidadesAoSair(texto: string, idioma: Idioma): string {
+  const n = lerNumeroDigitado(texto, idioma);
   return n === null ? texto : CURTO.format(n);
 }
 
@@ -178,7 +179,7 @@ export const DIGITACAO: Record<
   TipoDeCampo,
   {
     digitando: (texto: string, casas: number) => string;
-    aoSair: (texto: string, casas: number) => string;
+    aoSair: (texto: string, idioma: Idioma, casas: number) => string;
   }
 > = {
   // Odd até 1000 (o teto de `lerOdd`): quatro dígitos antes da vírgula.
@@ -188,5 +189,8 @@ export const DIGITACAO: Record<
     digitando: (t, casas) => digitandoValor(t, LOCALE_DE_ENTRADA, casas),
     aoSair: reaisAoSair,
   },
-  unidades: { digitando: (t) => digitandoValor(t), aoSair: (t) => unidadesAoSair(t) },
+  unidades: {
+    digitando: (t) => digitandoValor(t),
+    aoSair: (t, idioma) => unidadesAoSair(t, idioma),
+  },
 };

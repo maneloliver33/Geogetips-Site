@@ -346,7 +346,7 @@ const CALCULADORA = {
      * O rótulo de cada arredondamento: mapa de **valor para rótulo**, indexado
      * pela união de `lib/calculadora.ts`. Passo sem rótulo não compila.
      *
-     * Continua sendo rótulo, e não dinheiro formatado: `formatarReais(1)`
+     * Continua sendo rótulo, e não dinheiro formatado: `formatarReais(1, idioma)`
      * devolve a quantia com as duas casas — "R$1.00" —, que é outra coisa na
      * tela, e "Cent" nenhum formatador de moeda produz. Os três botões não são
      * três quantias; são o nome de um arredondamento. Vale o mesmo para o "u"

@@ -113,17 +113,17 @@ export default async function OpenGraphImage() {
       ? [
           {
             rotulo: T.metricas.apostas,
-            valor: formatarInteiro(stats.totalBets),
+            valor: formatarInteiro(stats.totalBets, IDIOMA_PADRAO),
             cor: CORES.text,
           },
           {
             rotulo: T.metricas.acerto,
-            valor: formatarTaxa(stats.taxaAcerto),
+            valor: formatarTaxa(stats.taxaAcerto, IDIOMA_PADRAO),
             cor: CORES.text,
           },
           {
             rotulo: T.metricas.resultado,
-            valor: formatarUnidades(stats.totalUnidades),
+            valor: formatarUnidades(stats.totalUnidades, IDIOMA_PADRAO),
             // Hex do CORES, e não corDoValor: o Satori não resolve var(). O
             // grupo empatado, e o recorte só com aposta pendente, escreviam
             // "0.00u" sem sinal já em verde no card que vai para o WhatsApp.

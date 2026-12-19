@@ -179,7 +179,7 @@ describe("texto dos controles", () => {
     //    datilografada e dizia "as in 1,000" com a constante em `pt-BR`, onde
     //    `lerNumeroDigitado("1,000")` é **1**. Amarrar escritor a leitor é o
     //    que impede a frase de voltar a mentir, em qualquer locale.
-    expect(lerNumeroDigitado(exemplo)).toBe(EXEMPLO_DE_MILHAR);
+    expect(lerNumeroDigitado(exemplo, IDIOMA_PADRAO)).toBe(EXEMPLO_DE_MILHAR);
 
     // 3. e o separador está mesmo lá — classe de caracteres, para a asserção
     //    não ficar verde se o agrupamento sumir do locale.

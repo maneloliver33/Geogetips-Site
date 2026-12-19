@@ -212,7 +212,10 @@ describe("a moeda do preço (#510)", () => {
     // `formatarReais` entrega a moeda ao `Intl`, que lança `RangeError` em
     // código inválido — e aí a tela inteira cai, em vez de sair sem símbolo.
     expect(MOEDA_DO_PRECO).toMatch(/^[A-Z]{3}$/);
-    expect(() => formatarReais(1, MOEDA_DO_PRECO)).not.toThrow();
-    expect(formatarReais(7.98, MOEDA_DO_PRECO), "o preço sai sem símbolo").toMatch(/\d/);
+    expect(() => formatarReais(1, IDIOMA_PADRAO, MOEDA_DO_PRECO)).not.toThrow();
+    expect(
+      formatarReais(7.98, IDIOMA_PADRAO, MOEDA_DO_PRECO),
+      "o preço sai sem símbolo"
+    ).toMatch(/\d/);
   });
 });
