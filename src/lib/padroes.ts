@@ -42,7 +42,7 @@
  * tela em português num site inglês. Duas medições decidiram o conserto:
  *
  * 1. **A tela já mentia com elas.** `BookieBadge` procurava "Sem Casa" no
- *    registro das 99 casas, não achava, e caía no rótulo de reserva: a tela
+ *    registro de casas, não achava, e caía no rótulo de reserva: a tela
  *    dizia "Sem Casa — bookmaker not yet registered", apresentando a sentinela
  *    como casa de apostas que faltava cadastrar. Traduzir o valor trocaria a
  *    palavra e manteria a mentira. (A frase de cadastro não existe mais: a
