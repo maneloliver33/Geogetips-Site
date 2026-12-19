@@ -437,10 +437,15 @@ export function formatarInteiro(valor: number, idioma: Idioma): string {
  *
  * ## De onde vem o 7
  *
- * Três medições, e a prova em `format.test.ts` refaz as três a cada rodada, a
- * partir de `DEGRAUS_*`, `MIOLO_DO_CARTAO` e `MOEDAS`. Se a geometria do cartão
- * ou a lista de moedas mudar, ela reprova em vez de deixar este número virar
- * lenda:
+ * Três medições. A prova em `format.test.ts` refaz **as duas primeiras** a
+ * cada rodada, a partir de `DEGRAUS_*`, `MIOLO_DO_CARTAO`,
+ * `FOLGA_DE_RENDERIZACAO` e `MOEDAS`: se a geometria do cartão, a folga ou a
+ * lista de moedas mudar, ela reprova em vez de deixar este número virar lenda.
+ *
+ * A terceira — a reserva de 4 dígitos — é juízo meu, não medição, e nada a
+ * cobra: é uma aposta sobre quanto o agregado ainda vai crescer, e nenhuma
+ * prova desta suíte vê a planilha de produção. O que a sustenta está no ponto
+ * 3, e é a distância até lá que a torna barata de errar para o lado seguro.
  *
  * 1. **A superfície mais estreita é o cartão largo**, não o compacto: 10,5274
  *    em contra 10,9778, medidos no último degrau de cada família com os 5% de
@@ -453,8 +458,10 @@ export function formatarInteiro(valor: number, idioma: Idioma): string {
  *    consolidado, e não o apostado: medido em 19/12/2026 em `/api/resumo`,
  *    `consolidado.unidades` é 617,02 em 10 414 apostas — três dígitos, a
  *    crescer uns 0,06 por aposta. Quatro dígitos cobrem até 9 999 unidades, uns
- *    seis mil e quinhentas apostas acima de hoje; a prova mede a folga e diz o
- *    número quando ela encolher.
+ *    **156 mil** registos acima de hoje — quinze vezes tudo o que a planilha
+ *    acumulou desde que existe. É por essa distância que a reserva pode ser
+ *    juízo e não medição: para ela apertar, o volume teria de mudar de escala,
+ *    e isso não acontece sem alguém reparar.
  *
  * 11 − 4 = 7.
  */
@@ -466,8 +473,12 @@ const DIGITOS_DA_UNIDADE = 7;
  *
  * Igual em todas por decisão do dono em 19/12/2026, sabendo o que isso custa: o
  * teto deixa de ser o mesmo *valor* entre moedas, mas continua a ser o mesmo
- * *número* — em dong ele vale uns quarenta mil dólares e em real uns dois
+ * *número* — em dong ele vale uns quatrocentos dólares e em real uns dois
  * milhões. Igualar poder de compra exigiria cotação, que a #228 proibiu.
+ *
+ * Quatrocentos dólares é pouco, e é de propósito pouco: o teto antigo dava
+ * quarenta, e era aí que ele recusava banca de gente real. A #240 tirou a
+ * recusa absurda; não prometeu paridade.
  *
  * ## Por que inteiro, e não `10 ** DIGITOS_DA_UNIDADE - pisoDaUnidade(moeda)`
  *
@@ -997,8 +1008,8 @@ type DegrauDoValor = {
  * escreve por código de três letras — `+MYR\u00a0444,444,444.00` —, o texto dá
  * 9,04 em, e `text-base` no celular põe 135,6 px num miolo de 130. É alcançável:
  * o Painel tem "All Months" no seletor de mês, o consolidado anda na casa das
- * centenas de unidades e `UNIDADE_MAXIMA` deixa cada unidade valer dez milhões
- * (nove, antes da #240 medir o teto em dígitos).
+ * centenas de unidades e `UNIDADE_MAXIMA` deixa cada unidade valer 9 999 999
+ * (era um milhão, antes de a #240 medir o teto em dígitos).
  *
  * No cartão largo o mesmo texto cabe de sobra — 296 px de miolo contra 130 —, e
  * um quinto degrau ali só encolheria fonte sem motivo.
@@ -1008,7 +1019,7 @@ type DegrauDoValor = {
  *
  * O último degrau continua a ser piso, não garantia: a partir de **11,56 em** o
  * texto passa da borda mesmo em `text-xs`. São treze dígitos inteiros em moeda
- * de código, e a prova exaustiva mostra que dez ainda cabem.
+ * de código, e a prova exaustiva mostra que onze ainda cabem.
  */
 export const DEGRAUS_COMPACTO: readonly DegrauDoValor[] = [
   { classe: "text-2xl sm:text-4xl", base: 22.5, sm: 33.75 },
@@ -1298,7 +1309,7 @@ export function cadeiaDoNumero({
  *
  * Ele é piso, e não garantia: passada a largura do menor degrau, o texto sai da
  * borda. A prova exaustiva de `format.test.ts` varre as 37 moedas de `MOEDAS`
- * até dez dígitos inteiros e mostra que nada chega lá.
+ * até onze dígitos inteiros e mostra que nada chega lá.
  */
 export function tamanhoDoValor(texto: string, compacto = false): string {
   const largura = larguraDoValorEm(texto);

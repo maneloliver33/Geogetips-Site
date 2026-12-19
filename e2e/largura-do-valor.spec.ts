@@ -15,7 +15,7 @@ import { ROTA } from "./rotas";
  * ## O que esta prova faz, e o que ela NÃO faz
  *
  * Não é ela que pega o defeito da #232. Quem pega é a prova exaustiva de
- * `src/lib/format.test.ts`, que varre as 37 moedas até dez dígitos inteiros.
+ * `src/lib/format.test.ts`, que varre as 37 moedas até onze dígitos inteiros.
  * Está medido: com a régua de caractere de volta no lugar, esta prova aqui
  * passa — o valor que a demonstração desenha com a unidade no teto cai num
  * balde que a régua antiga acertava.
