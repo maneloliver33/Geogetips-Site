@@ -18,6 +18,14 @@ test("o seletor mostra só o mês, sem o prefixo de aba", async ({ page }) => {
   // dígitos —, que descrevia a forma do nome da aba da planilha ("Dezembro26").
   // Desde a #292 a opção diz "December 2026", e quem confere os doze nomes é
   // `mes-na-tela.spec.ts`; aqui o assunto é não sobrar prefixo em volta.
+  //
+  // A forma é a **inglesa**, de propósito, e não por esquecimento de acento: o
+  // dicionário português escreve "dezembro de 2026" — minúscula, e com
+  // preposição —, que nenhuma classe de letras mais larga faria casar. Este
+  // teste visita `ROTA.painel`, que é uma rota inglesa, então hoje a diferença
+  // não aparece. Quando o português entrar (#449), a opção tem de ser cobrada
+  // contra o que o dicionário daquele idioma monta, e não contra uma forma
+  // datilografada aqui.
   await expect(seletor.locator("option").nth(1)).toHaveText(/^[A-Z][a-z]+ \d{4}$/, {
     timeout: 15_000,
   });

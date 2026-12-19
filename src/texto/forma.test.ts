@@ -330,8 +330,9 @@ describe("mesDaAbaPorExtenso", () => {
     // a aba chama-se "Agosto26", a tela escreve "August 2026", as palavras
     // diferem. Funcionava por o inglês e o português não coincidirem.
     //
-    // Em português a tela escreve "Agosto 2026", e a asserção antiga ficaria
-    // vermelha com o código certo. Pior: quem a "consertasse" tirando o `not`
+    // Em português a tela escreve "agosto de 2026" — minúscula e com
+    // preposição, medido no dicionário —, e a asserção antiga ficaria vermelha
+    // com o código certo. Pior: quem a "consertasse" tirando o `not`
     // deixaria de distinguir as duas coisas que ela existe para separar —
     // traduziu pelo dicionário, ou passou a aba direto.
     //
@@ -350,19 +351,36 @@ describe("mesDaAbaPorExtenso", () => {
         mesEAno({ ano: 2026, mes: i + 1 })
       );
       // A forma, com `\p{Lu}`/`\p{Ll}` em vez de `[A-Z]`/`[a-z]`: "Março" tem
-      // `ç`, que não está no alfabeto de 26 letras. Continua cobrando inicial
-      // maiúscula, resto minúsculo e quatro dígitos — só deixou de confundir
-      // "letra" com "letra inglesa".
+      // `ç`, que não está no alfabeto de 26 letras.
+      //
+      // Mas trocar a classe de letras **não** torna esta forma portuguesa, e
+      // vale dizê-lo porque a troca sugere o contrário. O dicionário português
+      // escreve "março de 2026": minúscula, e com preposição entre o mês e o
+      // ano. Medido contra os doze rótulos portugueses reais, esta forma
+      // reprova os doze — tal como `[A-Z][a-z]+` reprovava. O que ela cobra é a
+      // forma **inglesa**; o acento só deixou de ser um segundo motivo de
+      // reprovação dentro dela.
+      //
+      // Por isso a cerca abaixo, e não uma regex mais larga: uma que aceitasse
+      // as duas formas deixaria de cobrar qualquer uma.
       expect(escrito, `${escrito} não tem a forma de mês e ano`).toMatch(
         /^\p{Lu}\p{Ll}+ \d{4}$/u
       );
     }
+
+    expect(
+      IDIOMAS.length,
+      "IDIOMAS cresceu: a forma acima é a inglesa, e o rótulo português tem " +
+        "outra ('março de 2026'). Derive a forma do dicionário do idioma, " +
+        "como a asserção de origem logo acima já faz"
+    ).toBe(1);
   });
 
   it("a forma de mês e ano aceita acento sem aceitar qualquer coisa", () => {
     // A regex da varredura acima, medida nos dois sentidos. Trocar `[A-Z][a-z]+`
     // por `\p{Lu}\p{Ll}+` resolve o `ç` de "Março", e a pergunta seguinte é se
-    // resolveu afrouxando — por isso os quatro contra-exemplos.
+    // resolveu afrouxando — por isso os seis contra-exemplos. (Eram "quatro"
+    // aqui, que é a conta dos exemplos que **passam**, logo abaixo.)
     const FORMA = /^\p{Lu}\p{Ll}+ \d{4}$/u;
 
     for (const bom of ["August 2026", "Março 2026", "Setembro 2026", "Añejo 2026"]) {

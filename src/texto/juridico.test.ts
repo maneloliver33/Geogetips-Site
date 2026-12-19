@@ -80,6 +80,10 @@ describe("a forma das duas páginas", () => {
     expect(T.rotuloDaData).toBe("Last updated");
     // Mês por extenso, e não `11/12/2026`: numérico é ambíguo entre o leitor
     // britânico e o americano, e nesta página a data tem peso.
+    //
+    // `[A-Z][a-z]+` continua a servir porque estas duas páginas ficam em inglês
+    // por decisão — a #449 tira `/terms` e `/privacy` da tradução de propósito.
+    // Se essa decisão virar, esta forma é um dos lugares a rever.
     expect(T.atualizadoEm).toMatch(/^\d{1,2} [A-Z][a-z]+ \d{4}$/);
   });
 });
