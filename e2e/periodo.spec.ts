@@ -12,6 +12,9 @@ test("a home diz desde quando o histórico existe e quantos dias teve aposta", a
   page,
   request,
 }) => {
+  // O alfabeto de 26 letras fica, e por um motivo que vale escrever: "bets
+  // recorded since" ancora esta asserção ao inglês. Uma tela portuguesa não
+  // escreve essa frase, então esta forma nunca a encontra.
   const html = await (await request.get("/")).text();
   expect(html).toMatch(/bets recorded since [A-Z][a-z]+ \d{4}/);
 
