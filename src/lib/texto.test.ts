@@ -3,7 +3,7 @@ import { chaveDeCasa, monograma, normalizarTexto } from "./texto";
 
 /**
  * É esta função que casa o nome da casa vindo da planilha com o registro das
- * 117 casas. Quem digita escreve "Betão", "BETAO" ou " betao " na mesma semana,
+ * 127 casas. Quem digita escreve "Betão", "BETAO" ou " betao " na mesma semana,
  * e as três precisam encontrar a mesma pílula — senão a casa aparece em cinza,
  * sem logo, como se fosse desconhecida.
  */
@@ -74,7 +74,7 @@ describe("chaveDeCasa", () => {
  * O desenho que a pílula usa quando a casa entra sem arquivo de logo.
  *
  * Até 21/12/2026 nenhuma casa do registro caía aqui — todas tinham logo —, e
- * por isso o caminho nunca foi exercido nem medido. Hoje são sete, a começar
+ * por isso o caminho nunca foi exercido nem medido. Hoje são treze, a começar
  * pela 99play.
  *
  * Quem mostrou o buraco do "em" foi outra: a "Bingo em Casa", que ainda não
