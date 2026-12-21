@@ -43,11 +43,13 @@ interface Casa {
    * A logo vai direto na pílula colorida, sem círculo branco atrás. O `bg` é
    * a cor da marca quando a arte da casa já separa dela, e uma versão da
    * mesma cor movida em luminosidade quando não separa — matiz e saturação
-   * ficam, que é o que mantém a pílula reconhecível. O chão é 4,5:1 contra a
-   * cor dominante da logo, e os comentários de cada casa registram o número.
+   * ficam, que é o que mantém a pílula reconhecível. O chão é 4,5:1 contra o
+   * ponto da logo que se lê melhor, e o comentário de cada casa dá o número.
    *
    * COMO SE MEDE, porque a régua decide a resposta. À largura fixa de 512 px,
-   * não ao tamanho de desenho: entre 1x e 12x o mesmo ficheiro mexe até 0,8.
+   * e não ao tamanho de desenho, que daria outra resposta em cada tamanho:
+   * entre 1x e 12x a mediana mexe 0,07, mas seis casas mexem mais de 0,8 e a
+   * Casa de Apostas mexe 8,1.
    * Juntando as cores vizinhas antes de as pesar: sem isso, um balde de
    * antialias com 3% da arte declarava 4,11 numa logo que dá 3,89. E lendo o
    * MELHOR ponto substancial da arte, não o pior — a Casa de Apostas tem a
@@ -55,12 +57,14 @@ interface Casa {
    *
    * Dez pílulas são claras, e não por descuido. Quatro casas publicam a logo
    * em PRETO, não em negativa — Betfair, Fullt, King Panda e Vai de Bet — e
-   * ficam na cor clara da própria marca, onde chegam a 10 ou 19 de contraste;
+   * ficam na cor clara da própria marca, onde o contraste vai de 9,9 a 19;
    * num fundo escuro sumiriam. Três misturam preto com uma cor: Aposta Ganha,
-   * Bravo e B2X. Nelas o preto exige fundo claro e a cor exige fundo escuro, e
-   * o branco é o único ponto em que as duas metades passam. As outras três —
-   * KTO, Betfast e Vbet — têm a logo num tom médio saturado, que contra
-   * escuro não sobe de 4,1; contra claro chega a 4,8.
+   * Bravo e B2X. Nelas as duas metades puxam para lados opostos — o preto pede
+   * fundo claro, a cor pede escuro — e não há fundo que sirva as duas: na
+   * Aposta Ganha o laranja fica em 2,9 contra branco e nada o salva. Ficam no
+   * claro, onde passa a metade que se lê. As outras três — KTO, Betfast e
+   * Vbet — têm a logo num tom médio saturado, que contra escuro não sobe de
+   * 4,3; contra claro chega a 4,8.
    *
    * Essas três estiveram escuras muito tempo com o comentário a dizer que não
    * havia saída. Havia: só tinham sido medidas contra fundos escuros. Antes de
@@ -219,7 +223,8 @@ const CASAS: Casa[] = [
     //
     // Parou um degrau abaixo do mínimo que passava: no degrau exato ficava a
     // 1 de distância do fundo da Ultra, e o eixo deste matiz passa mesmo por
-    // cima dela. Aqui fica a 3,2, como o par Betfair/Fullt que já existia.
+    // cima dela. Aqui fica a 3,2 — a mesma distância a que Band e Tivo já
+    // estavam uma da outra, sem que isso incomodasse ninguém.
     bg: "#C93000",
     fg: "#16131F",
     logo: "betano.svg",
@@ -275,9 +280,9 @@ const CASAS: Casa[] = [
   {
     nome: "Betfast",
     // A logo é vermelha e o fundo era o mesmo vermelho: 1,0 de contraste, a
-    // pílula ficava vazia. O quase-preto que veio a seguir só chegou a 3,9 —
-    // este vermelho é um tom médio e não sobe mais contra escuro nenhum.
-    // Contra claro sobe: neste branco-rosado dá 4,8.
+    // pílula ficava vazia. O quase-preto que veio a seguir chegou a 3,9, e nem
+    // o preto puro passaria: este vermelho é um tom médio e tem teto de 4,1
+    // contra escuro. Contra claro sobe: neste branco-rosado dá 4,8.
     //
     // Se a casa publica negativa, não dá para saber daqui: betfast.io devolve
     // 403 a tudo o que não seja navegador de pessoa, e betfast.bet.br foi para
@@ -427,7 +432,9 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Casa de Apostas",
-    // O vermelho da marca sumia no vermelho do fundo. Escurecido, 4,5.
+    // O vermelho da marca sumia no vermelho do fundo. A arte tem três cores
+    // em pesos quase iguais: o branco-gelo dá 15,6, o verde 7,5 e o vermelho
+    // 4,3. Lê-se pelo branco — é o exemplo que o docblock do campo usa.
     bg: "#2F0406",
     fg: "#FFFFFF",
     alias: ["Casa de Aposta"],
@@ -911,9 +918,10 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Vbet",
-    // Trocada a arte, como na KTO: a nossa era um traço automático com 32
-    // magentas e 32 opacidades diferentes, e a casa publica um vetor de seis
-    // caminhos num magenta só, #D80D83. A mão deixou de sair borrada.
+    // Trocada a arte, como na KTO: a nossa era um traço automático de 32
+    // caminhos, cada um no seu tom — e um dos tons nem era magenta, era um
+    // quase-preto. A casa publica um vetor de seis caminhos
+    // num magenta só, #D80D83. A mão deixou de sair borrada.
     //
     // Magenta sobre o mesmo magenta dava 1,0 e a pílula ficava vazia; o
     // quase-preto que veio depois só chegou a 4,1. Este magenta tem teto de
