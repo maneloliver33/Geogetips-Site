@@ -68,8 +68,28 @@ test("ROI com duas casas e taxa com uma, também nos cartões animados", async (
   await expect(valorDoCartao(page, "Period indicators", "Win Rate")).toHaveText("50.0%");
 });
 
+/** Meio ano: longe o bastante para o fuso não decidir se a data é futura. */
+const DIAS_DE_FOLGA = 180;
+
 test("aposta de longo prazo não estica as janelas do gráfico", async ({ page }) => {
-  // Uma aposta de campeão em dezembro, pendente, no meio do mês de demonstração.
+  // Uma aposta de campeão pendente, com data ainda por vir.
+  //
+  // A data sai do relógio porque fixa já apodreceu: era `20/12/2026`, escolhida
+  // como futuro, e em 21/12/2026 virou passado — a aposta entrou na conta dos
+  // dias vividos, o intervalo da aba saltou de cinco dias para uns 120, e 7D,
+  // 30D e 90D voltaram a aparecer (#560). O teste reprovou sem que nada no site
+  // tivesse mudado.
+  //
+  // O formato é o da planilha, que é o que `parseDateTimestamp` lê, e o fuso é o
+  // da convenção de `lib/date.ts` — o mesmo par que `menu-e-casas.spec.ts` usa
+  // para "hoje". `pt-BR` aqui é o formato do DADO, não do idioma do site.
+  const futuro = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date(Date.now() + DIAS_DE_FOLGA * 24 * 60 * 60 * 1000));
+  let injetada = false;
   await page.route(
     (url) => url.pathname === "/api/bets",
     async (rota) => {
@@ -79,11 +99,12 @@ test("aposta de longo prazo não estica as janelas do gráfico", async ({ page }
         json.data.push({
           ...json.data[0],
           id: "longo-prazo",
-          data: "20/12/2026",
+          data: futuro,
           partida: "Campeão do Brasileirão",
           resultado: "PENDENTE",
           lucro: 0,
         });
+        injetada = true;
       }
       await rota.fulfill({ response: resposta, json });
     }
@@ -91,7 +112,12 @@ test("aposta de longo prazo não estica as janelas do gráfico", async ({ page }
   await page.goto(ROTA.painel);
   const evolucao = page.getByRole("region", { name: /Bankroll Curve/ });
   await expect(evolucao.getByRole("img")).toBeVisible({ timeout: 15_000 });
+  // Sem esta cerca o verde não quer dizer nada: rota que deixa de casar ou mock
+  // de outra forma não injetam aposta nenhuma, e o gráfico mostra só "All" por
+  // não ter aposta longa para esticar.
+  expect(injetada, "a aposta de longo prazo não chegou a ser injetada").toBe(true);
   // As apostas vividas cobrem 23/08 a 27/08: nenhuma janela menor que isso.
-  // Contando dezembro, 7D, 30D e 90D apareciam, e desenhavam o mesmo que Tudo.
+  // Contando a aposta futura, 7D, 30D e 90D apareciam, e desenhavam o mesmo
+  // traço que "All".
   await expect(evolucao.getByRole("button")).toHaveText(["All"]);
 });
