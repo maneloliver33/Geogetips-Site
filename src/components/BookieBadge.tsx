@@ -84,7 +84,7 @@ interface Casa {
 /**
  * Registro das casas usadas pelo grupo.
  *
- * São 115 entradas, e **109 têm logo**: a 99play foi a primeira sem arquivo, e
+ * São 117 entradas, e **110 têm logo**: a 99play foi a primeira sem arquivo, e
  * sai pelo caminho do monograma (#553). A contagem de "casas cadastradas" por
  * isso deixou de ser a mesma coisa que "casas com arte" — quem medir cobertura
  * precisa escolher qual das duas está a contar.
@@ -264,6 +264,21 @@ const CASAS: Casa[] = [
     logoRatio: 467.3 / 165.1,
   },
   {
+    nome: "Betako",
+    // Casa distinta da Betaro, e isso teve de ser provado: as duas correm a
+    // mesma plataforma branca, e os afiliados da Betako apontam para o slug
+    // "betaro". O que as separa não é a cor, é o conteúdo — os rótulos de
+    // navegação são outros ("TODOS OS ESPORTES / AO-VIVO" contra "APOSTAS
+    // ESPORTIVAS / APOSTAS AO VIVO"), e o letreiro usa outro tipo. Uma
+    // recoloração não reescreve menu.
+    //
+    // Entra por monograma: a arte publicada é um `webp` de 828x190, 98,8%
+    // branco puro. O caminho `/brand/betako-logo.svg`, que na casa irmã
+    // devolve o vetor, fica numa origem que pede para robôs não a lerem.
+    bg: "#EA4F27",
+    fg: "#16131F",
+  },
+  {
     nome: "Betano",
     // A logo é a negativa branca, e o laranja da marca só lhe dá 3,3. Este
     // laranja mais escuro leva-a a 5,0 sem sair do matiz da casa.
@@ -295,6 +310,13 @@ const CASAS: Casa[] = [
     // todo o trabalho. O vermelho que a casa declara em `--theme-primary`,
     // #DB3409, já passava a 4,66; um degrau mais escuro leva a 5,39 sem sair
     // do matiz.
+    //
+    // A casa declara um SEGUNDO token, `--betaro-brand: #FD3C00`, e é esse que
+    // pinta o cabeçalho dela. Não é esse que está aqui, de propósito: levado
+    // ao contraste mínimo ele cai em #D73300, a 3,61 de distância do fundo da
+    // Warrior — o chão que o registro tolera hoje é 3,16, e seria raspar nele.
+    // Pelo token da plataforma a pílula fica a 9,70 da Warrior e a 8,06 da
+    // Betano. Não trocar sem medir as duas distâncias outra vez.
     bg: "#C92F08",
     fg: "#FFFFFF",
     logo: "betaro.svg",
@@ -651,6 +673,25 @@ const CASAS: Casa[] = [
     fg: "#FFFFFF",
     logo: "faz1.svg",
     logoRatio: 171.7 / 42.7,
+  },
+  {
+    nome: "Finta",
+    // A primeira busca deu esta casa como inexistente, e estava errada. O
+    // sítio dela pede para robôs não o lerem, mas o portal de parceiros é
+    // OUTRA origem, sem essa restrição, e é de lá que vem esta arte — robots
+    // vale por origem, não por marca.
+    //
+    // A casa publica as duas variantes, clara e escura. Aqui entra a escura,
+    // porque sobre o azul da marca sem mexer ela dá 7,29; a clara obrigaria a
+    // escurecer o azul em 31% para chegar a 4,57.
+    //
+    // Que a arte é mesmo desta casa, e não do modelo branco: o CSS do portal
+    // declara um único `data-brand`, "finta", e há só duas referências a
+    // `logo-*.svg`, ambas dela.
+    bg: "#4FA8F7",
+    fg: "#16131F",
+    logo: "finta.svg",
+    logoRatio: 2205.201 / 876.241,
   },
   {
     nome: "Fla / Ganhei",
@@ -1327,7 +1368,7 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
            da aposta saía "Casa:" e mais nada. Por isso o alt é vazio: com os
            dois, o nome seria lido duas vezes. */
         <>
-          {/* biome-ignore lint/performance/noImgElement: next/image não otimiza SVG sem `dangerouslyAllowSVG`, e estas são 109 logos estáticas de poucos KB, já com loading lazy e decoding async — o componente só acrescentaria um servidor de imagem no caminho. */}
+          {/* biome-ignore lint/performance/noImgElement: next/image não otimiza SVG sem `dangerouslyAllowSVG`, e estas são 110 logos estáticas de poucos KB, já com loading lazy e decoding async — o componente só acrescentaria um servidor de imagem no caminho. */}
           <img
             src={`/casas/${casa.logo}`}
             alt=""
