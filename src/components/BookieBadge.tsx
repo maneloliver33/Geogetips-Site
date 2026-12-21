@@ -1,5 +1,5 @@
 import type React from "react";
-import { chaveDeCasa } from "@/lib/texto";
+import { chaveDeCasa, monograma } from "@/lib/texto";
 import type { Idioma } from "@/lib/caminhos";
 import { textoDaForma } from "@/texto/forma";
 
@@ -84,20 +84,59 @@ interface Casa {
 /**
  * Registro das casas usadas pelo grupo.
  *
- * As 103 casas têm logo. O `bg` de cada uma deixou de ser enfeite e virou o
- * fundo sobre o qual a logo precisa ser lida: as marcadas com "cor da marca"
- * são as em que a cor real da casa já dá esse contraste; nas demais é uma
- * versão escurecida do mesmo matiz. Trocar qualquer uma é editar um hex aqui,
- * mas vale medir a logo por cima antes.
+ * São 128 entradas, e **todas têm logo** desde 21/12/2026: as treze que tinham
+ * entrado por monograma receberam a arte que o dono do projeto enviou, e a
+ * Superboom entrou com ela. "Casas cadastradas" e "casas com arte" voltaram a
+ * ser o mesmo número.
+ *
+ * O caminho do monograma CONTINUA no componente, e de propósito: é por onde
+ * sai a próxima casa que apareça sem arte, e isso acontece quase todo mês. Ele
+ * está hoje sem nenhum habitante, o que é um buraco silencioso à espera de
+ * acontecer — por isso `BookieBadge.test.ts` afirma essa contagem em voz alta,
+ * e reprova quando ela muda, para obrigar a medir as DUAS superfícies dele.
+ *
+ * Catorze dessas logos são `webp`, não `svg`, e também de propósito: nenhuma
+ * das catorze casas publica arte vetorial em lado nenhum que se possa ler —
+ * foi procurado, origem a origem. Reduzidas a 96px de altura pesam em média
+ * 10,1 KB, menos do que a média das 114 `svg` (13,8 KB).
+ *
+ * O `bg` de cada uma deixou de ser enfeite e virou o fundo sobre o qual a logo
+ * precisa ser lida: as marcadas com "cor da marca" são as em que a cor real da
+ * casa já dá esse contraste; nas demais é uma versão escurecida do mesmo matiz.
+ * Trocar qualquer uma é editar um hex aqui, mas vale medir a logo por cima
+ * antes.
  *
  * A busca é por nome EXATO normalizado, não por substring: com quase cem
  * casas, "Ona" casaria dentro de "Betnacional" e "Loto" dentro de "Lottoland".
  *
- * O `fg` não aparece mais no feed: com todas as casas tendo logo, o caminho
- * do monograma e do nome virou rede de segurança para uma casa nova que entre
- * sem arquivo. Continua correto mesmo assim — escolhido pela luminância do
- * fundo, para o texto de 10,5px passar em 4,5:1. Ao trocar um `bg`, mexa no
- * `fg` junto: fundo claro pede texto escuro.
+ * O `fg` voltou a aparecer na tela. Enquanto toda casa tinha logo ele era
+ * teoria — a logo substitui monograma e nome —, e o caminho do monograma era
+ * rede de segurança que nunca desenhou nada. Com a 99play ele desenha, e aí o
+ * `fg` escreve duas coisas, com chão de 4,5:1 nas duas por serem texto pequeno:
+ *
+ *   1. o NOME, 10,5px bold, sobre o `bg`;
+ *   2. as INICIAIS, 8,5px black, sobre o círculo — que é
+ *      `rgba(255,255,255,0.22)` composto POR CIMA do `bg`.
+ *
+ * A segunda é a apertada, e é contraintuitiva: 22% de branco clareia o fundo, e
+ * com `fg` branco o contraste CAI. O lilás da Vupi passa o nome a 5,0 e reprova
+ * as iniciais a 3,4; o laranja da Warrior, 4,8 e 3,6. **Fundo que serve a uma
+ * logo não serve a um monograma**, e nada dizia isso até a #553. Quem for
+ * cadastrar casa sem arte mede as duas, e cada uma tem o seu medidor:
+ *
+ * - o NOME é medido nos dois lugares. A trava de `BookieBadge.test.ts` faz a
+ *   conta sobre o hex de toda entrada sem `logo`; a varredura de tela do
+ *   `e2e/tema.spec.ts` mede o que o Chromium pintou, e a pílula da 99play cai
+ *   em cinco superfícies dela — Painel, Apostas, o detalhe da aposta,
+ *   Estatísticas e o diálogo de casas — nas duas temáticas. Medido baixando o
+ *   azul de propósito: as três réguas devolvem 4,48, dígito a dígito.
+ * - as INICIAIS só a trava de unidade mede. O círculo é `aria-hidden`, e a
+ *   varredura de tela pula `[aria-hidden='true']` de propósito, para não contar
+ *   algarismo de enfeite do NumberFlow — está dito no docblock dela. Ponto
+ *   cego conhecido, coberto do outro lado: as iniciais continuam a ser texto
+ *   que se lê na tela, mesmo não existindo para o leitor.
+ *
+ * Ao trocar um `bg`, mexa no `fg` junto: fundo claro pede texto escuro.
  */
 const CASAS: Casa[] = [
   {
@@ -132,6 +171,23 @@ const CASAS: Casa[] = [
     alias: ["7K"],
     logo: "7k.svg",
     logoRatio: 65 / 34,
+  },
+  {
+    nome: "99play",
+    // O azul é o `--theme-primary: #1b75e2` que a própria página declara,
+    // escurecido para 65%. Era este fundo já quando a casa entrou por
+    // monograma, e continua a servir: a arte dela é letreiro branco puro, que
+    // aqui se lê a 8,2.
+    //
+    // A armadilha que custou tempo duas vezes: `99play.xin/images/logo.svg`
+    // responde 200 e abre — e NÃO é a marca da casa. É arte do modelo branco
+    // da plataforma; renderizada, o letreiro lá dentro diz "Vera.bet", e o
+    // `logo.png` ao lado diz "ZEUS". Código 200 aqui não quer dizer "achei a
+    // logo". A arte verdadeira veio do dono do projeto.
+    bg: "#124C93",
+    fg: "#FFFFFF",
+    logo: "99play.webp",
+    logoRatio: 230 / 96,
   },
   {
     nome: "Aposta Ganha",
@@ -217,6 +273,23 @@ const CASAS: Casa[] = [
     logoRatio: 467.3 / 165.1,
   },
   {
+    nome: "Betako",
+    // Casa distinta da Betaro, apesar do nome vizinho: rótulos de navegação e
+    // tipografia diferentes, e uma recoloração não reescreve rótulos.
+    //
+    // Fica registado o que a busca por arte encontrou, porque muda a leitura
+    // da casa: betako.bet é uma landing em WordPress, e o botão de cadastro
+    // dela sai por um redirecionador de afiliado e vai parar a betarobet.com.
+    // A contagem da planilha é por nome, e o nome que ela traz é Betako.
+    //
+    // O laranja é o do cabeçalho dela, escurecido 24%: a arte é letreiro
+    // branco puro, e sobre o laranja vivo ele dava 3,7. Aqui dá 5,97.
+    bg: "#B23A1C",
+    fg: "#FFFFFF",
+    logo: "betako.webp",
+    logoRatio: 384 / 88,
+  },
+  {
     nome: "Betano",
     // A logo é a negativa branca, e o laranja da marca só lhe dá 3,3. Este
     // laranja mais escuro leva-a a 5,0 sem sair do matiz da casa.
@@ -237,6 +310,28 @@ const CASAS: Casa[] = [
     alias: ["Betão"],
     logo: "betao.svg",
     logoRatio: 145 / 42,
+  },
+  {
+    nome: "Betaro",
+    // Conferida de propósito contra as vizinhas: não é erro de digitação de
+    // "Betao" nem de "Betano". Tem sítio próprio, logo própria, e o `<title>`
+    // dentro do SVG diz "Betaro".
+    //
+    // A arte é só o nome em branco, 100% dos pixels opacos, então o fundo faz
+    // todo o trabalho. O vermelho que a casa declara em `--theme-primary`,
+    // #DB3409, já passava a 4,66; um degrau mais escuro leva a 5,39 sem sair
+    // do matiz.
+    //
+    // A casa declara um SEGUNDO token, `--betaro-brand: #FD3C00`, e é esse que
+    // pinta o cabeçalho dela. Não é esse que está aqui, de propósito: levado
+    // ao contraste mínimo ele cai em #D73300, a 3,61 de distância do fundo da
+    // Warrior — o chão que o registro tolera hoje é 3,16, e seria raspar nele.
+    // Pelo token da plataforma a pílula fica a 9,70 da Warrior e a 8,06 da
+    // Betano. Não trocar sem medir as duas distâncias outra vez.
+    bg: "#C92F08",
+    fg: "#FFFFFF",
+    logo: "betaro.svg",
+    logoRatio: 187.27 / 40.364,
   },
   {
     nome: "Betboo",
@@ -328,6 +423,25 @@ const CASAS: Casa[] = [
     logoRatio: 114.2 / 34,
   },
   {
+    nome: "BetRebels",
+    // Arte enviada pelo dono do projeto. O sítio da casa pede que robôs não o
+    // leiam, e eu respeito isso — por isso esta entrada só existe porque a
+    // arte veio por fora.
+    //
+    // Pílula clara, e não escura, porque a arte é tricolor: vermelho 39,5%,
+    // PRETO 37,1% e branco 14,7%. Sobre fundo escuro a metade preta
+    // desaparece; sobre branco leem-se duas das três, o preto a 20,9 e o
+    // vermelho a 5,1.
+    //
+    // O branco puro já é o fundo da B2X, da Bravo e da Vbet. Aqui isso não
+    // incomoda: em pílula com arte quem distingue as casas é a arte, não o
+    // fundo — o fundo só precisa de deixar a arte ler-se.
+    bg: "#FFFFFF",
+    fg: "#16131F",
+    logo: "betrebels.svg",
+    logoRatio: 616.211 / 249.811,
+  },
+  {
     nome: "Betsson",
     // Laranja sobre o mesmo laranja: 1,0. Este marrom queimado dá 4,8.
     bg: "#3E1D07",
@@ -350,6 +464,26 @@ const CASAS: Casa[] = [
     logoRatio: 98.3 / 36.2,
   },
   {
+    nome: "Bingo em Casa",
+    // A casa que destapou o buraco do monograma: sem "em" na lista de
+    // palavras ignoradas, as iniciais dela saíam "BE" em vez de "BC". O
+    // monograma já não se usa aqui, mas a correção ficou e a regra é da
+    // função, não da entrada.
+    //
+    // A arte veio do dono do projeto como recorte de ecrã, com o fundo escuro
+    // do sítio pintado dentro. Esse fundo era liso (#1E1E1E), por isso foi
+    // recortado por distância de cor e a tinta aparada — 70% dos pixels
+    // saíram, e o que ficou tem borda limpa.
+    //
+    // Vermelho da ficha escurecido 55%. Nem toda a tinta passa 4,5 (a ficha
+    // tem cinzentos próprios, que são sombra), mas o melhor ponto dá 14,49 e
+    // o letreiro branco é esse ponto.
+    bg: "#550D0D",
+    fg: "#FFFFFF",
+    logo: "bingo-em-casa.webp",
+    logoRatio: 144 / 59,
+  },
+  {
     nome: "Bingo Plus",
     bg: "#21093D",
     fg: "#FFFFFF",
@@ -365,6 +499,16 @@ const CASAS: Casa[] = [
     alias: ["Bolsa de Apostas"],
     logo: "bolsa-de-aposta.svg",
     logoRatio: 124.8 / 42.7,
+  },
+  {
+    nome: "Br365",
+    // Amarelo da arte (#FDDC1F) escurecido 74%. Sobre o amarelo vivo o "365"
+    // desaparecia; aqui o branco dá 11,44 e o amarelo 6,14 — as duas metades
+    // do letreiro leem-se.
+    bg: "#423908",
+    fg: "#FFFFFF",
+    logo: "br365.webp",
+    logoRatio: 248 / 63,
   },
   {
     nome: "Br4",
@@ -431,6 +575,41 @@ const CASAS: Casa[] = [
     logoRatio: 172.5 / 40.7,
   },
   {
+    nome: "Campeon",
+    // Havia duas marcas com este nome, e a escolha importa: a campeonbet.com
+    // já servia página de encerramento em agosto de 2026, com o último
+    // instantâneo bom de setembro de 2025. Em novembro e dezembro não havia
+    // lá o que apostar. Esta é a campeon.bet, viva e em português.
+    //
+    // A arte é branco (67,5%) com o verde-limão da marca (32,5%). Sobre o
+    // próprio limão o branco lê-se a 1,25, e nenhum tom claro serve: o fundo
+    // é um tom muito escuro do mesmo matiz, e aí dá 17,36 no branco e 13,88
+    // no limão.
+    //
+    // O `viewBox` vinha com 47,4% de sobra vertical. Recortado, senão a
+    // proporção declarada mentiria e a pílula reservaria o espaço errado.
+    bg: "#161D00",
+    fg: "#FFFFFF",
+    logo: "campeon.svg",
+    logoRatio: 193.905 / 23.138,
+  },
+  {
+    nome: "Capita10",
+    // ARMADILHA, e já apanhou duas buscas: o CSS inline do sítio declara
+    // `--color-primary: #FF4A00`, que é o tema genérico da plataforma de
+    // marca branca e NÃO a cor desta casa.
+    //
+    // A arte isolada está em assets-storage.techappservice.com, que não tem
+    // `robots.txt` — ausência é permissão, e foi conferido antes de se usar
+    // byte nenhum. É a versão para fundo escuro: "Capita" em branco e "10"
+    // em lima. Sobre o lima vivo o "Capita" sumia; escurecido 74%, o branco
+    // dá 11,47 e o lima 6,18.
+    bg: "#303E00",
+    fg: "#FFFFFF",
+    logo: "capita10.webp",
+    logoRatio: 270 / 52,
+  },
+  {
     nome: "Casa de Apostas",
     // O vermelho da marca sumia no vermelho do fundo. A arte tem três cores
     // em pesos quase iguais: o branco-gelo dá 15,6, o verde 7,5 e o vermelho
@@ -468,6 +647,23 @@ const CASAS: Casa[] = [
     logo: "cloudbet.svg",
     logoRatio: 774.4 / 64,
   }, // cor da marca
+  {
+    nome: "Copa Win",
+    // Casa que a busca deu como inexistente três vezes, e agora sabe-se
+    // porquê: procurava-se pelo nome da planilha, e o letreiro desenhado diz
+    // "COPAWIN". A arte veio do dono do projeto.
+    //
+    // Fundo neutro quase preto, e é escolha, não falta de cor: a arte traz
+    // plano próprio preto (49,6% dos pixels opacos), e o que se quer é que
+    // esse plano se funda no fundo da pílula. Medir "a cor mais pesada da
+    // arte" aqui dá 1,15 e mente — é o plano a medir-se contra si mesmo.
+    // Tirando o plano, a tinta real (troféu, letreiro, degradê) dá 7 de 9
+    // pontos acima de 4,5, com o melhor em 19,94.
+    bg: "#06090E",
+    fg: "#FFFFFF",
+    logo: "copa-win.webp",
+    logoRatio: 302 / 96,
+  },
   {
     nome: "Donald",
     // Verde só um tom mais escuro que o da marca: leva o branco de 3,8 a 4,8.
@@ -518,6 +714,23 @@ const CASAS: Casa[] = [
     logoRatio: 205 / 30.9,
   },
   {
+    nome: "Evo365",
+    // ATENÇÃO À GRAFIA: a planilha escreve "Evo365", e é esse o nome que fica
+    // aqui, mas o letreiro desenhado na arte diz "EVOBET". Não é engano de
+    // arquivo — foi assim que o dono a enviou. Se um dia a planilha passar a
+    // escrever "EvoBet", é alias que se acrescenta, não nome que se troca.
+    //
+    // Fundo escuro: a arte tem plano próprio azul-escuro (#0A1B29, 43,4%) com
+    // branco e verde-limão por cima. Em pílula clara o plano lê-se mas o
+    // branco some; em escura leem-se o branco a 19,0 e o limão a 15,8. O tom
+    // escolhido fica mais escuro que o plano da arte de propósito, para o
+    // plano não se dissolver no fundo.
+    bg: "#0A1118",
+    fg: "#FFFFFF",
+    logo: "evo365.svg",
+    logoRatio: 179.648 / 44.088,
+  },
+  {
     nome: "F12",
     // Verde-limão sobre verde-limão: o "12" sumia. Escurecido, 4,8.
     bg: "#235700",
@@ -544,6 +757,25 @@ const CASAS: Casa[] = [
     logoRatio: 171.7 / 42.7,
   },
   {
+    nome: "Finta",
+    // A primeira busca deu esta casa como inexistente, e estava errada. O
+    // sítio dela pede para robôs não o lerem, mas o portal de parceiros é
+    // OUTRA origem, sem essa restrição, e é de lá que vem esta arte — robots
+    // vale por origem, não por marca.
+    //
+    // A casa publica as duas variantes, clara e escura. Aqui entra a escura,
+    // porque sobre o azul da marca sem mexer ela dá 7,29; a clara obrigaria a
+    // escurecer o azul em 31% para chegar a 4,57.
+    //
+    // Que a arte é mesmo desta casa, e não do modelo branco: o CSS do portal
+    // declara um único `data-brand`, "finta", e há só duas referências a
+    // `logo-*.svg`, ambas dela.
+    bg: "#4FA8F7",
+    fg: "#16131F",
+    logo: "finta.svg",
+    logoRatio: 2205.201 / 876.241,
+  },
+  {
     nome: "Fla / Ganhei",
     // Amarelo sobre amarelo: a logo sumia inteira. Escurecido, 4,7.
     bg: "#705F00",
@@ -553,6 +785,15 @@ const CASAS: Casa[] = [
     logoRatio: 98.3 / 35.3,
   },
   {
+    nome: "Forra",
+    // Ciano da arte escurecido 74%. Sobre o ciano vivo o "Bet" do letreiro
+    // perdia-se no fundo; aqui as três cores da arte passam, a melhor a 11,97.
+    bg: "#013A40",
+    fg: "#FFFFFF",
+    logo: "forra.webp",
+    logoRatio: 220 / 96,
+  },
+  {
     nome: "Fullt",
     // Fica no amarelo da marca: a logo da Fullt é preta, não negativa, e aqui
     // dá 12,0. Num fundo escuro ela desapareceria.
@@ -560,6 +801,21 @@ const CASAS: Casa[] = [
     fg: "#16131F",
     logo: "fullt.svg",
     logoRatio: 143 / 19,
+  },
+  {
+    nome: "Futamina",
+    // A única das catorze que leva pílula CLARA, e por uma razão de desenho:
+    // o letreiro é metade preto ("FUTA", 34,1% dos pixels) e metade laranja
+    // ("MINA", 60,3%). Sobre fundo escuro a metade preta desaparece; sobre
+    // claro leem-se as duas, o preto a 16,50 e o laranja por baixo de 4,5 mas
+    // bem visível por ser cor saturada contra quase-branco.
+    //
+    // O laranja medido na arte, #FE5B00, bate com o que a página da casa
+    // declarava. Duas origens independentes, mesmo valor.
+    bg: "#FFEBE0",
+    fg: "#16131F",
+    logo: "futamina.webp",
+    logoRatio: 384 / 69,
   },
   {
     nome: "Galera",
@@ -577,6 +833,17 @@ const CASAS: Casa[] = [
     logoRatio: 158 / 39.2,
   },
   {
+    nome: "Giro Certo",
+    // Verde da arte escurecido 74%. O sítio da casa pede que robôs de leitura
+    // automática não o leiam, por isso nem a cor nem a arte podiam sair de
+    // lá: vieram do dono do projeto. As quatro cores da arte passam 4,5, a
+    // melhor a 11,91.
+    bg: "#013D20",
+    fg: "#FFFFFF",
+    logo: "giro-certo.webp",
+    logoRatio: 384 / 73,
+  },
+  {
     nome: "Gol de Bet",
     // Logo branca sobre o amarelo da marca: 1,5. Escurecido, 4,9.
     bg: "#846B02",
@@ -584,6 +851,24 @@ const CASAS: Casa[] = [
     alias: ["GoldeBet"],
     logo: "gol-de-bet.svg",
     logoRatio: 154.8 / 27.8,
+  },
+  {
+    nome: "Gol365",
+    // O amarelo foi corrigido duas vezes, e a segunda vale a pena contar: o
+    // PNG de 186x40 que a skin do sítio serve é pequeno de mais e devolvia
+    // #FFFF00, amarelo puro. Na arte que o dono enviou, de 720x156, o amarelo
+    // é #F2DA1E em metade dos pixels. Arte maior, medição melhor.
+    //
+    // Escurecido 78%, e não 74% como as vizinhas: a 74% ficava a 3,0 de
+    // distância da Br365, que é outro amarelo, e o chão que o registro tolera
+    // é 3,16. A 78% a folga vai a 15,8.
+    //
+    // Armadilha: gol365.co e gol365.online anunciam-se "site oficial" e são
+    // afiliados — o link de saída deles vai parar a outra marca.
+    bg: "#353007",
+    fg: "#FFFFFF",
+    logo: "gol365.webp",
+    logoRatio: 284 / 96,
   },
   {
     nome: "Golazo",
@@ -622,12 +907,41 @@ const CASAS: Casa[] = [
     logoRatio: 126.3 / 35,
   },
   {
+    nome: "Jogada7",
+    // A maior das casas que faltavam: 91 apostas em novembro e dezembro.
+    // Ficou de fora da primeira leva porque o `robots.txt` do sítio nomeia os
+    // robôs de leitura automática um a um e proíbe tudo; a arte veio do dono.
+    //
+    // Dourado da estrela escurecido 74%. Sobre o dourado vivo a estrela e o
+    // "7" sumiam dentro do fundo — eram a mesma cor. Aqui o letreiro branco
+    // dá 11,81 e a estrela destaca-se.
+    bg: "#423600",
+    fg: "#FFFFFF",
+    logo: "jogada7.webp",
+    logoRatio: 235 / 58,
+  },
+  {
     nome: "Jogo de Ouro",
     // Dourado sobre dourado: sumia inteira. Escurecido, 4,7.
     bg: "#664900",
     fg: "#FFFFFF",
     logo: "jogo-de-ouro.svg",
     logoRatio: 174.2 / 31.2,
+  },
+  {
+    nome: "Jogou",
+    // Vermelho da arte escurecido 88%, e teve de ir tão longe porque a arte é
+    // de uma cor só: #FF002B em 100% dos pixels opacos. A 74% dava 4,28, e a
+    // 78% 4,51 — raspava no chão. A 88% dá 4,99.
+    //
+    // A arte veio de jogou.io, cujo `robots.txt` tem 24 bytes e permite tudo
+    // (conferido antes de se usar byte nenhum). É melhor do que a que o dono
+    // tinha enviado: 600x150 com fundo transparente, contra um recorte de
+    // ecrã de 187x71 com fundo branco pintado dentro.
+    bg: "#1F0005",
+    fg: "#FFFFFF",
+    logo: "jogou.webp",
+    logoRatio: 384 / 65,
   },
   {
     nome: "Kalshi",
@@ -703,6 +1017,51 @@ const CASAS: Casa[] = [
     logoRatio: 147.7 / 80.7,
   },
   {
+    nome: "Luck Leopard",
+    // A arte é 100% o laranja da marca, sem segunda cor, então o fundo só pode
+    // ser um tom escuro do próprio laranja: 5,43.
+    //
+    // Não é casa brasileira, e o operador roda domínios numerados. Cuidado com
+    // luckleopard.net: é página de afiliado gerada por modelo, não a casa — o
+    // próprio robots.txt de lá diz que os "dummies" existem para serem
+    // indexados.
+    bg: "#381402",
+    fg: "#FFFFFF",
+    logo: "luck-leopard.svg",
+    logoRatio: 91.044 / 37.6,
+  },
+  {
+    nome: "Luck Volt",
+    // A casa escreve "LuckVolt" numa palavra; a planilha escreve em duas, e é
+    // essa a grafia que aparece.
+    //
+    // Arte quase toda branca (94,5%) com um verde de acento (5,5%). Fundo
+    // verde-escuro serve as duas: 15,55 no branco, 5,14 no verde.
+    //
+    // Roda domínio (luckvolt.com responde 301 para um sufixo numerado), por
+    // isso a cópia fica commitada aqui e não se vai buscar ao vivo.
+    bg: "#002B0B",
+    fg: "#FFFFFF",
+    logo: "luck-volt.svg",
+    logoRatio: 960.234 / 140.235,
+  },
+  {
+    nome: "Luna",
+    // A arte que o dono enviou é, byte a byte, o mesmo arquivo que eu tinha
+    // achado em lunaloots10.io — md5 idêntico. Isso fechou a dúvida da
+    // identificação sem ser preciso perguntar: a "Luna" da planilha é a casa
+    // cujo letreiro diz "LUNA LOOTS". A planilha manda no nome, a arte manda
+    // no desenho.
+    //
+    // Mesma plataforma branca da Luck Leopard, e o mesmo feitio de domínio
+    // numerado. A arte é um escudo com plano próprio, por isso fundo escuro:
+    // o branco do letreiro lê-se a 18,6 e o azul claro a 16,3.
+    bg: "#070E1C",
+    fg: "#FFFFFF",
+    logo: "luna.svg",
+    logoRatio: 118.058 / 44.058,
+  },
+  {
     nome: "Match",
     bg: "#C51A1B",
     fg: "#FFFFFF",
@@ -726,6 +1085,20 @@ const CASAS: Casa[] = [
     fg: "#FFFFFF",
     logo: "mc-games.svg",
     logoRatio: 170.8 / 31.3,
+  },
+  {
+    nome: "Melbet",
+    // O sítio da casa deixa ler, mas o CSS e a arte dela estão todos num CDN
+    // que proíbe robôs — foi por isso que ficou de fora da primeira leva. A
+    // arte veio do dono.
+    //
+    // As duas cores do letreiro são claras (branco 50,9% e âmbar 49,0%), por
+    // isso o fundo tem de ser escuro para servir as duas. Este é o âmbar da
+    // marca levado quase ao preto: 18,1 no branco e 11,3 no âmbar.
+    bg: "#141000",
+    fg: "#FFFFFF",
+    logo: "melbet.svg",
+    logoRatio: 532.74 / 94.26,
   },
   {
     nome: "Meridian",
@@ -792,6 +1165,20 @@ const CASAS: Casa[] = [
     logoRatio: 256.7 / 63.8,
   },
   {
+    nome: "PiratePots",
+    // O caso que o registro já conhece de Aposta Ganha, Bravo e B2X: a arte
+    // tem metade preta (69%) e metade branca (21,8%), e as duas puxam para
+    // lados opostos. Sobre o vermelho da marca a metade preta fica em 3,85;
+    // um degrau mais claro serve as duas, 4,59 e 4,57.
+    //
+    // Cuidado com os vizinhos: piratepots.com está estacionado à venda e os
+    // outros sufixos são páginas de SEO, uma delas em neerlandês.
+    bg: "#D63D3D",
+    fg: "#FFFFFF",
+    logo: "piratepots.svg",
+    logoRatio: 129.429 / 44.063,
+  },
+  {
     nome: "Pixbet",
     bg: "#035FAF", // cor da marca
     fg: "#FFFFFF",
@@ -815,6 +1202,20 @@ const CASAS: Casa[] = [
     fg: "#FFFFFF",
     logo: "r7.svg",
     logoRatio: 113.2 / 41.3,
+  },
+  {
+    nome: "Rcasino",
+    // Esta quase ficou de fora como "não encontrada": o domínio curto responde
+    // 307 e a cadeia passa por um sufixo numerado antes de chegar à casa viva,
+    // que serve versão em português. Seguir o redirecionamento até ao fim foi
+    // o que a achou.
+    //
+    // Arte branca (65,5%) com azul de acento (34,5%). Sobre o próprio azul o
+    // branco lê-se a 4,25, abaixo do mínimo; quase-preto dá 19,90 e 4,68.
+    bg: "#020A13",
+    fg: "#FFFFFF",
+    logo: "rcasino.svg",
+    logoRatio: 123.908 / 42.523,
   },
   {
     nome: "Rei do Pitaco",
@@ -883,6 +1284,23 @@ const CASAS: Casa[] = [
     logoRatio: 199.4 / 36.5,
   },
   {
+    nome: "Superboom",
+    // A ÚNICA casa do registro cujo fundo não vem da marca, e fica dito
+    // porquê: a arte dela é o letreiro em branco puro — 100% dos pixels
+    // opacos —, portanto não há cor de marca dentro do arquivo, e o sítio
+    // pede que robôs de leitura automática não o leiam, portanto também não
+    // se vai buscar lá.
+    //
+    // Enquanto era pílula de monograma isto bloqueava a casa inteira: sem
+    // cor, não há fundo. Com a arte, deixou de bloquear — letreiro branco
+    // sobre neutro escuro lê-se a 17,93. Se um dia aparecer a cor da casa,
+    // é trocar este neutro por ela.
+    bg: "#121722",
+    fg: "#FFFFFF",
+    logo: "superboom.webp",
+    logoRatio: 384 / 76,
+  },
+  {
     nome: "Suprema",
     // Fica no verde da marca: a logo da Suprema é preta, não negativa, e aqui
     // dá 5,8.
@@ -935,6 +1353,22 @@ const CASAS: Casa[] = [
     fg: "#16131F",
     logo: "v-bet.svg",
     logoRatio: 170 / 58,
+  },
+  {
+    nome: "Velvet",
+    // A planilha escreve "Velvet"; o letreiro da arte diz "VELVETSPIN", com
+    // "VELVET" em verde e "spin" em branco. Fica o nome da planilha. Foi o
+    // letreiro que permitiu achar a casa viva, em velvetspin.fun — o domínio
+    // velvet.bet está marcado como malicioso na máquina do dono, e não foi
+    // tocado.
+    //
+    // A arte é recorte de ecrã com o preto do sítio pintado dentro; o fundo
+    // era liso, foi recortado e a tinta aparada. Verde escurecido 74%: o
+    // branco dá 12,04 e o verde 6,89.
+    bg: "#113F12",
+    fg: "#FFFFFF",
+    logo: "velvet.webp",
+    logoRatio: 384 / 72,
   },
   {
     nome: "Vera",
@@ -1002,17 +1436,6 @@ for (const casa of CASAS) {
   for (const a of casa.alias ?? []) {
     INDICE.set(chaveDeCasa(a), casa);
   }
-}
-
-/** Iniciais para o monograma: "Rei do Pitaco" -> "RP", "Betano" -> "B". */
-function monograma(nome: string): string {
-  const palavras = nome
-    .split(/[\s/]+/)
-    .filter((p) => p && !["de", "da", "do", "na", "e"].includes(p.toLowerCase()));
-  if (palavras.length >= 2) {
-    return (palavras[0][0] + palavras[1][0]).toUpperCase();
-  }
-  return nome.slice(0, 1).toUpperCase();
 }
 
 function encontrarCasa(bookie: string): Casa | undefined {
@@ -1137,7 +1560,7 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
            da aposta saía "Casa:" e mais nada. Por isso o alt é vazio: com os
            dois, o nome seria lido duas vezes. */
         <>
-          {/* biome-ignore lint/performance/noImgElement: next/image não otimiza SVG sem `dangerouslyAllowSVG`, e estas são 103 logos estáticas de poucos KB, já com loading lazy e decoding async — o componente só acrescentaria um servidor de imagem no caminho. */}
+          {/* biome-ignore lint/performance/noImgElement: são 128 logos estáticas, já no tamanho final e já com loading lazy e decoding async. 114 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 14 são WebP já reduzidas a 96px de altura, que é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */}
           <img
             src={`/casas/${casa.logo}`}
             alt=""
