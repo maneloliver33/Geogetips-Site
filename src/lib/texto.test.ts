@@ -3,7 +3,7 @@ import { chaveDeCasa, monograma, normalizarTexto } from "./texto";
 
 /**
  * É esta função que casa o nome da casa vindo da planilha com o registro das
- * 104 casas. Quem digita escreve "Betão", "BETAO" ou " betao " na mesma semana,
+ * 115 casas. Quem digita escreve "Betão", "BETAO" ou " betao " na mesma semana,
  * e as três precisam encontrar a mesma pílula — senão a casa aparece em cinza,
  * sem logo, como se fosse desconhecida.
  */
@@ -73,10 +73,15 @@ describe("chaveDeCasa", () => {
 /**
  * O desenho que a pílula usa quando a casa entra sem arquivo de logo.
  *
- * Até 21/12/2026 nenhuma das 103 casas do registro caía aqui — todas tinham
- * logo —, e por isso o caminho nunca foi exercido nem medido. A "Bingo em
- * Casa" é a primeira, e foi ela que mostrou o buraco: sem "em" na lista de
- * palavras ignoradas, as iniciais saíam "BE".
+ * Até 21/12/2026 nenhuma casa do registro caía aqui — todas tinham logo —, e
+ * por isso o caminho nunca foi exercido nem medido. Hoje são seis, a começar
+ * pela 99play.
+ *
+ * Quem mostrou o buraco do "em" foi outra: a "Bingo em Casa", que ainda não
+ * entrou no registro porque o sítio dela pede para robôs não o lerem e não há
+ * cor apurada. Sem "em" na lista de palavras ignoradas as iniciais dela saíam
+ * "BE", e o teste abaixo continua a guardar isso mesmo sem a casa cadastrada —
+ * a regra é da função, não da entrada.
  */
 describe("monograma", () => {
   it("tira a inicial de cada palavra que conta", () => {
