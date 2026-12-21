@@ -84,20 +84,48 @@ interface Casa {
 /**
  * Registro das casas usadas pelo grupo.
  *
- * As 103 casas têm logo. O `bg` de cada uma deixou de ser enfeite e virou o
- * fundo sobre o qual a logo precisa ser lida: as marcadas com "cor da marca"
- * são as em que a cor real da casa já dá esse contraste; nas demais é uma
- * versão escurecida do mesmo matiz. Trocar qualquer uma é editar um hex aqui,
- * mas vale medir a logo por cima antes.
+ * São 104 entradas, e **103 têm logo**: a 99play é a primeira sem arquivo, e
+ * sai pelo caminho do monograma (#553). A contagem de "casas cadastradas" por
+ * isso deixou de ser a mesma coisa que "casas com arte" — quem medir cobertura
+ * precisa escolher qual das duas está a contar.
+ *
+ * O `bg` de cada uma deixou de ser enfeite e virou o fundo sobre o qual a logo
+ * precisa ser lida: as marcadas com "cor da marca" são as em que a cor real da
+ * casa já dá esse contraste; nas demais é uma versão escurecida do mesmo matiz.
+ * Trocar qualquer uma é editar um hex aqui, mas vale medir a logo por cima
+ * antes.
  *
  * A busca é por nome EXATO normalizado, não por substring: com quase cem
  * casas, "Ona" casaria dentro de "Betnacional" e "Loto" dentro de "Lottoland".
  *
- * O `fg` não aparece mais no feed: com todas as casas tendo logo, o caminho
- * do monograma e do nome virou rede de segurança para uma casa nova que entre
- * sem arquivo. Continua correto mesmo assim — escolhido pela luminância do
- * fundo, para o texto de 10,5px passar em 4,5:1. Ao trocar um `bg`, mexa no
- * `fg` junto: fundo claro pede texto escuro.
+ * O `fg` voltou a aparecer na tela. Enquanto toda casa tinha logo ele era
+ * teoria — a logo substitui monograma e nome —, e o caminho do monograma era
+ * rede de segurança que nunca desenhou nada. Com a 99play ele desenha, e aí o
+ * `fg` escreve duas coisas, com chão de 4,5:1 nas duas por serem texto pequeno:
+ *
+ *   1. o NOME, 10,5px bold, sobre o `bg`;
+ *   2. as INICIAIS, 8,5px black, sobre o círculo — que é
+ *      `rgba(255,255,255,0.22)` composto POR CIMA do `bg`.
+ *
+ * A segunda é a apertada, e é contraintuitiva: 22% de branco clareia o fundo, e
+ * com `fg` branco o contraste CAI. O lilás da Vupi passa o nome a 5,0 e reprova
+ * as iniciais a 3,4; o laranja da Warrior, 4,8 e 3,6. **Fundo que serve a uma
+ * logo não serve a um monograma**, e nada dizia isso até a #553. Quem for
+ * cadastrar casa sem arte mede as duas, e cada uma tem o seu medidor:
+ *
+ * - o NOME é medido nos dois lugares. A trava de `BookieBadge.test.ts` faz a
+ *   conta sobre o hex de toda entrada sem `logo`; a varredura de tela do
+ *   `e2e/tema.spec.ts` mede o que o Chromium pintou, e a pílula da 99play cai
+ *   em cinco superfícies dela — Painel, Apostas, o detalhe da aposta,
+ *   Estatísticas e o diálogo de casas — nas duas temáticas. Medido baixando o
+ *   azul de propósito: as três réguas devolvem 4,48, dígito a dígito.
+ * - as INICIAIS só a trava de unidade mede. O círculo é `aria-hidden`, e a
+ *   varredura de tela pula `[aria-hidden='true']` de propósito, para não contar
+ *   algarismo de enfeite do NumberFlow — está dito no docblock dela. Ponto
+ *   cego conhecido, coberto do outro lado: as iniciais continuam a ser texto
+ *   que se lê na tela, mesmo não existindo para o leitor.
+ *
+ * Ao trocar um `bg`, mexa no `fg` junto: fundo claro pede texto escuro.
  */
 const CASAS: Casa[] = [
   {
@@ -132,6 +160,25 @@ const CASAS: Casa[] = [
     alias: ["7K"],
     logo: "7k.svg",
     logoRatio: 65 / 34,
+  },
+  {
+    nome: "99play",
+    // Primeira casa do registro SEM arquivo de logo, e de propósito: a casa não
+    // publica arte vetorial em lugar nenhum (#553). O que ela publica é um
+    // `webp` 400x200 no CDN da EvoxGames, de quem é white-label.
+    //
+    // A armadilha que custou tempo duas vezes: `99play.xin/images/logo.svg`
+    // responde 200 e abre — e NÃO é a marca da casa. É arte do modelo branco da
+    // plataforma, os mesmos bytes que a br365.io serve no mesmo caminho. Código
+    // 200 aqui não quer dizer "achei a logo".
+    //
+    // O azul é o `--theme-primary: #1b75e2` que a própria página declara,
+    // escurecido para 65%. Sem escurecer ele reprova NAS DUAS superfícies do
+    // monograma: nome a 4,5 e iniciais a 3,2. Aqui dá 8,5 e 4,9. A casa também
+    // declara um `--theme-bg: #1d2f3d`, que passaria sem mexer (13,8 e 6,8),
+    // mas é a tela de fundo dela, não o acento — e pílula é acento.
+    bg: "#124C93",
+    fg: "#FFFFFF",
   },
   {
     nome: "Aposta Ganha",
