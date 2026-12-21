@@ -68,10 +68,12 @@ import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
  * a traduzir o que não pode mudar. Ficam no registro de `BookieBadge`, junto
  * das cores e das logos, que são da mesma natureza.
  *
- * Pelo mesmo motivo fica lá a lista de palavras que o monograma ignora — "de",
- * "da", "do", "na", "e", que fazem "Rei do Pitaco" virar "RP". É gramática
- * portuguesa aplicada a nomes de marca brasileiros, e os nomes não mudam com o
- * idioma da interface.
+ * Pelo mesmo motivo fica fora daqui a lista de palavras que o monograma ignora
+ * — "de", "da", "do", "em", "na", "e", que fazem "Rei do Pitaco" virar "RP" e
+ * "Bingo em Casa" virar "BC". É gramática portuguesa aplicada a nomes de marca
+ * brasileiros, e os nomes não mudam com o idioma da interface. Ela mora em
+ * `src/lib/texto.ts`, ao lado de `chaveDeCasa`, que é a outra metade do mesmo
+ * trabalho de ler o nome que a planilha trouxe.
  *
  * ## A trava
  *

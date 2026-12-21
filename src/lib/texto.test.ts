@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chaveDeCasa, normalizarTexto } from "./texto";
+import { chaveDeCasa, monograma, normalizarTexto } from "./texto";
 
 /**
  * É esta função que casa o nome da casa vindo da planilha com o registro das
@@ -67,5 +67,54 @@ describe("chaveDeCasa", () => {
   it("devolve vazio para célula vazia, que é o balde de quem não tem casa", () => {
     expect(chaveDeCasa("")).toBe("");
     expect(chaveDeCasa("   ")).toBe("");
+  });
+});
+
+/**
+ * O desenho que a pílula usa quando a casa entra sem arquivo de logo.
+ *
+ * Até 21/12/2026 nenhuma das 103 casas do registro caía aqui — todas tinham
+ * logo —, e por isso o caminho nunca foi exercido nem medido. A "Bingo em
+ * Casa" é a primeira, e foi ela que mostrou o buraco: sem "em" na lista de
+ * palavras ignoradas, as iniciais saíam "BE".
+ */
+describe("monograma", () => {
+  it("tira a inicial de cada palavra que conta", () => {
+    expect(monograma("Aposta Ganha")).toBe("AG");
+    expect(monograma("Casa de Apostas")).toBe("CA");
+  });
+
+  it("ignora as preposições e o artigo, que não são inicial de nada", () => {
+    expect(monograma("Rei do Pitaco")).toBe("RP");
+    expect(monograma("Gol de Bet")).toBe("GB");
+    expect(monograma("Sorte na Bet")).toBe("SB");
+    expect(monograma("Esportes da Sorte")).toBe("ES");
+    expect(monograma("Bingo em Casa")).toBe("BC");
+  });
+
+  it("corta também na barra, que separa duas marcas no mesmo nome", () => {
+    // "Fla / Ganhei" é uma entrada só no registro, com as duas marcas.
+    expect(monograma("Fla / Ganhei")).toBe("FG");
+  });
+
+  it("nome de uma palavra só devolve uma letra", () => {
+    // De propósito: a saída de duas iniciais existe para separar palavras, e
+    // aqui não há o que separar. O nome vem escrito por extenso ao lado.
+    expect(monograma("Betano")).toBe("B");
+    expect(monograma("KTO")).toBe("K");
+    expect(monograma("99play")).toBe("9");
+  });
+
+  it("sobe a caixa, venha o nome como vier da planilha", () => {
+    expect(monograma("aposta ganha")).toBe("AG");
+    expect(monograma("bingo em casa")).toBe("BC");
+  });
+
+  it("o nome que é só preposição não quebra", () => {
+    // Não existe casa assim, mas a coluna CASA é texto livre do parser do bot:
+    // o que chega aqui não é escolhido por nós. Antes de cair no `slice`, o
+    // ramo de duas iniciais leria `palavras[0][0]` de uma lista vazia.
+    expect(monograma("de")).toBe("D");
+    expect(monograma("")).toBe("");
   });
 });

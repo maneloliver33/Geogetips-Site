@@ -1,5 +1,5 @@
 import type React from "react";
-import { chaveDeCasa } from "@/lib/texto";
+import { chaveDeCasa, monograma } from "@/lib/texto";
 import type { Idioma } from "@/lib/caminhos";
 import { textoDaForma } from "@/texto/forma";
 
@@ -1002,17 +1002,6 @@ for (const casa of CASAS) {
   for (const a of casa.alias ?? []) {
     INDICE.set(chaveDeCasa(a), casa);
   }
-}
-
-/** Iniciais para o monograma: "Rei do Pitaco" -> "RP", "Betano" -> "B". */
-function monograma(nome: string): string {
-  const palavras = nome
-    .split(/[\s/]+/)
-    .filter((p) => p && !["de", "da", "do", "na", "e"].includes(p.toLowerCase()));
-  if (palavras.length >= 2) {
-    return (palavras[0][0] + palavras[1][0]).toUpperCase();
-  }
-  return nome.slice(0, 1).toUpperCase();
 }
 
 function encontrarCasa(bookie: string): Casa | undefined {
