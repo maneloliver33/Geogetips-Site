@@ -99,6 +99,36 @@ function viewBoxDe(arquivo: string): [number, number] | null {
   return [partes[2], partes[3]];
 }
 
+/**
+ * Largura e altura do bloco de uma WebP, lidas do cabeçalho.
+ *
+ * As catorze WebP do registro são todas VP8X, que é o que o encoder produz
+ * quando a arte tem canal alfa — e todas têm. O VP8X guarda a medida do bloco
+ * em dois inteiros de 24 bits little-endian, menos um, nos bytes 24 a 29.
+ *
+ * Lê-se o cabeçalho em vez de se chamar um decodificador de propósito: é a
+ * mesma escolha do resto deste arquivo, que lê o registro como texto. O risco
+ * de ler à mão é a forma mudar e a conta passar a devolver lixo calado — por
+ * isso devolve `null` para qualquer coisa que não seja RIFF/WEBP/VP8X, e quem
+ * chama trata `null` como reprovação, nunca como "não se aplica".
+ */
+function medidaWebp(arquivo: string): [number, number] | null {
+  const b = readFileSync(join(PASTA, arquivo));
+  if (b.length < 30) return null;
+  if (b.toString("ascii", 0, 4) !== "RIFF") return null;
+  if (b.toString("ascii", 8, 12) !== "WEBP") return null;
+  if (b.toString("ascii", 12, 16) !== "VP8X") return null;
+  const lerTres = (i: number) => b[i] + (b[i + 1] << 8) + (b[i + 2] << 16);
+  return [lerTres(24) + 1, lerTres(27) + 1];
+}
+
+/** A medida do arquivo, venha ele em vetor ou em bitmap. */
+function medidaDe(arquivo: string): [number, number] | null {
+  if (arquivo.endsWith(".svg")) return viewBoxDe(arquivo);
+  if (arquivo.endsWith(".webp")) return medidaWebp(arquivo);
+  return null;
+}
+
 describe("o registro de casas e os arquivos em public/casas", () => {
   const declaradas = casasDeclaradas();
   /** As afirmações sobre arquivo só valem para quem declara arquivo. */
@@ -136,31 +166,50 @@ describe("o registro de casas e os arquivos em public/casas", () => {
     expect(semRatio).toEqual([]);
   });
 
-  it("todo arquivo é SVG com viewBox utilizável", () => {
-    // O docblock de `Casa.logo` afirma as duas coisas: SVG de preferência, e
-    // "todo arquivo precisa de viewBox — sem ele o Chrome ainda escala, mas
-    // Safari e Firefox recortam a arte". Afirmação sobre arquivo, agora conferida.
-    const ruins = noDisco.filter((a) => !a.endsWith(".svg") || !viewBoxDe(a));
-    expect(ruins).toEqual([]);
+  it("todo arquivo traz medida utilizável, em vetor ou em bitmap", () => {
+    // Até 21/12/2026 esta trava exigia `.svg`, e estava certa enquanto todas
+    // eram. Deixou de estar quando catorze casas entraram em `.webp`, porque
+    // nenhuma delas publica arte vetorial em origem que se possa ler — foi
+    // procurado, origem a origem, e a procura é que decidiu o formato.
+    //
+    // O que a trava guarda não mudou: é preciso saber a medida do arquivo,
+    // porque a largura da pílula vem de `logoRatio` em estilo inline e não da
+    // arte. Num SVG a medida é o `viewBox` — sem ele o Chrome ainda escala,
+    // mas Safari e Firefox recortam. Numa WebP é o bloco do VP8X.
+    //
+    // Formato que não seja um dos dois reprova aqui em vez de passar calado:
+    // `medidaDe` devolve `null` e o arquivo cai na lista.
+    const ruins = noDisco.filter((a) => !medidaDe(a));
+    expect(ruins, "arquivo de logo sem medida legível").toEqual([]);
   });
 
-  it("a proporção declarada é a do viewBox do próprio arquivo", () => {
-    // Sem tolerância, e de propósito: medi as 99 e **todas** batem exatamente.
-    // `logoRatio: 300 / 120` é o viewBox transcrito à mão, não uma medição
-    // independente — então qualquer diferença é erro de transcrição, e uma
-    // margem só serviria para esconder.
+  it("as catorze bitmaps são exatamente as casas sem vetor conhecido", () => {
+    // Controle de contagem, e é o que impede o formato de escorregar: se
+    // alguém acrescentar uma WebP por comodidade quando havia SVG, o número
+    // muda e esta conta reprova. Catorze foi o que a busca por vetor devolveu
+    // vazio em 21/12/2026.
+    const bitmaps = noDisco.filter((a) => a.endsWith(".webp")).sort();
+    expect(bitmaps.length, "mudou o número de logos em bitmap").toBe(14);
+    expect(noDisco.length - bitmaps.length, "mudou o número de logos em vetor").toBe(114);
+  });
+
+  it("a proporção declarada é a do próprio arquivo", () => {
+    // Sem tolerância, e de propósito: medi as 128 e **todas** batem exatamente.
+    // `logoRatio: 300 / 120` é a medida do arquivo transcrita à mão, não uma
+    // medição independente — então qualquer diferença é erro de transcrição, e
+    // uma margem só serviria para esconder.
     //
     // É a trava que pega o caso real: trocar o arquivo por uma versão nova com
     // outras proporções e esquecer o número daqui. A logo sai esticada, e nada
     // mais no projeto nota.
     const divergentes = comLogo.flatMap((c) => {
       if (!(c.ratio && c.logo)) return [];
-      const vb = viewBoxDe(c.logo);
-      if (!vb) return [];
+      const medida = medidaDe(c.logo);
+      if (!medida) return [`${c.nome}: ${c.logo} não deu medida nenhuma`];
       const declarado = c.ratio[0] / c.ratio[1];
-      const real = vb[0] / vb[1];
+      const real = medida[0] / medida[1];
       if (Math.abs(declarado - real) < 1e-9) return [];
-      return [`${c.nome}: declarado ${declarado.toFixed(4)}, viewBox ${real.toFixed(4)}`];
+      return [`${c.nome}: declarado ${declarado.toFixed(4)}, arquivo ${real.toFixed(4)}`];
     });
     expect(divergentes).toEqual([]);
   });
@@ -301,6 +350,20 @@ describe("a pílula de monograma, para casa sem arquivo de logo (#553)", () => {
     expect(entradas.length, "a varredura perdeu entradas pelo caminho").toBe(
       quantosNomes
     );
+  });
+
+  it("o registro não tem hoje nenhuma casa de monograma, e isso fica dito", () => {
+    // Esta conta existe porque a trava abaixo ficou SEM NINGUÉM em 21/12/2026,
+    // quando as treze casas de monograma receberam arte. Uma lista vazia passa
+    // por vazia, não por certa: sem esta linha, a próxima casa sem arquivo
+    // entrava com o contraste por medir e nada reprovava.
+    //
+    // Quando esta conta reprovar, é porque entrou casa sem `logo`. Não é para
+    // trocar o número e seguir: é para medir as DUAS superfícies dela — o nome
+    // sobre o `bg`, e as iniciais sobre o círculo branco a 22% composto por
+    // cima do `bg`, que é a mais apertada — e só depois acertar o número.
+    const semLogo = entradas.filter((c) => c.logo === null).map((c) => c.nome);
+    expect(semLogo, "entrou casa sem arte: medir as duas superfícies").toEqual([]);
   });
 
   it("nome e iniciais passam em 4,5:1 em toda casa sem logo", () => {

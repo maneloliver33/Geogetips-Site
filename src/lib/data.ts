@@ -127,12 +127,17 @@ export const MOCK_BETS: BetItem[] = [
     tipster: "LucasPicks",
     partida: "Houston Rockets x NY Knicks",
     tip: "Tari Eason -6.5 Rebotes",
-    // A única casa do mock SEM arquivo de logo, e é de propósito: é ela que
-    // leva o caminho do monograma às telas da suíte. Enquanto as sete casas
-    // daqui tinham todas arte, a varredura de contraste do `e2e/tema.spec.ts`
-    // nunca viu um monograma — e o círculo das iniciais, que é branco a 22%
-    // composto sobre o `bg`, é a superfície mais apertada do componente (#553).
-    // Trocar esta casa por outra com logo apaga essa cobertura em silêncio.
+    // Esta casa esteve aqui, de 13 a 21/12/2026, para levar o caminho do
+    // monograma às telas da suíte: era a única do mock sem arquivo de logo, e
+    // o círculo das iniciais — branco a 22% composto sobre o `bg` — é a
+    // superfície mais apertada do componente (#553).
+    //
+    // Deixou de servir para isso, e fica escrito para ninguém procurar o que
+    // não está lá: a 99play recebeu arte, e hoje NENHUMA casa do registro sai
+    // por monograma. A varredura de contraste do `e2e/tema.spec.ts` já não vê
+    // essa superfície, porque ela não existe em tela nenhuma. Quem guarda a
+    // conta dela agora é `BookieBadge.test.ts`, que reprova no dia em que
+    // entrar casa sem arquivo.
     casa: "99play",
     odd: 1.64,
     valor: 50.0,
