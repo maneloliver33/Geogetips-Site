@@ -15,6 +15,7 @@
     "e2e": "playwright test",
     "e2e:navegador": "playwright install --with-deps chromium",
     "morto": "knip",
+    "checar:bateria": "node scripts/checar-bateria.mjs",
     "checar:cores": "node scripts/checar-cores.mjs",
     "checar:conformidade": "node scripts/checar-conformidade.mjs",
     "checar:gerado": "node scripts/gerar-favicon.mjs --conferir",
