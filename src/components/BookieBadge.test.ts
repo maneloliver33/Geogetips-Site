@@ -2,6 +2,11 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import {
+  precisaDeContornoNoClaro,
+  razaoDeContraste,
+  TETO_DO_CONTORNO,
+} from "@/lib/contraste";
 import { chaveDeCasa } from "@/lib/texto";
 import { APOSTAS_MEDIDAS, CASAS_EM_USO, SEM_PILULA_ACEITAS } from "./casas-em-uso";
 
@@ -464,5 +469,134 @@ describe("a pílula de monograma, para casa sem arquivo de logo (#553)", () => {
         ];
       });
     expect(reprovadas, "pílula de monograma abaixo do chão de contraste").toEqual([]);
+  });
+});
+
+/**
+ * Quem leva contorno no tema claro, e por que o teto cai onde cai (#568).
+ *
+ * O espelho da #566. Lá o problema era no escuro, e eram 54 das 128 abaixo de
+ * 1,3:1 contra o cartão — tantas que o contorno virou incondicional. Aqui são
+ * nove, porque marca de identidade branca não tem para onde escurecer: o `bg`
+ * do registro escurece até a arte passar de 4,5:1, e quatro casas param em
+ * `#FFFFFF`, que sobre cartão branco dá 1,00.
+ *
+ * A lista de nomes abaixo existe para a mudança ser **visível na revisão**: ela
+ * não decide nada — quem decide é `precisaDeContornoNoClaro` — mas casa nova de
+ * marca branca reprova aqui, e quem atualizar a lista vai olhar a pílula.
+ *
+ * As duas travas de margem são o que impede isto de virar linha arbitrária no
+ * meio de uma distribuição contínua. Elas medem o degrau em vez de o prometer.
+ */
+describe("o contorno da pílula no tema claro (#568)", () => {
+  const entradas = casasDeclaradas();
+  const comContorno = entradas.filter((c) => precisaDeContornoNoClaro(c.bg));
+
+  /** Um token de cor do bloco de tema pedido, lido do globals.css. */
+  function tokenDoTema(nome: string, tema: "claro" | "escuro"): string {
+    const css = readFileSync(join("src", "app", "globals.css"), "utf8");
+    const corte = css.indexOf(':root[data-tema="escuro"]');
+    const bloco = tema === "claro" ? css.slice(0, corte) : css.slice(corte);
+    const achado = new RegExp(`--${nome}:\\s*(#[0-9A-Fa-f]{6})\\s*;`).exec(bloco);
+    if (!achado) throw new Error(`--${nome} não está no bloco ${tema} como hexadecimal`);
+    return achado[1].toUpperCase();
+  }
+
+  it("a varredura achou o registro inteiro", () => {
+    // Controle positivo: lista vazia faria toda asserção abaixo passar sobre
+    // nada, e a de baixo é uma igualdade com `[]` do lado direito.
+    expect(entradas.length, "o registro veio vazio").toBeGreaterThan(100);
+  });
+
+  it("são estas as casas que a medida recorta", () => {
+    expect(comContorno.map((c) => c.nome).sort()).toEqual([
+      "Aposta Ganha",
+      "B2X",
+      "BetRebels",
+      "Betfast",
+      "Bravo",
+      "Futamina",
+      "KTO",
+      "King Panda",
+      "Vbet",
+    ]);
+  });
+
+  it("o teto cai num degrau, com folga dos dois lados", () => {
+    const cartao = tokenDoTema("bg-card", "claro");
+    const razoes = entradas
+      .map((c) => ({ nome: c.nome, razao: razaoDeContraste(c.bg, cartao) }))
+      .sort((a, b) => a.razao - b.razao);
+
+    const dentro = razoes.filter((r) => r.razao < TETO_DO_CONTORNO);
+    const fora = razoes.filter((r) => r.razao >= TETO_DO_CONTORNO);
+    expect(dentro.length, "ninguém de dentro").toBeGreaterThan(0);
+    expect(fora.length, "ninguém de fora").toBeGreaterThan(0);
+
+    const ultimaDeDentro = dentro[dentro.length - 1];
+    const primeiraDeFora = fora[0];
+
+    // O degrau medido em 22/12/2026: Futamina a 1,15 e Vai de Bet a 1,61.
+    // Qualquer teto entre 1,2 e 1,6 recorta o mesmo grupo, então o que a
+    // constante escolhe é o rótulo e não a fronteira. Um décimo de folga de
+    // cada lado é o que sustenta essa frase.
+    expect(
+      TETO_DO_CONTORNO - ultimaDeDentro.razao,
+      `${ultimaDeDentro.nome} está a ${ultimaDeDentro.razao.toFixed(2)}, colada no teto por baixo`
+    ).toBeGreaterThan(0.1);
+    expect(
+      primeiraDeFora.razao - TETO_DO_CONTORNO,
+      `${primeiraDeFora.nome} está a ${primeiraDeFora.razao.toFixed(2)}, colada no teto por cima`
+    ).toBeGreaterThan(0.1);
+  });
+
+  it("as duas folgas são maiores que a diferença entre as superfícies claras", () => {
+    // Medir contra `--bg-card` e não contra `--bg-soft` é uma simplificação:
+    // a pílula se apoia nas duas. Esta é a asserção que a sustenta — enquanto
+    // o degrau for maior que o espalhamento das superfícies, a escolha entre
+    // elas não tem como mover casa nenhuma de lado. Se um dia mover, reprova
+    // aqui em vez de mudar a tela em silêncio.
+    const cartao = tokenDoTema("bg-card", "claro");
+    const soft = tokenDoTema("bg-soft", "claro");
+    const espalhamento = razaoDeContraste(cartao, soft) - 1;
+
+    const porSoft = new Set(
+      entradas
+        .filter((c) => razaoDeContraste(c.bg, soft) < TETO_DO_CONTORNO)
+        .map((c) => c.nome)
+    );
+    const porCartao = new Set(comContorno.map((c) => c.nome));
+    expect(espalhamento).toBeLessThan(0.1);
+    expect(
+      [...porSoft].sort(),
+      "a superfície escolhida mudou quem leva contorno"
+    ).toEqual([...porCartao].sort());
+  });
+
+  it("no escuro o mesmo teto pega a maior parte do registro, e por isso lá é incondicional", () => {
+    // Sustenta a assimetria que `contraste.ts` documenta: no claro o contorno é
+    // exceção (9 de 128) e no escuro é o caso comum. Com os dois números medidos,
+    // "o escuro é incondicional" para de ser gosto e passa a ser conta.
+    const cartaoEscuro = tokenDoTema("bg-card", "escuro");
+    const abaixoNoEscuro = entradas.filter(
+      (c) => razaoDeContraste(c.bg, cartaoEscuro) < TETO_DO_CONTORNO
+    );
+    expect(abaixoNoEscuro.length).toBeGreaterThan(entradas.length / 3);
+    expect(comContorno.length).toBeLessThan(entradas.length / 10);
+  });
+
+  it("os dois ramos do componente ligam o contorno", () => {
+    // A conta estar certa não serve de nada se ninguém a lê. Quem prova de
+    // verdade é `e2e/tema.spec.ts`, na tela; isto aqui pega o caso que ele não
+    // alcança — a pílula neutra, que não aparece em dado nenhum da suíte.
+    const fonte = readFileSync(FONTE, "utf8");
+    expect(fonte, "a pílula de casa cadastrada não consulta a medida").toContain(
+      "CONTORNO_NO_CLARO.has(casa) ? CONTORNO :"
+    );
+    // Como regex porque o Biome recusa `${...}` dentro de string comum, e o que
+    // se procura aqui é exatamente o texto de um template do componente.
+    expect(fonte, "a pílula neutra de reserva perdeu o contorno").toMatch(
+      /\$\{BASE\} \$\{CONTORNO\} bg-\[var\(--bg-tinted\)\]/
+    );
   });
 });

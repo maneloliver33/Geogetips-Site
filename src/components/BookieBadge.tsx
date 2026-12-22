@@ -1,3 +1,4 @@
+import { precisaDeContornoNoClaro } from "@/lib/contraste";
 import { chaveDeCasa, monograma } from "@/lib/texto";
 import type { Idioma } from "@/lib/caminhos";
 import { textoDaForma } from "@/texto/forma";
@@ -1467,11 +1468,43 @@ function encontrarCasa(bookie: string): Casa | undefined {
  * `shadow-sm` que já estava aqui — no Tailwind 3 as duas entram na mesma
  * `box-shadow`, uma em cada variável.
  *
- * Só no escuro: no claro a pílula é escura sobre cartão claro e já tem forma.
- * `e2e/tema.spec.ts` mede as duas metades dessa frase.
+ * No escuro vale para todas; no claro, só para quem a medida pede, e
+ * `CONTORNO_NO_CLARO`, abaixo, diz quem é. `e2e/tema.spec.ts` mede as duas
+ * metades da frase em cada tema.
  */
 const BASE =
   "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-tight shadow-sm whitespace-nowrap dark:ring-1 dark:ring-[var(--border-strong)]";
+
+/**
+ * O mesmo contorno, sem o prefixo de tema: vale nos dois (#568).
+ *
+ * Quem leva esta classe já tem o `dark:ring-1` do `BASE`, que pede o mesmo
+ * traço na mesma espessura — repetir não muda nada no escuro e liga o anel no
+ * claro. Escrita por extenso de propósito: o Tailwind lê a fonte como texto e
+ * não acha classe montada por concatenação.
+ */
+const CONTORNO = "ring-1 ring-[var(--border-strong)]";
+
+/**
+ * As casas cuja pílula também perde a forma no tema claro (#568).
+ *
+ * O espelho do problema que o `BASE` descreve. O `bg` do registro escurece até
+ * a arte passar de 4,5:1, mas marca de identidade branca não tem para onde
+ * escurecer: nove das 128 ficam abaixo de 1,3:1 contra o cartão — quatro delas
+ * em `#FFFFFF` exato, que sobre cartão branco dá 1,00, identidade e não
+ * aproximação. O que separava a pílula do cartão era só o `shadow-sm`, uma
+ * sombra de 5% a 1px: não é invisibilidade total, mas não desenha forma.
+ *
+ * O conjunto sai da conta e não de lista escrita aqui, para casa nova de marca
+ * branca entrar já com contorno. `precisaDeContornoNoClaro` explica o teto, e
+ * `BookieBadge.test.ts` confere quem ele recorta hoje.
+ *
+ * Montado uma vez, na carga do módulo, como o `INDICE`: a identidade do objeto
+ * serve de chave porque `encontrarCasa` devolve o próprio objeto de `CASAS`.
+ */
+const CONTORNO_NO_CLARO: ReadonlySet<Casa> = new Set(
+  CASAS.filter((casa) => precisaDeContornoNoClaro(casa.bg))
+);
 
 /** Altura da logo dentro da pílula, em pixels. */
 const ALTURA_LOGO = 15;
@@ -1563,11 +1596,18 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
    * O `title` leva o nome, como a casa cadastrada já faz. A pílula neutra
    * fica: ela segura a geometria da linha e não inventa cor de marca, que é a
    * parte deste caminho que sempre esteve certa.
+   *
+   * Leva `CONTORNO` fixo porque o fundo dela é fixo: `--bg-tinted` dá 1,20:1
+   * contra o cartão, abaixo do mesmo teto que escolhe as nove casas de marca
+   * branca. A conta não roda aqui porque o valor é `var()` e não hexadecimal —
+   * o que se mede é o token, e quem o mede é `tema.spec.ts`. Não dá para
+   * conferir na tela: medido em 22/12/2026, as 92 casas que a operação usa têm
+   * todas pílula, então este ramo não aparece em dado nenhum da suíte.
    */
   if (!casa) {
     return (
       <span
-        className={`${BASE} bg-[var(--bg-tinted)] text-[var(--text)] ${className}`}
+        className={`${BASE} ${CONTORNO} bg-[var(--bg-tinted)] text-[var(--text)] ${className}`}
         title={nomeCru}
       >
         {nomeCru}
@@ -1577,7 +1617,7 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
 
   return (
     <span
-      className={`${BASE} ${className}`}
+      className={`${BASE} ${CONTORNO_NO_CLARO.has(casa) ? CONTORNO : ""} ${className}`}
       style={{ backgroundColor: casa.bg, color: casa.fg }}
       title={casa.nome}
     >
