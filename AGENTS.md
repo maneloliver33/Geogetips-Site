@@ -191,22 +191,24 @@ certo.
 
 ### 6. Merge
 
-Só com os quatro checks verdes — e são quatro, não dois; a tabela abaixo diz
-de onde vem cada um. `Squash and merge`, mantendo o histórico da `main` com um
-commit por entrega. Apague a branch depois.
+Só com os quatro checks verdes — a tabela abaixo diz de onde vem cada um.
+`Squash and merge`, mantendo o histórico da `main` com um commit por entrega.
+Apague a branch depois.
 
-**Merge publica.** A Vercel está ligada ao repositório desde a #14, e o site
-está no ar em [geogetips.com](https://geogetips.com). O que entra na `main`
-chega lá: a #567 criou a classe `dark:ring-[var(--border-strong)]` em 21/12 e
-no dia seguinte o CSS servido pelo domínio já a trazia. É por isso que a regra
-de ouro é regra: push direto na `main` não é só mudança sem revisão — é mudança
-sem revisão **no ar**.
+**Merge na `main` é deploy de produção.** A Vercel está ligada ao repositório
+desde a #14, a *production branch* do projeto é a `main`, e a promoção é
+automática: ninguém carrega em nada depois do merge. O site está no ar em
+[geogetips.com](https://geogetips.com).
 
-O que daqui não se lê é a definição do projeto no painel da Vercel. Dá para
-mostrar que a `main` recebe deployment e que o domínio serve o que ela tem; se
-a promoção para produção é automática no merge ou tem um passo manual, só o
-painel responde. Na dúvida, trate como automática: supor isso de graça custa
-cuidado a mais, e supor o contrário custa uma publicação que ninguém revisou.
+Dá para ver isso dos dois lados. Do repositório: todo commit da `main` recebe
+commit status `Vercel`, e a classe que a #567 criou em 21/12 estava no CSS
+servido pelo domínio no dia seguinte. Do painel vem a outra metade, a da
+*production branch*, que **não se lê daqui**: foi o Carlos quem a confirmou, em
+22/12. Fica escrito porque é a única peça deste passo que nenhum `gh` responde,
+e quem duvidar dela daqui a um ano tem de abrir o painel, não o `git`.
+
+É por isso que a regra de ouro é regra: push direto na `main` não é só mudança
+sem revisão — é mudança sem revisão **em produção**.
 
 **Os checks de um PR são quatro, e só dois são da CI:**
 
