@@ -18,6 +18,7 @@
     "checar:cores": "node scripts/checar-cores.mjs",
     "checar:conformidade": "node scripts/checar-conformidade.mjs",
     "checar:gerado": "node scripts/gerar-favicon.mjs --conferir",
+    "checar:contraste": "node scripts/checar-contraste.mjs",
     "checar:casas": "vitest run --config vitest.ao-vivo.mts",
     "otimizar:logos": "node scripts/otimizar-logos.mjs",
     "gerar:favicon": "node scripts/gerar-favicon.mjs"
