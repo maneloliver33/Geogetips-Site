@@ -1442,8 +1442,31 @@ function encontrarCasa(bookie: string): Casa | undefined {
   return INDICE.get(chaveDeCasa(bookie));
 }
 
+/**
+ * Classes partilhadas pelas duas pílulas: a da casa cadastrada e a neutra de
+ * reserva.
+ *
+ * O `dark:ring-1` existe porque no tema escuro a pílula perdia a forma. O `bg`
+ * de cada casa escurece até a arte dela passar de 4,5:1, e marca escura acaba
+ * com um fundo quase igual ao do cartão: medido na tela, Cloudbet ficava a
+ * 1,03 do cartão, Kalshi a 1,08, Jogou a 1,09 — dez das treze pílulas
+ * visíveis abaixo de 1,6. O que se via era a logo a flutuar, sem contorno.
+ *
+ * O traço é `--border-strong`, o mesmo que desenha a borda dos cartões, em vez
+ * de um valor inventado aqui: assim a pílula usa o traço da interface e
+ * acompanha qualquer mudança dele.
+ *
+ * É `ring` e não `border` de propósito. `border` somaria 1px de cada lado à
+ * caixa e empurraria a logo, cuja largura é calculada em `dimensoesDaLogo`;
+ * `ring` é sombra, não ocupa espaço, e segue o `rounded-full`. Compõe com o
+ * `shadow-sm` que já estava aqui — no Tailwind 3 as duas entram na mesma
+ * `box-shadow`, uma em cada variável.
+ *
+ * Só no escuro: no claro a pílula é escura sobre cartão claro e já tem forma.
+ * `e2e/tema.spec.ts` mede as duas metades dessa frase.
+ */
 const BASE =
-  "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-tight shadow-sm whitespace-nowrap";
+  "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-tight shadow-sm whitespace-nowrap dark:ring-1 dark:ring-[var(--border-strong)]";
 
 /** Altura da logo dentro da pílula, em pixels. */
 const ALTURA_LOGO = 15;

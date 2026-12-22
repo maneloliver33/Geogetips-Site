@@ -269,3 +269,87 @@ for (const nome of ["escuro", "claro"] as const) {
     await contexto.close();
   });
 }
+
+/**
+ * O contorno da pílula de casa, e o fato de ele existir só no escuro (#566).
+ *
+ * O `bg` de cada casa no registro escurece até a arte dela passar de 4,5:1, e
+ * marca escura acaba com um fundo quase igual ao do cartão: medido na tela ao
+ * vivo em 21/12/2026, Cloudbet ficava a 1,03 do cartão, Kalshi a 1,08, Jogou a
+ * 1,09 — dez das treze pílulas visíveis abaixo de 1,6. A pílula perdia a forma
+ * e sobrava a logo a flutuar. O `dark:ring-1` de `BookieBadge` repôs a forma.
+ *
+ * Esta trava mede as duas metades da frase "só no escuro": que o contorno está
+ * lá no escuro, e que não está no claro, onde a pílula é escura sobre cartão
+ * claro e já se distingue sozinha.
+ *
+ * A cor esperada é **lida do próprio documento**, não datilografada aqui. Um
+ * `rgba(255,255,255,0.14)` escrito no teste passaria a mentir no dia em que
+ * `--border-strong` mudasse, e passaria calado. E é canonizada pelo navegador
+ * antes de comparar, para a trava não depender de o token estar escrito em
+ * `rgba(...)` ou em hexadecimal.
+ *
+ * Mede a pílula de casa COM logo, que hoje são todas as 128 do registro. A
+ * neutra de reserva — a de casa não cadastrada — partilha a mesma constante
+ * `BASE`, mas não aparece nos dados da suíte, então não dá para medi-la aqui
+ * sem inventar uma casa falsa.
+ */
+for (const nome of ["escuro", "claro"] as const) {
+  const temContorno = nome === "escuro";
+
+  test(`a pílula de casa ${temContorno ? "tem" : "não tem"} contorno no tema ${nome}`, async ({
+    page,
+  }) => {
+    await guardarEscolha(page, nome);
+    await page.goto(ROTA.apostas, { waitUntil: "networkidle" });
+    await expect.poll(() => tema(page)).toBe(nome);
+
+    // Espera e controle positivo no mesmo passo: a tela desenha as pílulas
+    // depois de a planilha chegar, e lista vazia passaria por "todas certas".
+    await expect
+      .poll(() => page.locator('img[src*="/casas/"]').count(), { timeout: 20_000 })
+      .toBeGreaterThanOrEqual(5);
+
+    const medido = await page.evaluate(() => {
+      const bruto = getComputedStyle(document.documentElement)
+        .getPropertyValue("--border-strong")
+        .trim();
+      const prova = document.createElement("span");
+      prova.style.color = bruto;
+      document.body.appendChild(prova);
+      const cor = getComputedStyle(prova).color;
+      prova.remove();
+
+      const pilulas = [...document.querySelectorAll('img[src*="/casas/"]')]
+        .map((img) => img.parentElement)
+        .filter((e): e is HTMLElement => e !== null);
+
+      return {
+        cor,
+        sombras: pilulas.map((e) => ({
+          casa: e.getAttribute("title") ?? "(pílula sem título)",
+          sombra: getComputedStyle(e).boxShadow,
+        })),
+      };
+    });
+
+    // O segundo controle positivo guarda o seletor de DENTRO do evaluate: ele
+    // pode divergir do locator acima sem que ninguém repare.
+    expect(
+      medido.sombras.length,
+      "a varredura de dentro da página não achou pílula nenhuma"
+    ).toBeGreaterThanOrEqual(5);
+
+    const anel = `${medido.cor} 0px 0px 0px 1px`;
+    const erradas = medido.sombras.filter(({ sombra }) =>
+      temContorno ? !sombra.includes(anel) : /0px 0px 0px 1px/.test(sombra)
+    );
+
+    expect(
+      erradas.map((e) => `${e.casa}: ${e.sombra}`),
+      temContorno
+        ? `pílula sem o contorno de --border-strong, que deveria ser "${anel}"`
+        : "pílula com contorno no tema claro, onde ela já tem forma sozinha"
+    ).toEqual([]);
+  });
+}
