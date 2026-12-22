@@ -12,6 +12,10 @@ mensagem de commit, o que conferir antes de abrir o PR e o que o CI cobra —
 está em **[AGENTS.md](AGENTS.md)**, e vale igual para gente e para assistente de
 qualquer modelo.
 
+O site está no ar em **[geogetips.com](https://geogetips.com)**, servido pela
+Vercel a partir da `main`: o que entra lá é publicado. O passo 6 do
+[AGENTS.md](AGENTS.md) explica o que isso implica para quem faz merge.
+
 [Issues abertas](https://github.com/maneloliver33/Geogetips-Site/issues) ·
 [Pull requests](https://github.com/maneloliver33/Geogetips-Site/pulls)
 
@@ -33,7 +37,7 @@ qualquer modelo.
 - **Estatísticas**: distribuição de resultados, médias de odd (green, red e geral), lucro e ROI por esporte e por casa.
 - **Performance dos Adms**: acerto, volume, ROI, lucro em unidades e a composição das tips por resultado.
 - **Unidade do visitante**: todos os valores em reais podem ser vistos na unidade de quem lê (ROI e taxa não mudam).
-- **Logos das casas**: as 99 casas do registro têm logo em SVG, com o fundo de cada pílula medido para a logo ficar legível. Casa fora do registro aparece com o nome, em cinza.
+- **Logos das casas**: as 128 casas do registro têm logo — 114 em vetor e 14 em bitmap —, com o fundo de cada pílula medido para a logo ficar legível (`npm run checar:contraste` mede as 128). Casa fora do registro sai com o nome como veio da planilha, numa pílula neutra que não inventa cor de marca.
 - **Selos por esporte** (Futebol, Basquete, Tênis, F1, eSports, MMA, Vôlei, MLB, NHL, NFL, Turfe).
 
 ---
@@ -213,17 +217,35 @@ Depois de mexer em qualquer um dos dois, rode `npm run checar:cores`.
 ### Verificações
 
 ```bash
-npm run lint          # Biome: lint e formatação
-npm run teste         # regras de número (Vitest)
-npm run e2e           # telas, contra o build de produção (Playwright, 1 worker)
-npm run morto         # código sem uso (Knip)
-npm run checar:cores  # paleta em sincronia
+npm run lint                # Biome: lint e formatação
+npx tsc --noEmit            # tipos
+npm run teste               # regras de número (Vitest)
+npm run checar:cores        # paleta em sincronia
+npm run checar:conformidade # as frases de conformidade, num lugar só
+npm run checar:gerado       # favicon.ico gerado depois da última mudança na marca
+npm run checar:contraste    # as 128 artes de casa contra o chão de 4,5:1
+npm run checar:bateria      # esta lista contra o ci.yml
+npm run morto               # código sem uso (Knip)
+npm run e2e                 # telas, contra o build de produção (Playwright, 1 worker)
 ```
 
-O CI roda todas em cada pull request. Detalhes e o porquê de cada escolha em
-[AGENTS.md](AGENTS.md).
+**Esta lista é a do CI, e há uma trava a cobrar isso.** Todo comando que o
+`ci.yml` roda aparece aqui — `npm run checar:bateria` compara as duas coisas e
+reprova se divergirem, no CI e na sua máquina. Antes dela a lista tinha cinco
+comandos e o CI rodava dez, e quem seguia o README levava vermelho de
+`checar:gerado` ou `checar:contraste` sem saber de onde vinha (#576).
 
-Três notas que economizam tempo:
+Algumas diferenças ficam de propósito, e a trava sabe delas uma a uma: o CI
+roda `npm run teste:cobertura`, que é o mesmo `teste` com o medidor de
+cobertura por cima, e `npm run build`, que aqui se confere com
+`npm run build:verifica` para não derrubar o `npm run dev` (ver **4. Build de
+Produção**). Os passos de instalação do CI — dependências e o Chromium do
+Playwright — também ficam de fora, porque na sua máquina eles se fazem uma vez
+e não a cada PR. O motivo de cada uma está em `scripts/checar-bateria.mjs`.
+
+O porquê de cada escolha está em [AGENTS.md](AGENTS.md).
+
+Quatro notas que economizam tempo:
 
 - `npm run e2e` roda com **um worker** de propósito: com o padrão do
   Playwright, metade dos núcleos, a suíte satura e falha em massa por timeout

@@ -107,6 +107,15 @@ jobs:
       - name: Build de produção
         run: npm run build
 
+      # A bateria que o AGENTS.md e o README mandam rodar contra a lista deste
+      # arquivo. As duas apodreceram caladas: o passo de conformidade entrou em
+      # 06/12 e o de contraste na manhã de 22/12, e nenhum dos dois chegou a
+      # nenhum dos dois documentos — quem seguia a bateria levava vermelho de um
+      # passo que nunca lhe foi dito (#576). Compara nome de script, não
+      # comportamento.
+      - name: Bateria documentada
+        run: npm run checar:bateria
+
       # Arquivo sem importador, exportação sem consumidor, dependência sem uso.
       - name: Código morto
         run: npm run morto

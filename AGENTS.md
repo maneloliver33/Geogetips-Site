@@ -106,13 +106,16 @@ git log -1 --format='%B' | grep -Eic 'claude|anthropic|gpt|copilot|co-authored|g
 ### 4. Antes de abrir o pull request
 
 ```bash
-npm run lint           # Biome: lint e formatação
-npx tsc --noEmit       # tipos
-npm run teste          # regras de número
-npm run checar:cores   # paleta em sincronia
-npm run checar:gerado  # favicon.ico gerado depois da última mudança na marca
-npm run e2e            # telas, no build de produção (1 worker; ver abaixo)
-npm run morto          # arquivo, exportação e dependência sem uso
+npm run lint                # Biome: lint e formatação
+npx tsc --noEmit            # tipos
+npm run teste               # regras de número
+npm run checar:cores        # paleta em sincronia
+npm run checar:conformidade # as frases de conformidade, num lugar só
+npm run checar:gerado       # favicon.ico em dia com a marca
+npm run checar:contraste    # as artes de casa contra o chão de 4,5:1
+npm run checar:bateria      # esta lista contra o ci.yml
+npm run e2e                 # telas, no build de produção (1 worker; ver abaixo)
+npm run morto               # arquivo, exportação e dependência sem uso
 ```
 
 `public/favicon.ico` **não se escreve à mão**: sai de `npm run gerar:favicon`,
@@ -122,6 +125,15 @@ a partir da geometria de `src/components/MarcaG.tsx` e das cores de
 
 Até a #309 o mesmo valia para três arquivos de `apps-script/`, gerados de
 `src/lib`. O painel-ponte foi aposentado e a pasta saiu.
+
+`npm run checar:bateria` confere que esta lista é a do `ci.yml`: todo comando
+que o CI roda tem de estar aqui e no README. Existe porque as duas listas
+apodreceram caladas — o `checar:conformidade` entrou no CI em 06/12 e o
+`checar:contraste` em 22/12, de manhã, e nenhum dos dois chegou a nenhum dos
+dois documentos. Quem seguisse a bateria corria sete comandos, empurrava, e levava
+vermelho de um oitavo que nunca lhe foi dito (#576). Passo que de propósito
+não entra aqui se dispensa no próprio script, com o motivo escrito ao lado — é
+lá que estão as dispensas de hoje, e o script conta quantas são quando passa.
 
 `npm run lint:corrigir` aplica o que o Biome sabe consertar sozinho. Regra
 desligada ou silenciada **precisa dizer por quê**, no ponto de uso — nunca só
