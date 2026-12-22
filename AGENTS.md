@@ -14,10 +14,9 @@ O que o projeto é, como rodar e as armadilhas técnicas estão no
 
 **Nada entra na `main` sem issue e sem pull request.**
 
-A `main` é o histórico revisado, e é o que a publicação vai seguir no dia em
-que existir — hoje ela não é publicada em lugar nenhum (ver **Não há deploy**,
-no passo 6). Push direto nela é mudança que ninguém conferiu, e quando a
-publicação ligar passa a ser deploy sem revisão.
+A `main` é o histórico revisado, e é o que o site publicado segue (ver **Merge
+publica**, no passo 6). Push direto nela é mudança que ninguém conferiu indo
+para o ar — e tirar de lá custa outro deploy.
 
 ---
 
@@ -192,21 +191,41 @@ certo.
 
 ### 6. Merge
 
-Só com o CI verde. `Squash and merge`, mantendo o histórico da `main` com um
+Só com os quatro checks verdes — e são quatro, não dois; a tabela abaixo diz
+de onde vem cada um. `Squash and merge`, mantendo o histórico da `main` com um
 commit por entrega. Apague a branch depois.
 
-**Não há deploy.** O site ainda não está no ar: a Vercel não está ligada ao
-repositório, merge não publica nada e pull request não ganha URL de *preview*.
-Os checks de um PR são dois, e são os dois trabalhos da CI — não há um terceiro
-esperando por você.
+**Merge publica.** A Vercel está ligada ao repositório desde a #14, e o site
+está no ar em [geogetips.com](https://geogetips.com). O que entra na `main`
+chega lá: a #567 criou a classe `dark:ring-[var(--border-strong)]` em 21/12 e
+no dia seguinte o CSS servido pelo domínio já a trazia. É por isso que a regra
+de ouro é regra: push direto na `main` não é só mudança sem revisão — é mudança
+sem revisão **no ar**.
 
-Então a mudança se confere **na sua máquina**, antes do PR: `npm run dev` para
-olhar, e o build de verificação do passo 4 para garantir que ela compila. Não
-existe URL de preview para abrir nem para mandar para alguém.
+O que daqui não se lê é a definição do projeto no painel da Vercel. Dá para
+mostrar que a `main` recebe deployment e que o domínio serve o que ela tem; se
+a promoção para produção é automática no merge ou tem um passo manual, só o
+painel responde. Na dúvida, trate como automática: supor isso de graça custa
+cuidado a mais, e supor o contrário custa uma publicação que ninguém revisou.
 
-Ligar a publicação é a #14, que depende de trabalho e não de decisão. Quando
-ela entrar, este passo muda — e aí volta a valer que merge na `main` é deploy
-de produção.
+**Os checks de um PR são quatro, e só dois são da CI:**
+
+| Check | De onde vem |
+|---|---|
+| Lint, tipos, testes e build | CI — job `verificar` |
+| Testes de tela | CI — job `telas` |
+| Vercel | Vercel — o deployment da prévia |
+| Vercel Preview Comments | Vercel — a caixa de comentários na prévia |
+
+Não procure o terceiro e o quarto no `ci.yml`: a CI continua declarando dois
+trabalhos e só dois. Os outros vêm de fora dela, e também seguram o merge.
+
+**O pull request ganha URL de prévia**, que o bot da Vercel escreve num
+comentário do próprio PR, no formato
+`geogetips-git-<hash>-<conta>.vercel.app`. Serve para olhar a mudança no build
+de verdade e para mandar o link a alguém — coisa que a conferência local não
+dá. Ela não substitui o passo 4: a prévia aparece depois do push, e o passo 4
+existe para você não empurrar o que já sabia estar quebrado.
 
 ---
 
