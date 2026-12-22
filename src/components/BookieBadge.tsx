@@ -1,4 +1,3 @@
-import type React from "react";
 import { chaveDeCasa, monograma } from "@/lib/texto";
 import type { Idioma } from "@/lib/caminhos";
 import { textoDaForma } from "@/texto/forma";
@@ -30,8 +29,6 @@ interface Casa {
   fg: string;
   /** Grafias alternativas que aparecem na planilha. */
   alias?: string[];
-  /** Marca desenhada à parte, quando o monograma não faz jus. */
-  marca?: React.ReactNode;
   /**
    * Arquivo em /public/casas com a logo da casa, de preferência a negativa.
    *
