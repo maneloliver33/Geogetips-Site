@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { chaveDeCasa } from "@/lib/texto";
+import { APOSTAS_MEDIDAS, CASAS_EM_USO, SEM_PILULA_ACEITAS } from "./casas-em-uso";
 
 /**
  * As quatro afirmações que o registro de casas faz sobre arquivos no disco.
@@ -87,6 +88,18 @@ function casasDeclaradas(): CasaLida[] {
         },
       ];
     });
+}
+
+/**
+ * Todas as grafias que o registro reivindica: nome e alias, lado a lado.
+ *
+ * Fora de qualquer `describe` porque dois a usam: o que confere colisão de
+ * chave, e o que cruza o registro com as casas que a operação usa (#564).
+ */
+function grafiasDeclaradas(): { grafia: string; dona: string }[] {
+  return casasDeclaradas().flatMap((casa) =>
+    [casa.nome, ...casa.alias].map((grafia) => ({ grafia, dona: casa.nome }))
+  );
 }
 
 /** Largura e altura do `viewBox`, que é a proporção real da arte. */
@@ -216,13 +229,6 @@ describe("o registro de casas e os arquivos em public/casas", () => {
 });
 
 describe("o índice de casas, e as grafias que chegam até ele (#163)", () => {
-  /** Todas as grafias que o registro reivindica: nome e alias, lado a lado. */
-  function grafiasDeclaradas(): { grafia: string; dona: string }[] {
-    return casasDeclaradas().flatMap((casa) =>
-      [casa.nome, ...casa.alias].map((grafia) => ({ grafia, dona: casa.nome }))
-    );
-  }
-
   it("duas entradas não reivindicam a mesma chave", () => {
     // `INDICE.set` sobrescreve calado: duas entradas na mesma chave e a segunda
     // ganha, sem aviso, sem teste vermelho. Como `chaveDeCasa` tira caixa e TODO
@@ -267,7 +273,9 @@ describe("o índice de casas, e as grafias que chegam até ele (#163)", () => {
     //
     // Produção não entra aqui de propósito: a planilha é dado vivo, e teste que
     // lê dado vivo fica vermelho por motivo que não é código. Quem cobra a
-    // produção é a #411.
+    // produção é o describe logo abaixo, contra a lista datilografada de
+    // `casas-em-uso.ts` — e `npm run checar:casas` é quem põe a planilha ao
+    // vivo nessa conta, à mão, fora do CI.
     const conhecidas = new Set(grafiasDeclaradas().map((g) => chaveDeCasa(g.grafia)));
     const doMock = [
       ...readFileSync(join("src", "lib", "data.ts"), "utf8").matchAll(/casa: "([^"]+)"/g),
@@ -279,6 +287,84 @@ describe("o índice de casas, e as grafias que chegam até ele (#163)", () => {
       ...new Set(doMock.filter((c) => !conhecidas.has(chaveDeCasa(c)))),
     ];
     expect(forasteiras, "o mock escreve casa que o registro não conhece").toEqual([]);
+  });
+});
+
+/**
+ * O vão entre o que a operação usa e o que o site sabe desenhar (#564).
+ *
+ * O registro diz quais casas têm pílula. `casas-em-uso.ts` diz quais a
+ * operação de facto usa, datilografadas da planilha ao vivo. Cruzar as duas é
+ * a única coisa que acusa a casa nova sem arte — porque a pílula de reserva
+ * faz o certo em silêncio, e silêncio não vira teste vermelho sozinho.
+ *
+ * Em novembro e dezembro de 2026 entraram vinte e cinco casas de uma vez e
+ * nada no repositório reclamou. A #411 fechou medindo isto à mão.
+ *
+ * ## Por que a lista é um arquivo, e não a planilha
+ *
+ * Está escrito no docblock de `casas-em-uso.ts`, e em resumo são duas razões:
+ * teste que lê dado vivo fica vermelho por motivo que não é código, e teste
+ * que lê a mesma fonte que o código confere o site contra ele mesmo. Quem
+ * aproxima a lista da realidade é `npm run checar:casas`, rodado à mão.
+ */
+describe("as casas que a operação usa, contra o registro (#564)", () => {
+  const chavesDoRegistro = () =>
+    new Set(grafiasDeclaradas().map((g) => chaveDeCasa(g.grafia)));
+
+  it("toda casa que a operação usa tem pílula", () => {
+    const conhecidas = chavesDoRegistro();
+
+    // Dois controles positivos, um de cada lado da comparação: cruzar lista
+    // vazia com registro vazio dá zero forasteiras, e zero forasteiras é
+    // exatamente o que esta trava chama de "tudo certo".
+    expect(CASAS_EM_USO.length, "a lista de casas em uso veio vazia").toBeGreaterThan(80);
+    expect(conhecidas.size, "não li grafia nenhuma do registro").toBeGreaterThan(100);
+
+    const aceitas = new Set(SEM_PILULA_ACEITAS.map(chaveDeCasa));
+    const semPilula = CASAS_EM_USO.filter(
+      (c) => !conhecidas.has(chaveDeCasa(c.nome)) && !aceitas.has(chaveDeCasa(c.nome))
+    ).map((c) => `${c.nome} (${c.apostas} apostas na medição)`);
+
+    expect(
+      semPilula,
+      "casa em uso sem pílula: cadastre em BookieBadge.tsx, ou declare em SEM_PILULA_ACEITAS com motivo"
+    ).toEqual([]);
+  });
+
+  it("a lista de exceções não guarda nome que a operação já não usa", () => {
+    // Sem isto, `SEM_PILULA_ACEITAS` vira depósito: um nome que saiu da
+    // operação fica lá a absolver coisa nenhuma, e quem ler acredita que há
+    // exceção pendente quando não há.
+    const emUso = new Set(CASAS_EM_USO.map((c) => chaveDeCasa(c.nome)));
+    const orfas = SEM_PILULA_ACEITAS.filter((n) => !emUso.has(chaveDeCasa(n)));
+
+    expect(orfas, "SEM_PILULA_ACEITAS absolve casa que não está em CASAS_EM_USO").toEqual(
+      []
+    );
+  });
+
+  it("a soma da lista bate com o total que foi medido", () => {
+    // Não é afirmação sobre a planilha de hoje — é sobre a coerência interna
+    // do arquivo. Quem acrescentar uma casa à mão, sem rodar a medição, deixa
+    // os dois números em desacordo e esta trava diz isso em voz alta.
+    const soma = CASAS_EM_USO.reduce((total, c) => total + c.apostas, 0);
+
+    expect(
+      soma,
+      `a lista soma ${soma} apostas e APOSTAS_MEDIDAS diz ${APOSTAS_MEDIDAS}: rode npm run checar:casas`
+    ).toBe(APOSTAS_MEDIDAS);
+  });
+
+  it("nenhuma grafia aparece duas vezes na lista", () => {
+    // Grafias DIFERENTES da mesma casa são de propósito ("Br365" e "BR365"
+    // estão as duas na planilha). O que não pode é a mesma grafia repetida:
+    // isso é erro de transcrição, e faz a soma de apostas mentir.
+    const vistas = new Map<string, number>();
+    for (const c of CASAS_EM_USO) vistas.set(c.nome, (vistas.get(c.nome) ?? 0) + 1);
+    const repetidas = [...vistas].filter(([, q]) => q > 1).map(([nome]) => nome);
+
+    expect(repetidas, "a mesma grafia está duas vezes em CASAS_EM_USO").toEqual([]);
   });
 });
 
