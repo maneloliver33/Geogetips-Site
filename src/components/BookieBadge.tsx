@@ -44,7 +44,10 @@ interface Casa {
    * a cor da marca quando a arte da casa já separa dela, e uma versão da
    * mesma cor movida em luminosidade quando não separa — matiz e saturação
    * ficam, que é o que mantém a pílula reconhecível. O chão é 4,5:1 contra o
-   * ponto da logo que se lê melhor, e o comentário de cada casa dá o número.
+   * ponto da logo que se lê melhor, e quem o cobra é `npm run checar:contraste`,
+   * que o CI roda: mede as 128 artes e reprova abaixo do chão (#558). Antes
+   * dele o número era prosa no comentário de algumas casas, e nove delas
+   * estavam abaixo da promessa sem nada acusar.
    *
    * COMO SE MEDE, porque a régua decide a resposta. À largura fixa de 512 px,
    * e não ao tamanho de desenho, que daria outra resposta em cada tamanho:
@@ -364,9 +367,10 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Betfair",
-    // A logo da Betfair é preta, não negativa. Sobre o dourado antigo dava 2,5 e
-    // saía embaçada; sobre o amarelo oficial da casa dá 10,9 — e é o par de
-    // cores que a própria Betfair usa.
+    // A logo da Betfair é preta, não negativa. Sobre o dourado antigo dava 2,5
+    // e saía embaçada; este é o amarelo oficial da casa, e é o par de cores que
+    // a própria Betfair usa. Quem dá o número é `npm run checar:contraste` — o
+    // que estava escrito aqui a régua da #558 desmentiu.
     bg: "#FFB80C",
     fg: "#16131F",
     logo: "betfair.svg",
@@ -654,11 +658,14 @@ const CASAS: Casa[] = [
     // "COPAWIN". A arte veio do dono do projeto.
     //
     // Fundo neutro quase preto, e é escolha, não falta de cor: a arte traz
-    // plano próprio preto (49,6% dos pixels opacos), e o que se quer é que
-    // esse plano se funda no fundo da pílula. Medir "a cor mais pesada da
-    // arte" aqui dá 1,15 e mente — é o plano a medir-se contra si mesmo.
-    // Tirando o plano, a tinta real (troféu, letreiro, degradê) dá 7 de 9
-    // pontos acima de 4,5, com o melhor em 19,94.
+    // plano próprio preto, e o que se quer é que esse plano se funda no fundo
+    // da pílula. Medir "a cor mais pesada da arte" aqui mede o plano contra si
+    // mesmo e dá perto de 1, que não diz nada sobre a tinta.
+    //
+    // Esta casa é a razão de `checar-contraste.mjs` tirar da conta as cores
+    // coladas ao `bg`: ela foi a única das 128 em que essa regra mexeu, e pô-la
+    // no número que a tinta real dá. O número está lá, não aqui — comentário
+    // que repete medição é comentário que apodrece (#558).
     bg: "#06090E",
     fg: "#FFFFFF",
     logo: "copa-win.webp",
@@ -1327,7 +1334,8 @@ const CASAS: Casa[] = [
   {
     nome: "Vai de Bet",
     // Fica no amarelo da marca: a logo da Vai de Bet é escura, não negativa, e
-    // aqui dá 9,5.
+    // num fundo escuro sumiria. Quem dá o número é `npm run checar:contraste` —
+    // o que estava escrito aqui a régua da #558 desmentiu.
     bg: "#FFC300", // cor da marca
     fg: "#16131F",
     alias: ["VaideBet"],

@@ -86,6 +86,17 @@ jobs:
       - name: Gerado em dia
         run: npm run checar:gerado
 
+      # O docblock do registro de casas promete um chão de 4,5:1 entre o fundo
+      # da pílula e a logo que vai dentro. Até a #558 essa promessa era prosa:
+      # na auditoria da #557, nove casas estavam abaixo dela e sete comentários
+      # davam um número que a arte não tinha. Este passo rasteriza as 128 artes
+      # e mede, para que o número pare de depender de alguém se lembrar.
+      #
+      # Fica fora do `npm run teste` de propósito: o sharp leva segundos, e a
+      # bateria de unidade corre a cada edição.
+      - name: Contraste das pílulas
+        run: npm run checar:contraste
+
       # As regras de número: ROI com pendentes e anuladas dentro, taxa de
       # acerto com elas fora, VOID, fuso de São Paulo, ordem do feed. A
       # cobertura tem limite mínimo configurado no vitest.config.mts e falha
