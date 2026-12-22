@@ -166,7 +166,21 @@ export const MOCK_BETS: BetItem[] = [
     tipster: "LucasPicks",
     partida: "Alcaraz x Sinner",
     tip: "Over 3.5 Sets",
-    casa: "Betnacional",
+    /*
+     * A única casa de marca branca da demonstração, e está aqui de propósito
+     * (#568).
+     *
+     * O `bg` da Bravo é `#FFFFFF` exato: sobre o cartão branco dá 1,00:1, que é
+     * identidade e não aproximação, e é por isso que a pílula dela ganha
+     * contorno no tema claro. Sem nenhuma casa assim, o mock não exercitava a
+     * metade "tem contorno" dessa decisão, e `e2e/tema.spec.ts` só conseguia
+     * medir a outra — afirmação de uma metade só.
+     *
+     * Não é dado torcido para o teste passar: das 92 casas que a operação usava
+     * em 22/12/2026, **cinco** são de marca branca, e a Betfast sozinha tinha 72
+     * apostas. Era o mock que não representava isso.
+     */
+    casa: "Bravo",
     odd: 2.3,
     valor: 100.0,
     unidades: 1.0,

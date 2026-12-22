@@ -271,7 +271,8 @@ for (const nome of ["escuro", "claro"] as const) {
 }
 
 /**
- * O contorno da pílula de casa, e o fato de ele existir só no escuro (#566).
+ * O contorno da pílula de casa: em todas no escuro, nas medidas no claro
+ * (#566, #568).
  *
  * O `bg` de cada casa no registro escurece até a arte dela passar de 4,5:1, e
  * marca escura acaba com um fundo quase igual ao do cartão: medido na tela ao
@@ -279,27 +280,85 @@ for (const nome of ["escuro", "claro"] as const) {
  * 1,09 — dez das treze pílulas visíveis abaixo de 1,6. A pílula perdia a forma
  * e sobrava a logo a flutuar. O `dark:ring-1` de `BookieBadge` repôs a forma.
  *
- * Esta trava mede as duas metades da frase "só no escuro": que o contorno está
- * lá no escuro, e que não está no claro, onde a pílula é escura sobre cartão
- * claro e já se distingue sozinha.
+ * No claro o mesmo acontece do outro lado: marca de identidade branca não tem
+ * para onde escurecer, e nove das 128 ficam abaixo de 1,3:1 contra o cartão —
+ * quatro delas em branco exato, que sobre cartão branco dá 1,00. Lá o contorno
+ * é incondicional porque o traço é branco a 14% e o teto pega mais de um terço
+ * do registro; aqui é preto a 12%, linha bem mais marcada, e põe-se só onde a
+ * medida pede (#568).
  *
- * A cor esperada é **lida do próprio documento**, não datilografada aqui. Um
- * `rgba(255,255,255,0.14)` escrito no teste passaria a mentir no dia em que
- * `--border-strong` mudasse, e passaria calado. E é canonizada pelo navegador
- * antes de comparar, para a trava não depender de o token estar escrito em
- * `rgba(...)` ou em hexadecimal.
+ * ## As duas metades, em cada tema
+ *
+ * Até a #568 esta trava afirmava "no claro, nenhuma" — e media isso. A decisão
+ * mudou, e a trava muda com ela, continuando de duas metades em vez de virar
+ * afirmação vazia:
+ *
+ * - no escuro, **toda** pílula tem o anel;
+ * - no claro, tem anel **exatamente** quem a medida escolhe — e o teste exige
+ *   que as duas respostas apareçam na tela, senão não estaria a medir um "se e
+ *   somente se" e sim metade dele.
+ *
+ * ## O que é lido e o que é datilografado
+ *
+ * A cor do traço e a do cartão são **lidas do próprio documento**. Um
+ * `rgba(255,255,255,0.14)` escrito aqui passaria a mentir no dia em que
+ * `--border-strong` mudasse, e passaria calado. A do traço é canonizada pelo
+ * navegador antes de comparar, para a trava não depender de o token estar
+ * escrito em `rgba(...)` ou em hexadecimal.
+ *
+ * O teto, esse, é datilografado, como todo valor deste diretório: é o que faz a
+ * medição de tela valer como afirmação independente do que `src/lib/contraste.ts`
+ * calcula. Divergirem é para reprovar, não para se ajustarem em silêncio.
  *
  * Mede a pílula de casa COM logo, que hoje são todas as 128 do registro. A
  * neutra de reserva — a de casa não cadastrada — partilha a mesma constante
  * `BASE`, mas não aparece nos dados da suíte, então não dá para medi-la aqui
- * sem inventar uma casa falsa.
+ * sem inventar uma casa falsa; quem a cobre é `BookieBadge.test.ts`.
  */
-for (const nome of ["escuro", "claro"] as const) {
-  const temContorno = nome === "escuro";
+const TETO_DO_CONTORNO = 1.3;
 
-  test(`a pílula de casa ${temContorno ? "tem" : "não tem"} contorno no tema ${nome}`, async ({
+/**
+ * Contraste WCAG entre duas cores que o navegador devolveu em `rgb(...)`.
+ *
+ * Cópia da fórmula, e de propósito: `ajudantes.ts` tem a dele dentro de um
+ * `page.evaluate`, onde nada deste arquivo alcança. Esta roda no Node, sobre as
+ * cores que já saíram da página.
+ *
+ * Devolve `null` para o que não souber ler, em vez de um número. Fundo
+ * transparente ou `color-mix` não medido daria contraste alto, o anel pareceria
+ * dispensável e a trava passaria sem ter olhado — quem chama trata `null` como
+ * reprovação, nunca como "não se aplica".
+ */
+function razaoEntre(a: string, b: string): number | null {
+  const canais = (cor: string): number[] | null => {
+    const m = /^rgba?\(([^)]+)\)$/.exec(cor.trim());
+    if (!m) return null;
+    const p = m[1].split(/[,/]/).map((x) => Number.parseFloat(x.trim()));
+    if (p.length < 3 || p.slice(0, 3).some(Number.isNaN)) return null;
+    // Fundo semitransparente não é fundo: não dá para saber o que está atrás.
+    if (p.length > 3 && p[3] < 0.99) return null;
+    return p.slice(0, 3);
+  };
+
+  const luz = (c: number[]) =>
+    [0.2126, 0.7152, 0.0722].reduce((soma, peso, i) => {
+      const v = c[i] / 255;
+      return soma + peso * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    }, 0);
+
+  const [x, y] = [canais(a), canais(b)];
+  if (!(x && y)) return null;
+  const [alto, baixo] = [luz(x), luz(y)].sort((p, q) => q - p);
+  return (alto + 0.05) / (baixo + 0.05);
+}
+
+for (const nome of ["escuro", "claro"] as const) {
+  const sempre = nome === "escuro";
+
+  test(`o contorno da pílula de casa ${sempre ? "está em todas" : "segue a medida"} no tema ${nome}`, async ({
     page,
   }) => {
+    test.setTimeout(120_000);
     await guardarEscolha(page, nome);
     await page.goto(ROTA.apostas, { waitUntil: "networkidle" });
     await expect.poll(() => tema(page)).toBe(nome);
@@ -310,46 +369,93 @@ for (const nome of ["escuro", "claro"] as const) {
       .poll(() => page.locator('img[src*="/casas/"]').count(), { timeout: 20_000 })
       .toBeGreaterThanOrEqual(5);
 
-    const medido = await page.evaluate(() => {
-      const bruto = getComputedStyle(document.documentElement)
-        .getPropertyValue("--border-strong")
-        .trim();
-      const prova = document.createElement("span");
-      prova.style.color = bruto;
-      document.body.appendChild(prova);
-      const cor = getComputedStyle(prova).color;
-      prova.remove();
+    const daTela = await page.evaluate(() => {
+      const canonica = (valor: string) => {
+        const prova = document.createElement("span");
+        prova.style.color = valor;
+        document.body.appendChild(prova);
+        const cor = getComputedStyle(prova).color;
+        prova.remove();
+        return cor;
+      };
+      const token = (n: string) =>
+        canonica(getComputedStyle(document.documentElement).getPropertyValue(n).trim());
 
       const pilulas = [...document.querySelectorAll('img[src*="/casas/"]')]
         .map((img) => img.parentElement)
         .filter((e): e is HTMLElement => e !== null);
 
       return {
-        cor,
-        sombras: pilulas.map((e) => ({
-          casa: e.getAttribute("title") ?? "(pílula sem título)",
-          sombra: getComputedStyle(e).boxShadow,
-        })),
+        traco: token("--border-strong"),
+        cartao: token("--bg-card"),
+        pilulas: pilulas.map((e) => {
+          const estilo = getComputedStyle(e);
+          return {
+            casa: e.getAttribute("title") ?? "(pílula sem título)",
+            fundo: estilo.backgroundColor,
+            sombra: estilo.boxShadow,
+          };
+        }),
       };
     });
+
+    const medido = daTela.pilulas;
 
     // O segundo controle positivo guarda o seletor de DENTRO do evaluate: ele
     // pode divergir do locator acima sem que ninguém repare.
     expect(
-      medido.sombras.length,
+      medido.length,
       "a varredura de dentro da página não achou pílula nenhuma"
     ).toBeGreaterThanOrEqual(5);
 
-    const anel = `${medido.cor} 0px 0px 0px 1px`;
-    const erradas = medido.sombras.filter(({ sombra }) =>
-      temContorno ? !sombra.includes(anel) : /0px 0px 0px 1px/.test(sombra)
-    );
+    const anel = `${daTela.traco} 0px 0px 0px 1px`;
+    const temAnel = (sombra: string) => sombra.includes(anel);
+
+    // Fundo que não se sabe ler é reprovação, não isenção.
+    const cegas = medido.filter((p) => razaoEntre(p.fundo, daTela.cartao) === null);
+    expect(
+      cegas.map((p) => `${p.casa}: fundo ${p.fundo}`),
+      "pílula cujo fundo esta trava não soube medir"
+    ).toEqual([]);
+
+    const comVeredito = medido.map((p) => ({
+      ...p,
+      // No escuro a resposta é "sempre"; no claro sai da medida contra o cartão.
+      deveria:
+        sempre || (razaoEntre(p.fundo, daTela.cartao) as number) < TETO_DO_CONTORNO,
+    }));
+
+    if (!sempre) {
+      // Sem os dois lados na tela, o "se e somente se" seria metade de uma
+      // afirmação: um teste que só visse casa de marca colorida passaria
+      // igualzinho com o contorno do claro desligado.
+      //
+      // A suíte roda com `NEXT_PUBLIC_USE_MOCK`, então quem decide se os dois
+      // lados aparecem é `src/lib/data.ts`: a Bravo está lá por isto, e o
+      // comentário dela diz por quê. Reprovar aqui quer dizer que a última casa
+      // de marca branca saiu do mock — não é para afrouxar o teste, é para pôr
+      // uma de volta.
+      expect(
+        comVeredito.filter((p) => p.deveria).map((p) => p.casa),
+        "nenhuma pílula na tela deveria ter contorno: a metade 'tem' ficou por medir"
+      ).not.toEqual([]);
+      expect(
+        comVeredito.filter((p) => !p.deveria).map((p) => p.casa),
+        "toda pílula na tela deveria ter contorno: a metade 'não tem' ficou por medir"
+      ).not.toEqual([]);
+    }
+
+    const erradas = comVeredito.filter((p) => temAnel(p.sombra) !== p.deveria);
 
     expect(
-      erradas.map((e) => `${e.casa}: ${e.sombra}`),
-      temContorno
+      erradas.map(
+        (p) =>
+          `${p.casa} (fundo ${p.fundo}, ${razaoEntre(p.fundo, daTela.cartao)?.toFixed(2)}:1 contra o cartão): ` +
+          `${p.deveria ? "devia ter contorno e não tem" : "tem contorno e não devia"} — ${p.sombra}`
+      ),
+      sempre
         ? `pílula sem o contorno de --border-strong, que deveria ser "${anel}"`
-        : "pílula com contorno no tema claro, onde ela já tem forma sozinha"
+        : `no claro o contorno segue a medida: abaixo de ${TETO_DO_CONTORNO}:1 contra o cartão, tem; acima, não`
     ).toEqual([]);
   });
 }
