@@ -37,7 +37,7 @@ Vercel a partir da `main`: o que entra lá é publicado. O passo 6 do
 - **Estatísticas**: distribuição de resultados, médias de odd (green, red e geral), lucro e ROI por esporte e por casa.
 - **Performance dos Adms**: acerto, volume, ROI, lucro em unidades e a composição das tips por resultado.
 - **Unidade do visitante**: todos os valores em reais podem ser vistos na unidade de quem lê (ROI e taxa não mudam).
-- **Logos das casas**: as 128 casas do registro têm logo — 114 em vetor e 14 em bitmap —, com o fundo de cada pílula medido para a logo ficar legível (`npm run checar:contraste` mede as 128). Casa fora do registro sai com o nome como veio da planilha, numa pílula neutra que não inventa cor de marca.
+- **Logos das casas**: toda casa do registro tem logo, em vetor ou em bitmap, com o fundo de cada pílula medido para a logo ficar legível. Quantas são, diz `npm run checar:contraste`, que as mede todas e imprime a conta — aqui não fica número, porque entra casa nova toda a semana e o número escrito apodrece calado (#597). Casa fora do registro sai com o nome como veio da planilha, numa pílula neutra que não inventa cor de marca.
 - **Selos por esporte** (Futebol, Basquete, Tênis, F1, eSports, MMA, Vôlei, MLB, NHL, NFL, Turfe).
 
 ---
@@ -223,7 +223,7 @@ npm run teste               # regras de número (Vitest)
 npm run checar:cores        # paleta em sincronia
 npm run checar:conformidade # as frases de conformidade, num lugar só
 npm run checar:gerado       # favicon.ico gerado depois da última mudança na marca
-npm run checar:contraste    # as 128 artes de casa contra o chão de 4,5:1
+npm run checar:contraste    # as artes de casa contra o chão de 4,5:1
 npm run checar:logos        # os vetores de casa, no estado do otimizador
 npm run checar:bateria      # esta lista contra o ci.yml
 npm run morto               # código sem uso (Knip)

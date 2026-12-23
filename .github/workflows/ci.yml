@@ -89,8 +89,14 @@ jobs:
       # O docblock do registro de casas promete um chão de 4,5:1 entre o fundo
       # da pílula e a logo que vai dentro. Até a #558 essa promessa era prosa:
       # na auditoria da #557, nove casas estavam abaixo dela e sete comentários
-      # davam um número que a arte não tinha. Este passo rasteriza as 128 artes
-      # e mede, para que o número pare de depender de alguém se lembrar.
+      # davam um número que a arte não tinha. Este passo rasteriza as artes e
+      # mede, para que o número pare de depender de alguém se lembrar.
+      #
+      # Quantas são, é ele que diz quando passa. Escrito aqui, o número
+      # apodrecia a cada casa nova — e apodreceu: dizia 128 quando já eram
+      # 131, e nenhuma trava reparou, porque trava de contagem em prosa é
+      # coisa que este repositório já tentou cinco vezes com cinco respostas
+      # diferentes (#597).
       #
       # Fica fora do `npm run teste` de propósito: o sharp leva segundos, e a
       # bateria de unidade corre a cada edição.
