@@ -72,7 +72,7 @@
  *
  * ## PORQUE É UM SCRIPT E NÃO UM TESTE DE UNIDADE
  *
- * Rasterizar 129 ficheiros com o `sharp` custa segundos, e o `npm run teste`
+ * Rasterizar 131 ficheiros com o `sharp` custa segundos, e o `npm run teste`
  * corre a cada edição. O projeto já separa assim o que é caro: `checar:cores`,
  * `checar:conformidade` e `checar:gerado` são todos portões à parte, e o CI
  * roda-os na mesma. O tempo medido está no PR.

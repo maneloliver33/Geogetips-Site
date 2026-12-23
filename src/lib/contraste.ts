@@ -3,7 +3,7 @@
  *
  * Existe por causa de uma decisão só: a pílula de casa ganha contorno no tema
  * claro quando o fundo dela não se separa do cartão. O registro de
- * `BookieBadge` tem 129 `bg` escritos à mão, e nove deles são branco ou quase
+ * `BookieBadge` tem 131 `bg` escritos à mão, e nove deles são branco ou quase
  * — `#FFFFFF` em quatro casos, que sobre o cartão branco dá 1,00:1, identidade
  * e não aproximação. A pílula perdia a forma e sobrava a logo a flutuar, que é
  * o mesmo sintoma que a #566 consertou no escuro, do outro lado do espelho.
@@ -99,7 +99,7 @@ export const SUPERFICIE_CLARA = "#FFFFFF";
  * Abaixo deste contraste contra `SUPERFICIE_CLARA`, a pílula ganha contorno.
  *
  * É o mesmo 1,3 com que a #566 mediu o tema escuro, de propósito: assim as
- * duas metades da história se comparam numa frase. No escuro, 54 das 129 ficam
+ * duas metades da história se comparam numa frase. No escuro, 54 das 131 ficam
  * abaixo dele; no claro, 9.
  *
  * O número cai num degrau, não no meio de uma distribuição: a nona casa
@@ -113,10 +113,10 @@ export const TETO_DO_CONTORNO = 1.3;
  * Se a pílula desta casa precisa de contorno no tema claro.
  *
  * No escuro o contorno é incondicional, e a assimetria é medida, não
- * preguiça: lá 54 das 129 ficam abaixo do mesmo teto e 71 abaixo de 1,6, então
+ * preguiça: lá 54 das 131 ficam abaixo do mesmo teto e 71 abaixo de 1,6, então
  * o contorno é o caso comum, e o traço é branco a 14% — fio de 1,51:1 contra o
  * cartão, que quem não precisa dele nem nota. No claro o traço é preto a 12%,
- * uma linha de 1,32:1 contra o branco, bem mais marcada, e são 9 de 129 que
+ * uma linha de 1,32:1 contra o branco, bem mais marcada, e são 9 de 131 que
  * precisam dela: aqui o contorno é a exceção e põe-se onde a medida pede.
  */
 export function precisaDeContornoNoClaro(bg: string): boolean {
