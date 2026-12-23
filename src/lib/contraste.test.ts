@@ -101,11 +101,20 @@ describe("o teto do contorno da pílula clara", () => {
 /**
  * A superfície de referência é a mesma que o CSS pinta.
  *
- * `SUPERFICIE_CLARA` é a quarta cópia de um valor que já existe no
- * `globals.css`, e cópia de cor é o que o `checar:cores` existe para vigiar.
- * Este bloco faz o mesmo serviço para esta cópia, que não entra naquele portão
- * por não estar no espelho da paleta — e não entra de propósito: ver o
- * docblock de `SUPERFICIE_CLARA`.
+ * `SUPERFICIE_CLARA` repete um valor que o `globals.css` já declara, e cópia
+ * de cor é o que o `checar:cores` existe para vigiar. Este bloco faz o mesmo
+ * serviço para esta cópia, que não entra naquele portão por não estar no
+ * espelho da paleta — e não entra de propósito: ver o docblock de
+ * `SUPERFICIE_CLARA`.
+ *
+ * Qual valor é, está medido logo abaixo, contra o `--bg-card` lido do próprio
+ * arquivo. Até 23/12/2026 esta frase chamava-lhe "a quarta cópia", e esse
+ * ordinal não se deixava conferir, porque não dizia de que população saía.
+ * Contra as declarações do `globals.css` podia ser a quarta ou a quinta,
+ * conforme a primeira contasse como original ou como cópia; contra o branco
+ * escrito à mão em `src`, que é sobretudo o `fg` das casas, não chegava perto.
+ * Quantas cópias há não interessa a ninguém — interessa que esta é medida, e
+ * medida continua a ser depois da próxima casa branca entrar (#586).
  */
 describe("a superfície contra a qual a pílula clara é medida", () => {
   const css = readFileSync("src/app/globals.css", "utf8");
