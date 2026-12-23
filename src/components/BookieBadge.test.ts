@@ -405,7 +405,15 @@ describe("as casas que a operação usa, contra o registro (#564)", () => {
  * a #559 aprendeu medindo a mesma logo com três réguas diferentes.
  */
 describe("a pílula de monograma, para casa sem arquivo de logo (#553)", () => {
-  /** Luminância relativa, WCAG 2.x — a mesma fórmula do ajudante do e2e. */
+  /**
+   * Luminância relativa, WCAG 2.x — a mesma fórmula do ajudante do e2e.
+   *
+   * Cópia, e não o `razaoDeContraste` que este ficheiro importa no topo: a
+   * conta aqui é sobre RGB já composto, que aquela API não aceita, e medir o
+   * módulo com a conta do módulo não mediria nada. O docblock de
+   * `src/lib/contraste.ts` enumera as cópias todas e o motivo de cada uma, e
+   * `contraste.test.ts` reprova se esta sair da lista sem avisar (#582).
+   */
   function luz([r, g, b]: number[]): number {
     const canal = (v: number) => {
       const c = v / 255;

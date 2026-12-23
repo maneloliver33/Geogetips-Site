@@ -14,19 +14,28 @@
  * branca entra no registro e a lista continua com nove. A conta sai do próprio
  * `casa.bg`, então o contorno acompanha o registro sem ninguém se lembrar dele.
  *
- * ## Por que é a quarta cópia da fórmula, e está certo
+ * ## Por que há mais de uma cópia da fórmula, e está certo
  *
- * As outras três não dão para reaproveitar, cada uma por um motivo diferente:
+ * Nenhuma das outras dá para trocar por esta, e por um motivo diferente em
+ * cada caso. A lista não se conta aqui: é medida por `contraste.test.ts`, que
+ * reprova quando uma cópia entra ou sai sem passar por este docblock (#582).
  *
  * - `scripts/checar-contraste.mjs` é `.mjs` e o Node não carrega `.ts` — o
  *   projeto não tem transpilador declarado além do vitest;
  * - `e2e/ajudantes.ts` **não importa de `src/` de propósito**, e é isso que faz
  *   a medição de tela valer como afirmação independente;
- * - `e2e/tema.spec.ts` mede no navegador, a partir do que foi pintado.
+ * - `e2e/tema.spec.ts` mede no navegador, a partir do que foi pintado;
+ * - `src/components/BookieBadge.test.ts` **importa** `razaoDeContraste` daqui e
+ *   mesmo assim mantém a sua, de propósito, por duas razões. A conta dele é
+ *   outra: mede `fg` sobre o círculo branco a 22% composto sobre o `bg`, que
+ *   chega como RGB já misturado, e esta API só aceita hexadecimal. E é régua
+ *   independente de propósito: o bloco dele argumenta, desde a #559, que uma
+ *   cópia só da fórmula pode estar errada e verde ao mesmo tempo, e a outra
+ *   régua daquele par é o e2e a medir a mesma logo no Chromium.
  *
- * Esta é a primeira que roda dentro do site. As quatro usam o mesmo 0,03928 e
- * o mesmo expoente 2,4 da WCAG 2.x, e `contraste.test.ts` confere os valores
- * de referência para que divergirem seja barulhento.
+ * Esta é a única que roda dentro do site. Todas usam o mesmo 0,03928 e o mesmo
+ * expoente 2,4 da WCAG 2.x, e `contraste.test.ts` confere os valores de
+ * referência para que divergirem seja barulhento.
  */
 
 /** O formato que esta conta sabe ler, e dizer isso é o ponto. */

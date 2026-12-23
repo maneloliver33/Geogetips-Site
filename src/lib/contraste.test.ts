@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -11,9 +11,10 @@ import {
 /**
  * A conta de contraste que o site usa para decidir desenho (#568).
  *
- * É a quarta cópia da fórmula no repositório — o módulo diz por que as outras
- * três não dão para reaproveitar. O preço de quatro cópias é divergirem, então
- * aqui os valores de referência são os **canônicos da WCAG**, não números que
+ * Não é a única cópia da fórmula no repositório — o módulo nomeia as outras e
+ * diz por que cada uma fica, e a trava no fim deste ficheiro mantém essa lista
+ * honesta. O preço de haver cópias é divergirem, então aqui os valores de
+ * referência são os **canônicos da WCAG**, não números que
  * saíram desta implementação: `#767676` sobre branco é o cinza mais claro que
  * passa de 4,5:1, e `#595959` o que passa de 7:1. Uma cópia que erre o
  * expoente ou o ponto de corte falha nestes dois antes de falhar na tela.
@@ -145,5 +146,129 @@ describe("a superfície contra a qual a pílula clara é medida", () => {
     const espalhamento = razaoDeContraste(token("bg-card"), token("bg-soft"));
     expect(espalhamento).toBeGreaterThan(1); // as duas são cores diferentes
     expect(espalhamento).toBeLessThan(1.05);
+  });
+});
+
+/**
+ * A enumeração das cópias, medida em vez de contada à mão (#582).
+ *
+ * O docblock do módulo nomeia as outras cópias da fórmula e dá a cada uma o
+ * motivo de não reaproveitar esta. Essa lista era escrita à mão, e lista
+ * escrita à mão apodrece: até 23/12/2026 dizia "quarta cópia" e enumerava três
+ * outras quando havia quatro. A que faltava é a mais interessante das cinco —
+ * a única que **importa** `razaoDeContraste` daqui e mesmo assim mantém a sua.
+ *
+ * Por isso o docblock deixou de contar. Esta trava varre `src`, `e2e` e
+ * `scripts` à procura do ponto de corte da WCAG e confere as duas direcções
+ * contra o que o docblock do módulo cita: cópia que ele não cita reprova, e
+ * caminho que ele cita sem ter a fórmula reprova também. Fora da comparação
+ * fica só o próprio módulo, que é medido e nunca precisa de se citar.
+ *
+ * O que ela não mede é se o motivo escrito presta — isso é prosa, e prosa não
+ * se mede. Mas a lista a que o motivo está preso deixa de poder estar errada.
+ */
+describe("as cópias da fórmula, contra o que o docblock cita (#582)", () => {
+  // Montado por pedaços de propósito. Escrito inteiro, este ficheiro passava a
+  // ser ele próprio uma cópia aos olhos da varredura, e a trava exigia uma
+  // linha no docblock para si mesma.
+  const MARCADOR = ["0", "03928"].join(".");
+  const MODULO = "src/lib/contraste.ts";
+
+  /** Os ficheiros que têm a fórmula, medidos agora. */
+  function copias(): string[] {
+    const achados: string[] = [];
+    for (const pasta of ["src", "e2e", "scripts"]) {
+      for (const nome of readdirSync(pasta, { recursive: true })) {
+        const caminho = `${pasta}/${String(nome).replaceAll("\\", "/")}`;
+        if (!/\.(?:ts|tsx|mjs)$/.test(caminho)) continue;
+        if (readFileSync(caminho, "utf8").includes(MARCADOR)) achados.push(caminho);
+      }
+    }
+    return achados.sort();
+  }
+
+  /** O docblock do módulo, que é onde as cópias se declaram. */
+  function docblockDoModulo(): string {
+    const fonte = readFileSync(MODULO, "utf8");
+    return fonte.slice(0, fonte.indexOf("*/"));
+  }
+
+  /**
+   * Os caminhos de fonte que um texto cita, com que decoração for.
+   *
+   * Não lê marcador de lista, de propósito. A primeira versão disto exigia a
+   * forma `` * - `caminho` ``, e esta casa escreve o mesmo marcador de pelo
+   * menos três maneiras que o Biome aceita e não normaliza: com o caminho em
+   * negrito (17 ficheiros, entre eles `src/lib/padroes.test.ts`, que é o
+   * docblock de outra trava de lista), com recuo de três espaços
+   * (`src/lib/cores.ts`) e a desta aqui. Presa à pontuação, a trava reprovava
+   * "cópia que o docblock não cita" com a linha lá escrita, e quem recebesse
+   * esse vermelho ia procurar uma cópia por nomear que não existe. Uma trava
+   * que mente sobre o que achou é pior do que nenhuma, então aqui só conta o
+   * caminho estar escrito.
+   */
+  function citadosEm(texto: string): string[] {
+    const achados = texto.matchAll(
+      /\b((?:src|e2e|scripts)\/[\w./-]*\.(?:ts|tsx|mjs))\b/g
+    );
+    return [...new Set([...achados].map((achado) => achado[1]))].sort();
+  }
+
+  it("vê o caminho em qualquer das formas de marcador que a casa escreve", () => {
+    // Medidas no repositório, não inventadas: a segunda forma está em 17
+    // ficheiros e a terceira no `cores.ts`. Enquanto isto não existia, as duas
+    // eram cegas, e a queixa saía a apontar uma cópia por nomear que lá estava.
+    const formas = [
+      " * - `src/lib/alvo.ts` o motivo dela;",
+      " * - **`src/lib/alvo.ts`** o motivo dela;",
+      " *   - `src/lib/alvo.ts` o motivo dela;",
+      " * - o `src/lib/alvo.ts` tem o seu motivo;",
+      " * O `src/lib/alvo.ts` fica, e nem é marcador de lista.",
+    ];
+
+    for (const forma of formas) {
+      expect(citadosEm(forma), forma).toEqual(["src/lib/alvo.ts"]);
+    }
+  });
+
+  it("não inventa caminho onde não há", () => {
+    const semCaminho = " * fala de `contraste.test.ts`, de `src/` e do `casa.bg`.";
+
+    expect(citadosEm(semCaminho)).toEqual([]);
+  });
+
+  it("a varredura mede alguma coisa, antes de comparar", () => {
+    // Controle positivo. Varredura que não achasse nada bateria com um docblock
+    // vazio — duas listas vazias são iguais —, e a trava passava sobre o nada.
+    expect(copias(), "a varredura não achou nem o próprio módulo").toContain(MODULO);
+    expect(copias().length, "a varredura perdeu cópias pelo caminho").toBeGreaterThan(2);
+    expect(
+      citadosEm(docblockDoModulo()).length,
+      "o docblock do módulo deixou de citar cópias"
+    ).toBeGreaterThan(2);
+  });
+
+  // As duas direcções ficam em contas separadas de propósito: são dois defeitos
+  // diferentes, com conserto diferente, e numa só afirmação davam a mesma
+  // mensagem. Isto não impede ninguém de enfraquecer a conta — nenhum teste
+  // nota isso de si mesmo —, mas põe cada direcção num nome que se vê no diff.
+  it("toda cópia que existe está citada no docblock", () => {
+    const citados = citadosEm(docblockDoModulo());
+    const semCitacao = copias()
+      .filter((caminho) => caminho !== MODULO)
+      .filter((caminho) => !citados.includes(caminho));
+
+    expect(semCitacao, "cópia da fórmula que o docblock do módulo não cita").toEqual([]);
+  });
+
+  it("todo caminho citado no docblock ainda é uma cópia", () => {
+    const medidas = copias();
+    const orfaos = citadosEm(docblockDoModulo()).filter(
+      (caminho) => !medidas.includes(caminho)
+    );
+
+    expect(orfaos, "o docblock do módulo cita ficheiro que já não tem a fórmula").toEqual(
+      []
+    );
   });
 });
