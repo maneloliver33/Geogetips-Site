@@ -110,10 +110,19 @@ interface Casa {
  * A busca é por nome EXATO normalizado, não por substring: com quase cem
  * casas, "Ona" casaria dentro de "Betnacional" e "Loto" dentro de "Lottoland".
  *
- * O `fg` voltou a aparecer na tela. Enquanto toda casa tinha logo ele era
- * teoria — a logo substitui monograma e nome —, e o caminho do monograma era
- * rede de segurança que nunca desenhou nada. Com a 99play ele desenha, e aí o
- * `fg` escreve duas coisas, com chão de 4,5:1 nas duas por serem texto pequeno:
+ * O `fg` é reserva, e hoje não desenha: a logo substitui monograma e nome, e
+ * não há entrada sem arte. Já desenhou — o registro teve casas de monograma até
+ * 07/09/2026 —, e volta a desenhar na próxima que entre sem `.svg`. Até
+ * 23/12/2026 este parágrafo dizia que desenhava "com a 99play", que só entrou no
+ * registro a 21/12/2026, e entrou já com `logo`: a frase era falsa no dia em que
+ * foi escrita (#583).
+ *
+ * O que reprova hoje é a contagem, não a medida. O `BookieBadge.test.ts` afirma
+ * em voz alta que nenhuma entrada está sem `logo`, e é essa a trava que impede o
+ * buraco de abrir calado; a trava das duas réguas vive ao lado dela, mas
+ * percorre lista vazia até essa casa entrar. O que vem a seguir é por isso
+ * contrato, e não medição em curso — quando o `fg` voltar a desenhar, escreve
+ * duas coisas, com chão de 4,5:1 nas duas por serem texto pequeno:
  *
  *   1. o NOME, 10,5px bold, sobre o `bg`;
  *   2. as INICIAIS, 8,5px black, sobre o círculo — que é
@@ -125,12 +134,15 @@ interface Casa {
  * logo não serve a um monograma**, e nada dizia isso até a #553. Quem for
  * cadastrar casa sem arte mede as duas, e cada uma tem o seu medidor:
  *
- * - o NOME é medido nos dois lugares. A trava de `BookieBadge.test.ts` faz a
- *   conta sobre o hex de toda entrada sem `logo`; a varredura de tela do
- *   `e2e/tema.spec.ts` mede o que o Chromium pintou, e a pílula da 99play cai
- *   em cinco superfícies dela — Painel, Apostas, o detalhe da aposta,
- *   Estatísticas e o diálogo de casas — nas duas temáticas. Medido baixando o
- *   azul de propósito: as três réguas devolvem 4,48, dígito a dígito.
+ * - o NOME tem dois medidores, e hoje nenhum deles vê desenho. A trava de
+ *   `BookieBadge.test.ts` faz a conta sobre o hex de toda entrada sem `logo`, e
+ *   essa lista está vazia. A varredura de tela do `e2e/tema.spec.ts` mede o que
+ *   o Chromium pintou, e chegou a cobrir a pílula de monograma em cinco
+ *   superfícies — Painel, Apostas, o detalhe da aposta, Estatísticas e o
+ *   diálogo de casas — nas duas temáticas: foi de 13 a 21/12/2026, enquanto a
+ *   99play esteve no mock sem arquivo de logo, e `src/lib/data.ts` guarda o
+ *   registro dessa janela e de por que ela acabou. Medido ali, baixando o azul
+ *   de propósito: as três réguas devolveram 4,48, dígito a dígito.
  * - as INICIAIS só a trava de unidade mede. O círculo é `aria-hidden`, e a
  *   varredura de tela pula `[aria-hidden='true']` de propósito, para não contar
  *   algarismo de enfeite do NumberFlow — está dito no docblock dela. Ponto
