@@ -241,7 +241,7 @@ cobertura por cima, e `npm run build`, que aqui se confere com
 `npm run build:verifica` para não derrubar o `npm run dev` (ver **4. Build de
 Produção**). Os passos de instalação do CI — dependências e o Chromium do
 Playwright — também ficam de fora, porque na sua máquina eles se fazem uma vez
-e não a cada PR. O motivo de cada uma está em `scripts/checar-bateria.mjs`.
+e não a cada PR. O motivo de cada uma está em `scripts/bateria.mjs`.
 
 O porquê de cada escolha está em [AGENTS.md](AGENTS.md).
 
