@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -84,6 +84,18 @@ describe("otimizar", () => {
     expect(saida).toBe("<svg><g/></svg>");
   });
 
+  it("tira a declaração e deixa as outras instruções em paz", () => {
+    const duas = '<?xml version="1.0"?><?xml-stylesheet href="a.css"?><svg><g/></svg>';
+    const uma = otimizar(duas);
+
+    // Declaração XML há uma só, e vem primeiro. Enquanto o padrão apanhava
+    // qualquer `<?xml`, tirava uma por passagem: com duas instruções,
+    // `otimizar(otimizar(x))` deixava de ser `otimizar(x)` e a promessa de
+    // idempotência — de que a trava do CI depende inteira — era falsa.
+    expect(uma).toBe('<?xml-stylesheet href="a.css"?><svg><g/></svg>');
+    expect(otimizar(uma)).toBe(uma);
+  });
+
   it("reconhece comando relativo pela caixa da letra", () => {
     expect(temComandoRelativo("M 1 2 L 3 4")).toBe(false);
     expect(temComandoRelativo("M 1 2 l 3 4")).toBe(true);
@@ -112,6 +124,43 @@ describe("medirAPasta", () => {
       const depois = medirAPasta(["suja.svg"], pasta)[0];
       expect(depois.original).toBe(sujo);
       expect(depois.mudaria).toBe(true);
+    } finally {
+      rmSync(pasta, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("logosDaPasta", () => {
+  it("vê o que a trava promete cobrir: subpasta, maiúsculas, e por ordem", () => {
+    const pasta = mkdtempSync(join(tmpdir(), "logos-"));
+    try {
+      mkdirSync(join(pasta, "antigas"));
+      writeFileSync(join(pasta, "zebra.svg"), "<svg/>", "utf8");
+      writeFileSync(join(pasta, "ALFA.SVG"), "<svg/>", "utf8");
+      writeFileSync(join(pasta, "antigas", "meia.svg"), "<svg/>", "utf8");
+      writeFileSync(join(pasta, "leia-me.txt"), "não é logo", "utf8");
+
+      const achados = (logosDaPasta(pasta) as string[]).map((f) => f.replace(/\\/g, "/"));
+
+      // Ficheiro que a trava não vê é ficheiro que fica velho em silêncio — que
+      // é o defeito inteiro que ela existe para apanhar. A `.SVG` em maiúsculas
+      // e a que está em subpasta contam.
+      expect(achados).toEqual(["ALFA.SVG", "antigas/meia.svg", "zebra.svg"]);
+    } finally {
+      rmSync(pasta, { recursive: true, force: true });
+    }
+  });
+
+  it("devolve null só quando a pasta não existe, e deixa o resto subir", () => {
+    const pasta = mkdtempSync(join(tmpdir(), "logos-"));
+    try {
+      expect(logosDaPasta(join(pasta, "nao-existe"))).toBeNull();
+
+      // Dizer "a pasta não existe" quando o erro foi outro é mentira — e no
+      // modo de escrita seria mentira com código de saída verde.
+      const ficheiro = join(pasta, "isto-e-ficheiro.txt");
+      writeFileSync(ficheiro, "x", "utf8");
+      expect(() => logosDaPasta(ficheiro)).toThrow();
     } finally {
       rmSync(pasta, { recursive: true, force: true });
     }

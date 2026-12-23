@@ -10,9 +10,14 @@
  * ## O que o arredondamento faz
  *
  * As logos que as casas publicam costumam vir vetorizadas a partir do bitmap,
- * com coordenadas de oito casas decimais — puro ruído do tracer. Arredondar
- * para uma casa cortou 82% no arquivo da Betano e 37% no da 4play, sem
- * diferença visível nem a 4x de ampliação.
+ * com mais casas decimais do que o desenho usa — puro ruído do tracer.
+ * Arredondar para uma casa cortou 82% no arquivo da Betano e 37% no da 4play,
+ * sem diferença visível nem a 4x de ampliação.
+ *
+ * Quantas casas são, varia com quem vetorizou. Nas dez artes que a #595
+ * acertou a moda era quatro casas (61,9% dos 13 613 números), e oito casas
+ * apareceu uma vez. Até 23/12/2026 esta frase dizia "oito casas decimais" como
+ * se fosse a regra; era o pior caso de uma arte, lido como se fosse o comum.
  *
  * `otimizar()` roda de novo com segurança: já otimizado, não muda nada. Essa
  * propriedade não é conforto — é o que torna a conferência do `--conferir`
@@ -32,9 +37,17 @@ const CASAS_DECIMAIS = 1;
 /**
  * Comandos minúsculos (m l h v c s q t a) são RELATIVOS: cada ponto parte do
  * anterior. Arredondar ali soma o erro a cada segmento e o caminho vai
- * derivando — foi assim que o "65" sumiu do logo da bet365, que tem 56
- * comandos relativos. Em comando absoluto cada ponto é independente e o erro
- * não se propaga, então só nesse caso o arredondamento é seguro.
+ * derivando — foi assim que o "65" sumiu do logo da bet365. Em comando
+ * absoluto cada ponto é independente e o erro não se propaga, então é só aí
+ * que o arredondamento não desloca a figura.
+ *
+ * Esta frase já disse que a bet365 tinha "56 comandos relativos", e o número
+ * foi escrito às 16:02 de 06/09/2026 — quando `bet365.svg` ainda não existia
+ * no repositório. A arte que lhe daria razão entrou às 21:05, com 2 KB e 56
+ * letras de comando minúsculas, e saiu às 21:35, substituída pela de 76 KB que
+ * ainda lá está: 88 caminhos, os 88 relativos, 1987 letras minúsculas. O número
+ * valeu trinta minutos. A regra que ele servia para justificar nunca deixou de
+ * valer, e é por isso que ela deixou de levar número.
  *
  * @param {string} d O atributo `d` de um `<path>`.
  * @returns {boolean}
@@ -44,13 +57,25 @@ export function temComandoRelativo(d) {
 }
 
 /**
+ * O `^\s*` e o `\s` depois de `xml` não são enfeite: sem eles o padrão apanha
+ * qualquer instrução que comece por `<?xml`, o `<?xml-stylesheet?>` incluído, e
+ * tira uma por passagem — com duas, `otimizar(otimizar(x))` deixava de ser
+ * `otimizar(x)` e a promessa da linha de cima era falsa. Declaração XML há uma
+ * só, e vem primeiro; é só ela que se tira.
+ *
+ * O arredondamento só toca `\d+\.\d+`, e por isso mexe na mantissa de um número
+ * em notação exponencial sem tocar no expoente: `1.23456e3` viraria `1.2e3`,
+ * 54 unidades ao lado. Na pasta de hoje há um único caso, `-2.38419e-07` na
+ * rcasino, onde o erro é de mil-milionésimos de unidade e não se vê. Está
+ * medido e tem issue própria (#598).
+ *
  * @param {string} svg O documento inteiro.
  * @returns {string} O mesmo documento reduzido. Rodar de novo devolve isto.
  */
 export function otimizar(svg) {
   const fator = 10 ** CASAS_DECIMAIS;
   return svg
-    .replace(/<\?xml[^?]*\?>\s*/, "")
+    .replace(/^\s*<\?xml\s[^?]*\?>\s*/, "")
     .replace(/\sd="([^"]+)"/g, (inteiro, d) => {
       if (temComandoRelativo(d)) return inteiro;
       return ` d="${d.replace(/-?\d+\.\d+/g, (n) =>
@@ -63,17 +88,33 @@ export function otimizar(svg) {
 }
 
 /**
- * Os SVG da pasta, em ordem, ou `null` se a pasta não existe.
+ * Os SVG da pasta, em ordem alfabética, ou `null` se a pasta não existe.
+ *
+ * Desce a subpastas e aceita `.SVG` em maiúsculas. A trava promete cobrir os
+ * vetores de `public/casas`, e ficheiro que ela não vê é ficheiro que fica
+ * velho em silêncio — que é o defeito inteiro que ela existe para apanhar.
+ * `readdirSync` também não promete ordem nenhuma, então a ordem é posta aqui
+ * em vez de ser esperada.
+ *
+ * `null` é só pasta inexistente. Qualquer outro erro de leitura sobe: dizer
+ * "a pasta não existe" quando o que houve foi falta de permissão é mentira,
+ * e no modo de escrita seria mentira com código de saída verde.
  *
  * @param {string} [pasta]
  * @returns {string[] | null}
  */
 export function logosDaPasta(pasta = PASTA) {
+  let entradas;
   try {
-    return readdirSync(pasta).filter((f) => f.endsWith(".svg"));
-  } catch {
-    return null;
+    entradas = readdirSync(pasta, { recursive: true });
+  } catch (erro) {
+    if (erro.code === "ENOENT") return null;
+    throw erro;
   }
+  return entradas
+    .map(String)
+    .filter((f) => f.toLowerCase().endsWith(".svg"))
+    .sort();
 }
 
 /**
