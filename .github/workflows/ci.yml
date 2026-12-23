@@ -97,6 +97,20 @@ jobs:
       - name: Contraste das pílulas
         run: npm run checar:contraste
 
+      # O `otimizar:logos` arredonda as coordenadas dos vetores de public/casas,
+      # e é idempotente: rodado de novo, não muda nada. Este passo roda em modo
+      # de conferência, que mede e reprova se algum arquivo mudaria — e que não
+      # escreve: o ramo dele termina antes de qualquer gravação, por forma e não
+      # por bandeira, porque trava que grava o que devia cobrar passa sempre.
+      #
+      # Existe porque dez logos nunca tinham passado pelo script — 38,0 KB a mais
+      # em disco, 18,5 KB depois do brotli — e ninguém reparou: o comando não
+      # corria em lado nenhum e nada conferia o estado da pasta. Foram
+      # descobertas por acidente, ao cadastrar duas casas novas, porque o script
+      # varre a pasta toda (#595).
+      - name: Logos otimizadas
+        run: npm run checar:logos
+
       # As regras de número: ROI com pendentes e anuladas dentro, taxa de
       # acerto com elas fora, VOID, fuso de São Paulo, ordem do feed. A
       # cobertura tem limite mínimo configurado no vitest.config.mts e falha
