@@ -132,8 +132,9 @@ apodreceram caladas — o `checar:conformidade` entrou no CI em 06/12 e o
 `checar:contraste` em 22/12, de manhã, e nenhum dos dois chegou a nenhum dos
 dois documentos. Quem seguisse a bateria corria sete comandos, empurrava, e levava
 vermelho de um oitavo que nunca lhe foi dito (#576). Passo que de propósito
-não entra aqui se dispensa no próprio script, com o motivo escrito ao lado — é
-lá que estão as dispensas de hoje, e o script conta quantas são quando passa.
+não entra aqui se dispensa em `scripts/bateria.mjs`, com o motivo escrito ao
+lado — é lá que estão as dispensas de hoje, e o script conta quantas são quando
+passa.
 
 `npm run lint:corrigir` aplica o que o Biome sabe consertar sozinho. Regra
 desligada ou silenciada **precisa dizer por quê**, no ponto de uso — nunca só
