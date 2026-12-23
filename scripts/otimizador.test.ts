@@ -60,6 +60,15 @@ describe("otimizar", () => {
     expect(instaveis, "otimizar() tem de ser estável na segunda passagem").toEqual([]);
   });
 
+  it("é estável também sobre número em notação exponencial", () => {
+    // A pasta real tem um caso só, na rcasino. Um documento construído cobre o
+    // que ela não cobre: expoente positivo, negativo e em maiúscula.
+    const d =
+      '<svg><path d="M 1.23456e3 2.5 L -2.38419e-07 9.87654E2 C 1.5e10 0.00012"/></svg>';
+    const uma = otimizar(d);
+    expect(otimizar(uma)).toBe(uma);
+  });
+
   it("arredonda comando absoluto e deixa o relativo intacto", () => {
     const absoluto = '<svg><path d="M 10.123456 20.987654 L 30.555555 40.111111"/></svg>';
     const relativo = '<svg><path d="m 10.123456 20.987654 l 30.555555 40.111111"/></svg>';
@@ -71,6 +80,40 @@ describe("otimizar", () => {
     expect(otimizar(relativo)).toContain(
       'd="m 10.123456 20.987654 l 30.555555 40.111111"'
     );
+  });
+
+  it("deixa em paz o número em notação exponencial, e arredonda o vizinho", () => {
+    const d = '<svg><path d="M 1.23456e3 2.98765 L -2.38419e-07 1.44444"/></svg>';
+    const saida = otimizar(d);
+
+    // Arredondar a mantissa e deixar o expoente de pé move o ponto pelo valor
+    // do expoente: `1.23456e3` viraria `1.2e3` — 1234,56 lidos como 1200, logo
+    // 34,56 unidades ao lado (#598).
+    expect(saida).toContain("1.23456e3");
+    expect(saida).toContain("-2.38419e-07");
+
+    // E os números sem expoente ao lado continuam a ser arredondados, senão o
+    // conserto teria desligado o otimizador em vez de o corrigir. As asserções
+    // são NEGATIVAS de propósito: `toContain("3")` e `toContain("1.4")` passam
+    // já na entrada crua — o "3" vem do próprio `1.23456e3` e o "1.4" de
+    // `1.44444` —, logo não cercavam nada.
+    expect(saida).not.toContain("2.98765");
+    expect(saida).not.toContain("1.44444");
+    expect(saida).toBe('<svg><path d="M 1.23456e3 3 L -2.38419e-07 1.4"/></svg>');
+  });
+
+  it("não deixa o motor retroceder até a mantissa caber antes do expoente", () => {
+    // A primeira tentativa de conserto foi `/-?\d+\.\d+(?![eE])/`. O motor
+    // retrocede: `1.23456` falha o lookahead, `1.2345` passa porque o próximo
+    // carácter é `6`, e a saída fica `1.26e3` — pior do que o defeito original.
+    // Esta prova existe para que esse conserto não volte a ser tentado.
+    expect(otimizar('<svg><path d="M 1.23456e3 0"/></svg>')).not.toContain("1.26e3");
+    expect(otimizar('<svg><path d="M 9.87654E2 0"/></svg>')).not.toContain("9.94E2");
+  });
+
+  it("reconhece o expoente em maiúscula", () => {
+    const saida = otimizar('<svg><path d="M 9.87654E2 0"/></svg>');
+    expect(saida).toContain("9.87654E2");
   });
 
   it("tira a declaração XML inteira em vez de arredondar o número dela", () => {
