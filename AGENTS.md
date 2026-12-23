@@ -267,8 +267,14 @@ Toda issue leva um de tipo, um de área e um de prioridade.
 [.github/workflows/ci.yml](.github/workflows/ci.yml) roda em todo pull request
 para a `main`, em dois trabalhos paralelos.
 
-**Lint, tipos, testes e build** — `npm ci`, lint e formatação, `tsc --noEmit`,
-paleta, testes com cobertura, build de produção e varredura de código morto.
+**Lint, tipos, testes e build** — é a bateria do passo
+**4. Antes de abrir o pull request**, e é lá que ela está escrita. Não se
+repete aqui, e esta secção não nomeia comando nenhum de propósito: até
+23/12/2026 repetia-a, contava sete dos onze passos do trabalho, e entre os que
+faltavam estava a própria trava que compara as duas listas (#581). As
+diferenças que ficam de propósito estão escritas uma a uma em
+`scripts/bateria.mjs`, e o `npm run checar:bateria` reprova tanto a lista do
+passo 4 que divergir do CI como esta secção se voltar a listar comandos.
 
 **Testes de tela** — instala o Chromium e roda o Playwright contra o build de
 produção. Quando falha, o relatório fica anexado à execução por sete dias.

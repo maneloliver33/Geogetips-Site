@@ -5,8 +5,10 @@ import {
   CAMINHO_DO_CI,
   comandosDoCi,
   conferir,
+  conferirSemLista,
   DISPENSADOS,
   DOCUMENTOS,
+  SEM_LISTA,
 } from "./bateria.mjs";
 
 /**
@@ -74,11 +76,34 @@ function documento(titulo: string, comandos: string[]): string {
   ].join("\n");
 }
 
-/** Os dois documentos de uma vez, com a mesma lista nos dois. */
+/**
+ * Uma secção do `SEM_LISTA` no estado que a trava aceita: remete para a lista
+ * que vale e não nomeia comando nenhum além da própria trava.
+ */
+function seccaoSemLista({ titulo, remeteA }: (typeof SEM_LISTA)[number]): string {
+  return [
+    "",
+    titulo,
+    "",
+    `É a bateria do passo **${remeteA}**, e é lá que ela está escrita.`,
+    "Quem reclama se divergirem é o `npm run checar:bateria`.",
+    "",
+  ].join("\n");
+}
+
+/**
+ * Os dois documentos de uma vez, com a mesma lista nos dois — e, nos que o
+ * `SEM_LISTA` nomeia, a secção que não lista nada, no estado bom.
+ */
 function textos(comandos: string[]): Map<string, string> {
-  return new Map(
+  const mapa = new Map(
     DOCUMENTOS.map(({ arquivo, titulo }) => [arquivo, documento(titulo, comandos)])
   );
+  for (const configuracao of SEM_LISTA) {
+    const antes = mapa.get(configuracao.arquivo) ?? "";
+    mapa.set(configuracao.arquivo, antes + seccaoSemLista(configuracao));
+  }
+  return mapa;
 }
 
 /** A bateria que o `CI` acima cobra. */
@@ -279,11 +304,18 @@ describe("a trava da bateria, do lado do documento (#580)", () => {
     );
   });
 
-  it("documento que ninguém entregou é erro", () => {
+  it("documento que ninguém entregou é erro, e reclama uma vez só", () => {
     const { problemas } = conferir({ yml: CI, textos: new Map() });
 
-    for (const { arquivo } of DOCUMENTOS) {
-      expect(problemas.join(" ")).toContain(`não me deram o conteúdo de ${arquivo}`);
+    for (const { arquivo } of [...DOCUMENTOS, ...SEM_LISTA]) {
+      const queixa = `não me deram o conteúdo de ${arquivo}`;
+      expect(problemas.join(" ")).toContain(queixa);
+      // O AGENTS.md tem os dois papéis. Reclamar dele duas vezes é ruído, e
+      // ruído numa lista de queixas esconde a queixa seguinte.
+      expect(
+        problemas.filter((p) => p.includes(queixa)),
+        arquivo
+      ).toHaveLength(1);
     }
   });
 });
@@ -315,5 +347,140 @@ describe("a trava da bateria contra o repositório de hoje", () => {
         20
       );
     }
+  });
+
+  it("nenhuma secção do SEM_LISTA lista comandos, no documento de hoje", () => {
+    for (const configuracao of SEM_LISTA) {
+      const texto = readFileSync(configuracao.arquivo, "utf8");
+
+      expect(conferirSemLista(texto, configuracao)).toEqual([]);
+
+      // Controle positivo: sem isto, um ficheiro onde a secção não existisse
+      // também passaria — e a trava teria olhado para nada.
+      const inicio = texto.indexOf(configuracao.titulo);
+      expect(
+        inicio,
+        `${configuracao.arquivo} não tem "${configuracao.titulo}"`
+      ).toBeGreaterThan(-1);
+      const seguinte = texto.indexOf("\n## ", inicio + configuracao.titulo.length);
+      const seccao = texto.slice(inicio, seguinte === -1 ? undefined : seguinte);
+      expect(
+        seccao.length,
+        "a secção é curta de mais para ser a de verdade"
+      ).toBeGreaterThan(200);
+      expect(seccao).toContain(configuracao.remeteA);
+    }
+  });
+});
+
+/**
+ * A segunda lista (#581).
+ *
+ * O defeito é o da #576 outra vez, noutro sítio: até 23/12/2026 o AGENTS.md
+ * enumerava os passos do job `verificar` numa secção que ninguém media, e
+ * contava sete dos onze. Entre os quatro que faltavam estava o
+ * `checar:bateria`, que o commit da #577 acrescentou ao CI sem o acrescentar
+ * ali — ou seja, a trava contra listas podres nasceu fora de uma lista podre
+ * do mesmo ficheiro.
+ *
+ * O conserto foi tirar a lista. Estes casos são a cerca que a impede de
+ * voltar, e o primeiro deles é a prosa que lá estava, letra por letra.
+ */
+describe("secção que não é dona da lista não pode ter uma (#581)", () => {
+  const CONFIG = SEM_LISTA[0];
+
+  const comSeccao = (corpo: string) =>
+    conferirSemLista(
+      ["# Documento", "", "## Antes", "", "prosa", "", corpo, "", "## Depois", ""].join(
+        "\n"
+      ),
+      CONFIG
+    );
+
+  const bom = [
+    CONFIG.titulo,
+    "",
+    `É a bateria do passo **${CONFIG.remeteA}**, e é lá que ela está escrita.`,
+    "Quem reclama é o `npm run checar:bateria`.",
+  ].join("\n");
+
+  it("a enumeração que lá estava até 23/12/2026 reprova", () => {
+    // Letra por letra do que o `git show ecf6fbf:AGENTS.md` mostra.
+    const antiga = [
+      bom,
+      "",
+      "**Lint, tipos, testes e build** — `npm ci`, lint e formatação, `tsc --noEmit`,",
+      "paleta, testes com cobertura, build de produção e varredura de código morto.",
+    ].join("\n");
+
+    expect(comSeccao(antiga).join(" ")).toContain("nomeia `npm ci`");
+  });
+
+  it("no estado de hoje, não tem queixa", () => {
+    expect(comSeccao(bom)).toEqual([]);
+  });
+
+  it("qualquer `npm run` que não seja a própria trava reprova", () => {
+    expect(
+      comSeccao(`${bom}\n\nE ainda roda o \`npm run checar:cores\`.`).join(" ")
+    ).toContain("nomeia `npm run checar:cores`");
+  });
+
+  it("`npx` também reprova", () => {
+    expect(comSeccao(`${bom}\n\nE os tipos com \`npx tsc\`.`).join(" ")).toContain(
+      "nomeia `npx tsc`"
+    );
+  });
+
+  it("secção que deixa de remeter para a lista reprova", () => {
+    const semRemissao = [
+      CONFIG.titulo,
+      "",
+      "Dois trabalhos paralelos, e mais nada.",
+    ].join("\n");
+
+    expect(comSeccao(semRemissao).join(" ")).toContain("deixou de remeter");
+  });
+
+  it("comando na secção seguinte não conta, que não é esta a secção", () => {
+    // A secção acaba no `##` seguinte. Sem isto a trava reclamaria do ficheiro
+    // inteiro, e uma trava que reclama de tudo ensina a ignorá-la.
+    const texto = [
+      CONFIG.titulo,
+      "",
+      `É a bateria do passo **${CONFIG.remeteA}**.`,
+      "",
+      "## Outra coisa",
+      "",
+      "Aqui sim: `npm run checar:cores` e `npm ci`.",
+      "",
+    ].join("\n");
+
+    expect(conferirSemLista(texto, CONFIG)).toEqual([]);
+  });
+
+  it("secção que sumiu é erro, não silêncio", () => {
+    expect(conferirSemLista("# Documento\n\nsem a secção\n", CONFIG).join(" ")).toContain(
+      "não tem a secção"
+    );
+  });
+
+  it("secção repetida é erro, porque a escolha não é minha", () => {
+    expect(comSeccao(`${bom}\n\n${bom}`).join(" ")).toContain("mais de uma vez");
+  });
+
+  /**
+   * A ligação, e não só a peça. Sem este caso, tirar a chamada de dentro do
+   * `conferir` deixava o CLI a não conferir nada disto — e os casos acima,
+   * que falam com a função directamente, continuavam todos verdes.
+   */
+  it("a conferência inteira leva a queixa até ao fim", () => {
+    const mapa = textos(COBRADOS);
+    const antes = mapa.get(CONFIG.arquivo) ?? "";
+    mapa.set(CONFIG.arquivo, `${antes}\n\nE ainda roda o \`npm run checar:cores\`.\n`);
+
+    const { problemas } = conferir({ yml: CI, textos: mapa });
+
+    expect(problemas.join(" ")).toContain("nomeia `npm run checar:cores`");
   });
 });

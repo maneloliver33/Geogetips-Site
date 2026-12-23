@@ -7,10 +7,23 @@
  * esta trava não tinha quando a #580 lhe achou dois buracos de leitura.
  */
 import { readFileSync } from "node:fs";
-import { CAMINHO_DO_CI, conferir, DISPENSADOS, DOCUMENTOS } from "./bateria.mjs";
+import {
+  CAMINHO_DO_CI,
+  conferir,
+  DISPENSADOS,
+  DOCUMENTOS,
+  SEM_LISTA,
+} from "./bateria.mjs";
+
+// A união dos dois papéis: um ficheiro pode ser dono de uma lista, não ser dono
+// de nenhuma, ou as duas coisas em secções diferentes — como o AGENTS.md.
+const precisos = new Set([
+  ...DOCUMENTOS.map(({ arquivo }) => arquivo),
+  ...SEM_LISTA.map(({ arquivo }) => arquivo),
+]);
 
 const textos = new Map(
-  DOCUMENTOS.map(({ arquivo }) => [arquivo, readFileSync(arquivo, "utf8")])
+  [...precisos].map((arquivo) => [arquivo, readFileSync(arquivo, "utf8")])
 );
 
 const { problemas, cobrados, listas } = conferir({
@@ -23,9 +36,15 @@ if (problemas.length) {
   for (const p of problemas) console.error(`  - ${p}`);
   console.error("");
   console.error(
-    "Corrija a lista do documento, ou dispense o passo em scripts/bateria.mjs"
+    "Passo do CI que falta no documento: acrescente-o à lista, ou dispense-o em"
   );
-  console.error("escrevendo por que ele não precisa de ser rodado antes do PR.");
+  console.error(
+    "scripts/bateria.mjs, escrevendo por que não precisa de ser rodado antes do PR."
+  );
+  console.error(
+    "Secção que nomeia comando sem ser a dona da lista: tire o comando e remeta"
+  );
+  console.error("para a lista que vale — duas listas é o defeito que esta trava apanha.");
   process.exit(1);
 }
 

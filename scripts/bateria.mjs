@@ -69,9 +69,21 @@
  * cinco contagens diferentes. O que se mede aqui é a única parte que tem forma
  * — a lista de comandos dentro da cerca — e o resto fica para quem lê.
  *
- * Também não lê toda a lista que um documento tem: lê a cerca de código que o
- * `DOCUMENTOS` aponta, e só essa. Lista do mesmo ficheiro escrita em prosa
- * corrida fica de fora, e há uma assim no AGENTS.md (#581).
+ * ## Uma lista, e nenhuma segunda
+ *
+ * A lista do CI mora num sítio por documento: a cerca que o `DOCUMENTOS`
+ * aponta. Segunda lista no mesmo ficheiro é a doença outra vez, e já houve uma:
+ * até 23/12/2026 o AGENTS.md tinha, em "O que o CI verifica", uma enumeração
+ * em prosa corrida que contava sete dos onze passos do job `verificar` — e
+ * entre os quatro que faltavam estava o `checar:bateria`, acrescentado ao CI
+ * pelo mesmo commit que criou esta trava (#581).
+ *
+ * Por isso o `SEM_LISTA` existe: as secções declaradas lá não podem nomear
+ * comando nenhum, e têm de remeter para a lista que vale. Isto apanha comando
+ * escrito como comando — `npm ci`, `npm run x`, `npx y`. Uma secção que
+ * descreva os passos por palavras, sem nomear nenhum, passa daqui: é prosa, e
+ * prosa não se mede (ver acima). Mas também já não é uma lista que possa
+ * contradizer o `ci.yml` nome a nome, que era o defeito.
  *
  * E ela grita quando não sabe ler, em vez de passar. YAML que não analisa,
  * ficheiro sem `jobs`, job sem passo nenhum com comando, `run:` que a varredura
@@ -112,6 +124,24 @@ export const DISPENSADOS = new Map([
 export const DOCUMENTOS = [
   { arquivo: "AGENTS.md", titulo: "### 4. Antes de abrir o pull request" },
   { arquivo: "README.md", titulo: "### Verificações" },
+];
+
+/**
+ * Secções que, de propósito, **não** listam comandos — e remetem para quem os
+ * lista.
+ *
+ * Ver "Uma lista, e nenhuma segunda", no topo. Entrada nova aqui é para quando
+ * aparecer outra secção que descreva o CI sem ser a dona da lista; o `excepto`
+ * é para a própria trava poder ser nomeada, que é como o texto diz ao leitor
+ * onde reclamar.
+ */
+export const SEM_LISTA = [
+  {
+    arquivo: "AGENTS.md",
+    titulo: "## O que o CI verifica",
+    remeteA: "4. Antes de abrir o pull request",
+    excepto: ["npm run checar:bateria"],
+  },
 ];
 
 /** O caminho do workflow, aqui para o CLI e o teste não o escreverem cada um. */
@@ -271,27 +301,89 @@ export function comandosDoDocumento(texto, { arquivo, titulo }) {
   return { comandos, problemas };
 }
 
+/** Comando escrito como comando, que é a forma que esta trava sabe ver. */
+const COMANDO = /npm ci\b|npm run [\w:-]+|npx [\w.@/-]+/g;
+
+/**
+ * Confere uma secção que, de propósito, não lista comandos.
+ *
+ * A secção vai do título até ao `##` seguinte, ou ao fim do ficheiro — que é
+ * o alcance de um cabeçalho de nível dois em markdown. Devolve as queixas.
+ */
+export function conferirSemLista(texto, { arquivo, titulo, remeteA, excepto }) {
+  const problemas = [];
+
+  const inicio = texto.indexOf(titulo);
+  if (inicio === -1) {
+    problemas.push(`${arquivo} não tem a secção "${titulo}" — ela mudou de nome ou saiu`);
+    return problemas;
+  }
+  if (texto.indexOf(titulo, inicio + titulo.length) !== -1) {
+    problemas.push(
+      `${arquivo} tem a secção "${titulo}" mais de uma vez, e eu não sei qual é a que vale`
+    );
+    return problemas;
+  }
+
+  const seguinte = texto.indexOf("\n## ", inicio + titulo.length);
+  const seccao = texto.slice(inicio, seguinte === -1 ? undefined : seguinte);
+
+  // Secção que não lista nada tem de dizer onde está a lista, ou quem a lê
+  // fica sem saber o que rodar — que é pior do que a lista desactualizada.
+  if (!seccao.includes(remeteA)) {
+    problemas.push(
+      `${arquivo}: a secção "${titulo}" deixou de remeter para "${remeteA}", e assim não diz onde está a lista`
+    );
+  }
+
+  const permitidos = new Set(excepto);
+  for (const achado of new Set(seccao.match(COMANDO) ?? [])) {
+    if (permitidos.has(achado)) continue;
+    problemas.push(
+      `${arquivo}: a secção "${titulo}" nomeia \`${achado}\`, e ela não é a dona da lista — a lista é a de "${remeteA}"`
+    );
+  }
+
+  return problemas;
+}
+
 /**
  * A conferência inteira, a partir dos textos.
  *
  * `textos` é um Map de nome de ficheiro para o conteúdo dele, com uma entrada
- * por `DOCUMENTOS`. Devolve as queixas e o que deu para comparar — o CLI é que
- * decide o que fazer com isso.
+ * por `DOCUMENTOS` e por `SEM_LISTA`. Devolve as queixas e o que deu para
+ * comparar — o CLI é que decide o que fazer com isso.
  */
 export function conferir({ yml, textos }) {
   const { comandos: doCi, problemas } = comandosDoCi(yml);
   const cobrados = doCi.filter((comando) => !DISPENSADOS.has(comando));
 
+  // Queixa-se uma vez por ficheiro em falta, e não uma por papel que ele tem:
+  // o AGENTS.md aparece nos dois lados, e reclamar dele duas vezes é ruído.
+  const precisos = new Set([
+    ...DOCUMENTOS.map(({ arquivo }) => arquivo),
+    ...SEM_LISTA.map(({ arquivo }) => arquivo),
+  ]);
+  for (const arquivo of precisos) {
+    if (!textos.has(arquivo)) {
+      problemas.push(`não me deram o conteúdo de ${arquivo} para conferir`);
+    }
+  }
+
   const listas = new Map();
   for (const documento of DOCUMENTOS) {
     const texto = textos.get(documento.arquivo);
-    if (texto === undefined) {
-      problemas.push(`não me deram o conteúdo de ${documento.arquivo} para conferir`);
-      continue;
-    }
+    if (texto === undefined) continue;
     const lido = comandosDoDocumento(texto, documento);
     problemas.push(...lido.problemas);
     if (lido.comandos) listas.set(documento.arquivo, lido.comandos);
+  }
+
+  // A outra metade: secção que não é dona da lista não pode ter uma.
+  for (const configuracao of SEM_LISTA) {
+    const texto = textos.get(configuracao.arquivo);
+    if (texto === undefined) continue;
+    problemas.push(...conferirSemLista(texto, configuracao));
   }
 
   let conferidos = 0;
