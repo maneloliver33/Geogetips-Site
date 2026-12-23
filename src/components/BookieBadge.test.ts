@@ -205,10 +205,10 @@ describe("o registro de casas e os arquivos em public/casas", () => {
     // Controle de contagem, e é o que impede o formato de escorregar: se
     // alguém acrescentar uma WebP por comodidade quando havia SVG, o número
     // muda e esta conta reprova. Catorze foi o que a busca por vetor devolveu
-    // vazio em 21/12/2026, e a décima quinta é a Golbet, a 23/12/2026: nessa
-    // não houve busca, porque o `robots.txt` do site proíbe todos os bots, um
-    // a um e por escrito (#591). Formato escolhido por impedimento, e fica dito
-    // qual — quem um dia achar o vetor dela sabe que ninguém o descartou.
+    // vazio em 21/12/2026, e a décima quinta é a Golbet, a 23/12/2026: o
+    // logotipo que golbet.ai serve é ele próprio `.webp`, e é byte a byte o
+    // arquivo que entrou aqui (#591). Não é bitmap por comodidade nem por
+    // impedimento: é bitmap porque é o que a casa publica.
     const bitmaps = noDisco.filter((a) => a.endsWith(".webp")).sort();
     expect(bitmaps.length, "mudou o número de logos em bitmap").toBe(15);
     expect(noDisco.length - bitmaps.length, "mudou o número de logos em vetor").toBe(114);

@@ -97,11 +97,10 @@ interface Casa {
  * e reprova quando ela muda, para obrigar a medir as DUAS superfícies dele.
  *
  * Quinze dessas logos são `webp`, não `svg`, e também de propósito: nenhuma
- * das quinze casas publica arte vetorial que se possa ler — nas catorze
- * primeiras foi procurado, origem a origem; na Golbet nem deu para procurar,
- * porque o `robots.txt` do site dela proíbe todos os bots por escrito.
- * Reduzidas a 96px de altura pesam em média 9,8 KB, menos do que a média das
- * 114 `svg` (13,8 KB).
+ * das quinze casas publica arte vetorial em lado nenhum que se possa ler —
+ * foi procurado, origem a origem, e na Golbet a resposta veio do próprio
+ * servidor dela, que serve o logotipo em `webp`. Reduzidas a 96px de altura
+ * pesam em média 9,8 KB, menos do que a média das 114 `svg` (13,8 KB).
  *
  * O `bg` de cada uma deixou de ser enfeite e virou o fundo sobre o qual a logo
  * precisa ser lida: as marcadas com "cor da marca" são as em que a cor real da
@@ -906,14 +905,19 @@ const CASAS: Casa[] = [
     // é o branco a 11,9 — por isso a cor foi escolhida pela tinta apertada, o
     // dourado mais escuro, que dá 6,0. O claro dá 8,2.
     //
-    // Não é a cor da página, e não é por falta de procurar: o `robots.txt` de
-    // golbet.bet proíbe TODOS os bots, um a um e por escrito. Então é o matiz
-    // do próprio dourado — 41°, 77% de saturação — baixado a 16% de
-    // luminosidade. A cor da marca não serviria de fundo de qualquer maneira:
-    // metade da arte é esse mesmo dourado, e ele desapareceria.
+    // O fundo sai da marca, e a marca foi lida: golbet.ai publica dourado
+    // #F0BE50 sobre quase-preto #141005, e esse dourado tem o mesmo matiz que
+    // o da arte — 41° nos dois, duas fontes independentes a dizer o mesmo.
     //
-    // `webp` e não `svg` pelo mesmo motivo: a arte vetorial, se existe, está
-    // atrás daquele robots.txt. O gradiente também não se vetoriza sem perda.
+    // O #141005 da casa não serve de `bg`, e é por medida: fica a 1,05 do
+    // cartão escuro, o que faz buraco e não pílula. Então é o dourado baixado
+    // a 16% de luminosidade, que dá esta cor, a três graus do quase-preto
+    // deles. A cor cheia também não serviria: metade da arte é esse dourado,
+    // e ele desapareceria no fundo.
+    //
+    // `webp` e não `svg` porque a casa não publica vetor. O logotipo que o
+    // próprio site serve é `.webp`, e é byte a byte este arquivo. O gradiente
+    // também não se vetoriza sem perda.
     bg: "#48340A",
     fg: "#FFFFFF",
     logo: "golbet.webp",
