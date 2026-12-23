@@ -281,7 +281,7 @@ for (const nome of ["escuro", "claro"] as const) {
  * e sobrava a logo a flutuar. O `dark:ring-1` de `BookieBadge` repôs a forma.
  *
  * No claro o mesmo acontece do outro lado: marca de identidade branca não tem
- * para onde escurecer, e nove das 129 ficam abaixo de 1,3:1 contra o cartão —
+ * para onde escurecer, e nove das 131 ficam abaixo de 1,3:1 contra o cartão —
  * quatro delas em branco exato, que sobre cartão branco dá 1,00. Lá o contorno
  * é incondicional porque o traço é branco a 14% e o teto pega mais de um terço
  * do registro; aqui é preto a 12%, linha bem mais marcada, e põe-se só onde a
@@ -310,7 +310,7 @@ for (const nome of ["escuro", "claro"] as const) {
  * medição de tela valer como afirmação independente do que `src/lib/contraste.ts`
  * calcula. Divergirem é para reprovar, não para se ajustarem em silêncio.
  *
- * Mede a pílula de casa COM logo, que hoje são todas as 129 do registro. A
+ * Mede a pílula de casa COM logo, que hoje são todas as 131 do registro. A
  * neutra de reserva — a de casa não cadastrada — partilha a mesma constante
  * `BASE`, mas não aparece nos dados da suíte, então não dá para medi-la aqui
  * sem inventar uma casa falsa; quem a cobre é `BookieBadge.test.ts`.

@@ -3,7 +3,7 @@ import { chaveDeCasa, monograma, normalizarTexto } from "./texto";
 
 /**
  * É esta função que casa o nome da casa vindo da planilha com o registro das
- * 129 casas. Quem digita escreve "Betão", "BETAO" ou " betao " na mesma semana,
+ * 131 casas. Quem digita escreve "Betão", "BETAO" ou " betao " na mesma semana,
  * e as três precisam encontrar a mesma pílula — senão a casa aparece em cinza,
  * sem logo, como se fosse desconhecida.
  */

@@ -43,7 +43,7 @@ interface Casa {
    * mesma cor movida em luminosidade quando não separa — matiz e saturação
    * ficam, que é o que mantém a pílula reconhecível. O chão é 4,5:1 contra o
    * ponto da logo que se lê melhor, e quem o cobra é `npm run checar:contraste`,
-   * que o CI roda: mede as 129 artes e reprova abaixo do chão (#558). Antes
+   * que o CI roda: mede as 131 artes e reprova abaixo do chão (#558). Antes
    * dele o número era prosa no comentário de algumas casas, e nove delas
    * estavam abaixo da promessa sem nada acusar.
    *
@@ -85,7 +85,7 @@ interface Casa {
 /**
  * Registro das casas usadas pelo grupo.
  *
- * São 129 entradas, e **todas têm logo** desde 21/12/2026: as treze que tinham
+ * São 131 entradas, e **todas têm logo** desde 21/12/2026: as treze que tinham
  * entrado por monograma receberam a arte que o dono do projeto enviou, e a
  * Superboom entrou com ela. "Casas cadastradas" e "casas com arte" voltaram a
  * ser o mesmo número.
@@ -100,7 +100,7 @@ interface Casa {
  * das quinze casas publica arte vetorial em lado nenhum que se possa ler —
  * foi procurado, origem a origem, e na Golbet a resposta veio do próprio
  * servidor dela, que serve o logotipo em `webp`. Reduzidas a 96px de altura
- * pesam em média 9,8 KB, menos do que a média das 114 `svg` (13,8 KB).
+ * pesam em média 9,8 KB, menos do que a média das 116 `svg` (13,8 KB).
  *
  * O `bg` de cada uma deixou de ser enfeite e virou o fundo sobre o qual a logo
  * precisa ser lida: as marcadas com "cor da marca" são as em que a cor real da
@@ -674,7 +674,7 @@ const CASAS: Casa[] = [
     // mesmo e dá perto de 1, que não diz nada sobre a tinta.
     //
     // Esta casa é a razão de `checar-contraste.mjs` tirar da conta as cores
-    // coladas ao `bg`: ela foi a única das 129 em que essa regra mexeu, e pô-la
+    // coladas ao `bg`: ela foi a única das 131 em que essa regra mexeu, e pô-la
     // no número que a tinta real dá. O número está lá, não aqui — comentário
     // que repete medição é comentário que apodrece (#558).
     bg: "#06090E",
@@ -1026,6 +1026,24 @@ const CASAS: Casa[] = [
     logoRatio: 94 / 31.3,
   },
   {
+    nome: "Legendz",
+    // Letreiro monocromático em #F0F1F1 sobre transparência: não há segunda
+    // cor na arte de onde derivar fundo, então o fundo sai da marca. Este é o
+    // `--color-primitive-primary-000` deles, o passo mais escuro da escala de
+    // marca, lido em legendz.io. A tinta lê a 8,2 em cima dele e as iniciais
+    // da reserva a 5,6.
+    //
+    // Os outros passos não serviam: o `primary-200` deixa a reserva a 3,6, e o
+    // `--cta` (#EF14C8) deixa a própria tinta a 3,3. O `theme_color` do
+    // manifesto é #222222, que passa com folga mas é cinzento e não diz marca
+    // nenhuma — e fica a 1,14 do cartão escuro, mais colado a ele do que
+    // qualquer outro candidato.
+    bg: "#841562", // cor da marca
+    fg: "#FFFFFF",
+    logo: "legendz.svg",
+    logoRatio: 129 / 30,
+  },
+  {
     nome: "Lider",
     bg: "#D01917",
     fg: "#FFFFFF",
@@ -1181,6 +1199,23 @@ const CASAS: Casa[] = [
     fg: "#FFFFFF",
     logo: "novibet.svg",
     logoRatio: 131 / 31,
+  },
+  {
+    nome: "OddsTurbo",
+    // Letreiro branco sobre transparência, a mesma história da Legendz: a cor
+    // vem da marca e não da arte. O `--color-primary` deles, #F4511E, não
+    // serve de fundo — branco em cima dá 3,48, abaixo do chão. Este é o
+    // `--tom-escuro` do mesmo sistema, e dá 8,8 para a tinta e 5,1 para as
+    // iniciais da reserva.
+    //
+    // O `--color-tema` (#AB3915) ficava entre os dois: passa na tinta, a 6,3,
+    // mas deixa a reserva a 4,1. Os três são tons do mesmo cabeçalho que o
+    // site deles pinta por trás desta logo, então nenhum é invenção minha —
+    // o que separou foi a medida.
+    bg: "#862D11", // cor da marca
+    fg: "#FFFFFF",
+    logo: "oddsturbo.svg",
+    logoRatio: 2934 / 638,
   },
   {
     nome: "Ona",
@@ -1528,7 +1563,7 @@ const CONTORNO = "ring-1 ring-[var(--border-strong)]";
  *
  * O espelho do problema que o `BASE` descreve. O `bg` do registro escurece até
  * a arte passar de 4,5:1, mas marca de identidade branca não tem para onde
- * escurecer: nove das 129 ficam abaixo de 1,3:1 contra o cartão — quatro delas
+ * escurecer: nove das 131 ficam abaixo de 1,3:1 contra o cartão — quatro delas
  * em `#FFFFFF` exato, que sobre cartão branco dá 1,00, identidade e não
  * aproximação. O que separava a pílula do cartão era só o `shadow-sm`, uma
  * sombra de 5% a 1px: não é invisibilidade total, mas não desenha forma.
@@ -1666,7 +1701,7 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
            da aposta saía "Casa:" e mais nada. Por isso o alt é vazio: com os
            dois, o nome seria lido duas vezes. */
         <>
-          {/* biome-ignore lint/performance/noImgElement: são 129 logos estáticas, já no tamanho final e já com loading lazy e decoding async. 114 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 15 são WebP já reduzidas a 96px de altura, que é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */}
+          {/* biome-ignore lint/performance/noImgElement: são 131 logos estáticas, já no tamanho final e já com loading lazy e decoding async. 116 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 15 são WebP já reduzidas a 96px de altura, que é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */}
           <img
             src={`/casas/${casa.logo}`}
             alt=""
