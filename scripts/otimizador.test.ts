@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -167,6 +167,47 @@ describe("medirAPasta", () => {
       const depois = medirAPasta(["suja.svg"], pasta)[0];
       expect(depois.original).toBe(sujo);
       expect(depois.mudaria).toBe(true);
+    } finally {
+      rmSync(pasta, { recursive: true, force: true });
+    }
+  });
+
+  it("marca o arquivo que não é UTF-8, e conta os bytes do disco (#599)", () => {
+    const pasta = mkdtempSync(join(tmpdir(), "logos-"));
+    try {
+      // Um 0xE9 solto: é "é" em Latin-1, e não é UTF-8 nenhum. O documento leva
+      // declaração e espaços de propósito, para ser dos que o otimizador
+      // reescreveria — que é o único caso em que a corrupção chega ao disco.
+      const bytes = Buffer.concat([
+        Buffer.from("<?xml version='1.0'?> <svg> <title>Caf", "utf8"),
+        Buffer.from([0xe9]),
+        Buffer.from("</title> </svg>", "utf8"),
+      ]);
+      writeFileSync(join(pasta, "latin.svg"), bytes);
+      writeFileSync(join(pasta, "boa.svg"), "<svg><title>Café</title></svg>", "utf8");
+
+      const porNome = Object.fromEntries(
+        medirAPasta(logosDaPasta(pasta) as string[], pasta).map((m) => [m.nome, m])
+      );
+
+      // Sem isto, o modo de escrita gravava o U+FFFD por cima do byte original
+      // e a passagem seguinte ficava verde sobre a acentuação já perdida.
+      expect(porNome["latin.svg"].utf8Valido).toBe(false);
+      expect(porNome["boa.svg"].utf8Valido).toBe(true);
+
+      // `antes` são os bytes do disco. Lidos como UTF-8 e recodificados, os 54
+      // do arquivo mau viram 56, porque o U+FFFD ocupa três onde o 0xE9 ocupava
+      // um. É esse par que as duas asserções seguintes separam.
+      const noDisco = readFileSync(join(pasta, "latin.svg")).length;
+      expect(porNome["latin.svg"].antes).toBe(noDisco);
+      expect(Buffer.byteLength(porNome["latin.svg"].original, "utf8")).not.toBe(noDisco);
+
+      // E `mudaria` fica a comparação crua, sem `utf8Valido &&` à frente. Este
+      // arquivo é dos que o otimizador reescreveria, que é o único caso em que
+      // a corrupção chega ao disco — e é por isso que ele tem de aparecer
+      // VERMELHO se alguém um dia tirar a conferência do executor. Com
+      // `mudaria` apagado por `utf8Valido`, ficaria verde.
+      expect(porNome["latin.svg"].mudaria).toBe(true);
     } finally {
       rmSync(pasta, { recursive: true, force: true });
     }
