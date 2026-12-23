@@ -35,6 +35,15 @@ export const PASTA = "public/casas";
 const CASAS_DECIMAIS = 1;
 
 /**
+ * Um número decimal com o expoente que lhe pertencer. Casar o expoente junto é
+ * o que permite reconhecê-lo e deixá-lo em paz — ver o docblock de `otimizar`.
+ */
+const NUMERO = /-?\d+\.\d+(?:[eE][-+]?\d+)?/g;
+
+/** @param {string} n @returns {boolean} */
+const temExpoente = (n) => /[eE]/.test(n);
+
+/**
  * Comandos minúsculos (m l h v c s q t a) são RELATIVOS: cada ponto parte do
  * anterior. Arredondar ali soma o erro a cada segmento e o caminho vai
  * derivando — foi assim que o "65" sumiu do logo da bet365. Em comando
@@ -63,11 +72,15 @@ export function temComandoRelativo(d) {
  * `otimizar(x)` e a promessa da linha de cima era falsa. Declaração XML há uma
  * só, e vem primeiro; é só ela que se tira.
  *
- * O arredondamento só toca `\d+\.\d+`, e por isso mexe na mantissa de um número
- * em notação exponencial sem tocar no expoente: `1.23456e3` viraria `1.2e3`,
- * 54 unidades ao lado. Na pasta de hoje há um único caso, `-2.38419e-07` na
- * rcasino, onde o erro é de mil-milionésimos de unidade e não se vê. Está
- * medido e tem issue própria (#598).
+ * O padrão casa o número INTEIRO, expoente incluído, e o arredondamento só
+ * acontece quando não há expoente. Sem isso mexia na mantissa e deixava o `e`
+ * de pé: `1.23456e3` virava `1.2e3` — 1234,56 lidos como 1200, 34,56
+ * unidades ao lado (#598).
+ *
+ * E não serve resolver com `(?!...)` depois do `\d+`: o motor retrocede até a
+ * mantissa caber antes do `e` e a troca sai pior — `1.23456e3` daria `1.26e3`.
+ * É por isso que a forma é casar tudo e decidir dentro da função, onde o teste
+ * consegue ver a decisão.
  *
  * @param {string} svg O documento inteiro.
  * @returns {string} O mesmo documento reduzido. Rodar de novo devolve isto.
@@ -78,8 +91,8 @@ export function otimizar(svg) {
     .replace(/^\s*<\?xml\s[^?]*\?>\s*/, "")
     .replace(/\sd="([^"]+)"/g, (inteiro, d) => {
       if (temComandoRelativo(d)) return inteiro;
-      return ` d="${d.replace(/-?\d+\.\d+/g, (n) =>
-        String(Math.round(parseFloat(n) * fator) / fator)
+      return ` d="${d.replace(NUMERO, (n) =>
+        temExpoente(n) ? n : String(Math.round(parseFloat(n) * fator) / fator)
       )}"`;
     })
     .replace(/\s+/g, " ")
