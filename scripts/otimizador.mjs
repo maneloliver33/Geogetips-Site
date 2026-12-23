@@ -137,21 +137,52 @@ export function logosDaPasta(pasta = PASTA) {
  * decide a queixa da conferência e o conteúdo da escrita, então não há como um
  * dos lados medir uma coisa e o outro gravar outra.
  *
+ * ## `utf8Valido`, e por que a leitura passa pelos bytes (#599)
+ *
+ * `readFileSync(caminho, "utf8")` não falha com byte inválido: devolve `U+FFFD`
+ * no lugar dele. O estrago vinha a seguir — o modo de escrita gravava esse
+ * `U+FFFD` por cima do byte original, e a passagem seguinte ficava **verde**
+ * sobre a acentuação já perdida. A trava abençoava o que ela própria tinha
+ * corrompido.
+ *
+ * Então lê-se o buffer e compara-se com o que a descodificação devolve. Se não
+ * baterem, o ficheiro não é UTF-8 e ninguém lhe toca: quem decide o que fazer
+ * com isso é o executor, que reprova nos dois modos.
+ *
+ * O estrago só chega ao disco nos ficheiros que o otimizador reescreveria —
+ * nos outros não há gravação nenhuma e não se perde nada. Medido no documento
+ * que a prova de `otimizador.test.ts` constrói: 54 bytes em disco, e sem esta
+ * conferência o modo de escrita deixava-os em 32.
+ * Reprovar os dois casos é na mesma o que se quer, porque um ficheiro que não
+ * é UTF-8 em public/casas é defeito mesmo que ninguém lhe toque.
+ *
+ * `antes` conta os bytes do **disco**, não os do texto recodificado. Num
+ * ficheiro assim os dois números diferem — um `0xE9` solto ocupa um byte e sai
+ * da descodificação com três —, e a conta de quanto se poupa mentiria antes de
+ * qualquer arredondamento.
+ *
  * @param {string[]} nomes Os arquivos, como `logosDaPasta` os devolve.
  * @param {string} [pasta]
  */
 export function medirAPasta(nomes, pasta = PASTA) {
   return nomes.map((nome) => {
     const caminho = join(pasta, nome);
-    const original = readFileSync(caminho, "utf8");
+    const bruto = readFileSync(caminho);
+    const original = bruto.toString("utf8");
+    const utf8Valido = Buffer.compare(Buffer.from(original, "utf8"), bruto) === 0;
     const reduzido = otimizar(original);
     return {
       nome,
       caminho,
       original,
       reduzido,
-      antes: Buffer.byteLength(original),
+      utf8Valido,
+      antes: bruto.length,
       depois: Buffer.byteLength(reduzido),
+      // Fica a comparação crua, e não `utf8Valido && ...`. Se um dia o executor
+      // esquecer a conferência, é isto que faz a trava ficar VERMELHA justamente
+      // nos ficheiros que o modo de escrita estragaria. Nos outros fica verde,
+      // mas lá nada é gravado e nada se perde.
       mudaria: reduzido !== original,
     };
   });

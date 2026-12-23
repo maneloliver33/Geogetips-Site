@@ -24,6 +24,15 @@
  * Vercel serve. O número do disco não é o número do utilizador, e dizer
  * "servidos" para o primeiro seria dobrar o ganho sem medir.
  *
+ * ## O que ela recusa antes de gravar
+ *
+ * Arquivo que não seja UTF-8 válido é medido como os outros — `medirAPasta`
+ * corre sobre a pasta toda — mas nenhum dos dois modos o grava nem o conta como
+ * atrasado: a recusa vem logo a seguir à medida, antes de qualquer escrita.
+ * `readFileSync(.., "utf8")` devolve `U+FFFD` no lugar do byte mau sem se
+ * queixar, e gravar isso perdia o original — com a passagem seguinte verde por
+ * cima do estrago. É a trava a abençoar o que ela própria corrompeu (#599).
+ *
  * ## O que esta conferência NÃO diz
  *
  * Ela compara o arquivo com o que ESTE script produziria, e nada mais. Não diz
@@ -73,6 +82,24 @@ if (arquivos.length === 0) {
 }
 
 const medidas = medirAPasta(arquivos);
+
+// Antes de qualquer outra coisa, e nos dois modos. Um ficheiro que não é UTF-8
+// sai da leitura com `U+FFFD` no lugar do byte mau; gravá-lo assim perde o
+// original e deixa a passagem seguinte verde sobre o estrago. Então não se
+// grava nada enquanto houver um (#599).
+const corrompidas = medidas.filter((m) => !m.utf8Valido);
+if (corrompidas.length > 0) {
+  console.error(
+    `logos: ${corrompidas.length} arquivo(s) não são UTF-8 válido, e o otimizador` +
+      " não os reescreve:\n"
+  );
+  for (const m of corrompidas) console.error(`  ${m.nome}`);
+  console.error(
+    "\nLer e regravar um destes troca o byte mau por U+FFFD e perde o original." +
+      "\nConverta o arquivo para UTF-8 antes de o pôr em public/casas."
+  );
+  process.exit(1);
+}
 
 if (conferir) {
   const velhas = medidas.filter((m) => m.mudaria);
