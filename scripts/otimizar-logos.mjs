@@ -1,90 +1,115 @@
 /**
- * Reduz os SVG de logo em public/casas.
+ * Reduz os SVG de logo em `public/casas`, ou confere se já estão reduzidos.
  *
- * As logos que as casas publicam costumam vir vetorizadas a partir do bitmap,
- * com coordenadas de oito casas decimais — puro ruído do tracer. Arredondar
- * para uma casa cortou 82% no arquivo da Betano e 37% no da 4play, sem
- * diferença visível nem a 4x de ampliação.
+ * A lógica mora em `otimizador.mjs`; aqui decide-se o que fazer com ela e qual
+ * é o código de saída.
  *
- * Roda de novo com segurança: já otimizado, não muda nada.
+ *     node scripts/otimizar-logos.mjs            # escreve
+ *     node scripts/otimizar-logos.mjs --conferir # reprova se algum mudaria
  *
- * Cuidado que motivou este arquivo: a primeira versão arredondava o documento
- * inteiro e transformava <?xml version="1.0"?> em version="1", XML inválido
- * que o navegador recusa em silêncio. Por isso o arredondamento só toca os
- * atributos `d` dos caminhos.
+ * ## `--conferir`, e por que ele existe (#595)
+ *
+ * É o mesmo papel que `--conferir` tem no `gerar-favicon.mjs`, e pela mesma
+ * razão: artefato commitado que não está no estado que o seu gerador produz
+ * apodrece calado.
+ *
+ * Calado foi literal. Dez logos nunca tinham passado por aqui, e ninguém
+ * reparou porque nada reprovava: `piratepots`, `luna`, `rcasino`,
+ * `luck-leopard`, `campeon`, `evo365`, `melbet`, `luck-volt`, `betaro` e
+ * `finta`. Foram descobertas por acidente, ao rodar o script para duas logos
+ * novas — ele varre a pasta toda, então mexeu nelas de passagem (#594).
+ *
+ * Eram 38,0 KB em disco, que é o que esta conferência conta porque é o que ela
+ * lê. Na banda são menos: 20,4 KB em gzip e 18,5 KB em brotli, que é o que a
+ * Vercel serve. O número do disco não é o número do utilizador, e dizer
+ * "servidos" para o primeiro seria dobrar o ganho sem medir.
+ *
+ * ## O que esta conferência NÃO diz
+ *
+ * Ela compara o arquivo com o que ESTE script produziria, e nada mais. Não diz
+ * que a arte está certa, nem que o arredondamento não estragou um caminho —
+ * mudar `otimizar()` muda junto o que ela cobra. Quem vigia o desenho é o olho
+ * de quem cadastra a casa, e o `checar:contraste` vigia a tinta. Aqui mede-se a
+ * única coisa que tem forma: o arquivo está, ou não está, no estado do gerador.
+ *
+ * ## Por que a escrita vem depois, e não atrás de uma bandeira
+ *
+ * `medirAPasta` é um passo só, igual nos dois modos, e o ramo da conferência
+ * termina em `process.exit` antes de qualquer `writeFileSync`. Escrita nenhuma
+ * é alcançável com `--conferir`, por forma e não por condição — um
+ * `if (!conferir)` dentro do laço daria o mesmo resultado hoje e deixaria a
+ * porta aberta para a próxima edição a esquecer. Trava que grava o que devia
+ * cobrar passa sempre, e passaria em silêncio.
  */
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-
-const PASTA = "public/casas";
-const CASAS_DECIMAIS = 1;
-
-/**
- * Comandos minúsculos (m l h v c s q t a) são RELATIVOS: cada ponto parte do
- * anterior. Arredondar ali soma o erro a cada segmento e o caminho vai
- * derivando — foi assim que o "65" sumiu do logo da bet365, que tem 56
- * comandos relativos. Em comando absoluto cada ponto é independente e o erro
- * não se propaga, então só nesse caso o arredondamento é seguro.
- */
-function temComandoRelativo(d) {
-  return /[mlhvcsqta]/.test(d);
-}
-
-function otimizar(svg) {
-  const fator = 10 ** CASAS_DECIMAIS;
-  return svg
-    .replace(/<\?xml[^?]*\?>\s*/, "")
-    .replace(/\sd="([^"]+)"/g, (inteiro, d) => {
-      if (temComandoRelativo(d)) return inteiro;
-      return ` d="${d.replace(/-?\d+\.\d+/g, (n) =>
-        String(Math.round(parseFloat(n) * fator) / fator)
-      )}"`;
-    })
-    .replace(/\s+/g, " ")
-    .replace(/>\s+</g, "><")
-    .trim();
-}
+import { PASTA, logosDaPasta, medirAPasta } from "./otimizador.mjs";
 
 const kb = (n) => `${(n / 1024).toFixed(1).padStart(6)} KB`;
+const corteDe = (m) => Math.round(((m.antes - m.depois) / m.antes) * 100);
 
-let arquivos;
-try {
-  arquivos = readdirSync(PASTA).filter((f) => f.endsWith(".svg"));
-} catch {
+const conferir = process.argv.includes("--conferir");
+const arquivos = logosDaPasta();
+
+if (arquivos === null) {
+  if (conferir) {
+    console.error(`logos: a pasta ${PASTA} não existe — não há o que conferir.`);
+    process.exit(1);
+  }
   console.log(`Pasta ${PASTA} não existe ainda — nada a fazer.`);
   process.exit(0);
 }
 
 if (arquivos.length === 0) {
+  // Pasta vazia passaria a conferência sem medir nada, que é o jeito mais bobo
+  // de uma trava mentir. Em modo de escrita é só um recado.
+  if (conferir) {
+    console.error(`logos: nenhum SVG em ${PASTA} — a trava não mediu nada.`);
+    process.exit(1);
+  }
   console.log(`Nenhum SVG em ${PASTA}.`);
   process.exit(0);
 }
 
-let antesTotal = 0;
-let depoisTotal = 0;
+const medidas = medirAPasta(arquivos);
 
-for (const nome of arquivos) {
-  const caminho = join(PASTA, nome);
-  const original = readFileSync(caminho, "utf8");
-  const reduzido = otimizar(original);
+if (conferir) {
+  const velhas = medidas.filter((m) => m.mudaria);
+  if (velhas.length > 0) {
+    const sobra = velhas.reduce((s, m) => s + (m.antes - m.depois), 0);
+    console.error(
+      `logos: ${velhas.length} de ${medidas.length} não passaram pelo otimizador.\n`
+    );
+    for (const m of velhas) {
+      console.error(
+        `  ${m.nome.padEnd(24)} ${kb(m.antes)} -> ${kb(m.depois)}  (-${corteDe(m)}%)`
+      );
+    }
+    console.error(`\n  são ${kb(sobra).trim()} a mais em disco`);
+    console.error("\nRode `npm run otimizar:logos` e commite public/casas.");
+    process.exit(1);
+  }
 
-  // Não grava se não mudou nada: mantém o diff limpo em execuções repetidas.
-  if (reduzido !== original) writeFileSync(caminho, reduzido, "utf8");
-
-  const a = Buffer.byteLength(original);
-  const d = Buffer.byteLength(reduzido);
-  antesTotal += a;
-  depoisTotal += d;
-
-  const ganho = a > 0 ? Math.round(((a - d) / a) * 100) : 0;
   console.log(
-    `  ${nome.padEnd(24)} ${kb(a)} -> ${kb(d)}  ${
-      ganho > 0 ? `(-${ganho}%)` : "(já otimizado)"
+    `${medidas.length} logo(s) em ${PASTA}: todas no estado que o otimizador produz.`
+  );
+  process.exit(0);
+}
+
+for (const m of medidas) {
+  // Não grava se não mudou nada: mantém o diff limpo em execuções repetidas.
+  if (m.mudaria) writeFileSync(m.caminho, m.reduzido, "utf8");
+
+  console.log(
+    `  ${m.nome.padEnd(24)} ${kb(m.antes)} -> ${kb(m.depois)}  ${
+      m.mudaria ? `(-${corteDe(m)}%)` : "(já otimizado)"
     }`
   );
 }
 
+const antesTotal = medidas.reduce((s, m) => s + m.antes, 0);
+const depoisTotal = medidas.reduce((s, m) => s + m.depois, 0);
 const gz = arquivos.reduce(
   (soma, f) => soma + gzipSync(readFileSync(join(PASTA, f))).length,
   0
@@ -93,7 +118,5 @@ const gz = arquivos.reduce(
 console.log("");
 console.log(`  ${arquivos.length} logo(s): ${kb(antesTotal)} -> ${kb(depoisTotal)}`);
 console.log(`  servido comprimido: ${kb(gz)}`);
-if (arquivos.length > 0) {
-  const projecao = (gz / arquivos.length) * 98;
-  console.log(`  projeção para as 98 casas: ~${Math.round(projecao / 1024)} KB`);
-}
+const projecao = (gz / arquivos.length) * 98;
+console.log(`  projeção para as 98 casas: ~${Math.round(projecao / 1024)} KB`);

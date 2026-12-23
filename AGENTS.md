@@ -113,6 +113,7 @@ npm run checar:cores        # paleta em sincronia
 npm run checar:conformidade # as frases de conformidade, num lugar só
 npm run checar:gerado       # favicon.ico em dia com a marca
 npm run checar:contraste    # as artes de casa contra o chão de 4,5:1
+npm run checar:logos        # os vetores de casa, no estado do otimizador
 npm run checar:bateria      # esta lista contra o ci.yml
 npm run e2e                 # telas, no build de produção (1 worker; ver abaixo)
 npm run morto               # arquivo, exportação e dependência sem uso
