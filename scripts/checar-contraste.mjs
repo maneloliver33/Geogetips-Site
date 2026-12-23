@@ -22,7 +22,7 @@
  * mexe até 0,83 entre 1x e 12x; acima de ~4x assenta. Medir ao tamanho real
  * daria uma resposta por tamanho de tela, e nenhuma delas seria a resposta.
  *
- * **Bitmap mede-se ao tamanho que tem.** As catorze `webp` já são uma grelha de
+ * **Bitmap mede-se ao tamanho que tem.** As quinze `webp` já são uma grelha de
  * pixels fixa: ampliá-las a 512 não acrescenta informação nenhuma, só
  * interpolação — inventaria antialias que o ficheiro não tem. A razão da régua
  * de 512 é a rasterização do vetor, que não se aplica aqui. Medi as duas
@@ -72,7 +72,7 @@
  *
  * ## PORQUE É UM SCRIPT E NÃO UM TESTE DE UNIDADE
  *
- * Rasterizar 128 ficheiros com o `sharp` custa segundos, e o `npm run teste`
+ * Rasterizar 129 ficheiros com o `sharp` custa segundos, e o `npm run teste`
  * corre a cada edição. O projeto já separa assim o que é caro: `checar:cores`,
  * `checar:conformidade` e `checar:gerado` são todos portões à parte, e o CI
  * roda-os na mesma. O tempo medido está no PR.

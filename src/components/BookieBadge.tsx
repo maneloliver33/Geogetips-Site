@@ -43,7 +43,7 @@ interface Casa {
    * mesma cor movida em luminosidade quando não separa — matiz e saturação
    * ficam, que é o que mantém a pílula reconhecível. O chão é 4,5:1 contra o
    * ponto da logo que se lê melhor, e quem o cobra é `npm run checar:contraste`,
-   * que o CI roda: mede as 128 artes e reprova abaixo do chão (#558). Antes
+   * que o CI roda: mede as 129 artes e reprova abaixo do chão (#558). Antes
    * dele o número era prosa no comentário de algumas casas, e nove delas
    * estavam abaixo da promessa sem nada acusar.
    *
@@ -85,7 +85,7 @@ interface Casa {
 /**
  * Registro das casas usadas pelo grupo.
  *
- * São 128 entradas, e **todas têm logo** desde 21/12/2026: as treze que tinham
+ * São 129 entradas, e **todas têm logo** desde 21/12/2026: as treze que tinham
  * entrado por monograma receberam a arte que o dono do projeto enviou, e a
  * Superboom entrou com ela. "Casas cadastradas" e "casas com arte" voltaram a
  * ser o mesmo número.
@@ -96,10 +96,11 @@ interface Casa {
  * acontecer — por isso `BookieBadge.test.ts` afirma essa contagem em voz alta,
  * e reprova quando ela muda, para obrigar a medir as DUAS superfícies dele.
  *
- * Catorze dessas logos são `webp`, não `svg`, e também de propósito: nenhuma
- * das catorze casas publica arte vetorial em lado nenhum que se possa ler —
- * foi procurado, origem a origem. Reduzidas a 96px de altura pesam em média
- * 10,1 KB, menos do que a média das 114 `svg` (13,8 KB).
+ * Quinze dessas logos são `webp`, não `svg`, e também de propósito: nenhuma
+ * das quinze casas publica arte vetorial em lado nenhum que se possa ler —
+ * foi procurado, origem a origem, e na Golbet a resposta veio do próprio
+ * servidor dela, que serve o logotipo em `webp`. Reduzidas a 96px de altura
+ * pesam em média 9,8 KB, menos do que a média das 114 `svg` (13,8 KB).
  *
  * O `bg` de cada uma deixou de ser enfeite e virou o fundo sobre o qual a logo
  * precisa ser lida: as marcadas com "cor da marca" são as em que a cor real da
@@ -673,7 +674,7 @@ const CASAS: Casa[] = [
     // mesmo e dá perto de 1, que não diz nada sobre a tinta.
     //
     // Esta casa é a razão de `checar-contraste.mjs` tirar da conta as cores
-    // coladas ao `bg`: ela foi a única das 128 em que essa regra mexeu, e pô-la
+    // coladas ao `bg`: ela foi a única das 129 em que essa regra mexeu, e pô-la
     // no número que a tinta real dá. O número está lá, não aqui — comentário
     // que repete medição é comentário que apodrece (#558).
     bg: "#06090E",
@@ -821,7 +822,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Futamina",
-    // A única das catorze que leva pílula CLARA, e por uma razão de desenho:
+    // A única das quinze que leva pílula CLARA, e por uma razão de desenho:
     // o letreiro é metade preto ("FUTA", 34,1% dos pixels) e metade laranja
     // ("MINA", 60,3%). Sobre fundo escuro a metade preta desaparece; sobre
     // claro leem-se as duas, o preto a 16,50 e o laranja por baixo de 4,5 mas
@@ -897,6 +898,31 @@ const CASAS: Casa[] = [
     logo: "golazo.svg",
     logoRatio: 393.6 / 104,
   }, // cor da marca
+  {
+    nome: "Golbet",
+    // Duas tintas sobre transparência: "gol" em branco e "bet" num gradiente
+    // dourado que vai de #E3B046 a #F7D37B. O gate lê o melhor ponto, que aqui
+    // é o branco a 11,9 — por isso a cor foi escolhida pela tinta apertada, o
+    // dourado mais escuro, que dá 6,0. O claro dá 8,2.
+    //
+    // O fundo sai da marca, e a marca foi lida: golbet.ai publica dourado
+    // #F0BE50 sobre quase-preto #141005, e esse dourado tem o mesmo matiz que
+    // o da arte — 41° nos dois, duas fontes independentes a dizer o mesmo.
+    //
+    // O #141005 da casa não serve de `bg`, e é por medida: fica a 1,05 do
+    // cartão escuro, o que faz buraco e não pílula. Então é o dourado baixado
+    // a 16% de luminosidade, que dá esta cor, a três graus do quase-preto
+    // deles. A cor cheia também não serviria: metade da arte é esse dourado,
+    // e ele desapareceria no fundo.
+    //
+    // `webp` e não `svg` porque a casa não publica vetor. O logotipo que o
+    // próprio site serve é `.webp`, e é byte a byte este arquivo. O gradiente
+    // também não se vetoriza sem perda.
+    bg: "#48340A",
+    fg: "#FFFFFF",
+    logo: "golbet.webp",
+    logoRatio: 443 / 96,
+  },
   {
     nome: "Gorillas",
     // Verde-limão sobre verde-limão: sumia inteira. Escurecido, 4,8.
@@ -1502,7 +1528,7 @@ const CONTORNO = "ring-1 ring-[var(--border-strong)]";
  *
  * O espelho do problema que o `BASE` descreve. O `bg` do registro escurece até
  * a arte passar de 4,5:1, mas marca de identidade branca não tem para onde
- * escurecer: nove das 128 ficam abaixo de 1,3:1 contra o cartão — quatro delas
+ * escurecer: nove das 129 ficam abaixo de 1,3:1 contra o cartão — quatro delas
  * em `#FFFFFF` exato, que sobre cartão branco dá 1,00, identidade e não
  * aproximação. O que separava a pílula do cartão era só o `shadow-sm`, uma
  * sombra de 5% a 1px: não é invisibilidade total, mas não desenha forma.
@@ -1640,7 +1666,7 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
            da aposta saía "Casa:" e mais nada. Por isso o alt é vazio: com os
            dois, o nome seria lido duas vezes. */
         <>
-          {/* biome-ignore lint/performance/noImgElement: são 128 logos estáticas, já no tamanho final e já com loading lazy e decoding async. 114 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 14 são WebP já reduzidas a 96px de altura, que é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */}
+          {/* biome-ignore lint/performance/noImgElement: são 129 logos estáticas, já no tamanho final e já com loading lazy e decoding async. 114 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 15 são WebP já reduzidas a 96px de altura, que é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */}
           <img
             src={`/casas/${casa.logo}`}
             alt=""

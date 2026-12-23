@@ -120,7 +120,7 @@ function viewBoxDe(arquivo: string): [number, number] | null {
 /**
  * Largura e altura do bloco de uma WebP, lidas do cabeçalho.
  *
- * As catorze WebP do registro são todas VP8X, que é o que o encoder produz
+ * As quinze WebP do registro são todas VP8X, que é o que o encoder produz
  * quando a arte tem canal alfa — e todas têm. O VP8X guarda a medida do bloco
  * em dois inteiros de 24 bits little-endian, menos um, nos bytes 24 a 29.
  *
@@ -201,18 +201,21 @@ describe("o registro de casas e os arquivos em public/casas", () => {
     expect(ruins, "arquivo de logo sem medida legível").toEqual([]);
   });
 
-  it("as catorze bitmaps são exatamente as casas sem vetor conhecido", () => {
+  it("as quinze bitmaps são exatamente as casas sem vetor conhecido", () => {
     // Controle de contagem, e é o que impede o formato de escorregar: se
     // alguém acrescentar uma WebP por comodidade quando havia SVG, o número
     // muda e esta conta reprova. Catorze foi o que a busca por vetor devolveu
-    // vazio em 21/12/2026.
+    // vazio em 21/12/2026, e a décima quinta é a Golbet, a 23/12/2026: o
+    // logotipo que golbet.ai serve é ele próprio `.webp`, e é byte a byte o
+    // arquivo que entrou aqui (#591). Não é bitmap por comodidade nem por
+    // impedimento: é bitmap porque é o que a casa publica.
     const bitmaps = noDisco.filter((a) => a.endsWith(".webp")).sort();
-    expect(bitmaps.length, "mudou o número de logos em bitmap").toBe(14);
+    expect(bitmaps.length, "mudou o número de logos em bitmap").toBe(15);
     expect(noDisco.length - bitmaps.length, "mudou o número de logos em vetor").toBe(114);
   });
 
   it("a proporção declarada é a do próprio arquivo", () => {
-    // Sem tolerância, e de propósito: medi as 128 e **todas** batem exatamente.
+    // Sem tolerância, e de propósito: medi as 129 e **todas** batem exatamente.
     // `logoRatio: 300 / 120` é a medida do arquivo transcrita à mão, não uma
     // medição independente — então qualquer diferença é erro de transcrição, e
     // uma margem só serviria para esconder.
@@ -483,7 +486,7 @@ describe("a pílula de monograma, para casa sem arquivo de logo (#553)", () => {
 /**
  * Quem leva contorno no tema claro, e por que o teto cai onde cai (#568).
  *
- * O espelho da #566. Lá o problema era no escuro, e eram 54 das 128 abaixo de
+ * O espelho da #566. Lá o problema era no escuro, e eram 54 das 129 abaixo de
  * 1,3:1 contra o cartão — tantas que o contorno virou incondicional. Aqui são
  * nove, porque marca de identidade branca não tem para onde escurecer: o `bg`
  * do registro escurece até a arte passar de 4,5:1, e quatro casas param em
@@ -583,7 +586,7 @@ describe("o contorno da pílula no tema claro (#568)", () => {
 
   it("no escuro o mesmo teto pega a maior parte do registro, e por isso lá é incondicional", () => {
     // Sustenta a assimetria que `contraste.ts` documenta: no claro o contorno é
-    // exceção (9 de 128) e no escuro é o caso comum. Com os dois números medidos,
+    // exceção (9 de 129) e no escuro é o caso comum. Com os dois números medidos,
     // "o escuro é incondicional" para de ser gosto e passa a ser conta.
     const cartaoEscuro = tokenDoTema("bg-card", "escuro");
     const abaixoNoEscuro = entradas.filter(
