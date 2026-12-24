@@ -109,6 +109,26 @@ interface Casa {
  * Trocar qualquer uma é editar um hex aqui, mas vale medir a logo por cima
  * antes.
  *
+ * ## Os comentários dizem por quê, e não quanto
+ *
+ * Quem dá o número é `npm run checar:contraste`, que rasteriza as artes e
+ * reprova abaixo de 4,5:1. Os comentários daqui guardam a razão da escolha —
+ * que cor era o problema, que parte da logo sumia, o que o fundo novo resolve
+ * — e mais nada.
+ *
+ * Até 24/12/2026 eles davam 181 números, cor a cor, em 90 casas. Nenhum
+ * tinha medidor: a trava olha só o MELHOR ponto de cada arte, que é o que
+ * decide a aprovação, então número sobre cor que não é a melhor passa ao lado
+ * dela. Não é hipótese — dos dois que a régua sabia desmentir, os DOIS estavam
+ * errados, e para lados opostos: a Betfair dizia 10,9 e media 9,92; a Vai de
+ * Bet dizia 9,5 e media 10,46. Por isso não se presume a direção do erro, e
+ * por isso os números saíram em vez de serem corrigidos (#570).
+ *
+ * O que ficou foi o que a trava NÃO vê: quando uma cor da arte fica abaixo do
+ * chão e a casa entrou mesmo assim, isso está escrito em palavras na entrada
+ * dela. É o único registro desse ponto fraco — a trava aprova pelo melhor
+ * ponto e não diz nada do resto.
+ *
  * A busca é por nome EXATO normalizado, não por substring: com quase cem
  * casas, "Ona" casaria dentro de "Betnacional" e "Loto" dentro de "Lottoland".
  *
@@ -157,9 +177,8 @@ const CASAS: Casa[] = [
   {
     nome: "4play",
     // Fundo escurecido de propósito. A logo tem um triângulo no mesmo vermelho
-    // da marca: sobre o #FF2442 original ele dava 1,03 de contraste e sumia,
-    // deixando "4 Play.bet" com um buraco no meio. Sobre este preto avermelhado
-    // o triângulo dá 5,27 e o branco 19,18.
+    // da marca: sobre o #FF2442 original ele sumia, e "4 Play.bet" ficava com um
+    // buraco no meio. Este preto avermelhado separa o triângulo e o branco.
     bg: "#1A0A10",
     fg: "#FFFFFF",
     logo: "4play.svg",
@@ -191,8 +210,8 @@ const CASAS: Casa[] = [
     nome: "99play",
     // O azul é o `--theme-primary: #1b75e2` que a própria página declara,
     // escurecido para 65%. Era este fundo já quando a casa entrou por
-    // monograma, e continua a servir: a arte dela é letreiro branco puro, que
-    // aqui se lê a 8,2.
+    // monograma, e continua a servir: a arte dela é letreiro branco puro, e
+    // aqui ele se lê.
     //
     // A armadilha que custou tempo duas vezes: `99play.xin/images/logo.svg`
     // responde 200 e abre — e NÃO é a marca da casa. É arte do modelo branco
@@ -235,10 +254,10 @@ const CASAS: Casa[] = [
   {
     nome: "B2X",
     // "B2" e "BET" são pretos e só o "X" é verde-limão: no roxo do registro o
-    // preto dava 2,1 e a marca ficava borrada; num fundo escuro ele sumiria de
-    // vez. No branco o preto dá 18,9 e o limão 5,0. Um lilás claro pareceria
-    // mais com o site, mas a página já é lilás clara — a pílula desapareceria
-    // nela e o limão cairia para 4,1.
+    // preto ficava borrado, e num fundo escuro ele sumiria de vez. No branco
+    // leem-se o preto e o limão. Um lilás claro pareceria mais com o site, mas
+    // a página já é lilás clara — a pílula desapareceria nela, e o limão
+    // cairia abaixo do mínimo.
     bg: "#FFFFFF",
     fg: "#16131F",
     logo: "b2x.svg",
@@ -263,8 +282,8 @@ const CASAS: Casa[] = [
   {
     nome: "Bet MGM",
     // O dourado #B19661 do registro era quase o mesmo tom do leão e das letras
-    // da marca: 63% da logo sumia, a 1,0 de contraste. Este marrom escuro
-    // devolve 4,2.
+    // da marca: 63% da logo sumia, sem contraste nenhum. Este marrom escuro
+    // devolve o leão e as letras.
     bg: "#191409",
     fg: "#FFFFFF",
     alias: ["BetMGM"],
@@ -280,8 +299,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Betaki",
-    // Verde-limão sobre verde-limão: a logo sumia inteira, a 1,0. Escurecido,
-    // 4,8.
+    // Verde-limão sobre verde-limão: a logo sumia inteira. Escurecido, aparece.
     bg: "#3A560B",
     fg: "#FFFFFF",
     logo: "betaki.svg",
@@ -292,13 +310,13 @@ const CASAS: Casa[] = [
     // Casa distinta da Betaro, apesar do nome vizinho: rótulos de navegação e
     // tipografia diferentes, e uma recoloração não reescreve rótulos.
     //
-    // Fica registado o que a busca por arte encontrou, porque muda a leitura
+    // Fica registrado o que a busca por arte encontrou, porque muda a leitura
     // da casa: betako.bet é uma landing em WordPress, e o botão de cadastro
-    // dela sai por um redirecionador de afiliado e vai parar a betarobet.com.
+    // dela sai por um redirecionador de afiliado e vai parar em betarobet.com.
     // A contagem da planilha é por nome, e o nome que ela traz é Betako.
     //
     // O laranja é o do cabeçalho dela, escurecido 24%: a arte é letreiro
-    // branco puro, e sobre o laranja vivo ele dava 3,7. Aqui dá 5,97.
+    // branco puro, e sobre o laranja vivo ele não passava. Aqui passa.
     bg: "#B23A1C",
     fg: "#FFFFFF",
     logo: "betako.webp",
@@ -306,13 +324,13 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Betano",
-    // A logo é a negativa branca, e o laranja da marca só lhe dá 3,3. Este
-    // laranja mais escuro leva-a a 5,0 sem sair do matiz da casa.
+    // A logo é a negativa branca, e o laranja da marca não lhe bastava. Este
+    // laranja mais escuro resolve sem sair do matiz da casa.
     //
-    // Parou um degrau abaixo do mínimo que passava: no degrau exato ficava a
-    // 1 de distância do fundo da Ultra, e o eixo deste matiz passa mesmo por
-    // cima dela. Aqui fica a 3,2 — a mesma distância a que Band e Tivo já
-    // estavam uma da outra, sem que isso incomodasse ninguém.
+    // Parou um degrau abaixo do mínimo que passava: no degrau exato ficava
+    // colado ao fundo da Ultra, e o eixo deste matiz passa mesmo por cima
+    // dela. Aqui a distância é a mesma que Band e Tivo já tinham uma da outra,
+    // sem que isso incomodasse ninguém.
     bg: "#C93000",
     fg: "#16131F",
     logo: "betano.svg",
@@ -334,15 +352,14 @@ const CASAS: Casa[] = [
     //
     // A arte é só o nome em branco, 100% dos pixels opacos, então o fundo faz
     // todo o trabalho. O vermelho que a casa declara em `--theme-primary`,
-    // #DB3409, já passava a 4,66; um degrau mais escuro leva a 5,39 sem sair
-    // do matiz.
+    // #DB3409, já passava; um degrau mais escuro dá folga sem sair do matiz.
     //
     // A casa declara um SEGUNDO token, `--betaro-brand: #FD3C00`, e é esse que
     // pinta o cabeçalho dela. Não é esse que está aqui, de propósito: levado
-    // ao contraste mínimo ele cai em #D73300, a 3,61 de distância do fundo da
-    // Warrior — o chão que o registro tolera hoje é 3,16, e seria raspar nele.
-    // Pelo token da plataforma a pílula fica a 9,70 da Warrior e a 8,06 da
-    // Betano. Não trocar sem medir as duas distâncias outra vez.
+    // ao contraste mínimo ele cai em #D73300, perto demais do fundo da
+    // Warrior — raspava no chão que o registro tolera hoje. Pelo token da
+    // plataforma a pílula fica longe da Warrior e da Betano. Não trocar sem
+    // medir as duas distâncias outra vez.
     bg: "#C92F08",
     fg: "#FFFFFF",
     logo: "betaro.svg",
@@ -379,10 +396,9 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Betfair",
-    // A logo da Betfair é preta, não negativa. Sobre o dourado antigo dava 2,5
-    // e saía embaçada; este é o amarelo oficial da casa, e é o par de cores que
-    // a própria Betfair usa. Quem dá o número é `npm run checar:contraste` — o
-    // que estava escrito aqui a régua da #558 desmentiu.
+    // A logo da Betfair é preta, não negativa. Sobre o dourado antigo saía
+    // embaçada; este é o amarelo oficial da casa, e é o par de cores que a
+    // própria Betfair usa.
     bg: "#FFB80C",
     fg: "#16131F",
     logo: "betfair.svg",
@@ -390,10 +406,10 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Betfast",
-    // A logo é vermelha e o fundo era o mesmo vermelho: 1,0 de contraste, a
-    // pílula ficava vazia. O quase-preto que veio a seguir chegou a 3,9, e nem
-    // o preto puro passaria: este vermelho é um tom médio e tem teto de 4,1
-    // contra escuro. Contra claro sobe: neste branco-rosado dá 4,8.
+    // A logo é vermelha e o fundo era o mesmo vermelho: sem contraste nenhum,
+    // a pílula ficava vazia. O quase-preto que veio a seguir não bastou, e nem
+    // o preto puro bastaria: este vermelho é um tom médio e tem teto baixo
+    // contra escuro. Contra claro sobe, e neste branco-rosado passa.
     //
     // Se a casa publica negativa, não dá para saber daqui: betfast.io devolve
     // 403 a tudo o que não seja navegador de pessoa, e betfast.bet.br foi para
@@ -405,8 +421,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Betnacional",
-    // Sobre o amarelo #FCC135 nem o branco da marca se salvava: 1,6. Este
-    // marrom escuro dá 5,6.
+    // Sobre o amarelo #FCC135 nem o branco da marca se salvava. Neste marrom
+    // escuro ele se lê.
     bg: "#372701",
     fg: "#FFFFFF",
     logo: "betnacional.svg",
@@ -421,7 +437,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Betpix",
-    // Amarelo sobre amarelo: 100% da logo sumia. Escurecido, 4,5.
+    // Amarelo sobre amarelo: 100% da logo sumia. Escurecido, ela aparece.
     bg: "#675713",
     fg: "#FFFFFF",
     // Mesma marca, decidido pelo dono do site (#163). Uma string basta:
@@ -446,12 +462,11 @@ const CASAS: Casa[] = [
     //
     // Pílula clara, e não escura, porque a arte é tricolor: vermelho 39,5%,
     // PRETO 37,1% e branco 14,7%. Sobre fundo escuro a metade preta
-    // desaparece; sobre branco leem-se duas das três, o preto a 20,9 e o
-    // vermelho a 5,1.
+    // desaparece; sobre branco leem-se duas das três, o preto e o vermelho.
     //
     // O branco puro já é o fundo da B2X, da Bravo e da Vbet. Aqui isso não
     // incomoda: em pílula com arte quem distingue as casas é a arte, não o
-    // fundo — o fundo só precisa de deixar a arte ler-se.
+    // fundo — o fundo só precisa deixar a arte ler-se.
     bg: "#FFFFFF",
     fg: "#16131F",
     logo: "betrebels.svg",
@@ -459,7 +474,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Betsson",
-    // Laranja sobre o mesmo laranja: 1,0. Este marrom queimado dá 4,8.
+    // Laranja sobre o mesmo laranja: a logo sumia. Este marrom queimado a devolve.
     bg: "#3E1D07",
     fg: "#FFFFFF",
     logo: "betsson.svg",
@@ -491,9 +506,9 @@ const CASAS: Casa[] = [
     // recortado por distância de cor e a tinta aparada — 70% dos pixels
     // saíram, e o que ficou tem borda limpa.
     //
-    // Vermelho da ficha escurecido 55%. Nem toda a tinta passa 4,5 (a ficha
-    // tem cinzentos próprios, que são sombra), mas o melhor ponto dá 14,49 e
-    // o letreiro branco é esse ponto.
+    // Vermelho da ficha escurecido 55%. Nem toda a tinta passa o mínimo (a
+    // ficha tem cinzentos próprios, que são sombra), mas o melhor ponto é o
+    // letreiro branco.
     bg: "#550D0D",
     fg: "#FFFFFF",
     logo: "bingo-em-casa.webp",
@@ -509,7 +524,7 @@ const CASAS: Casa[] = [
   {
     nome: "Bolsa de Aposta",
     // O verde da marca encostava no verde do fundo e comia 37% da logo.
-    // Escurecido, 4,5.
+    // Escurecido, ela volta inteira.
     bg: "#183522",
     fg: "#FFFFFF",
     alias: ["Bolsa de Apostas"],
@@ -519,8 +534,8 @@ const CASAS: Casa[] = [
   {
     nome: "Br365",
     // Amarelo da arte (#FDDC1F) escurecido 74%. Sobre o amarelo vivo o "365"
-    // desaparecia; aqui o branco dá 11,44 e o amarelo 6,14 — as duas metades
-    // do letreiro leem-se.
+    // desaparecia; aqui as duas metades do letreiro, a branca e a amarela,
+    // leem-se.
     bg: "#423908",
     fg: "#FFFFFF",
     logo: "br365.webp",
@@ -535,7 +550,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Brasil Bet",
-    // Amarelo sobre amarelo: some inteira. Este ocre escuro dá 4,9.
+    // Amarelo sobre amarelo: some inteira. Este ocre escuro a devolve.
     bg: "#685C0C",
     fg: "#FFFFFF",
     logo: "brasil-bet.svg",
@@ -543,7 +558,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Brasil da Sorte",
-    // Metade da logo é o mesmo verde do fundo. Escurecido, 4,5.
+    // Metade da logo é o mesmo verde do fundo. Escurecido, essa metade aparece.
     bg: "#094327",
     fg: "#FFFFFF",
     logo: "brasil-da-sorte.svg",
@@ -553,7 +568,7 @@ const CASAS: Casa[] = [
     nome: "Bravo",
     // Única clara do lote: a marca é "BRAVO." em preto com "BET" em vermelho.
     // Em fundo escuro some o preto, em fundo vermelho some o BET — no branco
-    // os dois passam (21,0 e 4,3).
+    // os dois passam.
     bg: "#FFFFFF",
     fg: "#16131F",
     logo: "bravo.svg",
@@ -561,7 +576,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "BrBet",
-    // Verde sobre verde comia 41% da logo. Escurecido, 4,6.
+    // Verde sobre verde comia 41% da logo. Escurecido, ela aparece inteira.
     bg: "#06320E",
     fg: "#FFFFFF",
     logo: "brbet.svg",
@@ -569,7 +584,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Brx",
-    // Verde sobre verde comia 42%. Escurecido, 4,5.
+    // Verde sobre verde comia 42%. Escurecido, a logo aparece inteira.
     bg: "#14432E",
     fg: "#FFFFFF",
     logo: "brx.svg",
@@ -584,7 +599,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Bulls",
-    // Verde neon sobre verde neon: 1,0. Escurecido, 4,7.
+    // Verde neon sobre verde neon: a logo sumia no fundo. Escurecido, ela aparece.
     bg: "#0D6E3B",
     fg: "#FFFFFF",
     logo: "bulls.svg",
@@ -598,9 +613,8 @@ const CASAS: Casa[] = [
     // lá o que apostar. Esta é a campeon.bet, viva e em português.
     //
     // A arte é branco (67,5%) com o verde-limão da marca (32,5%). Sobre o
-    // próprio limão o branco lê-se a 1,25, e nenhum tom claro serve: o fundo
-    // é um tom muito escuro do mesmo matiz, e aí dá 17,36 no branco e 13,88
-    // no limão.
+    // próprio limão o branco quase sumia, e nenhum tom claro serve: o fundo é
+    // um tom muito escuro do mesmo matiz, e aí passam o branco e o limão.
     //
     // O `viewBox` vinha com 47,4% de sobra vertical. Recortado, senão a
     // proporção declarada mentiria e a pílula reservaria o espaço errado.
@@ -618,8 +632,8 @@ const CASAS: Casa[] = [
     // A arte isolada está em assets-storage.techappservice.com, que não tem
     // `robots.txt` — ausência é permissão, e foi conferido antes de se usar
     // byte nenhum. É a versão para fundo escuro: "Capita" em branco e "10"
-    // em lima. Sobre o lima vivo o "Capita" sumia; escurecido 74%, o branco
-    // dá 11,47 e o lima 6,18.
+    // em lima. Sobre o lima vivo o "Capita" sumia; escurecido 74%, leem-se
+    // os dois.
     bg: "#303E00",
     fg: "#FFFFFF",
     logo: "capita10.webp",
@@ -628,8 +642,9 @@ const CASAS: Casa[] = [
   {
     nome: "Casa de Apostas",
     // O vermelho da marca sumia no vermelho do fundo. A arte tem três cores
-    // em pesos quase iguais: o branco-gelo dá 15,6, o verde 7,5 e o vermelho
-    // 4,3. Lê-se pelo branco — é o exemplo que o docblock do campo usa.
+    // em pesos quase iguais: branco-gelo, verde e vermelho. Lê-se pelo
+    // branco, que é o que mais se separa deste fundo — é o exemplo que o
+    // docblock do campo usa.
     bg: "#2F0406",
     fg: "#FFFFFF",
     alias: ["Casa de Aposta"],
@@ -639,7 +654,7 @@ const CASAS: Casa[] = [
   {
     nome: "Cassino",
     // O azul da marca era o mesmo do losango da logo: o símbolo sumia e sobrava
-    // só "CASSINO". Neste azul-noite o losango dá 3,6 e o branco 17,1.
+    // só "CASSINO". Neste azul-noite o losango volta a aparecer, com o branco.
     bg: "#0A1D2E",
     fg: "#FFFFFF",
     logo: "cassino.svg",
@@ -647,8 +662,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "CBEsporte",
-    // Logo branca sobre o ciano claro da marca: 2,1 de contraste, ilegível.
-    // Escurecido, 4,6.
+    // Logo branca sobre o ciano claro da marca: ilegível. Escurecido, o ciano
+    // devolve a leitura.
     bg: "#08475E",
     fg: "#FFFFFF",
     logo: "cb-esportes.svg",
@@ -657,7 +672,7 @@ const CASAS: Casa[] = [
   {
     nome: "Cloudbet",
     // O roxo e o laranja saem do arquivo oficial que a casa publica, e ali a
-    // arte dá 6,2 sobre o fundo.
+    // arte já se lê sobre o fundo.
     bg: "#2E072F",
     fg: "#FFFFFF",
     logo: "cloudbet.svg",
@@ -685,7 +700,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Donald",
-    // Verde só um tom mais escuro que o da marca: leva o branco de 3,8 a 4,8.
+    // Verde só um tom mais escuro que o da marca, e o bastante: o branco não
+    // passava, agora passa.
     bg: "#047F58",
     fg: "#FFFFFF",
     logo: "donald.svg",
@@ -694,7 +710,7 @@ const CASAS: Casa[] = [
   {
     nome: "Donos",
     // "DonosDa" é laranja e o fundo era o mesmo laranja: 65% da logo sumia.
-    // Escurecido, 4,5.
+    // Escurecido, a parte laranja volta.
     bg: "#4D1900",
     fg: "#FFFFFF",
     logo: "donos.svg",
@@ -710,7 +726,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Esportiva",
-    // Laranja um tom mais fechado: leva o branco de 3,6 a 4,8.
+    // Laranja um tom mais fechado: sem isso o branco não passava.
     bg: "#D32F00",
     fg: "#FFFFFF",
     logo: "esportiva.svg",
@@ -718,8 +734,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Estrela",
-    // O bege da marca engolia a estrela dourada da logo, a 1,0. Neste marrom
-    // escuro ela dá 4,6.
+    // O bege da marca engolia a estrela dourada da logo, sem sobrar contraste
+    // nenhum. Neste marrom escuro ela aparece.
     bg: "#47351A",
     fg: "#FFFFFF",
     logo: "estrela.svg",
@@ -741,9 +757,9 @@ const CASAS: Casa[] = [
     //
     // Fundo escuro: a arte tem plano próprio azul-escuro (#0A1B29, 43,4%) com
     // branco e verde-limão por cima. Em pílula clara o plano lê-se mas o
-    // branco some; em escura leem-se o branco a 19,0 e o limão a 15,8. O tom
-    // escolhido fica mais escuro que o plano da arte de propósito, para o
-    // plano não se dissolver no fundo.
+    // branco some; em escura leem-se o branco e o limão. O tom escolhido fica
+    // mais escuro que o plano da arte de propósito, para o plano não se
+    // dissolver no fundo.
     bg: "#0A1118",
     fg: "#FFFFFF",
     logo: "evo365.svg",
@@ -751,7 +767,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "F12",
-    // Verde-limão sobre verde-limão: o "12" sumia. Escurecido, 4,8.
+    // Verde-limão sobre verde-limão: o "12" sumia. Escurecido, aparece.
     bg: "#235700",
     fg: "#FFFFFF",
     logo: "f12.svg",
@@ -759,7 +775,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Falcons",
-    // Fica no roxo da marca: as letras brancas dão 19,3 e a águia dourada 3,1.
+    // Fica no roxo da marca: as letras brancas saltam, a águia dourada menos.
     // O contorno escuro das letras encosta no fundo, mas é detalhe interno —
     // quem desenha a silhueta é o branco.
     bg: "#130138",
@@ -769,7 +785,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Faz1",
-    // Logo branca sobre o amarelo da marca: 1,6. Escurecido, 4,7.
+    // Logo branca sobre o amarelo da marca: quase invisível. Escurecido, lê-se.
     bg: "#6F5401",
     fg: "#FFFFFF",
     logo: "faz1.svg",
@@ -783,8 +799,8 @@ const CASAS: Casa[] = [
     // vale por origem, não por marca.
     //
     // A casa publica as duas variantes, clara e escura. Aqui entra a escura,
-    // porque sobre o azul da marca sem mexer ela dá 7,29; a clara obrigaria a
-    // escurecer o azul em 31% para chegar a 4,57.
+    // porque se lê sobre o azul da marca sem lhe mexer; a clara obrigaria a
+    // escurecer o azul em 31% para passar.
     //
     // Que a arte é mesmo desta casa, e não do modelo branco: o CSS do portal
     // declara um único `data-brand`, "finta", e há só duas referências a
@@ -796,7 +812,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Fla / Ganhei",
-    // Amarelo sobre amarelo: a logo sumia inteira. Escurecido, 4,7.
+    // Amarelo sobre amarelo: a logo sumia inteira. Escurecido, volta.
     bg: "#705F00",
     fg: "#FFFFFF",
     alias: ["Fla/Ganhei", "Fla Ganhei", "Ganhei"],
@@ -806,7 +822,7 @@ const CASAS: Casa[] = [
   {
     nome: "Forra",
     // Ciano da arte escurecido 74%. Sobre o ciano vivo o "Bet" do letreiro
-    // perdia-se no fundo; aqui as três cores da arte passam, a melhor a 11,97.
+    // perdia-se no fundo; aqui as três cores da arte passam.
     bg: "#013A40",
     fg: "#FFFFFF",
     logo: "forra.webp",
@@ -815,7 +831,7 @@ const CASAS: Casa[] = [
   {
     nome: "Fullt",
     // Fica no amarelo da marca: a logo da Fullt é preta, não negativa, e aqui
-    // dá 12,0. Num fundo escuro ela desapareceria.
+    // se lê. Num fundo escuro ela desapareceria.
     bg: "#FDB80F",
     fg: "#16131F",
     logo: "fullt.svg",
@@ -826,8 +842,8 @@ const CASAS: Casa[] = [
     // A única das quinze que leva pílula CLARA, e por uma razão de desenho:
     // o letreiro é metade preto ("FUTA", 34,1% dos pixels) e metade laranja
     // ("MINA", 60,3%). Sobre fundo escuro a metade preta desaparece; sobre
-    // claro leem-se as duas, o preto a 16,50 e o laranja por baixo de 4,5 mas
-    // bem visível por ser cor saturada contra quase-branco.
+    // claro leem-se as duas: o preto com folga, e o laranja sem chegar ao
+    // piso, mas bem visível por ser cor saturada contra quase-branco.
     //
     // O laranja medido na arte, #FE5B00, bate com o que a página da casa
     // declarava. Duas origens independentes, mesmo valor.
@@ -845,7 +861,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Ginga",
-    // Amarelo sobre amarelo: 1,1. Escurecido, 4,6.
+    // Amarelo sobre amarelo: contraste nenhum. Escurecido, lê-se.
     bg: "#756900",
     fg: "#FFFFFF",
     logo: "ginga.svg",
@@ -855,8 +871,7 @@ const CASAS: Casa[] = [
     nome: "Giro Certo",
     // Verde da arte escurecido 74%. O sítio da casa pede que robôs de leitura
     // automática não o leiam, por isso nem a cor nem a arte podiam sair de
-    // lá: vieram do dono do projeto. As quatro cores da arte passam 4,5, a
-    // melhor a 11,91.
+    // lá: vieram do dono do projeto. As quatro cores da arte passam.
     bg: "#013D20",
     fg: "#FFFFFF",
     logo: "giro-certo.webp",
@@ -864,7 +879,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Gol de Bet",
-    // Logo branca sobre o amarelo da marca: 1,5. Escurecido, 4,9.
+    // Logo branca sobre o amarelo da marca: sumia. Escurecido, lê-se.
     bg: "#846B02",
     fg: "#FFFFFF",
     alias: ["GoldeBet"],
@@ -878,9 +893,9 @@ const CASAS: Casa[] = [
     // #FFFF00, amarelo puro. Na arte que o dono enviou, de 720x156, o amarelo
     // é #F2DA1E em metade dos pixels. Arte maior, medição melhor.
     //
-    // Escurecido 78%, e não 74% como as vizinhas: a 74% ficava a 3,0 de
-    // distância da Br365, que é outro amarelo, e o chão que o registro tolera
-    // é 3,16. A 78% a folga vai a 15,8.
+    // Escurecido 78%, e não 74% como as vizinhas: a 74% ficava perto de mais
+    // do amarelo da Br365, abaixo do chão de distância que o registro tolera.
+    // A 78% sobra folga.
     //
     // Armadilha: gol365.co e gol365.online anunciam-se "site oficial" e são
     // afiliados — o link de saída deles vai parar a outra marca.
@@ -891,9 +906,9 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Golazo",
-    // Verde da marca: o amarelo do balão dá 6,4 e o branco do nome 10,2. O
-    // verde escuro de dentro do balão não encosta na pílula — fica sobre o
-    // amarelo, e contra ele vale os mesmos 6,4.
+    // Fica no verde da marca: o amarelo do balão e o branco do nome se destacam
+    // dele. O verde escuro de dentro do balão não encosta na pílula — fica sobre
+    // o amarelo, e contra ele se destaca igual.
     bg: "#0B4A3A",
     fg: "#FFFFFF",
     logo: "golazo.svg",
@@ -902,19 +917,17 @@ const CASAS: Casa[] = [
   {
     nome: "Golbet",
     // Duas tintas sobre transparência: "gol" em branco e "bet" num gradiente
-    // dourado que vai de #E3B046 a #F7D37B. O gate lê o melhor ponto, que aqui
-    // é o branco a 11,9 — por isso a cor foi escolhida pela tinta apertada, o
-    // dourado mais escuro, que dá 6,0. O claro dá 8,2.
+    // dourado que vai de #E3B046 a #F7D37B. O branco é o ponto folgado, por isso
+    // a cor foi escolhida pela tinta apertada, o dourado mais escuro.
     //
     // O fundo sai da marca, e a marca foi lida: golbet.ai publica dourado
     // #F0BE50 sobre quase-preto #141005, e esse dourado tem o mesmo matiz que
-    // o da arte — 41° nos dois, duas fontes independentes a dizer o mesmo.
+    // o da arte — 41° nos dois, duas fontes independentes dizendo o mesmo.
     //
-    // O #141005 da casa não serve de `bg`, e é por medida: fica a 1,05 do
-    // cartão escuro, o que faz buraco e não pílula. Então é o dourado baixado
-    // a 16% de luminosidade, que dá esta cor, a três graus do quase-preto
-    // deles. A cor cheia também não serviria: metade da arte é esse dourado,
-    // e ele desapareceria no fundo.
+    // O #141005 da casa não serve de `bg`: fica colado ao cartão escuro, o que
+    // faz buraco e não pílula. Então é o dourado baixado a 16% de luminosidade,
+    // que dá esta cor, a três graus do quase-preto deles. A cor cheia também não
+    // serviria: metade da arte é esse dourado, e ele desapareceria no fundo.
     //
     // `webp` e não `svg` porque a casa não publica vetor. O logotipo que o
     // próprio site serve é `.webp`, e é byte a byte este arquivo. O gradiente
@@ -926,7 +939,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Gorillas",
-    // Verde-limão sobre verde-limão: sumia inteira. Escurecido, 4,8.
+    // Verde-limão sobre verde-limão: sumia inteira. Escurecido, aparece.
     bg: "#587000",
     fg: "#FFFFFF",
     logo: "gorillas.svg",
@@ -935,8 +948,8 @@ const CASAS: Casa[] = [
   {
     nome: "Hiper",
     // O "BET" é vermelho e o fundo era o mesmo vermelho: sobrava só "HIPER".
-    // Neste vinho escuro o BET dá 3,5 — o teto para esse vermelho é 4,0 — e o
-    // branco 17,9.
+    // Neste vinho escuro o BET reaparece, quase no teto do que esse vermelho
+    // alcança, e o branco se destaca com folga.
     bg: "#38000C",
     fg: "#FFFFFF",
     logo: "hiper.svg",
@@ -944,7 +957,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Ice",
-    // Logo branca sobre o azul-claro da marca: 1,9. Escurecido, 4,6.
+    // Logo branca sobre o azul-claro da marca: quase sumia. Escurecido, aparece.
     bg: "#115369",
     fg: "#FFFFFF",
     logo: "ice.svg",
@@ -953,12 +966,12 @@ const CASAS: Casa[] = [
   {
     nome: "Jogada7",
     // A maior das casas que faltavam: 91 apostas em novembro e dezembro.
-    // Ficou de fora da primeira leva porque o `robots.txt` do sítio nomeia os
+    // Ficou de fora da primeira leva porque o `robots.txt` do site nomeia os
     // robôs de leitura automática um a um e proíbe tudo; a arte veio do dono.
     //
     // Dourado da estrela escurecido 74%. Sobre o dourado vivo a estrela e o
-    // "7" sumiam dentro do fundo — eram a mesma cor. Aqui o letreiro branco
-    // dá 11,81 e a estrela destaca-se.
+    // "7" sumiam dentro do fundo — eram a mesma cor. Aqui o letreiro branco se
+    // lê e a estrela se destaca.
     bg: "#423600",
     fg: "#FFFFFF",
     logo: "jogada7.webp",
@@ -966,7 +979,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Jogo de Ouro",
-    // Dourado sobre dourado: sumia inteira. Escurecido, 4,7.
+    // Dourado sobre dourado: sumia inteira. Escurecido, aparece.
     bg: "#664900",
     fg: "#FFFFFF",
     logo: "jogo-de-ouro.svg",
@@ -975,8 +988,8 @@ const CASAS: Casa[] = [
   {
     nome: "Jogou",
     // Vermelho da arte escurecido 88%, e teve de ir tão longe porque a arte é
-    // de uma cor só: #FF002B em 100% dos pixels opacos. A 74% dava 4,28, e a
-    // 78% 4,51 — raspava no chão. A 88% dá 4,99.
+    // de uma cor só: #FF002B em 100% dos pixels opacos. A 74% e a 78% ainda
+    // raspava no chão; só a 88% descolou dele.
     //
     // A arte veio de jogou.io, cujo `robots.txt` tem 24 bytes e permite tudo
     // (conferido antes de se usar byte nenhum). É melhor do que a que o dono
@@ -989,7 +1002,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Kalshi",
-    // Preto do site da casa: o verde da marca dá 9,5 sobre ele.
+    // Preto do site da casa: o verde da marca se destaca sobre ele.
     bg: "#0A0C0F",
     fg: "#FFFFFF",
     logo: "kalshi.svg",
@@ -998,7 +1011,7 @@ const CASAS: Casa[] = [
   {
     nome: "King Panda",
     // Fica no creme da marca: a logo do King Panda é preta, não negativa, e
-    // aqui dá 19,0. Num fundo escuro sumiria.
+    // aqui se destaca. Num fundo escuro sumiria.
     bg: "#F5F4EA",
     fg: "#16131F",
     logo: "king-panda.svg",
@@ -1010,10 +1023,11 @@ const CASAS: Casa[] = [
     // diferentes, e a casa publica um vetor limpo de um caminho só. Agora são
     // 0,6 KB num vermelho uniforme, #DA0000.
     //
-    // E trocou de lado. Esse vermelho não passa de 4,0 sobre fundo escuro
+    // E trocou de lado. Esse vermelho não chega ao piso sobre fundo escuro
     // nenhum — é teto do matiz, não falta de tentativa —, mas sobre claro
-    // chega a 5,3; neste branco-rosado dá 4,8. A casa não publica negativa:
-    // no ícone da própria aplicação assenta o vermelho sobre preto, a 4,0.
+    // passa, e neste branco-rosado ele se destaca. A casa não publica negativa:
+    // no ícone do próprio aplicativo assenta o vermelho sobre preto, e ali
+    // também fica curto.
     bg: "#FFF2F2",
     fg: "#16131F",
     logo: "kto.svg",
@@ -1031,14 +1045,13 @@ const CASAS: Casa[] = [
     // Letreiro monocromático em #F0F1F1 sobre transparência: não há segunda
     // cor na arte de onde derivar fundo, então o fundo sai da marca. Este é o
     // `--color-primitive-primary-000` deles, o passo mais escuro da escala de
-    // marca, lido em legendz.io. A tinta lê a 8,2 em cima dele e as iniciais
-    // da reserva a 5,6.
+    // marca, lido em legendz.io. A tinta se lê em cima dele, e as iniciais da
+    // reserva também.
     //
-    // Os outros passos não serviam: o `primary-200` deixa a reserva a 3,6, e o
-    // `--cta` (#EF14C8) deixa a própria tinta a 3,3. O `theme_color` do
-    // manifesto é #222222, que passa com folga mas é cinzento e não diz marca
-    // nenhuma — e fica a 1,14 do cartão escuro, mais colado a ele do que
-    // qualquer outro candidato.
+    // Os outros passos não serviam: o `primary-200` derruba a reserva, e o
+    // `--cta` (#EF14C8) derruba a própria tinta. O `theme_color` do manifesto
+    // é #222222, que passa com folga mas é cinza e não diz marca nenhuma — e
+    // fica colado ao cartão escuro, mais do que qualquer outro candidato.
     bg: "#841562", // cor da marca
     fg: "#FFFFFF",
     logo: "legendz.svg",
@@ -1054,7 +1067,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Loto",
-    // Verde sobre o mesmo verde: 1,1. Escurecido, 4,6.
+    // Verde sobre o mesmo verde: sumia. Escurecido, aparece.
     bg: "#003309",
     fg: "#FFFFFF",
     logo: "loto.svg",
@@ -1062,7 +1075,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Lottoland",
-    // Verde-menta sobre verde-menta: sumia inteira. Escurecido, 4,7.
+    // Verde-menta sobre verde-menta: sumia inteira. Escurecido, aparece.
     bg: "#006B20",
     fg: "#FFFFFF",
     logo: "lottoland.svg",
@@ -1072,7 +1085,7 @@ const CASAS: Casa[] = [
     nome: "Lottu",
     // A logo é dourada com contorno preto. No dourado da marca o preenchimento
     // encostava no fundo e sobrava só o contorno — a 15px virava um borrão.
-    // Neste marrom escuro o dourado dá 9,2 e as letras ficam sólidas.
+    // Neste marrom escuro o dourado se destaca e as letras ficam sólidas.
     bg: "#1A1206",
     fg: "#FFFFFF",
     logo: "lottu.svg",
@@ -1081,7 +1094,7 @@ const CASAS: Casa[] = [
   {
     nome: "Luck Leopard",
     // A arte é 100% o laranja da marca, sem segunda cor, então o fundo só pode
-    // ser um tom escuro do próprio laranja: 5,43.
+    // ser um tom escuro do próprio laranja.
     //
     // Não é casa brasileira, e o operador roda domínios numerados. Cuidado com
     // luckleopard.net: é página de afiliado gerada por modelo, não a casa — o
@@ -1098,10 +1111,10 @@ const CASAS: Casa[] = [
     // essa a grafia que aparece.
     //
     // Arte quase toda branca (94,5%) com um verde de acento (5,5%). Fundo
-    // verde-escuro serve as duas: 15,55 no branco, 5,14 no verde.
+    // verde-escuro serve as duas tintas.
     //
     // Roda domínio (luckvolt.com responde 301 para um sufixo numerado), por
-    // isso a cópia fica commitada aqui e não se vai buscar ao vivo.
+    // isso a cópia fica commitada aqui, e não se busca ao vivo.
     bg: "#002B0B",
     fg: "#FFFFFF",
     logo: "luck-volt.svg",
@@ -1116,8 +1129,8 @@ const CASAS: Casa[] = [
     // no desenho.
     //
     // Mesma plataforma branca da Luck Leopard, e o mesmo feitio de domínio
-    // numerado. A arte é um escudo com plano próprio, por isso fundo escuro:
-    // o branco do letreiro lê-se a 18,6 e o azul claro a 16,3.
+    // numerado. A arte é um escudo com plano próprio, por isso fundo escuro: o
+    // branco do letreiro e o azul claro se destacam nele.
     bg: "#070E1C",
     fg: "#FFFFFF",
     logo: "luna.svg",
@@ -1132,7 +1145,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Maxima",
-    // Verde neon sobre verde neon: 1,0. Escurecido, 4,5.
+    // Verde neon sobre verde neon: a logo sumia no fundo. Escurecido, aparece.
     bg: "#00613A",
     fg: "#FFFFFF",
     alias: ["Máxima"],
@@ -1142,7 +1155,7 @@ const CASAS: Casa[] = [
   {
     nome: "MC Games",
     // O selo "MC" é vermelho e o fundo era o mesmo vermelho: o símbolo sumia
-    // e sobrava só "GAMES.BET.BR". Escurecido, 4,5.
+    // e sobrava só "GAMES.BET.BR". Escurecido, o selo aparece.
     bg: "#190002",
     fg: "#FFFFFF",
     logo: "mc-games.svg",
@@ -1150,13 +1163,13 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Melbet",
-    // O sítio da casa deixa ler, mas o CSS e a arte dela estão todos num CDN
+    // O site da casa deixa ler, mas o CSS e a arte dela estão todos num CDN
     // que proíbe robôs — foi por isso que ficou de fora da primeira leva. A
     // arte veio do dono.
     //
     // As duas cores do letreiro são claras (branco 50,9% e âmbar 49,0%), por
     // isso o fundo tem de ser escuro para servir as duas. Este é o âmbar da
-    // marca levado quase ao preto: 18,1 no branco e 11,3 no âmbar.
+    // marca levado quase ao preto, e as duas se destacam nele.
     bg: "#141000",
     fg: "#FFFFFF",
     logo: "melbet.svg",
@@ -1179,7 +1192,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Multi",
-    // Logo branca sobre o amarelo da marca: 1,1. Escurecido, 4,8.
+    // Logo branca sobre o amarelo da marca: sumia. Escurecido, aparece.
     bg: "#717104",
     fg: "#FFFFFF",
     logo: "multi.svg",
@@ -1187,8 +1200,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Nossa",
-    // Fica no roxo da marca: o branco dá 18,4 e o dourado 12,2. A placa roxa
-    // atrás encosta no fundo, mas é a sombra da marca, não o desenho.
+    // Fica no roxo da marca: o branco e o dourado se destacam nele. A placa
+    // roxa atrás encosta no fundo, mas é a sombra da marca, não o desenho.
     bg: "#1C0244",
     fg: "#FFFFFF",
     logo: "nossa.svg",
@@ -1205,13 +1218,13 @@ const CASAS: Casa[] = [
     nome: "OddsTurbo",
     // Letreiro branco sobre transparência, a mesma história da Legendz: a cor
     // vem da marca e não da arte. O `--color-primary` deles, #F4511E, não
-    // serve de fundo — branco em cima dá 3,48, abaixo do chão. Este é o
-    // `--tom-escuro` do mesmo sistema, e dá 8,8 para a tinta e 5,1 para as
-    // iniciais da reserva.
+    // serve de fundo — branco em cima fica abaixo do chão. Este é o
+    // `--tom-escuro` do mesmo sistema, e separa a tinta e as iniciais da
+    // reserva.
     //
-    // O `--color-tema` (#AB3915) ficava entre os dois: passa na tinta, a 6,3,
-    // mas deixa a reserva a 4,1. Os três são tons do mesmo cabeçalho que o
-    // site deles pinta por trás desta logo, então nenhum é invenção minha —
+    // O `--color-tema` (#AB3915) ficava entre os dois: passa na tinta, mas
+    // deixa a reserva abaixo do chão. Os três são tons do mesmo cabeçalho que
+    // o site deles pinta por trás desta logo, então nenhum é invenção minha —
     // o que separou foi a medida.
     bg: "#862D11", // cor da marca
     fg: "#FFFFFF",
@@ -1220,7 +1233,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Ona",
-    // Vermelho sobre o mesmo vermelho comia 60% da logo. Escurecido, 4,6.
+    // Vermelho sobre o mesmo vermelho comia 60% da logo. Escurecido, aparece inteira.
     bg: "#240004",
     fg: "#FFFFFF",
     logo: "ona.svg",
@@ -1228,7 +1241,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Pagol",
-    // Verde-água sobre verde-água: sumia inteira. Escurecido, 4,8.
+    // Verde-água sobre verde-água: sumia inteira. Escurecido, aparece.
     bg: "#074B37",
     fg: "#FFFFFF",
     logo: "pagol.svg",
@@ -1237,7 +1250,7 @@ const CASAS: Casa[] = [
   {
     nome: "Pinnacle",
     // O traço laranja embaixo do nome era da cor do fundo e desaparecia.
-    // Escurecido, 4,7.
+    // Escurecido, aparece.
     bg: "#471800",
     fg: "#FFFFFF",
     logo: "pinnacle.svg",
@@ -1247,8 +1260,8 @@ const CASAS: Casa[] = [
     nome: "PiratePots",
     // O caso que o registro já conhece de Aposta Ganha, Bravo e B2X: a arte
     // tem metade preta (69%) e metade branca (21,8%), e as duas puxam para
-    // lados opostos. Sobre o vermelho da marca a metade preta fica em 3,85;
-    // um degrau mais claro serve as duas, 4,59 e 4,57.
+    // lados opostos. Sobre o vermelho da marca a metade preta não chegava ao
+    // mínimo; um degrau mais claro serve as duas.
     //
     // Cuidado com os vizinhos: piratepots.com está estacionado à venda e os
     // outros sufixos são páginas de SEO, uma delas em neerlandês.
@@ -1267,7 +1280,7 @@ const CASAS: Casa[] = [
   {
     nome: "Polymarket",
     // Azul da marca, o mesmo que o site declara no `mask-icon`. A logo é
-    // monocromática e sai em branco: 6,0.
+    // monocromática e sai em branco, que se lê nesse azul.
     bg: "#1652F0",
     fg: "#FFFFFF",
     logo: "polymarket.svg",
@@ -1276,7 +1289,7 @@ const CASAS: Casa[] = [
   {
     nome: "R7",
     // A moldura dourada em volta do nome era da cor do fundo e sumia.
-    // Escurecido, 4,6.
+    // Escurecido, aparece.
     bg: "#613A00",
     fg: "#FFFFFF",
     logo: "r7.svg",
@@ -1286,11 +1299,11 @@ const CASAS: Casa[] = [
     nome: "Rcasino",
     // Esta quase ficou de fora como "não encontrada": o domínio curto responde
     // 307 e a cadeia passa por um sufixo numerado antes de chegar à casa viva,
-    // que serve versão em português. Seguir o redirecionamento até ao fim foi
-    // o que a achou.
+    // que serve versão em português. Seguir o redirecionamento até o fim foi o
+    // que a achou.
     //
     // Arte branca (65,5%) com azul de acento (34,5%). Sobre o próprio azul o
-    // branco lê-se a 4,25, abaixo do mínimo; quase-preto dá 19,90 e 4,68.
+    // branco ficava abaixo do mínimo; este quase-preto separa os dois.
     bg: "#020A13",
     fg: "#FFFFFF",
     logo: "rcasino.svg",
@@ -1298,9 +1311,10 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Rei do Pitaco",
-    // A logo vem num degradê prateado, não em branco: no roxo do registro dava
-    // 2,7 e ficava embaçada. Neste roxo quase preto vai a 4,7 — o prateado
-    // não passa de 5,2 sobre fundo escuro nenhum.
+    // A logo vem num degradê prateado, não em branco: no roxo do registro
+    // ficava embaçada. Neste roxo quase preto ela aparece, e escurecer mais
+    // não ajudaria — o prateado tem teto sobre fundo escuro, e este fundo já
+    // está perto dele.
     bg: "#0E0626",
     fg: "#FFFFFF",
     logo: "rei-do-pitaco.svg",
@@ -1309,7 +1323,8 @@ const CASAS: Casa[] = [
   {
     nome: "Seguro",
     // Dourado sobre o mesmo dourado: a logo sumia inteira. Escurecido, o
-    // dourado dá 7,6 e o verde do símbolo 4,1.
+    // dourado se lê; o verde do símbolo fica abaixo do chão, e é o ponto
+    // fraco conhecido desta arte.
     bg: "#1A1302",
     fg: "#FFFFFF",
     logo: "seguro.svg",
@@ -1317,7 +1332,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Seu Bet",
-    // Verde sobre o mesmo verde comia metade da logo. Escurecido, 4,6.
+    // Verde sobre o mesmo verde comia metade da logo. Escurecido, aparece inteira.
     bg: "#003317",
     fg: "#FFFFFF",
     alias: ["SeuBet"],
@@ -1366,14 +1381,14 @@ const CASAS: Casa[] = [
     nome: "Superboom",
     // A ÚNICA casa do registro cujo fundo não vem da marca, e fica dito
     // porquê: a arte dela é o letreiro em branco puro — 100% dos pixels
-    // opacos —, portanto não há cor de marca dentro do arquivo, e o sítio
+    // opacos —, portanto não há cor de marca dentro do arquivo, e o site
     // pede que robôs de leitura automática não o leiam, portanto também não
     // se vai buscar lá.
     //
     // Enquanto era pílula de monograma isto bloqueava a casa inteira: sem
     // cor, não há fundo. Com a arte, deixou de bloquear — letreiro branco
-    // sobre neutro escuro lê-se a 17,93. Se um dia aparecer a cor da casa,
-    // é trocar este neutro por ela.
+    // se lê sobre neutro escuro. Se um dia aparecer a cor da casa, é trocar
+    // este neutro por ela.
     bg: "#121722",
     fg: "#FFFFFF",
     logo: "superboom.webp",
@@ -1381,8 +1396,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Suprema",
-    // Fica no verde da marca: a logo da Suprema é preta, não negativa, e aqui
-    // dá 5,8.
+    // Fica no verde da marca: a logo da Suprema é preta, não negativa, e se lê nele.
     bg: "#009D1F",
     fg: "#16131F",
     logo: "suprema.svg",
@@ -1397,7 +1411,8 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Ultra",
-    // Laranja um tom mais fechado: leva a logo branca de 3,5 a 4,6.
+    // Laranja um tom mais fechado: no tom aberto a logo branca ficava abaixo
+    // do mínimo.
     bg: "#CC3100",
     fg: "#FFFFFF",
     logo: "ultra.svg",
@@ -1418,14 +1433,14 @@ const CASAS: Casa[] = [
     nome: "Vbet",
     // Trocada a arte, como na KTO: a nossa era um traço automático de 32
     // caminhos, cada um no seu tom — e um dos tons nem era magenta, era um
-    // quase-preto. A casa publica um vetor de seis caminhos
-    // num magenta só, #D80D83. A mão deixou de sair borrada.
+    // quase-preto. A casa publica um vetor de seis caminhos num magenta só,
+    // #D80D83. A mão deixou de sair borrada.
     //
-    // Magenta sobre o mesmo magenta dava 1,0 e a pílula ficava vazia; o
-    // quase-preto que veio depois só chegou a 4,1. Este magenta tem teto de
-    // 4,9 contra QUALQUER cor — é a luminância dele que manda —, e o branco é
-    // onde esse teto está. Daí o branco puro, e não um tom escolhido: aqui
-    // não há margem para gastar.
+    // Magenta sobre o mesmo magenta não dava contraste nenhum e a pílula
+    // ficava vazia; o quase-preto que veio depois também não chegou ao
+    // mínimo. Este magenta tem teto baixo contra QUALQUER cor — é a
+    // luminância dele que manda —, e o branco é onde esse teto está. Daí o
+    // branco puro, e não um tom escolhido: aqui não há margem para gastar.
     //
     // A casa tem negativa branca, mas só a publica a 2% de opacidade, como
     // marca de água de uma página de erro 403. Não serve de fonte.
@@ -1442,9 +1457,9 @@ const CASAS: Casa[] = [
     // velvet.bet está marcado como malicioso na máquina do dono, e não foi
     // tocado.
     //
-    // A arte é recorte de tela com o preto do sítio pintado dentro; o fundo
-    // era liso, foi recortado e a tinta aparada. Verde escurecido 74%: o
-    // branco dá 12,04 e o verde 6,89.
+    // A arte é recorte de tela com o preto do site pintado dentro; o fundo
+    // era liso, foi recortado e a tinta aparada. Verde escurecido 74%, para o
+    // branco e o verde do letreiro se separarem dele.
     bg: "#113F12",
     fg: "#FFFFFF",
     logo: "velvet.webp",
@@ -1452,7 +1467,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Vera",
-    // Verde sobre verde: sumia inteira. Escurecido, 4,8.
+    // Verde sobre verde: sumia inteira. Escurecido, aparece.
     bg: "#005721",
     fg: "#FFFFFF",
     logo: "vera.svg",
@@ -1460,7 +1475,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Versus",
-    // Ciano sobre ciano: 1,0. Escurecido, 4,7.
+    // Ciano sobre ciano: contraste nenhum, a logo sumia. Escurecido, aparece.
     bg: "#00705F",
     fg: "#FFFFFF",
     logo: "versus.svg",
@@ -1468,7 +1483,7 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Viva",
-    // O ".BET" é laranja e o fundo era o mesmo laranja. Escurecido, 4,5.
+    // O ".BET" é laranja e o fundo era o mesmo laranja. Escurecido, aparece.
     bg: "#5B2800",
     fg: "#FFFFFF",
     logo: "viva.svg",
@@ -1476,8 +1491,9 @@ const CASAS: Casa[] = [
   },
   {
     nome: "Vupi",
-    // Logo branca sobre o lilás claro da marca: 2,2. Num lilás mais fechado,
-    // 4,8 — foi o suficiente, sem precisar escurecer até o quase preto.
+    // Logo branca sobre o lilás claro da marca não se lia. Num lilás mais
+    // fechado ela se lê — foi o suficiente, sem precisar escurecer até o
+    // quase preto.
     bg: "#904DD4",
     fg: "#FFFFFF",
     logo: "vupi.svg",
@@ -1486,9 +1502,9 @@ const CASAS: Casa[] = [
   {
     nome: "Warrior",
     // Trocada pela negativa branca que a própria casa publica: a colorida vinha
-    // em cinza médio e não passava de 3,6 sobre fundo escuro nenhum. O branco
-    // sobre o laranja da marca (#FF3900) ainda dá só 3,6 — neste laranja 7,5%
-    // mais escuro chega a 4,8.
+    // em cinza médio e não chegava ao mínimo sobre fundo escuro nenhum. O
+    // branco sobre o laranja da marca (#FF3900) também ficava curto — neste
+    // laranja 7,5% mais escuro ele chega.
     bg: "#D93000",
     fg: "#FFFFFF",
     logo: "warrior.svg",
@@ -1497,8 +1513,9 @@ const CASAS: Casa[] = [
   {
     nome: "ZeroUm",
     // Metade da logo é o vermelho da marca e o fundo era esse vermelho: só o
-    // branco aparecia. Escurecido, o vermelho dá 3,5 — seu teto é 3,6 — e o
-    // branco 20,3. Sobre branco o problema inverteria.
+    // branco aparecia. Escurecido, o vermelho aparece, mas o teto dele fica
+    // abaixo do mínimo contra qualquer fundo; o branco se lê. Sobre branco o
+    // problema inverteria.
     bg: "#160006",
     fg: "#FFFFFF",
     logo: "zero-um.svg",
