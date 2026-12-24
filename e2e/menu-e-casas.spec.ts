@@ -82,9 +82,13 @@ test("a casa com logo tem nome para o leitor de tela", async ({ page }) => {
  * refaz a fórmula do código não prova fórmula nenhuma. O que se cobra aqui é o
  * resultado — quanto a arte mede na tela, nas duas faixas.
  *
- * A Bravo serve de régua porque é uma das cinco artes acima de 8:1 (11,1:1) e
+ * A Bravo serve de régua porque é uma das SETE artes acima de 8:1 (11,1:1) e
  * está no mock, em `src/lib/data.ts`. Sem ela na origem a varredura não acharia
  * logo nenhuma e passaria verde sem medir — daí a cerca do `toBeTruthy`.
+ *
+ * Até a #605 dizia-se aqui "cinco": cinco é a contagem acima de 9:1, e o
+ * registro cresceu desde então. Contadas hoje sobre os 131 `logoRatio`: acima
+ * de 8:1 são Cloudbet, Aposta Ganha, Bravo, Viva, Esportiva, Campeon e Donos.
  */
 test("logo comprida ganha altura na tela larga e não alarga no celular", async ({
   page,
@@ -93,17 +97,20 @@ test("logo comprida ganha altura na tela larga e não alarga no celular", async 
   const logo = page.locator('img[src*="bravo"]').first();
   await expect(logo).toHaveCount(1);
 
-  // Tela larga (o padrão do projeto é 1280): acima de `md`, a arte comprida
-  // cede largura do teto até chegar ao piso de altura. Antes da #554 saía com
-  // 6px e o nome da casa era uma mancha.
+  // Tela larga (o padrão do projeto é 1280): de `sm:` (640px) para cima a arte
+  // comprida cede largura do teto até chegar ao piso de altura. Era `md:` até
+  // a #605, que baixou o degrau. Antes da #554 saía com 6px e o nome da casa
+  // era uma mancha.
   const larga = await logo.boundingBox();
   expect(larga, "a logo da Bravo não entrou na tela").toBeTruthy();
   expect(larga?.height ?? 0).toBeGreaterThanOrEqual(10);
   expect(larga?.width ?? 0).toBeGreaterThan(64);
 
   // Celular: o teto de 64px volta a valer. Ali a pílula divide a linha com o
-  // nome do jogo, que já é cortado a 375px — alargar a pílula tirava-lhe mais
-  // 64px e trocava uma logo pequena por um jogo que não se lê (#605).
+  // nome do jogo, e alargá-la tira largura a ele — a 375px sobrariam 109px
+  // para um nome cujo mais curto pede 126. O nome já não é CORTADO desde a
+  // #605: abaixo de `sm:` ele quebra em até duas linhas. O que se evita aqui
+  // é dar uma segunda linha a todo cartão por causa de 11 casas.
   await page.setViewportSize({ width: 375, height: 812 });
   await expect
     .poll(async () => (await logo.boundingBox())?.width ?? 0)
