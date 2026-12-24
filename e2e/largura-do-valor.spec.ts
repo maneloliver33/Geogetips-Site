@@ -46,7 +46,17 @@ import { ROTA } from "./rotas";
  */
 const UNIDADE_NO_TETO = "9999999";
 
-/** A moeda mais larga das 37: três letras, e o `M` é o glifo mais largo da fonte. */
+/**
+ * A moeda mais larga das 37, medida: 7,6090 em contra 7,5770 da NOK, logo a
+ * seguir. Três letras, espaço duro e duas casas, e entre as letras o `M` é a
+ * mais larga (0,791 em).
+ *
+ * Mais larga entre as LETRAS, e não da fonte: na `LARGURA_DO_GLIFO` o `M` é o
+ * 4.º de 49, atrás do `₩` (1,0361), do `%` (0,871) e do `₪` (0,8523). O
+ * `LARGURA_DESCONHECIDA` existe justamente por ser o maior da tabela — o do
+ * `₩`. A conclusão estava certa; a razão escrita era de outro campeonato
+ * (#552).
+ */
 const MOEDA_LARGA = "MYR";
 
 /** O tamanho em que as larguras abaixo foram medidas: o `text-2xl` do degrau do meio. */
