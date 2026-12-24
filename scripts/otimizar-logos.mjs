@@ -91,7 +91,7 @@ if (arquivos.length === 0) {
 
 const medidas = medirAPasta(arquivos);
 
-// Antes de qualquer outra coisa, e nos dois modos. Um ficheiro que não é UTF-8
+// Antes de qualquer outra coisa, e nos dois modos. Um arquivo que não é UTF-8
 // sai da leitura com `U+FFFD` no lugar do byte mau; gravá-lo assim perde o
 // original e deixa a passagem seguinte verde sobre o estrago. Então não se
 // grava nada enquanto houver um (#599).

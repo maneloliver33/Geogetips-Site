@@ -486,7 +486,7 @@ const CASAS: Casa[] = [
     // monograma já não se usa aqui, mas a correção ficou e a regra é da
     // função, não da entrada.
     //
-    // A arte veio do dono do projeto como recorte de ecrã, com o fundo escuro
+    // A arte veio do dono do projeto como recorte de tela, com o fundo escuro
     // do sítio pintado dentro. Esse fundo era liso (#1E1E1E), por isso foi
     // recortado por distância de cor e a tinta aparada — 70% dos pixels
     // saíram, e o que ficou tem borda limpa.
@@ -981,7 +981,7 @@ const CASAS: Casa[] = [
     // A arte veio de jogou.io, cujo `robots.txt` tem 24 bytes e permite tudo
     // (conferido antes de se usar byte nenhum). É melhor do que a que o dono
     // tinha enviado: 600x150 com fundo transparente, contra um recorte de
-    // ecrã de 187x71 com fundo branco pintado dentro.
+    // tela de 187x71 com fundo branco pintado dentro.
     bg: "#1F0005",
     fg: "#FFFFFF",
     logo: "jogou.webp",
@@ -1442,7 +1442,7 @@ const CASAS: Casa[] = [
     // velvet.bet está marcado como malicioso na máquina do dono, e não foi
     // tocado.
     //
-    // A arte é recorte de ecrã com o preto do sítio pintado dentro; o fundo
+    // A arte é recorte de tela com o preto do sítio pintado dentro; o fundo
     // era liso, foi recortado e a tinta aparada. Verde escurecido 74%: o
     // branco dá 12,04 e o verde 6,89.
     bg: "#113F12",
@@ -1613,7 +1613,7 @@ const LARGURA_MAX_LOGO = 64;
  *
  * O piso cede do teto o que for preciso para a altura chegar a
  * `ALTURA_MIN_LOGO`. Para a Cloudbet isso é 121px de largura — quase o dobro
- * dos 64px. Mede-se em 16 casas; as oito mais compridas é que mudam de facto,
+ * dos 64px. Mede-se em 16 casas; as oito mais compridas é que mudam de fato,
  * as outras ganham 1 a 3px de largura e já estavam nos 10px.
  *
  * ## Por que o telefone fica de fora

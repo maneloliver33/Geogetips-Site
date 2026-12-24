@@ -171,7 +171,7 @@ const ADMS = {
  *
  * Em inglês as duas formas de `contagem(d.pendentes, ..., idioma)` são a mesma palavra,
  * porque "pending" não flexiona. Em português flexionam — é o mesmo que
- * a secção "Pending" de `estatisticas.ts` registra —, e a frase que dizia
+ * a seção "Pending" de `estatisticas.ts` registra —, e a frase que dizia
  * "1 pendentes" na suíte de
  * tela antes da #180 não pode voltar por esta porta.
  *

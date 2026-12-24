@@ -117,6 +117,15 @@ jobs:
       - name: Logos otimizadas
         run: npm run checar:logos
 
+      # Os comentários deste repositório estão em português do Brasil, que é o
+      # do dono do projeto e o do site. A norma europeia entrou pelos PRs de
+      # quem escreve, e chegou a 156 ocorrências em 36 arquivos antes de alguém
+      # medir — `arquivo` e `ficheiro` a nomear a mesma coisa no mesmo
+      # repositório. A trava é lista de formas, não contagem de prosa: não tem
+      # número para apodrecer (#589).
+      - name: Norma dos comentários
+        run: npm run checar:norma
+
       # As regras de número: ROI com pendentes e anuladas dentro, taxa de
       # acerto com elas fora, VOID, fuso de São Paulo, ordem do feed. A
       # cobertura tem limite mínimo configurado no vitest.config.mts e falha

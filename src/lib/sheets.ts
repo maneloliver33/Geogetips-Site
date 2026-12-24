@@ -66,7 +66,7 @@ export {
  *
  * ## Recusar e voltar ao padrão, e não estourar
  *
- * `enderecoDoSite` estoura, e lá está certo: endereço errado vira canónico
+ * `enderecoDoSite` estoura, e lá está certo: endereço errado vira canônico
  * errado indexado. Aqui o padrão é a planilha que o site **publica**
  * (`ID_DA_PLANILHA`), então recusar o valor torto deixa o site mostrando dado
  * verdadeiro, da planilha que o visitante pode conferir. Estourar derrubaria o

@@ -142,7 +142,7 @@ const sinaisDaEntrada = (entrada: string) =>
  * entrada fixa, e a lista de condicionais saiu vazia — três provas vermelhas de
  * uma vez, o que é o comportamento certo de uma trava que lê fonte como texto.
  *
- * A junção usa **recuo**, que é o que o formatador de facto mexe: a entrada fica
+ * A junção usa **recuo**, que é o que o formatador de fato mexe: a entrada fica
  * no recuo mínimo do corpo, e tudo mais fundo é continuação dela. O mínimo é medido
  * no próprio corpo, e não é constante, porque o recuo varia com o aninhamento da
  * lista — a razão pela qual o `trimStart` do classificador já existia.
@@ -325,7 +325,7 @@ describe("o classificador de entradas, com entrada fabricada", () => {
 
   it("entrada com dois itens aninhados entrega as duas chaves (#501)", () => {
     // A forma que a primeira versão da #501 lia pela metade, copiada do que o
-    // Biome de facto produz quando a condicional ganha um segundo item. Lida só
+    // Biome de fato produz quando a condicional ganha um segundo item. Lida só
     // a primeira chave, `termos` sumia de `chaves`, de `condicionais` e de
     // `naoLidos` ao mesmo tempo — e `termos` está no sitemap, então a trava
     // "rota atrás de bandeira fica fora do sitemap" passava calada.

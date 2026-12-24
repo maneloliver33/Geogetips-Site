@@ -12,7 +12,7 @@ import {
  * A conta de contraste que o site usa para decidir desenho (#568).
  *
  * Não é a única cópia da fórmula no repositório — o módulo nomeia as outras e
- * diz por que cada uma fica, e a trava no fim deste ficheiro mantém essa lista
+ * diz por que cada uma fica, e a trava no fim deste arquivo mantém essa lista
  * honesta. O preço de haver cópias é divergirem, então aqui os valores de
  * referência são os **canônicos da WCAG**, não números que
  * saíram desta implementação: `#767676` sobre branco é o cinza mais claro que
@@ -168,7 +168,7 @@ describe("a superfície contra a qual a pílula clara é medida", () => {
  * a única que **importa** `razaoDeContraste` daqui e mesmo assim mantém a sua.
  *
  * Por isso o docblock deixou de contar. Esta trava varre `src`, `e2e` e
- * `scripts` à procura do ponto de corte da WCAG e confere as duas direcções
+ * `scripts` à procura do ponto de corte da WCAG e confere as duas direções
  * contra o que o docblock do módulo cita: cópia que ele não cita reprova, e
  * caminho que ele cita sem ter a fórmula reprova também. Fora da comparação
  * fica só o próprio módulo, que é medido e nunca precisa de se citar.
@@ -177,13 +177,13 @@ describe("a superfície contra a qual a pílula clara é medida", () => {
  * se mede. Mas a lista a que o motivo está preso deixa de poder estar errada.
  */
 describe("as cópias da fórmula, contra o que o docblock cita (#582)", () => {
-  // Montado por pedaços de propósito. Escrito inteiro, este ficheiro passava a
+  // Montado por pedaços de propósito. Escrito inteiro, este arquivo passava a
   // ser ele próprio uma cópia aos olhos da varredura, e a trava exigia uma
   // linha no docblock para si mesma.
   const MARCADOR = ["0", "03928"].join(".");
   const MODULO = "src/lib/contraste.ts";
 
-  /** Os ficheiros que têm a fórmula, medidos agora. */
+  /** Os arquivos que têm a fórmula, medidos agora. */
   function copias(): string[] {
     const achados: string[] = [];
     for (const pasta of ["src", "e2e", "scripts"]) {
@@ -208,7 +208,7 @@ describe("as cópias da fórmula, contra o que o docblock cita (#582)", () => {
    * Não lê marcador de lista, de propósito. A primeira versão disto exigia a
    * forma `` * - `caminho` ``, e esta casa escreve o mesmo marcador de pelo
    * menos três maneiras que o Biome aceita e não normaliza: com o caminho em
-   * negrito (17 ficheiros, entre eles `src/lib/padroes.test.ts`, que é o
+   * negrito (17 arquivos, entre eles `src/lib/padroes.test.ts`, que é o
    * docblock de outra trava de lista), com recuo de três espaços
    * (`src/lib/cores.ts`) e a desta aqui. Presa à pontuação, a trava reprovava
    * "cópia que o docblock não cita" com a linha lá escrita, e quem recebesse
@@ -225,7 +225,7 @@ describe("as cópias da fórmula, contra o que o docblock cita (#582)", () => {
 
   it("vê o caminho em qualquer das formas de marcador que a casa escreve", () => {
     // Medidas no repositório, não inventadas: a segunda forma está em 17
-    // ficheiros e a terceira no `cores.ts`. Enquanto isto não existia, as duas
+    // arquivos e a terceira no `cores.ts`. Enquanto isto não existia, as duas
     // eram cegas, e a queixa saía a apontar uma cópia por nomear que lá estava.
     const formas = [
       " * - `src/lib/alvo.ts` o motivo dela;",
@@ -257,10 +257,10 @@ describe("as cópias da fórmula, contra o que o docblock cita (#582)", () => {
     ).toBeGreaterThan(2);
   });
 
-  // As duas direcções ficam em contas separadas de propósito: são dois defeitos
+  // As duas direções ficam em contas separadas de propósito: são dois defeitos
   // diferentes, com conserto diferente, e numa só afirmação davam a mesma
   // mensagem. Isto não impede ninguém de enfraquecer a conta — nenhum teste
-  // nota isso de si mesmo —, mas põe cada direcção num nome que se vê no diff.
+  // nota isso de si mesmo —, mas põe cada direção num nome que se vê no diff.
   it("toda cópia que existe está citada no docblock", () => {
     const citados = citadosEm(docblockDoModulo());
     const semCitacao = copias()
@@ -276,7 +276,7 @@ describe("as cópias da fórmula, contra o que o docblock cita (#582)", () => {
       (caminho) => !medidas.includes(caminho)
     );
 
-    expect(orfaos, "o docblock do módulo cita ficheiro que já não tem a fórmula").toEqual(
+    expect(orfaos, "o docblock do módulo cita arquivo que já não tem a fórmula").toEqual(
       []
     );
   });

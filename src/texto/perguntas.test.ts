@@ -208,7 +208,7 @@ describe("o que esta tela cita de outras", () => {
     { id: "como-entrar", paragrafo: 0, alvo: "canal" },
   ] as const;
 
-  it("cada resposta que cita outra tela usa as palavras que ela de facto tem", () => {
+  it("cada resposta que cita outra tela usa as palavras que ela de fato tem", () => {
     const canal = `@${TELEGRAM_URL.split("/").pop()}`;
 
     for (const { idioma, texto, quadro, selo } of IDIOMAS_DO_FAQ) {

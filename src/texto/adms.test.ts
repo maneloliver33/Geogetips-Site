@@ -150,7 +150,7 @@ describe("texto dos adms", () => {
       expect(ADMS_PT.cartao.fatia(3, rotulo)).toBe(`3 ${plural}`);
     }
 
-    // E os quatro rótulos do dicionário são exactamente esses quatro: a prova
+    // E os quatro rótulos do dicionário são exatamente esses quatro: a prova
     // acima seria verdadeira sobre palavras que o site não escreve.
     expect(Object.values(ADMS_PT.cartao.fatias)).toEqual([
       "green",

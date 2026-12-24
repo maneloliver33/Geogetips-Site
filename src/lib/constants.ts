@@ -109,7 +109,7 @@ export const BEGAMBLEAWARE_URL = "https://www.begambleaware.org";
  *
  * É o par do `BEGAMBLEAWARE_URL` acima, e o mesmo serviço que o rodapé em
  * português nomeia desde a #474. Não substitui nenhum dos dois: cada idioma
- * aponta para quem de facto atende quem o lê — o `116 123` do Samaritans não
+ * aponta para quem de fato atende quem o lê — o `116 123` do Samaritans não
  * disca do Brasil, e o 188 do CVV não disca de Londres.
  *
  * Conferido por `curl` em 14/12/2026: responde 200, como os outros dois.

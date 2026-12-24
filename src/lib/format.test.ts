@@ -1522,13 +1522,13 @@ describe("o furo da rosca", () => {
   const emPx = (texto: string) => larguraDoValorEm(texto) * FONTE;
   // O canto da cadeia é o ponto que mais se afasta do centro: meia largura para
   // o lado, e a tinta para cima. É ele que tem de caber no raio, e não a largura
-  // contra o diâmetro — medir contra o diâmetro daria tecto a mais, porque o
+  // contra o diâmetro — medir contra o diâmetro daria teto a mais, porque o
   // número não está na linha mais larga do furo.
   const cantoDe = (texto: string) =>
     Math.hypot(emPx(texto) / 2, FURO_DA_ROSCA.tintaAcimaDoCentroPx);
 
-  it("seis dígitos cabem e sete não — o tecto é 999 999 apostas", () => {
-    // As duas pontas do tecto, e não só uma. Só "cabe" deixaria passar uma rosca
+  it("seis dígitos cabem e sete não — o teto é 999 999 apostas", () => {
+    // As duas pontas do teto, e não só uma. Só "cabe" deixaria passar uma rosca
     // encolhida; só "não cabe" deixaria passar uma fonte diminuída. Com as duas,
     // mexer na geometria ou no tamanho da fonte acende um dos lados.
     expect(
@@ -1538,13 +1538,13 @@ describe("o furo da rosca", () => {
 
     expect(
       cantoDe("1,234,567"),
-      "sete dígitos passaram a caber: o tecto escrito em `stats/page.tsx` ficou desactualizado"
+      "sete dígitos passaram a caber: o teto escrito em `stats/page.tsx` ficou desatualizado"
     ).toBeGreaterThan(FURO_DA_ROSCA.raioInternoPx);
   });
 
   it("a contagem de hoje cabe com folga, e a folga está escrita", () => {
     // 10 249 era a contagem no site no ar em 17/12/2026. Não é cerca contra o
-    // mundo mudar — a contagem cresce, e deve —, é o registo de onde estávamos
+    // mundo mudar — a contagem cresce, e deve —, é o registro de onde estávamos
     // quando a medição foi feita, com a folga que tínhamos.
     const folga = FURO_DA_ROSCA.raioInternoPx - cantoDe("10,249");
     expect(folga).toBeGreaterThan(10);
@@ -1554,7 +1554,7 @@ describe("o furo da rosca", () => {
   it("a largura útil é a corda, e não o diâmetro", () => {
     // Controlo contra o erro que eu quase cometi: usar o diâmetro do furo
     // (105 px) em vez da corda à altura da tinta daria 8 px a mais de espaço, e
-    // o tecto subiria para sete dígitos.
+    // o teto subiria para sete dígitos.
     expect(LARGURA_UTIL_DO_FURO_PX).toBeLessThan(2 * FURO_DA_ROSCA.raioInternoPx);
     expect(+LARGURA_UTIL_DO_FURO_PX.toFixed(2)).toBe(96.97);
   });

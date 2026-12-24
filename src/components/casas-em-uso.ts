@@ -1,5 +1,5 @@
 /**
- * As casas que a operação de facto usa, medidas na planilha ao vivo.
+ * As casas que a operação de fato usa, medidas na planilha ao vivo.
  *
  * ## Por que existe (#564)
  *
@@ -39,7 +39,7 @@
  * "Br365" e "BR365" estão as duas aqui, e "Versus" e "versus" também, porque é
  * o que a planilha escreve. `chaveDeCasa` tira caixa e espaço, então as duas
  * caem na mesma chave e resolvem na mesma entrada do registro — foi para isso
- * que a #289 a escreveu. Juntá-las aqui esconderia o que a planilha de facto
+ * que a #289 a escreveu. Juntá-las aqui esconderia o que a planilha de fato
  * tem.
  */
 export const MEDIDO_EM = "22/12/2026";

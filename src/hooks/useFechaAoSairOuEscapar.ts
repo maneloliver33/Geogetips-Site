@@ -27,7 +27,7 @@ import { type RefObject, useEffect, useRef } from "react";
  * uma função escrita no lugar (`() => setAberto(false)`, que é o natural) teria o
  * efeito a desmontar e remontar os dois ouvintes a cada render.
  *
- * Guardar a função numa referência mantém o comportamento exacto de antes e
+ * Guardar a função numa referência mantém o comportamento exato de antes e
  * deixa o chamador escrever o que quiser, sem ter de saber disto. O que se lê no
  * momento do evento é sempre a última função recebida.
  */

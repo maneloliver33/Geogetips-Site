@@ -1,7 +1,7 @@
 /**
  * A comparação entre a bateria que os documentos mandam rodar e a que o CI roda.
  *
- * Quem a corre é o `checar-bateria.mjs`, que lê os ficheiros e decide a saída.
+ * Quem a corre é o `checar-bateria.mjs`, que lê os arquivos e decide a saída.
  * Aqui mora a lógica, que recebe texto e devolve queixas — e é por isso que ela
  * tem teste: a versão anterior não tinha nenhum, e foi assim que o buraco da
  * #580 passou despercebido por um dia inteiro de CI verde.
@@ -72,21 +72,21 @@
  * ## Uma lista, e nenhuma segunda
  *
  * A lista do CI mora num sítio por documento: a cerca que o `DOCUMENTOS`
- * aponta. Segunda lista no mesmo ficheiro é a doença outra vez, e já houve uma:
+ * aponta. Segunda lista no mesmo arquivo é a doença outra vez, e já houve uma:
  * até 23/12/2026 o AGENTS.md tinha, em "O que o CI verifica", uma enumeração
  * em prosa corrida que contava sete dos onze passos do job `verificar` — e
  * entre os quatro que faltavam estava o `checar:bateria`, acrescentado ao CI
  * pelo mesmo commit que criou esta trava (#581).
  *
- * Por isso o `SEM_LISTA` existe: as secções declaradas lá não podem nomear
+ * Por isso o `SEM_LISTA` existe: as seções declaradas lá não podem nomear
  * comando nenhum, e têm de remeter para a lista que vale. Isto apanha comando
- * escrito como comando — `npm ci`, `npm run x`, `npx y`. Uma secção que
+ * escrito como comando — `npm ci`, `npm run x`, `npx y`. Uma seção que
  * descreva os passos por palavras, sem nomear nenhum, passa daqui: é prosa, e
  * prosa não se mede (ver acima). Mas também já não é uma lista que possa
  * contradizer o `ci.yml` nome a nome, que era o defeito.
  *
  * E ela grita quando não sabe ler, em vez de passar. YAML que não analisa,
- * ficheiro sem `jobs`, job sem passo nenhum com comando, `run:` que a varredura
+ * arquivo sem `jobs`, job sem passo nenhum com comando, `run:` que a varredura
  * vê e o parser não, passo de várias linhas, cerca que desapareça, lista que
  * fique vazia: tudo isso é erro em voz alta. Um portão que não distingue "está
  * tudo igual" de "não consegui olhar" dá a senha.
@@ -127,11 +127,11 @@ export const DOCUMENTOS = [
 ];
 
 /**
- * Secções que, de propósito, **não** listam comandos — e remetem para quem os
+ * Seções que, de propósito, **não** listam comandos — e remetem para quem os
  * lista.
  *
  * Ver "Uma lista, e nenhuma segunda", no topo. Entrada nova aqui é para quando
- * aparecer outra secção que descreva o CI sem ser a dona da lista; o `excepto`
+ * aparecer outra seção que descreva o CI sem ser a dona da lista; o `exceto`
  * é para a própria trava poder ser nomeada, que é como o texto diz ao leitor
  * onde reclamar.
  */
@@ -140,7 +140,7 @@ export const SEM_LISTA = [
     arquivo: "AGENTS.md",
     titulo: "## O que o CI verifica",
     remeteA: "4. Antes de abrir o pull request",
-    excepto: ["npm run checar:bateria"],
+    exceto: ["npm run checar:bateria"],
   },
 ];
 
@@ -253,7 +253,7 @@ export function comandosDoCi(yml) {
 }
 
 /**
- * A lista de comandos de uma secção do documento: as linhas `npm …` / `npx …`
+ * A lista de comandos de uma seção do documento: as linhas `npm …` / `npx …`
  * dentro da primeira cerca de código depois do título.
  *
  * Devolve `{ comandos, problemas }`, com `comandos` a `null` quando não deu
@@ -268,15 +268,13 @@ export function comandosDoDocumento(texto, { arquivo, titulo }) {
 
   const inicioTitulo = texto.indexOf(titulo);
   if (inicioTitulo === -1) {
-    return semLista(
-      `${arquivo} não tem a secção "${titulo}" — ela mudou de nome ou saiu`
-    );
+    return semLista(`${arquivo} não tem a seção "${titulo}" — ela mudou de nome ou saiu`);
   }
   // Título repetido faz o `indexOf` escolher por nós, e a escolha pode ser a
-  // cerca errada: lista certa noutro sítio do ficheiro passaria por esta.
+  // cerca errada: lista certa noutro sítio do arquivo passaria por esta.
   if (texto.indexOf(titulo, inicioTitulo + titulo.length) !== -1) {
     return semLista(
-      `${arquivo} tem a secção "${titulo}" mais de uma vez, e eu não sei qual é a que vale`
+      `${arquivo} tem a seção "${titulo}" mais de uma vez, e eu não sei qual é a que vale`
     );
   }
 
@@ -305,22 +303,22 @@ export function comandosDoDocumento(texto, { arquivo, titulo }) {
 const COMANDO = /npm ci\b|npm run [\w:-]+|npx [\w.@/-]+/g;
 
 /**
- * Confere uma secção que, de propósito, não lista comandos.
+ * Confere uma seção que, de propósito, não lista comandos.
  *
- * A secção vai do título até ao `##` seguinte, ou ao fim do ficheiro — que é
+ * A seção vai do título até ao `##` seguinte, ou ao fim do arquivo — que é
  * o alcance de um cabeçalho de nível dois em markdown. Devolve as queixas.
  */
-export function conferirSemLista(texto, { arquivo, titulo, remeteA, excepto }) {
+export function conferirSemLista(texto, { arquivo, titulo, remeteA, exceto }) {
   const problemas = [];
 
   const inicio = texto.indexOf(titulo);
   if (inicio === -1) {
-    problemas.push(`${arquivo} não tem a secção "${titulo}" — ela mudou de nome ou saiu`);
+    problemas.push(`${arquivo} não tem a seção "${titulo}" — ela mudou de nome ou saiu`);
     return problemas;
   }
   if (texto.indexOf(titulo, inicio + titulo.length) !== -1) {
     problemas.push(
-      `${arquivo} tem a secção "${titulo}" mais de uma vez, e eu não sei qual é a que vale`
+      `${arquivo} tem a seção "${titulo}" mais de uma vez, e eu não sei qual é a que vale`
     );
     return problemas;
   }
@@ -328,19 +326,19 @@ export function conferirSemLista(texto, { arquivo, titulo, remeteA, excepto }) {
   const seguinte = texto.indexOf("\n## ", inicio + titulo.length);
   const seccao = texto.slice(inicio, seguinte === -1 ? undefined : seguinte);
 
-  // Secção que não lista nada tem de dizer onde está a lista, ou quem a lê
-  // fica sem saber o que rodar — que é pior do que a lista desactualizada.
+  // Seção que não lista nada tem de dizer onde está a lista, ou quem a lê
+  // fica sem saber o que rodar — que é pior do que a lista desatualizada.
   if (!seccao.includes(remeteA)) {
     problemas.push(
-      `${arquivo}: a secção "${titulo}" deixou de remeter para "${remeteA}", e assim não diz onde está a lista`
+      `${arquivo}: a seção "${titulo}" deixou de remeter para "${remeteA}", e assim não diz onde está a lista`
     );
   }
 
-  const permitidos = new Set(excepto);
+  const permitidos = new Set(exceto);
   for (const achado of new Set(seccao.match(COMANDO) ?? [])) {
     if (permitidos.has(achado)) continue;
     problemas.push(
-      `${arquivo}: a secção "${titulo}" nomeia \`${achado}\`, e ela não é a dona da lista — a lista é a de "${remeteA}"`
+      `${arquivo}: a seção "${titulo}" nomeia \`${achado}\`, e ela não é a dona da lista — a lista é a de "${remeteA}"`
     );
   }
 
@@ -350,7 +348,7 @@ export function conferirSemLista(texto, { arquivo, titulo, remeteA, excepto }) {
 /**
  * A conferência inteira, a partir dos textos.
  *
- * `textos` é um Map de nome de ficheiro para o conteúdo dele, com uma entrada
+ * `textos` é um Map de nome de arquivo para o conteúdo dele, com uma entrada
  * por `DOCUMENTOS` e por `SEM_LISTA`. Devolve as queixas e o que deu para
  * comparar — o CLI é que decide o que fazer com isso.
  */
@@ -358,7 +356,7 @@ export function conferir({ yml, textos }) {
   const { comandos: doCi, problemas } = comandosDoCi(yml);
   const cobrados = doCi.filter((comando) => !DISPENSADOS.has(comando));
 
-  // Queixa-se uma vez por ficheiro em falta, e não uma por papel que ele tem:
+  // Queixa-se uma vez por arquivo em falta, e não uma por papel que ele tem:
   // o AGENTS.md aparece nos dois lados, e reclamar dele duas vezes é ruído.
   const precisos = new Set([
     ...DOCUMENTOS.map(({ arquivo }) => arquivo),
@@ -379,7 +377,7 @@ export function conferir({ yml, textos }) {
     if (lido.comandos) listas.set(documento.arquivo, lido.comandos);
   }
 
-  // A outra metade: secção que não é dona da lista não pode ter uma.
+  // A outra metade: seção que não é dona da lista não pode ter uma.
   for (const configuracao of SEM_LISTA) {
     const texto = textos.get(configuracao.arquivo);
     if (texto === undefined) continue;

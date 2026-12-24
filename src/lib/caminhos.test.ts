@@ -558,7 +558,7 @@ const PENDENTES = [
  *   no layout embutido, `<html><body>{children}</body></html>` pelado
  *   (`builtin/layout.js:14-20`). É a regressão da #128.
  * - **`experimental.globalNotFound`** daria `lang` de rota a tudo que renderiza,
- *   e a documentação oferece-o exactamente para este caso — mas ligar a bandeira
+ *   e a documentação oferece-o exatamente para este caso — mas ligar a bandeira
  *   remove o layout da raiz do `/_not-found` **incondicionalmente**
  *   (`next-app-loader/index.js:341-343`), e nada nela toca o caminho do
  *   `notFound()` dinâmico. O defeito rio acima (vercel/next.js#85446) continua
@@ -607,7 +607,7 @@ const SEM_SAIDA_HOJE: ReadonlyArray<readonly [string, RegExp, string]> = [
  * `<html>` e não uma chamada de `caminho()`"*. Era verdade — até a #444
  * acrescentar o segundo padrão da varredura, `texto…(IDIOMA_PADRAO)`,
  * justamente para alcançar estes casos. Desde então o arquivo tem três leituras
- * que ela vê, e a excepção não desculpava mais nada: continuava escrita, a falar
+ * que ela vê, e a exceção não desculpava mais nada: continuava escrita, a falar
  * de um limite que o projeto já tinha vencido.
  *
  * Fica declarada, em vez de sumir, porque o caso volta a existir no dia em que
@@ -838,14 +838,14 @@ describe("o que o segundo idioma vai cobrar", () => {
 
   it("não guarda alcance que a varredura já alcança", () => {
     // A terceira cerca, e o modelo é a #487, que fechou este mesmo buraco do
-    // lado da sonda de tradução: lista de excepção que ninguém relê vira mentira
+    // lado da sonda de tradução: lista de exceção que ninguém relê vira mentira
     // sobre o que a prova cobre.
     //
     // Esta existe porque aconteceu. `ALCANCE_FORA_DA_VARREDURA` guardou
     // `src/app/layout.tsx` desde a #401, dizendo que o pendente dele não era
     // chamada de `caminho()`. Verdade — e irrelevante desde a #444, que
     // acrescentou o padrão de leitura de dicionário à varredura. O arquivo tem
-    // três dessas leituras, e a excepção ficou lá a desculpar o que já não
+    // três dessas leituras, e a exceção ficou lá a desculpar o que já não
     // precisava de desculpa.
     const medidos = arquivosQueUsamOPadrao();
 
@@ -945,7 +945,7 @@ describe("o que o segundo idioma vai cobrar", () => {
  * Quem mexer no `SLUG` e esquecer aquele arquivo fica verde dos dois lados. E
  * `conformidade-na-tela` também não pega, por um motivo preciso: **o 404 desenha
  * o rodapé**. Vinha do layout da raiz até a #511; hoje é uma linha escrita no
- * próprio `src/app/not-found.tsx`. O facto que esta trava precisa continua de
+ * próprio `src/app/not-found.tsx`. O fato que esta trava precisa continua de
  * pé, mas por decisão daquele arquivo, e não por herança — tirar o rodapé de lá
  * tornaria esta explicação falsa.
  *

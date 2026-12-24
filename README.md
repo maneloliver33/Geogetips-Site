@@ -225,6 +225,7 @@ npm run checar:conformidade # as frases de conformidade, num lugar só
 npm run checar:gerado       # favicon.ico gerado depois da última mudança na marca
 npm run checar:contraste    # as artes de casa contra o chão de 4,5:1
 npm run checar:logos        # os vetores de casa, no estado do otimizador
+npm run checar:norma        # os comentários na norma brasileira
 npm run checar:bateria      # esta lista contra o ci.yml
 npm run morto               # código sem uso (Knip)
 npm run e2e                 # telas, contra o build de produção (Playwright, 1 worker)

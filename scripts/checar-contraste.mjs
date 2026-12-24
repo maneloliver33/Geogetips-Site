@@ -18,13 +18,13 @@
  * escondiam falhas reais. Cada regra abaixo está aqui porque a sua ausência
  * produziu um número errado que parecia certo.
  *
- * **Largura fixa de 512 px para vetor.** Ao tamanho de desenho o mesmo ficheiro
+ * **Largura fixa de 512 px para vetor.** Ao tamanho de desenho o mesmo arquivo
  * mexe até 0,83 entre 1x e 12x; acima de ~4x assenta. Medir ao tamanho real
  * daria uma resposta por tamanho de tela, e nenhuma delas seria a resposta.
  *
  * **Bitmap mede-se ao tamanho que tem.** As quinze `webp` já são uma grelha de
  * pixels fixa: ampliá-las a 512 não acrescenta informação nenhuma, só
- * interpolação — inventaria antialias que o ficheiro não tem. A razão da régua
+ * interpolação — inventaria antialias que o arquivo não tem. A razão da régua
  * de 512 é a rasterização do vetor, que não se aplica aqui. Medi as duas
  * maneiras antes de decidir, e a diferença está registada no PR.
  *
@@ -49,11 +49,11 @@
  * tinta. Por isso as cores a menos de 24 de distância do `bg` saem da
  * conta, e as fatias dos 5% passam a ser calculadas sobre a TINTA, não sobre
  * todos os pixels opacos: o que o olho vê é a marca, e um detalhe com 4% do
- * ficheiro é 8% do que se vê quando metade do ficheiro é plano.
+ * arquivo é 8% do que se vê quando metade do arquivo é plano.
  *
  * Tirar cores só pode SUBIR o melhor contraste, nunca descer — as que saem
  * estão coladas ao fundo, portanto perto de 1. O efeito real é no corte dos
- * 5%, que promove detalhe pequeno. É a intenção: se metade do ficheiro é
+ * 5%, que promove detalhe pequeno. É a intenção: se metade do arquivo é
  * plano, a outra metade é a marca inteira. Arte que se funda POR COMPLETO no
  * fundo não passa por aqui — fica sem tinta nenhuma, e isso é reprovação
  * explícita, não silêncio.
@@ -72,7 +72,7 @@
  *
  * ## PORQUE É UM SCRIPT E NÃO UM TESTE DE UNIDADE
  *
- * Rasterizar 131 ficheiros com o `sharp` custa segundos, e o `npm run teste`
+ * Rasterizar 131 arquivos com o `sharp` custa segundos, e o `npm run teste`
  * corre a cada edição. O projeto já separa assim o que é caro: `checar:cores`,
  * `checar:conformidade` e `checar:gerado` são todos portões à parte, e o CI
  * roda-os na mesma. O tempo medido está no PR.
@@ -125,9 +125,9 @@ const hex2rgb = (h) => [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 1
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 /**
- * As cores substanciais de um ficheiro de arte, da mais pesada para a menos.
+ * As cores substanciais de um arquivo de arte, da mais pesada para a menos.
  *
- * Devolve `[]` quando o ficheiro não tem pixel opaco nenhum — caso que quem
+ * Devolve `[]` quando o arquivo não tem pixel opaco nenhum — caso que quem
  * chama trata como falha de leitura, nunca como "arte sem cor".
  */
 async function coresDaArte(arquivo) {
@@ -136,7 +136,7 @@ async function coresDaArte(arquivo) {
 
   if (arquivo.endsWith(".svg")) {
     // O viewBox é a proporção real da arte, e pode divergir do width/height do
-    // ficheiro. Sem ele o Safari recorta a logo no site, e aqui a medição não
+    // arquivo. Sem ele o Safari recorta a logo no site, e aqui a medição não
     // saberia a que altura rasterizar: as duas coisas são a mesma exigência.
     const vb =
       /viewBox="\s*([-\d.eE]+)[ ,]+([-\d.eE]+)[ ,]+([-\d.eE]+)[ ,]+([-\d.eE]+)/.exec(

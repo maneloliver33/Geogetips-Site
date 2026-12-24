@@ -88,7 +88,7 @@
  * é um conjunto fechado do qual o código escolhe. Mesma forma de tipo, naturezas
  * opostas: uma é texto, a outra é código.
  *
- * O ramo abaixo trata a **única forma que o projeto de facto tem** — o objeto
+ * O ramo abaixo trata a **única forma que o projeto de fato tem** — o objeto
  * com `forte` —, alargando só essa chave e deixando o resto intacto. Não é uma
  * regra geral sobre uniões, de propósito: no dia em que houver outra chave de
  * código dentro de um objeto de texto, que ela prove o seu caso.

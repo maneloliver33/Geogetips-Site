@@ -302,7 +302,7 @@ describe("o índice de casas, e as grafias que chegam até ele (#163)", () => {
  * O vão entre o que a operação usa e o que o site sabe desenhar (#564).
  *
  * O registro diz quais casas têm pílula. `casas-em-uso.ts` diz quais a
- * operação de facto usa, datilografadas da planilha ao vivo. Cruzar as duas é
+ * operação de fato usa, datilografadas da planilha ao vivo. Cruzar as duas é
  * a única coisa que acusa a casa nova sem arte — porque a pílula de reserva
  * faz o certo em silêncio, e silêncio não vira teste vermelho sozinho.
  *
@@ -411,7 +411,7 @@ describe("a pílula de monograma, para casa sem arquivo de logo (#553)", () => {
   /**
    * Luminância relativa, WCAG 2.x — a mesma fórmula do ajudante do e2e.
    *
-   * Cópia, e não o `razaoDeContraste` que este ficheiro importa no topo: a
+   * Cópia, e não o `razaoDeContraste` que este arquivo importa no topo: a
    * conta aqui é sobre RGB já composto, que aquela API não aceita, e medir o
    * módulo com a conta do módulo não mediria nada. O docblock de
    * `src/lib/contraste.ts` enumera as cópias todas e o motivo de cada uma, e

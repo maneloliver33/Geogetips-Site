@@ -241,11 +241,11 @@ describe("o que o glossário afirma sobre estas páginas (#455)", () => {
     //
     // No dia em que a #451 responder e o `JURIDICO_PT` entrar, esta prova fica
     // vermelha — e é isso que se quer, porque o parágrafo do glossário passa a
-    // estar desactualizado no mesmo instante.
+    // estar desatualizado no mesmo instante.
     const fonte = readFileSync("src/texto/juridico.ts", "utf8");
     expect(
       /export const JURIDICO_PT\b/.test(fonte),
-      "entrou um `JURIDICO_PT`: actualize o parágrafo do `GLOSSARIO.md` sobre a #451"
+      "entrou um `JURIDICO_PT`: atualize o parágrafo do `GLOSSARIO.md` sobre a #451"
     ).toBe(false);
 
     expect(GLOSSARIO, "o parágrafo deixou de nomear a #451 como o que falta").toMatch(
