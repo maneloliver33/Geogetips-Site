@@ -19,7 +19,7 @@ import { APOSTAS_MEDIDAS, CASAS_EM_USO, SEM_PILULA_ACEITAS } from "./casas-em-us
  *
  * O que acontecia sem isto: o `<img>` quebra, o `alt` fica vazio (é `""` de
  * propósito, porque a pílula já diz o nome ao lado), e **a pílula sai do mesmo
- * tamanho** — a largura vem de `logoRatio` em estilo inline, não da arte. Some
+ * tamanho** — a largura vem de `logoRatio` em variável CSS, não da arte. Some
  * uma logo e a tela não muda de forma; ninguém nota.
  *
  * E a suíte de tela não pega: o único spec que mede logo
@@ -191,7 +191,7 @@ describe("o registro de casas e os arquivos em public/casas", () => {
     // procurado, origem a origem, e a procura é que decidiu o formato.
     //
     // O que a trava guarda não mudou: é preciso saber a medida do arquivo,
-    // porque a largura da pílula vem de `logoRatio` em estilo inline e não da
+    // porque a largura da pílula vem de `logoRatio`, por variável CSS, e não da
     // arte. Num SVG a medida é o `viewBox` — sem ele o Chrome ainda escala,
     // mas Safari e Firefox recortam. Numa WebP é o bloco do VP8X.
     //

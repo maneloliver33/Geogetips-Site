@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { precisaDeContornoNoClaro } from "@/lib/contraste";
 import { chaveDeCasa, monograma } from "@/lib/texto";
 import type { Idioma } from "@/lib/caminhos";
@@ -1597,24 +1598,72 @@ const ALTURA_LOGO = 15;
  * As proporções no registro são do CONTEÚDO, não do arquivo: os viewBox foram
  * recortados até a arte. A maioria dos arquivos vem com margem — a Betboo
  * chegava a 62% e a Bravo a 70% — o que encolhia a logo e falseava a proporção
- * usada nesta conta. O preço de uma logo muito comprida é a altura: a Bravo,
- * a 11,1:1, fica com 6px contra os 15px de quem é mais quadrada, e a Cloudbet,
- * a 12,1:1, com 5px. São cinco casas abaixo de 8px, contra 51 que saem com a
- * altura cheia; se 5px ainda é preço aceitável é o que a #554 decide.
+ * usada nesta conta.
  */
 const LARGURA_MIN_LOGO = 44;
 const LARGURA_MAX_LOGO = 64;
 
-/** Caixa da logo, com a largura presa à faixa e a altura seguindo a proporção. */
-function dimensoesDaLogo(ratio: number): { width: number; height: number } {
+/**
+ * Piso de altura da logo, e por que ele só vale da tablet para cima (#554).
+ *
+ * Com o teto de largura em 64px e nada mais, uma arte muito comprida perdia
+ * altura até não se ler: medido em produção, a Cloudbet saía a 64 × **5px**, e
+ * mais quatro casas entre 6 e 7px. Não é cauda — essas cinco respondiam por
+ * **870 das 11.030 apostas do feed**, e só a Cloudbet por 495.
+ *
+ * O piso cede do teto o que for preciso para a altura chegar a
+ * `ALTURA_MIN_LOGO`. Para a Cloudbet isso é 121px de largura — quase o dobro
+ * dos 64px. Mede-se em 16 casas; as oito mais compridas é que mudam de facto,
+ * as outras ganham 1 a 3px de largura e já estavam nos 10px.
+ *
+ * ## Por que o telefone fica de fora
+ *
+ * A linha do cartão é `flex-wrap`, e a pílula divide-a com o nome do jogo.
+ * Medido a 375px: a caixa do nome tem **125px** e o nome mais longo do feed
+ * precisa de 184px — ou seja, ali o nome **já é cortado hoje**. Tirar-lhe mais
+ * 64px troca uma logo pequena por um jogo que não se lê, e o jogo é a
+ * informação principal do cartão.
+ *
+ * Da tablet para cima a largura é de graça: a 768px a caixa do nome ainda fica
+ * com 427px depois de a pílula alargar, contra os mesmos 184px de que o nome
+ * mais longo precisa.
+ *
+ * Então o piso entra por `md:` e o telefone mantém a geometria de sempre. Pôr a
+ * pílula em linha própria no telefone resolveria os dois lados de uma vez, mas
+ * é mexer no cartão inteiro e não em cinco casas: fica na #605.
+ */
+const ALTURA_MIN_LOGO = 10;
+
+/** Caixa da logo para um teto de largura dado, com a altura seguindo a proporção. */
+function caixaDaLogo(
+  ratio: number,
+  tetoDeLargura: number
+): { width: number; height: number } {
   const natural = ALTURA_LOGO * ratio;
-  const width = Math.round(
-    Math.min(LARGURA_MAX_LOGO, Math.max(LARGURA_MIN_LOGO, natural))
-  );
+  const width = Math.round(Math.min(tetoDeLargura, Math.max(LARGURA_MIN_LOGO, natural)));
   // Nunca estica além da altura padrão: fica o menor entre ela e o que a
   // proporção pede para a largura escolhida.
   const height = Math.round(Math.min(ALTURA_LOGO, width / ratio));
   return { width, height };
+}
+
+/**
+ * As duas caixas, como variáveis CSS: a do telefone e a da tablet para cima.
+ *
+ * Vão em variáveis e não em `width`/`height` diretos porque quem escolhe entre
+ * elas é o `md:` das classes — media query não se escreve em estilo inline. O
+ * tamanho continua a sair daqui, e não da arte, que é o que impede o layout de
+ * saltar enquanto o arquivo carrega.
+ */
+function dimensoesDaLogo(ratio: number): CSSProperties {
+  const estreita = caixaDaLogo(ratio, LARGURA_MAX_LOGO);
+  const larga = caixaDaLogo(ratio, Math.max(LARGURA_MAX_LOGO, ALTURA_MIN_LOGO * ratio));
+  return {
+    "--logo-w": `${estreita.width}px`,
+    "--logo-h": `${estreita.height}px`,
+    "--logo-w-md": `${larga.width}px`,
+    "--logo-h-md": `${larga.height}px`,
+  } as CSSProperties;
 }
 
 export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadgeProps) {
@@ -1707,7 +1756,7 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
             alt=""
             loading="lazy"
             decoding="async"
-            className="block object-contain mx-auto"
+            className="block object-contain mx-auto w-[var(--logo-w)] h-[var(--logo-h)] md:w-[var(--logo-w-md)] md:h-[var(--logo-h-md)]"
             style={dimensoesDaLogo(casa.logoRatio ?? 3)}
           />
           <span className="sr-only">{casa.nome}</span>
