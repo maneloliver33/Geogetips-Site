@@ -104,7 +104,7 @@ export function otimizar(svg) {
  * Os SVG da pasta, em ordem alfabética, ou `null` se a pasta não existe.
  *
  * Desce a subpastas e aceita `.SVG` em maiúsculas. A trava promete cobrir os
- * vetores de `public/casas`, e ficheiro que ela não vê é ficheiro que fica
+ * vetores de `public/casas`, e arquivo que ela não vê é arquivo que fica
  * velho em silêncio — que é o defeito inteiro que ela existe para apanhar.
  * `readdirSync` também não promete ordem nenhuma, então a ordem é posta aqui
  * em vez de ser esperada.
@@ -146,18 +146,18 @@ export function logosDaPasta(pasta = PASTA) {
  * corrompido.
  *
  * Então lê-se o buffer e compara-se com o que a descodificação devolve. Se não
- * baterem, o ficheiro não é UTF-8 e ninguém lhe toca: quem decide o que fazer
+ * baterem, o arquivo não é UTF-8 e ninguém lhe toca: quem decide o que fazer
  * com isso é o executor, que reprova nos dois modos.
  *
- * O estrago só chega ao disco nos ficheiros que o otimizador reescreveria —
+ * O estrago só chega ao disco nos arquivos que o otimizador reescreveria —
  * nos outros não há gravação nenhuma e não se perde nada. Medido no documento
  * que a prova de `otimizador.test.ts` constrói: 54 bytes em disco, e sem esta
  * conferência o modo de escrita deixava-os em 32.
- * Reprovar os dois casos é na mesma o que se quer, porque um ficheiro que não
+ * Reprovar os dois casos é na mesma o que se quer, porque um arquivo que não
  * é UTF-8 em public/casas é defeito mesmo que ninguém lhe toque.
  *
  * `antes` conta os bytes do **disco**, não os do texto recodificado. Num
- * ficheiro assim os dois números diferem — um `0xE9` solto ocupa um byte e sai
+ * arquivo assim os dois números diferem — um `0xE9` solto ocupa um byte e sai
  * da descodificação com três —, e a conta de quanto se poupa mentiria antes de
  * qualquer arredondamento.
  *
@@ -181,7 +181,7 @@ export function medirAPasta(nomes, pasta = PASTA) {
       depois: Buffer.byteLength(reduzido),
       // Fica a comparação crua, e não `utf8Valido && ...`. Se um dia o executor
       // esquecer a conferência, é isto que faz a trava ficar VERMELHA justamente
-      // nos ficheiros que o modo de escrita estragaria. Nos outros fica verde,
+      // nos arquivos que o modo de escrita estragaria. Nos outros fica verde,
       // mas lá nada é gravado e nada se perde.
       mudaria: reduzido !== original,
     };

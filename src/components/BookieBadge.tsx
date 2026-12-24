@@ -1630,7 +1630,7 @@ const LARGURA_MAX_LOGO = 64;
  *
  * O piso cede do teto o que for preciso para a altura chegar a
  * `ALTURA_MIN_LOGO`. Para a Cloudbet isso é 121px de largura — quase o dobro
- * dos 64px. Mede-se em 16 casas; as oito mais compridas é que mudam de facto,
+ * dos 64px. Mede-se em 16 casas; as oito mais compridas é que mudam de fato,
  * as outras ganham 1 a 3px de largura e já estavam nos 10px.
  *
  * ## Por que o telefone fica de fora

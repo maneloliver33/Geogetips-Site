@@ -34,7 +34,7 @@ import {
  * O último é o que justifica existirem as duas. Com `mudaria: false` fixo, a
  * trava **passa** — ela confia na medida que recebe, e não tem como desconfiar
  * dela. Régua nenhuma se audita a si mesma. Quem desconfia é este arquivo, e é
- * por isso que ele não é cerimónia.
+ * por isso que ele não é cerimônia.
  *
  * Por que a lógica foi separada do executor: importar `otimizar-logos.mjs`
  * executava o programa inteiro, `process.exit` incluído. Lógica sem teste foi
@@ -105,7 +105,7 @@ describe("otimizar", () => {
   it("não deixa o motor retroceder até a mantissa caber antes do expoente", () => {
     // A primeira tentativa de conserto foi `/-?\d+\.\d+(?![eE])/`. O motor
     // retrocede: `1.23456` falha o lookahead, `1.2345` passa porque o próximo
-    // carácter é `6`, e a saída fica `1.26e3` — pior do que o defeito original.
+    // caráter é `6`, e a saída fica `1.26e3` — pior do que o defeito original.
     // Esta prova existe para que esse conserto não volte a ser tentado.
     expect(otimizar('<svg><path d="M 1.23456e3 0"/></svg>')).not.toContain("1.26e3");
     expect(otimizar('<svg><path d="M 9.87654E2 0"/></svg>')).not.toContain("9.94E2");
@@ -226,7 +226,7 @@ describe("logosDaPasta", () => {
 
       const achados = (logosDaPasta(pasta) as string[]).map((f) => f.replace(/\\/g, "/"));
 
-      // Ficheiro que a trava não vê é ficheiro que fica velho em silêncio — que
+      // Arquivo que a trava não vê é arquivo que fica velho em silêncio — que
       // é o defeito inteiro que ela existe para apanhar. A `.SVG` em maiúsculas
       // e a que está em subpasta contam.
       expect(achados).toEqual(["ALFA.SVG", "antigas/meia.svg", "zebra.svg"]);
@@ -242,9 +242,9 @@ describe("logosDaPasta", () => {
 
       // Dizer "a pasta não existe" quando o erro foi outro é mentira — e no
       // modo de escrita seria mentira com código de saída verde.
-      const ficheiro = join(pasta, "isto-e-ficheiro.txt");
-      writeFileSync(ficheiro, "x", "utf8");
-      expect(() => logosDaPasta(ficheiro)).toThrow();
+      const arquivo = join(pasta, "isto-e-arquivo.txt");
+      writeFileSync(arquivo, "x", "utf8");
+      expect(() => logosDaPasta(arquivo)).toThrow();
     } finally {
       rmSync(pasta, { recursive: true, force: true });
     }

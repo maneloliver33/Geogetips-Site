@@ -141,8 +141,18 @@ for (const { nome, rota, compacto, quantos } of PAGINAS) {
  * Sem isto ela seria verdadeira sem discriminar nada: com os dados da suíte o
  * maior número é "465", todos os nove cartões caem no degrau do topo, e a
  * comparação passaria igual se `tamanhoDoValor` devolvesse sempre o primeiro
- * degrau. Aqui a tela recebe bilhões de wons — 1u a um milhão de reais, na
- * moeda mais larga da lista — e pelo menos um cartão **tem** de sair do topo.
+ * degrau. Aqui a tela recebe um milhão por unidade na MYR — a cadeia mais larga
+ * das 37, medida: 7,6090 em contra 7,5770 da NOK — e pelo menos um cartão
+ * **tem** de sair do topo.
+ *
+ * Era KRW, escolhida por o `₩` ser o glifo mais largo da fonte. Só que o won
+ * perde na cadeia o que ganha no glifo: não tem casas decimais nem código de
+ * três letras com espaço duro. No valor concreto desta prova,
+ * `+₩465,000,000` dá 6,464 em contra 8,809 de `+MYR 465,000,000.00` — a KRW
+ * era a 35.ª de 37, quase o caso mais frouxo a fazer-se passar pelo mais
+ * apertado (#552). O `₩` não fica sem cobertura: ele está na tabela
+ * `LARGURAS_EM_PX` da `largura-do-valor.spec.ts`, que é onde o glifo isolado
+ * tem o que medir.
  *
  * Pelo seletor, e não escrevendo no `localStorage`: é o caminho de quem usa, e
  * é o estado dele que a prova quer. O campo de unidade só existe no Painel, e
@@ -152,7 +162,7 @@ test.describe("o degrau desce quando o valor cresce", () => {
   test("e continua sendo o da cadeia escrita", async ({ page }) => {
     await page.goto(ROTA.painel);
     await comUnidadeDe(page, "1,000,000");
-    await escolherMoeda(page, "KRW");
+    await escolherMoeda(page, "MYR");
 
     for (const { nome, rota, compacto } of PAGINAS) {
       if (rota !== ROTA.painel) await page.goto(rota);

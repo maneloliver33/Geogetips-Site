@@ -40,8 +40,8 @@
  *
  * E o campo não pertencia a um dicionário de texto. Endereço não é frase: não
  * se traduz, não se revisa, não tem voz. A prova de preparo tinha de o declarar
- * como excepção, em `NAO_SAO_FRASE`, justamente por isso — e o campo ser
- * excepção em toda prova que o via era o sinal de que estava no lugar errado.
+ * como exceção, em `NAO_SAO_FRASE`, justamente por isso — e o campo ser
+ * exceção em toda prova que o via era o sinal de que estava no lugar errado.
  *
  * O valor continua afirmado datilografado, onde sempre devia estar:
  * `caminhos.test.ts` prende `caminho("painel")` a `"/en/dashboard"`.
@@ -293,7 +293,7 @@ const HOME_POR_IDIOMA = { en: HOME } satisfies Record<Idioma, Molde<typeof HOME>
  *
  * ## A voz, e onde ela se decide
  *
- * "Você, direto e seco", por decisão de 13/12/2026 — e é o registo que o inglês
+ * "Você, direto e seco", por decisão de 13/12/2026 — e é o registro que o inglês
  * já tinha: *"Your bets deserve real maths."* O português diz "Suas apostas
  * merecem matemática de verdade", não "o usuário pode acompanhar suas apostas".
  * Segunda pessoa, verbo no imperativo, sem explicar o que o botão faz.

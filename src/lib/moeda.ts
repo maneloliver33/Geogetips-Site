@@ -17,8 +17,8 @@ import { MOEDA_PADRAO } from "./format";
  *    uma lista de mais de uma centena de linhas. Trinta e sete já é muito; o
  *    CLDR é uma tabela de referência disfarçada de controle.
  *
- *    O tamanho exacto dessa lista não se escreve aqui de propósito (#528):
- *    ele vem da versão do ICU do runtime, muda numa actualização de Node sem
+ *    O tamanho exato dessa lista não se escreve aqui de propósito (#528):
+ *    ele vem da versão do ICU do runtime, muda numa atualização de Node sem
  *    ninguém tocar no repositório, e não há prova que o acuse. Era 162 em
  *    18/12/2026, e o argumento não precisa do número para se sustentar.
  * 3. **A lista decide o que o resto do código precisa aguentar** — e é o

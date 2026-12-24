@@ -1072,7 +1072,7 @@ describe("dicionários em preparo", () => {
         // cegos. Hoje usa a **mesma** travessia da sonda de contagem, então a
         // cobertura das duas é igual por construção.
         //
-        // O que isso de facto acrescentou foi medido: as comparações que
+        // O que isso de fato acrescentou foi medido: as comparações que
         // disparam passaram de 50 para 58, e os oito novos são todos de dentro
         // de montador — `grafico.queda` ("max drawdown "), `calendario.apostas`
         // (" bet" e " bets"), `indicadores.lucro.rodape` ("Result "),
@@ -1184,7 +1184,7 @@ describe("dicionários em preparo", () => {
   it("a travessia ganha frases em pelo menos um terço dos dicionários (#499)", () => {
     // A prova por dicionário é `>=`, que sozinha ficaria verde se a travessia
     // voltasse a desistir diante de montador em **todos** eles ao mesmo tempo:
-    // `0 >= 0` passa. Esta soma os 21 e exige o ganho de facto, que é o que a
+    // `0 >= 0` passa. Esta soma os 21 e exige o ganho de fato, que é o que a
     // #499 entregou.
     //
     // O limiar é fração do total, e não contagem: no dia em que entrar o

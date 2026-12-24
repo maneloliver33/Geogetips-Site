@@ -19,10 +19,18 @@
  * `finta`. Foram descobertas por acidente, ao rodar o script para duas logos
  * novas — ele varre a pasta toda, então mexeu nelas de passagem (#594).
  *
- * Eram 38,0 KB em disco, que é o que esta conferência conta porque é o que ela
- * lê. Na banda são menos: 20,4 KB em gzip e 18,5 KB em brotli, que é o que a
- * Vercel serve. O número do disco não é o número do utilizador, e dizer
- * "servidos" para o primeiro seria dobrar o ganho sem medir.
+ * Juntas pesavam 111,9 KB em disco e saíram a 73,9 KB — 38,0 KB poupados, que
+ * é o que esta conferência conta porque disco é o que ela lê. Na banda a
+ * poupança é menor: 20,4 KB em gzip e 18,5 KB em brotli, que é o que a Vercel
+ * serve. O número do disco não é o número do usuário, e dizer "servidos" para
+ * o primeiro seria dobrar o ganho sem medir.
+ *
+ * Os três números são poupança, e cada um diz de quê. A primeira versão deste
+ * parágrafo escrevia só "Eram 38,0 KB em disco": o mesmo 38,0, mas a fingir que
+ * media o total. Perdera o "a mais" que a mensagem de erro da trava ainda tem,
+ * mais abaixo, e com ele o antecedente (#604). Medir é
+ * `git show 348d1a8~1:public/casas/<n>.svg` contra `git show 348d1a8:...` —
+ * com `348d1a8^` o Git Bash come o circunflexo e dá poupança zero em tudo.
  *
  * ## O que ela recusa antes de gravar
  *
@@ -83,7 +91,7 @@ if (arquivos.length === 0) {
 
 const medidas = medirAPasta(arquivos);
 
-// Antes de qualquer outra coisa, e nos dois modos. Um ficheiro que não é UTF-8
+// Antes de qualquer outra coisa, e nos dois modos. Um arquivo que não é UTF-8
 // sai da leitura com `U+FFFD` no lugar do byte mau; gravá-lo assim perde o
 // original e deixa a passagem seguinte verde sobre o estrago. Então não se
 // grava nada enquanto houver um (#599).
@@ -145,5 +153,3 @@ const gz = arquivos.reduce(
 console.log("");
 console.log(`  ${arquivos.length} logo(s): ${kb(antesTotal)} -> ${kb(depoisTotal)}`);
 console.log(`  servido comprimido: ${kb(gz)}`);
-const projecao = (gz / arquivos.length) * 98;
-console.log(`  projeção para as 98 casas: ~${Math.round(projecao / 1024)} KB`);
