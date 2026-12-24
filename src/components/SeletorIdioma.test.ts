@@ -153,7 +153,7 @@ describe("seletor de idioma", () => {
     //
     // Os ouvintes saíram daqui na #459 e moram no gancho. Esta ponta cobra que o
     // componente o **chame**, com os três argumentos; a outra ponta — que o
-    // gancho de facto ouça `mousedown` e `Escape`, e os remova na limpeza — é
+    // gancho de fato ouça `mousedown` e `Escape`, e os remova na limpeza — é
     // cobrada em `useFechaAoSairOuEscapar.test.ts`. Prender só uma delas deixava
     // a outra solta.
     expect(CODIGO, "parou de usar o gancho de fecho (#459)").toContain(

@@ -14,7 +14,7 @@ import type { Molde } from "./molde";
  * Por isso elas só valem com o `tsc` a cobrir este arquivo. Ele cobre.
  */
 
-/** A forma que o projeto de facto tem: texto com um destaque e o papel dele. */
+/** A forma que o projeto de fato tem: texto com um destaque e o papel dele. */
 interface ComDestaque {
   readonly ajuda: () => readonly Trecho[];
 }

@@ -74,7 +74,7 @@ const TAMANHO_MEDIDO = 22.5;
  * `FOLGA_RELATIVA` em volta. Continua a distinguir o que precisa distinguir: a
  * fonte de reserva acrescenta de 8% a 13% nas cadeias de dinheiro, bem fora do
  * intervalo. Nas de só dígito acrescenta menos — 2,2% em `44.6%` —, e para
- * essas a prova é de facto fraca; quem acusa a troca de fonte são as outras.
+ * essas a prova é de fato fraca; quem acusa a troca de fonte são as outras.
  *
  * Medidas em 15/12/2026. A menor de cada par vem primeiro.
  */

@@ -40,7 +40,7 @@ import { type ChaveDeEsporte, chaveDoEsporte } from "@/lib/esportes";
  * futebol dá oito reprovas, `"corrida de cavalo"` dá cinco, e mesmo os mais
  * obscuros — `"cfb"`, `"counter"` — dão uma cada. Aqui o código era melhor do
  * que a prosa que o descrevia, o que é o lado raro do mesmo defeito: docblock que
- * assusta a mais ensina a desconfiar da suíte que de facto cobre.
+ * assusta a mais ensina a desconfiar da suíte que de fato cobre.
  *
  * A fronteira continua de pé, e é por isso que ela fica escrita: padrão é entrada
  * e rótulo é saída. O que mudou é só a conta do que custa errá-la.

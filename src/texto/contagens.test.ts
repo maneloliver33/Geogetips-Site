@@ -61,7 +61,7 @@ import { textoDoTelegram } from "./telegram";
  * cresceu, a prosa não. A #509 já tinha tirado a primeira, pelo mesmo motivo.
  *
  * Saíram em vez de ganharem cerca, porque o número não respondia à pergunta que
- * interessa. Ele dizia "a extracção desta tela terminou", mas não prova nada: um
+ * interessa. Ele dizia "a extração desta tela terminou", mas não prova nada: um
  * dicionário pode cobrir uma tela de 443 linhas e ter deixado texto para trás. A
  * trava que mede isso a sério é a contagem de entradas, que é esta aqui. Pôr
  * cerca na contagem de linhas seria cercar um número que não responde à pergunta.

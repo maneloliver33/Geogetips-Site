@@ -132,9 +132,9 @@ describe("texto das apostas", () => {
     // na mesma tela, sem nenhum vermelho.
     //
     // A conferência não é contra um sinal datilografado aqui — isso só mudava o
-    // lugar do problema. É contra o que o formatador de odds de facto escreve:
+    // lugar do problema. É contra o que o formatador de odds de fato escreve:
     // no dia em que o locale de um idioma virar, é este teste que manda vir
-    // mexer nos rótulos, que é exactamente o aviso que o topo de `apostas.ts`
+    // mexer nos rótulos, que é exatamente o aviso que o topo de `apostas.ts`
     // dava em prosa e ninguém executava.
     //
     // Desde a #468 o separador segue o **idioma**, então cada dicionário tem de

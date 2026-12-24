@@ -458,7 +458,7 @@ export function formatarInteiro(valor: number, idioma: Idioma): string {
  *    consolidado, e não o apostado: medido em 19/12/2026 em `/api/resumo`,
  *    `consolidado.unidades` é 617,02 em 10 414 apostas — três dígitos, a
  *    crescer uns 0,06 por aposta. Quatro dígitos cobrem até 9 999 unidades, uns
- *    **156 mil** registos acima de hoje — quinze vezes tudo o que a planilha
+ *    **156 mil** registros acima de hoje — quinze vezes tudo o que a planilha
  *    acumulou desde que existe. É por essa distância que a reserva pode ser
  *    juízo e não medição: para ela apertar, o volume teria de mudar de escala,
  *    e isso não acontece sem alguém reparar.
@@ -1035,7 +1035,7 @@ export const DEGRAUS_COMPACTO: readonly DegrauDoValor[] = [
  *
  * Cinco, e o quinto é recente: enquanto `MIOLO_DO_CARTAO.largo.sm` foi 234,5 px
  * — o cartão a 1280 px — quatro bastavam. Medido o ponto onde a família de
- * facto aperta (188,5 px, a 1024 px), o pior caso deixou de caber no quarto.
+ * fato aperta (188,5 px, a 1024 px), o pior caso deixou de caber no quarto.
  *
  * O último degrau é piso, não garantia: a partir de 11,08 em o texto passa da
  * borda mesmo em `text-base`.
@@ -1079,7 +1079,7 @@ export const DEGRAUS_LARGO: readonly DegrauDoValor[] = [
  * cartão de 188,5 — 217 px de número numa caixa de 188, a passar da borda em
  * máquina nenhuma de exceção, só numa janela de 1024.
  *
- * | família  | onde aperta de facto                | medido   | aqui     |
+ * | família  | onde aperta de fato                | medido   | aqui     |
  * | -------- | ----------------------------------- | -------- | -------- |
  * | compacto | Painel, cinco colunas, >= 1280 px   | 176,5 px | 176,5 px |
  * | compacto | Painel, duas colunas, 375 px        | 131 px   | 130 px   |
@@ -1096,7 +1096,7 @@ export const DEGRAUS_LARGO: readonly DegrauDoValor[] = [
  *
  * Cobri-lo custaria um terceiro degrau de breakpoint nas duas famílias — dobrar
  * esta tabela e a de `DEGRAUS`, mais uma variante por degrau — ou, com um número
- * só, um degrau de fonte a menos em **todo** telemóvel de 375 a 639 px para
+ * só, um degrau de fonte a menos em **todo** celular de 375 a 639 px para
  * servir um de 320. A #519 mediu os dois caminhos e o dono escolheu o piso, em
  * 17/12/2026.
  *
@@ -1114,13 +1114,13 @@ export const DEGRAUS_LARGO: readonly DegrauDoValor[] = [
  * grande pode passar da borda do cartão.
  *
  * É uma constante, e não um número escrito em cada lugar, para a promessa ter um
- * só dono: `e2e/largura-do-valor.spec.ts` importa-a para medir exactamente no
+ * só dono: `e2e/largura-do-valor.spec.ts` importa-a para medir exatamente no
  * piso, e o docblock acima aponta para ela em vez de a repetir. Duas contagens
  * datilografadas são duas coisas a apodrecer, e neste repitório isso já custou
  * treze frases erradas de uma vez (#513).
  *
  * Os 375 da tabela de medição logo acima continuam escritos à mão de propósito:
- * ali são o **registo de uma medição datada**, e não a promessa. Medição não
+ * ali são o **registro de uma medição datada**, e não a promessa. Medição não
  * muda quando a promessa muda.
  */
 export const PISO_DE_LARGURA_PX = 375;
@@ -1183,7 +1183,7 @@ export const FURO_DA_ROSCA = {
  * | `1,234,567` | 109,05   |            58,13   | **não** |
  *
  * Medido no site no ar em 17/12/2026, com a `DM Serif Display` carregada. O
- * grupo tinha **10 249** apostas nesse dia, com 10,72 px de folga, e o tecto é
+ * grupo tinha **10 249** apostas nesse dia, com 10,72 px de folga, e o teto é
  * **999 999**: seis dígitos cabem, sete não.
  *
  * As larguras acima batem com `larguraDoValorEm` deste arquivo dentro de

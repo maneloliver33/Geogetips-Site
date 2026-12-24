@@ -244,7 +244,7 @@ export default async function HomePage({ params }: ParamsDeIdioma) {
                 língua, enquanto o botão ao lado levava ao endereço certo.
                 O campo saiu do dicionário porque endereço não é frase — não se
                 traduz nem se revisa —, e toda prova que o via tinha de o
-                declarar excepção. */}
+                declarar exceção. */}
             <div className="ml-4 px-3 py-1 bg-[color:color-mix(in_srgb,var(--bg-card)_70%,transparent)] rounded-md text-[11px] font-mono text-[var(--text-2)] border border-tinta/[0.04]">
               {caminho("painel", idioma)}
             </div>

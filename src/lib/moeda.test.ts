@@ -17,7 +17,7 @@ describe("a lista de moedas", () => {
   it("nenhuma prosa volta a afirmar o tamanho da lista do ICU (#528)", () => {
     // O 162 que estava escrito aqui e no docblock de `moeda.ts` não é um
     // número do projeto: é o tamanho de `Intl.supportedValuesOf("currency")`,
-    // que vem da versão do ICU do runtime. Muda numa actualização de Node sem
+    // que vem da versão do ICU do runtime. Muda numa atualização de Node sem
     // ninguém tocar no repositório, e nenhuma prova o acusaria — a desta
     // bateria usa a lista como peneira, de propósito, sem medir o tamanho dela.
     //
@@ -33,7 +33,7 @@ describe("a lista de moedas", () => {
     // não trazer a unidade colada.
     //
     // O `[\s*\`]{0,4}` entre o número e a unidade não é zelo: a primeira
-    // versão desta cerca exigia espaço directo, e **passou verde** quando eu
+    // versão desta cerca exigia espaço direto, e **passou verde** quando eu
     // repus o defeito original — onde o número vinha em negrito de markdown,
     // com os asteriscos entre ele e a palavra. A cerca parava nos asteriscos e
     // seguia em frente. Medido, não imaginado.

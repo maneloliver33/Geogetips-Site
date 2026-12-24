@@ -274,7 +274,7 @@ export default function EstatisticasPage() {
                       que aqui não há par `sm:`, e por que pôr este caso naquela
                       escada mediria contra a caixa errada.
 
-                      O espaço está medido em `FURO_DA_ROSCA`, e o tecto é
+                      O espaço está medido em `FURO_DA_ROSCA`, e o teto é
                       999 999 apostas. O grupo tinha 10 249 em 17/12/2026, com
                       10,72 px de folga. `format.test.ts` prende os dois lados:
                       seis dígitos cabem, sete não.
