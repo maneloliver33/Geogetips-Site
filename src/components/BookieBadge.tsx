@@ -1621,7 +1621,7 @@ const LARGURA_MIN_LOGO = 44;
 const LARGURA_MAX_LOGO = 64;
 
 /**
- * Piso de altura da logo, e por que ele só vale da tablet para cima (#554).
+ * Piso de altura da logo, e por que ele entra em `sm:` e não antes (#554, #605).
  *
  * Com o teto de largura em 64px e nada mais, uma arte muito comprida perdia
  * altura até não se ler: medido em produção, a Cloudbet saía a 64 × **5px**, e
@@ -1630,24 +1630,60 @@ const LARGURA_MAX_LOGO = 64;
  *
  * O piso cede do teto o que for preciso para a altura chegar a
  * `ALTURA_MIN_LOGO`. Para a Cloudbet isso é 121px de largura — quase o dobro
- * dos 64px. Mede-se em 16 casas; as oito mais compridas é que mudam de fato,
- * as outras ganham 1 a 3px de largura e já estavam nos 10px.
+ * dos 64px.
  *
- * ## Por que o telefone fica de fora
+ * Rodando `caixaDaLogo` sobre os 131 `logoRatio` do registro: **16 casas** têm
+ * caixa larga diferente da estreita, e dessas **11 estavam abaixo do piso** —
+ * Cloudbet (+57px de largura), Aposta Ganha e Bravo (+47), Viva (+35),
+ * Esportiva (+34), Campeon (+20), Donos (+16), Match (+13), Fullt (+11),
+ * Gorillas (+6) e Luck Volt (+4). As outras **cinco** já estavam nos 10px e
+ * ganham de 1 a 3px: Betboo, EVip, Band, Buffalos e Meridian. Para as 115
+ * restantes a caixa larga é igual à estreita, e a pílula desenha igual dos
+ * dois lados do degrau.
+ *
+ * ## O degrau é `sm:`, e a conta que o escolhe
  *
  * A linha do cartão é `flex-wrap`, e a pílula divide-a com o nome do jogo.
- * Medido a 375px: a caixa do nome tem **125px** e o nome mais longo do feed
- * precisa de 184px — ou seja, ali o nome **já é cortado hoje**. Tirar-lhe mais
- * 64px troca uma logo pequena por um jogo que não se lê, e o jogo é a
- * informação principal do cartão.
+ * Alargar uma tira espaço ao outro, então o piso só entra onde a largura
+ * sobra. Medido em produção a 24/12/2026, com o feed de dezembro:
  *
- * Da tablet para cima a largura é de graça: a 768px a caixa do nome ainda fica
- * com 427px depois de a pílula alargar, contra os mesmos 184px de que o nome
- * mais longo precisa.
+ * - o esporte ocupa até 72,5px e o `gap-x` da linha é 9,375px;
+ * - a LOGO da Cloudbet com piso pede 121px, e a pílula em volta dela pede
+ *   139,75 — o `px-2.5` do `BASE` são mais 9,375px de cada lado;
+ * - o nome mais longo do feed pede 239px.
  *
- * Então o piso entra por `md:` e o telefone mantém a geometria de sempre. Pôr a
- * pílula em linha própria no telefone resolveria os dois lados de uma vez, mas
- * é mexer no cartão inteiro e não em cinco casas: fica na #605.
+ * Somando, a linha precisa de 470,0px. O recheio em volta dela leva 62,6px a
+ * 375px, o que põe a conta em **532,6px de viewport**. Acima disso o piso não
+ * custa linha a ninguém. O degrau existente logo acima é o `sm:` (640px), com
+ * 107px de folga — e é por isso que é ele, e não um `min-[533px]` colado à
+ * conta: os 239px são do nome mais longo de HOJE, e nome de jogo novo entra a
+ * cada rodada.
+ *
+ * ## O que esta conta cobre, e o que não cobre
+ *
+ * Ela é do CARTÃO DO FEED, que é onde a pílula disputa espaço com um texto que
+ * cresce. Noutras superfícies a pílula é item de uma caixa que pode encolhê-la
+ * abaixo da largura declarada, e aí o `object-contain` baixa a arte sem baixar
+ * a caixa: no Painel, em Top Bookmakers, a lista parte em duas colunas no
+ * MESMO `sm:`, e entre 640 e ~790px a arte da Cloudbet sai abaixo dos 10px
+ * apesar da variável dizer 121 × 10. Não é regressão — ali ela já saía a 4,1px
+ * antes deste piso existir, e de 680px para cima passa a sair maior do que
+ * saía. Mas o piso **não se cumpre** nessa faixa, e isso fica na #618.
+ *
+ * ## Abaixo de `sm:` a pílula fica estreita, e o nome QUEBRA
+ *
+ * Até a #605 o telefone perdia duas vezes: a logo saía a 5px e o nome do jogo
+ * era cortado — 21 dos 162 cartões, a 375px. O corte acabou, mas não por aqui:
+ * `bets/page.tsx` deixou de aplicar `truncate` abaixo de `sm:`, e ali o nome
+ * passa a ocupar até duas linhas em vez de sumir no fim.
+ *
+ * A logo estreita abaixo de 640px continua de propósito. Dar-lhe o piso ali
+ * deixaria 109px para o nome, quando o mais curto do feed pede 126 — as 11
+ * casas que alargam de verdade passariam a dar duas linhas a todo cartão em
+ * que aparecem. São 8% do registro, não todas: para as outras 120 a pílula não
+ * muda de largura, e o cartão ficaria igual. Quem resolve esse lado é arte
+ * quadrada por casa, que é a #617 — são sete casas acima de 8:1, e só uma
+ * delas tem símbolo separável da arte que já temos.
  */
 const ALTURA_MIN_LOGO = 10;
 
@@ -1665,10 +1701,10 @@ function caixaDaLogo(
 }
 
 /**
- * As duas caixas, como variáveis CSS: a do telefone e a da tablet para cima.
+ * As duas caixas, como variáveis CSS: a estreita e a com piso de altura.
  *
  * Vão em variáveis e não em `width`/`height` diretos porque quem escolhe entre
- * elas é o `md:` das classes — media query não se escreve em estilo inline. O
+ * elas é o `sm:` das classes — media query não se escreve em estilo inline. O
  * tamanho continua a sair daqui, e não da arte, que é o que impede o layout de
  * saltar enquanto o arquivo carrega.
  */
@@ -1678,8 +1714,8 @@ function dimensoesDaLogo(ratio: number): CSSProperties {
   return {
     "--logo-w": `${estreita.width}px`,
     "--logo-h": `${estreita.height}px`,
-    "--logo-w-md": `${larga.width}px`,
-    "--logo-h-md": `${larga.height}px`,
+    "--logo-w-larga": `${larga.width}px`,
+    "--logo-h-larga": `${larga.height}px`,
   } as CSSProperties;
 }
 
@@ -1773,7 +1809,7 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
             alt=""
             loading="lazy"
             decoding="async"
-            className="block object-contain mx-auto w-[var(--logo-w)] h-[var(--logo-h)] md:w-[var(--logo-w-md)] md:h-[var(--logo-h-md)]"
+            className="block object-contain mx-auto w-[var(--logo-w)] h-[var(--logo-h)] sm:w-[var(--logo-w-larga)] sm:h-[var(--logo-h-larga)]"
             style={dimensoesDaLogo(casa.logoRatio ?? 3)}
           />
           <span className="sr-only">{casa.nome}</span>

@@ -1005,9 +1005,20 @@ export default function ApostasPage() {
                           // aberto (2.452 cartões), Expandir tudo caiu de 517
                           // para 194 ms e cada troca de filtro de ~600 para
                           // ~325 ms. O tamanho reservado é a caixa de conteúdo
-                          // medida — 87 px no desktop, 128 no celular, onde a
-                          // tip ganha linha própria — e o `auto` troca pelo
-                          // tamanho real assim que o cartão é desenhado uma vez.
+                          // medida, e o `auto` troca pelo tamanho real assim
+                          // que o cartão é desenhado uma vez.
+                          //
+                          // No desktop são 87 px. No celular são 10rem = 150,
+                          // e não os 128 de antes da #605: ali a tip já ganhava
+                          // linha própria, e agora o NOME da partida também
+                          // pode ganhar uma segunda. Medido a 375px com o
+                          // `content-visibility` forçado a `visible`, a maior
+                          // caixa de conteúdo é 148,7 px — o cartão em que as
+                          // duas coisas acontecem ao mesmo tempo. O teto é
+                          // fechado porque o nome tem `line-clamp-2`: sem ele
+                          // um nome de 76 caracteres levava o cartão a mais do
+                          // que o dobro do vizinho, e a reserva não tem teto
+                          // nenhum para perseguir.
                           <button
                             key={bet.id}
                             type="button"
@@ -1016,7 +1027,7 @@ export default function ApostasPage() {
                               partida: bet.partida || F.campoVazio.partida,
                               tip: bet.tip || F.campoVazio.tip,
                             })}
-                            className="w-full text-left bg-[var(--bg-card)] border border-tinta/[0.07] rounded-xl overflow-hidden shadow-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)] cursor-pointer hover:-translate-y-0.5 hover:shadow-card active:translate-y-0 transition-[transform,box-shadow] duration-150 grid grid-cols-[5px_1fr] group animate-aparecer [content-visibility:auto] [contain-intrinsic-size:auto_5.8rem] max-sm:[contain-intrinsic-size:auto_8.5rem]"
+                            className="w-full text-left bg-[var(--bg-card)] border border-tinta/[0.07] rounded-xl overflow-hidden shadow-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)] cursor-pointer hover:-translate-y-0.5 hover:shadow-card active:translate-y-0 transition-[transform,box-shadow] duration-150 grid grid-cols-[5px_1fr] group animate-aparecer [content-visibility:auto] [contain-intrinsic-size:auto_5.8rem] max-sm:[contain-intrinsic-size:auto_10rem]"
                           >
                             <div
                               className={
@@ -1031,10 +1042,20 @@ export default function ApostasPage() {
                             />
 
                             <div className="p-3.5 sm:p-4 space-y-2 min-w-0">
-                              {/* Linha 1 — quebra no mobile em vez de ser cortada */}
-                              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                              {/* Linha 1 — esporte, partida e casa.
+                                        O `truncate` só vale de `sm:` para cima.
+                                        Abaixo disso o nome da partida quebra em
+                                        mais de uma linha, porque ali ele perde:
+                                        a linha tem 312px a 375px, o nome fica
+                                        com 126 a 179 e o mais longo do feed
+                                        pede 239. Medidos em produção a
+                                        24/12/2026, 21 dos 162 cartões saíam
+                                        cortados. O corte só desaparece entre
+                                        467 e 476px — daí `sm:`, que é o degrau
+                                        existente logo acima disso. */}
+                              <div className="flex flex-wrap items-center max-sm:items-start gap-x-2.5 gap-y-1.5">
                                 <SportBadge idioma={idioma} sport={bet.esporte} />
-                                <span className="text-[13.5px] font-bold text-[var(--text)] tracking-tight group-hover:text-[var(--accent)] transition-colors min-w-0 flex-1 truncate">
+                                <span className="text-[13.5px] font-bold text-[var(--text)] tracking-tight group-hover:text-[var(--accent)] transition-colors min-w-0 flex-1 break-words max-sm:line-clamp-2 sm:truncate">
                                   {bet.partida || F.campoVazio.partida}
                                 </span>
                                 <BookieBadge idioma={idioma} bookie={bet.casa} />
