@@ -85,7 +85,20 @@ export const MOCK_BETS: BetItem[] = [
     tipster: "RafaBets",
     partida: "Man City x Arsenal",
     tip: "BTTS + Over 2.5",
-    casa: "Sportingbet",
+    /*
+     * Cloudbet e não Sportingbet, porque é a única casa do registro com arte
+     * compacta (#617) e sem ela nenhuma prova de tela alcança esse caminho: a
+     * varredura não acharia pílula de duas artes e passaria verde sem medir.
+     *
+     * Não é dado torcido. A Cloudbet é a mais comprida das 131, a 12,1:1, e no
+     * feed de dezembro responde por 33 das 191 apostas — era o mock que não a
+     * representava. Procurando cada casa do mock nas provas, sem distinguir
+     * maiúsculas: Bet365, BetPix365, Betano, 99play e Bravo são nomeadas por
+     * alguma régua; Novibet, SportingBet e Esporte da Sorte não são nomeadas
+     * por nenhuma. A escolha caiu numa dessas três, e trocar o nome não mexe em
+     * odd, valor nem resultado: nenhuma soma do mock muda.
+     */
+    casa: "Cloudbet",
     odd: 2.45,
     valor: 100.0,
     unidades: 1.0,

@@ -3,7 +3,7 @@ import { telaHidratada } from "./ajudantes";
 import { ROTA } from "./rotas";
 
 /**
- * As duas metades da #605, cada uma na largura em que se decide.
+ * A pílula e o nome do jogo nas telas estreitas (#605 e #617).
  *
  * O cartão do feed põe esporte, nome da partida e pílula da casa na mesma
  * linha. Até a #605 o telefone perdia das duas pontas: o nome era cortado com
@@ -28,6 +28,17 @@ import { ROTA } from "./rotas";
  *   não quer dizer nada;
  * - a da logo exige que o piso tenha alargado pelo menos uma pílula além do
  *   teto normal. Sem isso, "nenhuma baixa" só diz que não há arte comprida.
+ *
+ * ## E as duas da #617, no fim do arquivo
+ *
+ * A mesma linha, o mesmo degrau, outro assunto: a casa de arte muito comprida
+ * passa a ter DUAS artes, e abaixo de `sm:` desenha o símbolo sozinho. Uma
+ * prova por banda do degrau, e a cerca delas é o DADO — a casa estar no feed
+ * do mock —, não o `<picture>` que elas medem.
+ *
+ * Todas as quatro medem a altura DESENHADA, `min(altura da caixa, largura
+ * dividida pela razão)`. A da caixa vem de variável CSS e não depende de o
+ * arquivo ter chegado: lê de volta o que o componente escreveu.
  */
 
 const CELULAR = { width: 375, height: 812 };
@@ -47,6 +58,18 @@ const PISO_DA_LOGO = 10;
 const TETO_SEM_PISO = 64;
 /** Arredondamento de `naturalWidth`/`naturalHeight` de SVG, em pixels. */
 const FOLGA_DA_REGUA = 0.5;
+
+/** `ALTURA_LOGO` de `BookieBadge.tsx`: a altura cheia de uma logo. */
+const ALTURA_CHEIA = 15;
+
+/**
+ * A casa que o mock usa para provar a arte compacta (#617).
+ *
+ * É a única do registro com duas artes, e está em `src/lib/data.ts` por isso.
+ * A cerca das provas de baixo olha ESTE nome no feed, e não o `<picture>` —
+ * que é o que elas medem.
+ */
+const CASA_DE_DUAS_ARTES = "Cloudbet";
 
 /**
  * Espera o feed TER DESENHADO, e não só a página ter hidratado.
@@ -199,4 +222,109 @@ test("no degrau de 640px a logo comprida chega ao piso de altura", async ({ page
   // E o preço: a pílula alargada não pode empurrar nome nenhum para o corte.
   const cortados = linhas.filter((l) => l.cortado).map((l) => l.texto);
   expect(cortados, "a pílula alargada cortou o nome da partida").toEqual([]);
+});
+
+/**
+ * A arte compacta, nas duas bandas do degrau (#617).
+ *
+ * Abaixo de `sm:` a pílula está presa ao teto de 64px e a arte comprida da
+ * Cloudbet desenhava 5px de altura — o piso não a alcança ali, porque abaixo
+ * de 640 não há largura a ceder. O símbolo sozinho cabe no teto à altura
+ * cheia.
+ *
+ * Mede o que foi DESENHADO e o que foi BAIXADO: `currentSrc` diz qual das duas
+ * fontes o `<picture>` escolheu, e a altura desenhada diz se a escolha serviu
+ * para alguma coisa. Uma sem a outra deixa passar meio defeito — fonte certa
+ * com caixa errada, ou caixa certa com a arte que não é.
+ */
+async function pilulaDeDuasArtes(page: Page) {
+  // A cerca: o DADO. Se a casa sair de `src/lib/data.ts`, isto reprova com o
+  // que fazer, em vez de a varredura achar zero e passar verde sem medir.
+  const selo = page.locator(`span[title="${CASA_DE_DUAS_ARTES}"]`).first();
+  await expect(
+    selo,
+    `${CASA_DE_DUAS_ARTES} não está no feed do mock: é a única casa com arte ` +
+      "compacta, e sem ela esta prova não mede nada. Ponha-a em src/lib/data.ts"
+  ).toBeVisible({ timeout: 20_000 });
+
+  return selo.locator("img").evaluate(async (img: HTMLImageElement) => {
+    img.loading = "eager";
+    if (!img.complete || !img.naturalWidth) {
+      await new Promise((r) => {
+        img.addEventListener("load", r, { once: true });
+        img.addEventListener("error", r, { once: true });
+        setTimeout(r, 10_000);
+      });
+    }
+    const r = img.getBoundingClientRect();
+    const razao = img.naturalHeight ? img.naturalWidth / img.naturalHeight : 0;
+    return {
+      arquivo: (img.currentSrc || img.src).split("/").pop() ?? "",
+      razao: Number(razao.toFixed(2)),
+      // SEM recurso à altura da caixa quando a arte não chegou. `razao` é 0
+      // com arquivo em 404, e cair para `r.height` devolvia os 15px que a
+      // variável CSS escreveu — as duas provas passavam com a pílula VAZIA.
+      // `null` obriga quem chama a reprovar, que é o certo: arte que não
+      // carregou não é arte que mede bem.
+      desenhada: razao ? Number(Math.min(r.height, r.width / razao).toFixed(1)) : null,
+      caixa: `${Math.round(r.width)}x${Math.round(r.height)}`,
+    };
+  });
+}
+
+/**
+ * Reprova se a arte não chegou, antes de medir o que quer que seja.
+ *
+ * É a mesma regra da #605 noutro disfarce: a caixa é escrita por variável CSS
+ * e não depende de o arquivo existir, então toda leitura que caia na caixa
+ * mede de volta o que o componente escreveu.
+ */
+function arteCarregada(arte: {
+  arquivo: string;
+  razao: number;
+  desenhada: number | null;
+}) {
+  expect(
+    arte.razao,
+    `a arte ${arte.arquivo} não carregou (natural 0x0): a pílula está vazia`
+  ).toBeGreaterThan(0);
+  return arte.desenhada as number;
+}
+
+test("no telefone a casa de arte comprida desenha o símbolo, à altura cheia", async ({
+  page,
+}) => {
+  await page.setViewportSize(CELULAR);
+  await page.goto(ROTA.apostas);
+  await telaHidratada(page);
+  await feedDesenhado(page);
+
+  const arte = await pilulaDeDuasArtes(page);
+
+  expect(arte.arquivo, "o telefone não recebeu a arte compacta").toContain("compacta");
+  const desenhada = arteCarregada(arte);
+  expect(
+    desenhada,
+    `a arte compacta desenhou ${desenhada}px em caixa ${arte.caixa}`
+  ).toBeGreaterThanOrEqual(ALTURA_CHEIA - FOLGA_DA_REGUA);
+});
+
+test("no degrau de 640px a mesma casa volta ao letreiro, com o piso", async ({
+  page,
+}) => {
+  await page.setViewportSize(DEGRAU_DO_PISO);
+  await page.goto(ROTA.apostas);
+  await telaHidratada(page);
+  await feedDesenhado(page);
+
+  const arte = await pilulaDeDuasArtes(page);
+
+  expect(arte.arquivo, "o degrau não voltou ao letreiro").not.toContain("compacta");
+  const desenhada = arteCarregada(arte);
+  // E ali quem a segura é o piso, não o teto: a arte comprida tem de chegar
+  // aos 10px, que é o que a prova de cima deste arquivo cobra para todas.
+  expect(
+    desenhada,
+    `o letreiro desenhou ${desenhada}px em caixa ${arte.caixa}`
+  ).toBeGreaterThanOrEqual(PISO_DA_LOGO - FOLGA_DA_REGUA);
 });

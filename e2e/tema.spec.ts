@@ -381,8 +381,13 @@ for (const nome of ["escuro", "claro"] as const) {
       const token = (n: string) =>
         canonica(getComputedStyle(document.documentElement).getPropertyValue(n).trim());
 
+      // `closest` e não `parentElement`: a casa com arte compacta embrulha a
+      // logo num `<picture>` (#617), e o pai direto passou a ser ele. Como o
+      // `<picture>` não tem fundo, a pílula saía como "fundo que não se sabe
+      // ler" — que esta trava trata como reprovação, e bem. O que ela quer é a
+      // PÍLULA, e a pílula é quem leva o `title` com o nome da casa.
       const pilulas = [...document.querySelectorAll('img[src*="/casas/"]')]
-        .map((img) => img.parentElement)
+        .map((img) => img.closest("span[title]"))
         .filter((e): e is HTMLElement => e !== null);
 
       return {

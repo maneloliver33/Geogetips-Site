@@ -44,7 +44,8 @@ interface Casa {
    * mesma cor movida em luminosidade quando não separa — matiz e saturação
    * ficam, que é o que mantém a pílula reconhecível. O chão é 4,5:1 contra o
    * ponto da logo que se lê melhor, e quem o cobra é `npm run checar:contraste`,
-   * que o CI roda: mede as 131 artes e reprova abaixo do chão (#558). Antes
+   * que o CI roda: mede as 132 artes das 131 casas e reprova abaixo do chão
+   * (#558) — são 132 e não 131 porque a Cloudbet tem duas. Antes
    * dele o número era prosa no comentário de algumas casas, e nove delas
    * estavam abaixo da promessa sem nada acusar.
    *
@@ -81,6 +82,43 @@ interface Casa {
   logo?: string;
   /** Proporção largura/altura da logo, para reservar o espaço certo. */
   logoRatio?: number;
+  /**
+   * Arte compacta: o símbolo da marca, sem o letreiro, para telas estreitas.
+   *
+   * Abaixo de `sm:` a pílula está presa ao teto de 64px, e arte muito comprida
+   * perde altura até não se ler — a Cloudbet, a 12,1:1, desenhava 64 × 5px.
+   * O piso de altura resolve isso de 640px para cima cedendo largura, mas
+   * abaixo disso não há largura a ceder: a linha do cartão é dividida com o
+   * nome do jogo (ver o docblock de `ALTURA_MIN_LOGO`).
+   *
+   * Com o símbolo sozinho, a mesma casa desenha à altura cheia de 15px numa
+   * caixa de 44. Resolve a altura E devolve 20,00px de largura ao nome do
+   * jogo: a pílula passa de 82,75 para 62,75, medido no feed a 375px.
+   *
+   * Os 44 são o `LARGURA_MIN_LOGO`, e vale dizer que isso é o PISO da faixa e
+   * não o tamanho comum: rodando `caixaDaLogo` sobre os 131 `logoRatio`, 30
+   * casas ficam nos 44 e 68 ficam nos 64, que é a moda e a mediana. A pílula
+   * da Cloudbet passa a medir como as outras de caixa 44 — no mock, 99play e
+   * Esportes da Sorte dão os mesmos 62,75 — e não como a maioria.
+   *
+   * SÓ UMA DAS SETE CASAS acima de 8:1 tem símbolo separável. Renderizadas as
+   * sete em tamanho grande, cada uma sobre o `bg` que o registro lhe dá, só a
+   * Cloudbet tem glifo destacado — o sinal de ondas `)))(((` à esquerda do
+   * letreiro, com um vão de tinta zero de 8,5 unidades a separá-lo do "C". As
+   * outras seis — Aposta Ganha, Bravo, Viva, Esportiva, Campeon e Donos — são
+   * letreiro puro, e recortar daria pedaço de palavra. Para essas a arte tem
+   * de vir de fora, e é o que falta na #617.
+   *
+   * O `viewBox` segue a convenção do registro e vai recortado até a arte, o
+   * que faz a proporção ser do CONTEÚDO e não do arquivo.
+   *
+   * Quem escolhe entre as duas é um `<picture>`, e não duas `<img>` com
+   * `hidden`: o navegador busca só a que vai desenhar. A casa sem arte
+   * compacta continua a desenhar uma `<img>` solta, sem embrulho nenhum.
+   */
+  logoCompacta?: string;
+  /** Proporção largura/altura da arte compacta. */
+  logoCompactaRatio?: number;
 }
 
 /**
@@ -101,7 +139,7 @@ interface Casa {
  * das quinze casas publica arte vetorial em lado nenhum que se possa ler —
  * foi procurado, origem a origem, e na Golbet a resposta veio do próprio
  * servidor dela, que serve o logotipo em `webp`. Reduzidas a 96px de altura
- * pesam em média 9,8 KB, menos do que a média das 116 `svg` (13,8 KB).
+ * pesam em média 9,8 KB, menos do que a média das `svg` (13,8 KB, medida nas 116 de então).
  *
  * O `bg` de cada uma deixou de ser enfeite e virou o fundo sobre o qual a logo
  * precisa ser lida: as marcadas com "cor da marca" são as em que a cor real da
@@ -677,6 +715,13 @@ const CASAS: Casa[] = [
     fg: "#FFFFFF",
     logo: "cloudbet.svg",
     logoRatio: 774.4 / 64,
+    // O sinal de ondas, recortado do mesmo arquivo. A tinta do "C" começa em
+    // x=140,994 — sai da própria curva, `C218.993 ... 188.523 0h-14.66c-19.008
+    // 0-32.869 ...`, porque 188,523 − 14,66 − 32,869 = 140,994 — e a do
+    // símbolo acaba por volta de 132,5. O corte vai a 132,5 (0,4 + 132,1), que
+    // é dentro do vão e rente ao fim do símbolo.
+    logoCompacta: "cloudbet-compacta.svg",
+    logoCompactaRatio: 132.1 / 64,
   }, // cor da marca
   {
     nome: "Copa Win",
@@ -1682,8 +1727,11 @@ const LARGURA_MAX_LOGO = 64;
  * casas que alargam de verdade passariam a dar duas linhas a todo cartão em
  * que aparecem. São 8% do registro, não todas: para as outras 120 a pílula não
  * muda de largura, e o cartão ficaria igual. Quem resolve esse lado é arte
- * quadrada por casa, que é a #617 — são sete casas acima de 8:1, e só uma
- * delas tem símbolo separável da arte que já temos.
+ * compacta por casa — o símbolo sem o letreiro, em `logoCompacta`. A Cloudbet
+ * já a tem, e abaixo de 640px desenha o símbolo a 15px numa caixa de 44, sem
+ * tirar largura a ninguém: a pílula dela ENCOLHE 20px. Faltam as outras seis
+ * das sete acima de 8:1, que são letreiro puro e precisam de arte de fora —
+ * é o que a #617 ainda espera.
  */
 const ALTURA_MIN_LOGO = 10;
 
@@ -1707,9 +1755,14 @@ function caixaDaLogo(
  * elas é o `sm:` das classes — media query não se escreve em estilo inline. O
  * tamanho continua a sair daqui, e não da arte, que é o que impede o layout de
  * saltar enquanto o arquivo carrega.
+ *
+ * `ratioEstreita` é a proporção que a caixa de baixo de `sm:` deve usar: a da
+ * arte compacta, quando a casa tem uma. Sem ela a caixa estreita seria medida
+ * pela arte comprida e sobraria vazio dos dois lados do símbolo, porque é o
+ * mesmo `<img>` que muda de arquivo no degrau.
  */
-function dimensoesDaLogo(ratio: number): CSSProperties {
-  const estreita = caixaDaLogo(ratio, LARGURA_MAX_LOGO);
+function dimensoesDaLogo(ratio: number, ratioEstreita = ratio): CSSProperties {
+  const estreita = caixaDaLogo(ratioEstreita, LARGURA_MAX_LOGO);
   const larga = caixaDaLogo(ratio, Math.max(LARGURA_MAX_LOGO, ALTURA_MIN_LOGO * ratio));
   return {
     "--logo-w": `${estreita.width}px`,
@@ -1803,15 +1856,43 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
            da aposta saía "Casa:" e mais nada. Por isso o alt é vazio: com os
            dois, o nome seria lido duas vezes. */
         <>
-          {/* biome-ignore lint/performance/noImgElement: são 131 logos estáticas, já no tamanho final e já com loading lazy e decoding async. 116 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 15 são WebP já reduzidas a 96px de altura, que é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */}
-          <img
-            src={`/casas/${casa.logo}`}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="block object-contain mx-auto w-[var(--logo-w)] h-[var(--logo-h)] sm:w-[var(--logo-w-larga)] sm:h-[var(--logo-h-larga)]"
-            style={dimensoesDaLogo(casa.logoRatio ?? 3)}
-          />
+          {casa.logoCompacta ? (
+            /* Duas artes: o símbolo abaixo de `sm:`, o letreiro a partir dele.
+               `<picture>` e não duas `<img>` com `hidden`, porque o navegador
+               busca só a que casa com a media query — imagem escondida por
+               `display:none` continua a ser baixada.
+               O `<picture>` fica como item flex da pílula, sem `display:contents`.
+               Com ele a pílula dava 66,5px em vez de 62,75: `contents` entrega os
+               filhos do picture ao flex do pai, e aí o `<source>` — que não
+               desenha nada — vira item flex, come um `gap-1` de 3,75px e empurra
+               a logo do centro (13,13px de um lado contra 9,38 do outro). A
+               `<img>` é medida pelas classes dela de qualquer maneira: as
+               variáveis estão nela, não no embrulho.
+               Sem `biome-ignore` aqui de propósito: o `noImgElement` não
+               alcança `<img>` dentro de `<picture>`, e a supressão saía como
+               `suppressions/unused`. Quem precisa dela é o ramo de baixo. */
+            <picture>
+              <source media="(min-width: 640px)" srcSet={`/casas/${casa.logo}`} />
+              <img
+                src={`/casas/${casa.logoCompacta}`}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="block object-contain mx-auto w-[var(--logo-w)] h-[var(--logo-h)] sm:w-[var(--logo-w-larga)] sm:h-[var(--logo-h-larga)]"
+                style={dimensoesDaLogo(casa.logoRatio ?? 3, casa.logoCompactaRatio)}
+              />
+            </picture>
+          ) : (
+            /* biome-ignore lint/performance/noImgElement: são 132 arquivos de arte para 131 casas, já no tamanho final e já com loading lazy e decoding async. 117 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 15 são WebP já reduzidas a 96px de altura, que é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */
+            <img
+              src={`/casas/${casa.logo}`}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="block object-contain mx-auto w-[var(--logo-w)] h-[var(--logo-h)] sm:w-[var(--logo-w-larga)] sm:h-[var(--logo-h-larga)]"
+              style={dimensoesDaLogo(casa.logoRatio ?? 3)}
+            />
+          )}
           <span className="sr-only">{casa.nome}</span>
         </>
       ) : (
