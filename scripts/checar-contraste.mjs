@@ -72,7 +72,7 @@
  *
  * ## PORQUE É UM SCRIPT E NÃO UM TESTE DE UNIDADE
  *
- * Rasterizar 131 arquivos com o `sharp` custa segundos, e o `npm run teste`
+ * Rasterizar 132 arquivos com o `sharp` custa segundos, e o `npm run teste`
  * corre a cada edição. O projeto já separa assim o que é caro: `checar:cores`,
  * `checar:conformidade` e `checar:gerado` são todos portões à parte, e o CI
  * roda-os na mesma. O tempo medido está no PR.
@@ -235,6 +235,7 @@ function lerRegistro() {
       nome: /nome: "([^"]+)"/.exec(bruto)?.[1],
       bg: /bg: "(#[0-9A-Fa-f]{6})"/.exec(bruto)?.[1],
       logo: /logo: "([^"]+)"/.exec(bruto)?.[1],
+      logoCompacta: /logoCompacta: "([^"]+)"/.exec(bruto)?.[1],
     }));
 }
 
@@ -247,6 +248,21 @@ if (semNome) {
 
 const comLogo = casas.filter((c) => c.logo);
 const semLogo = casas.filter((c) => !c.logo);
+
+/*
+ * A unidade medida é a ARTE, não a casa.
+ *
+ * Quem tem arte compacta tem duas, e fundo que serve a uma não serve
+ * necessariamente à outra: é a mesma lição da #553, onde o monograma reprovava
+ * no fundo em que o nome passava. O símbolo tem outra forma, outra área e pode
+ * ter outra cor dominante que o letreiro — medir só a comprida deixaria a
+ * compacta entrar sem régua nenhuma (#617).
+ */
+const artes = comLogo.flatMap((c) =>
+  [c.logo, c.logoCompacta]
+    .filter(Boolean)
+    .map((arquivo) => ({ ...c, arquivo, compacta: arquivo === c.logoCompacta }))
+);
 
 // Rede por baixo de tudo: se o registro mudar de forma e o parser passar a ler
 // zero casas, o laço abaixo não reclama de nada e o script diria "tudo certo"
@@ -265,42 +281,48 @@ const naPasta = new Set(readdirSync(PASTA));
 const problemas = [];
 const medidas = [];
 
-for (const casa of comLogo) {
+for (const casa of artes) {
   if (!casa.bg) {
     problemas.push(`${casa.nome}: não consegui ler o bg`);
     continue;
   }
-  if (!naPasta.has(casa.logo)) {
+  if (!naPasta.has(casa.arquivo)) {
     problemas.push(
-      `${casa.nome}: o registro aponta ${casa.logo}, que não está em ${PASTA}`
+      `${casa.nome}: o registro aponta ${casa.arquivo}, que não está em ${PASTA}`
     );
     continue;
   }
 
-  const { grupos, erro } = await coresDaArte(casa.logo);
+  const { grupos, erro } = await coresDaArte(casa.arquivo);
   if (erro) {
-    problemas.push(`${casa.nome}: ${erro} (${casa.logo})`);
+    problemas.push(`${casa.nome}: ${erro} (${casa.arquivo})`);
     continue;
   }
 
   const { razao, erro: semTinta, plano } = medirTinta(grupos, casa.bg);
   if (semTinta) {
-    problemas.push(`${casa.nome}: ${semTinta} (${casa.logo})`);
+    problemas.push(`${casa.nome}: ${semTinta} (${casa.arquivo})`);
     continue;
   }
 
-  medidas.push({ nome: casa.nome, bg: casa.bg, razao, plano, arquivo: casa.logo });
+  medidas.push({
+    nome: casa.compacta ? `${casa.nome} (compacta)` : casa.nome,
+    bg: casa.bg,
+    razao,
+    plano,
+    arquivo: casa.arquivo,
+  });
 }
 
 const reprovadas = medidas
   .filter((m) => m.razao < CHAO)
   .sort((a, b) => a.razao - b.razao);
 
-// Segunda rede, do outro lado: toda casa com logo tem de ter saído medida ou
+// Segunda rede, do outro lado: toda ARTE tem de ter saído medida ou
 // reclamada. Caminho que caia fora dos dois some sem deixar rasto.
-if (medidas.length + problemas.length !== comLogo.length) {
+if (medidas.length + problemas.length !== artes.length) {
   problemas.push(
-    `medi ${medidas.length} e reclamei de ${problemas.length}, mas o registro tem ${comLogo.length} casas com logo`
+    `medi ${medidas.length} e reclamei de ${problemas.length}, mas o registro tem ${artes.length} artes`
   );
 }
 
@@ -333,7 +355,8 @@ if (process.argv.includes("--todas")) {
 const pior = medidas.reduce((a, b) => (a.razao < b.razao ? a : b));
 const vetor = medidas.filter((m) => m.arquivo.endsWith(".svg")).length;
 console.log(
-  `Contraste conferido em ${medidas.length} casas com logo (${vetor} svg a ${LARGURA}px, ` +
+  `Contraste conferido em ${medidas.length} artes de ${comLogo.length} casas, ` +
+    `${artes.length - comLogo.length} delas compactas (${vetor} svg a ${LARGURA}px, ` +
     `${medidas.length - vetor} bitmap ao tamanho real): todas acima de ${CHAO}:1. ` +
     `A mais apertada é a ${pior.nome}, a ${pior.razao.toFixed(2)}:1.`
 );

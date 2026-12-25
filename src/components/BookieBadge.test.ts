@@ -59,6 +59,10 @@ interface CasaLida {
   alias: string[];
   /** Largura e altura escritas em `logoRatio: L / A`. */
   ratio: [number, number] | null;
+  /** O arquivo de `logoCompacta`, quando a entrada tem um (#617). */
+  logoCompacta: string | null;
+  /** Largura e altura escritas em `logoCompactaRatio: L / A`. */
+  ratioCompacta: [number, number] | null;
 }
 
 function casasDeclaradas(): CasaLida[] {
@@ -79,6 +83,10 @@ function casasDeclaradas(): CasaLida[] {
       if (!(nome && bg && fg)) return [];
       const logo = /logo: "([^"]+)"/.exec(bloco);
       const r = /logoRatio: ([\d.]+) \/ ([\d.]+)/.exec(bloco);
+      // `logo: "` não casa dentro de `logoCompacta: "`, então os dois campos
+      // lêem-se sem se atrapalharem.
+      const lc = /logoCompacta: "([^"]+)"/.exec(bloco);
+      const rc = /logoCompactaRatio: ([\d.]+) \/ ([\d.]+)/.exec(bloco);
       // `alias: ["A", "B"]`, sempre numa linha só — é o que o Biome mantém nas
       // entradas que têm o campo, inclusive na de três itens.
       const a = /alias: \[([^\]]*)\]/.exec(bloco);
@@ -90,6 +98,8 @@ function casasDeclaradas(): CasaLida[] {
           logo: logo ? logo[1] : null,
           alias: a ? [...a[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]) : [],
           ratio: r ? ([Number(r[1]), Number(r[2])] as [number, number]) : null,
+          logoCompacta: lc ? lc[1] : null,
+          ratioCompacta: rc ? ([Number(rc[1]), Number(rc[2])] as [number, number]) : null,
         },
       ];
     });
@@ -163,16 +173,20 @@ describe("o registro de casas e os arquivos em public/casas", () => {
 
   it("toda logo declarada tem arquivo", () => {
     const presentes = new Set(noDisco);
-    const faltando = comLogo
-      .filter((c) => c.logo !== null && !presentes.has(c.logo))
-      .map((c) => `${c.nome} → ${c.logo}`);
+    const faltando = comLogo.flatMap((c) =>
+      [c.logo, c.logoCompacta]
+        .filter((a): a is string => a !== null && !presentes.has(a))
+        .map((a) => `${c.nome} → ${a}`)
+    );
     expect(faltando).toEqual([]);
   });
 
   it("todo arquivo na pasta é declarado por alguma casa", () => {
     // O outro sentido. Arquivo que ninguém nomeia vai no deploy sem servir a
     // ninguém — e é o rastro de uma casa que saiu do registro pela metade.
-    const nomeados = new Set(comLogo.map((c) => c.logo));
+    const nomeados = new Set(
+      comLogo.flatMap((c) => [c.logo, c.logoCompacta].filter(Boolean))
+    );
     const orfaos = noDisco.filter((a) => !nomeados.has(a));
     expect(orfaos).toEqual([]);
   });
@@ -182,6 +196,10 @@ describe("o registro de casas e os arquivos em public/casas", () => {
     // um buraco ao lado dela.
     const semRatio = comLogo.filter((c) => !c.ratio).map((c) => c.nome);
     expect(semRatio).toEqual([]);
+    const compactaSemRatio = comLogo
+      .filter((c) => c.logoCompacta && !c.ratioCompacta)
+      .map((c) => `${c.nome} (compacta)`);
+    expect(compactaSemRatio).toEqual([]);
   });
 
   it("todo arquivo traz medida utilizável, em vetor ou em bitmap", () => {
@@ -211,11 +229,15 @@ describe("o registro de casas e os arquivos em public/casas", () => {
     // impedimento: é bitmap porque é o que a casa publica.
     const bitmaps = noDisco.filter((a) => a.endsWith(".webp")).sort();
     expect(bitmaps.length, "mudou o número de logos em bitmap").toBe(15);
-    expect(noDisco.length - bitmaps.length, "mudou o número de logos em vetor").toBe(116);
+    // 117 e não 116 desde a #617: a arte compacta da Cloudbet é um arquivo a
+    // mais na pasta, recortado do mesmo vetor. Arte compacta é sempre vetor —
+    // sai de um recorte de `viewBox`, e recortar bitmap daria outra coisa.
+    expect(noDisco.length - bitmaps.length, "mudou o número de logos em vetor").toBe(117);
   });
 
   it("a proporção declarada é a do próprio arquivo", () => {
-    // Sem tolerância, e de propósito: medi as 131 e **todas** batem exatamente.
+    // Sem tolerância, e de propósito: medi as 132 artes e **todas** batem
+    // exatamente.
     // `logoRatio: 300 / 120` é a medida do arquivo transcrita à mão, não uma
     // medição independente — então qualquer diferença é erro de transcrição, e
     // uma margem só serviria para esconder.
@@ -223,16 +245,103 @@ describe("o registro de casas e os arquivos em public/casas", () => {
     // É a trava que pega o caso real: trocar o arquivo por uma versão nova com
     // outras proporções e esquecer o número daqui. A logo sai esticada, e nada
     // mais no projeto nota.
-    const divergentes = comLogo.flatMap((c) => {
-      if (!(c.ratio && c.logo)) return [];
-      const medida = medidaDe(c.logo);
-      if (!medida) return [`${c.nome}: ${c.logo} não deu medida nenhuma`];
+    const paresDeclarados = comLogo.flatMap((c) => [
+      { nome: c.nome, arquivo: c.logo, ratio: c.ratio },
+      { nome: `${c.nome} (compacta)`, arquivo: c.logoCompacta, ratio: c.ratioCompacta },
+    ]);
+    const divergentes = paresDeclarados.flatMap((c) => {
+      if (!(c.ratio && c.arquivo)) return [];
+      const medida = medidaDe(c.arquivo);
+      if (!medida) return [`${c.nome}: ${c.arquivo} não deu medida nenhuma`];
       const declarado = c.ratio[0] / c.ratio[1];
       const real = medida[0] / medida[1];
       if (Math.abs(declarado - real) < 1e-9) return [];
       return [`${c.nome}: declarado ${declarado.toFixed(4)}, arquivo ${real.toFixed(4)}`];
     });
     expect(divergentes).toEqual([]);
+  });
+
+  /*
+   * A arte compacta, e por que a contagem está escrita aqui (#617).
+   *
+   * São sete casas acima de 8:1, e **uma** tem arte compacta: a Cloudbet, a
+   * única cujo símbolo se separa do letreiro. As outras seis são letreiro puro
+   * e a arte tem de vir de fora.
+   *
+   * O número está escrito em vez de derivado de propósito. Derivá-lo do
+   * registro faria a conta concordar consigo mesma, e o buraco que importa é
+   * exatamente o silencioso: arte compacta que some num merge, ou seis que
+   * nunca chegam. Quando as outras entrarem, este número sobe junto, à mão, e
+   * quem o subir vê a frase de baixo.
+   */
+  it("uma das sete casas acima de 8:1 tem arte compacta, e falta seis", () => {
+    const compactas = comLogo.filter((c) => c.logoCompacta).map((c) => c.nome);
+    expect(compactas.sort(), "mudou quem tem arte compacta").toEqual(["Cloudbet"]);
+
+    const largas = comLogo.filter((c) => c.ratio && c.ratio[0] / c.ratio[1] >= 8);
+    expect(largas.length, "mudou quantas casas são 8:1 ou mais").toBe(7);
+  });
+
+  /*
+   * Arte compacta que é RECORTE fica presa ao original (#617).
+   *
+   * A da Cloudbet é o mesmo arquivo com outro `viewBox` — o símbolo e o
+   * letreiro partilham um único `path`, e separá-los é cortar a janela, não a
+   * geometria. Isso deixa 70% do `d` fora da vista, e deixa também um risco:
+   * recolorir a comprida não toca na compacta, e a bateria ficava verde com as
+   * duas artes em cores diferentes.
+   *
+   * A trava prende as duas SÓ quando são de fato a mesma geometria. Arte
+   * compacta que venha de fora — o ícone de aplicativo das outras seis casas —
+   * tem `d` próprio, não casa com esta condição e fica de fora, que é o certo:
+   * ali não há original de onde apodrecer.
+   */
+  it("arte compacta que é recorte não diverge do original", () => {
+    const semViewport = (texto: string) =>
+      texto.replace(/\s(?:viewBox|width|height)="[^"]*"/g, "");
+    const doD = (texto: string) => /\sd="([^"]+)"/.exec(texto)?.[1] ?? null;
+
+    const divergentes = comLogo.flatMap((c) => {
+      if (!(c.logo && c.logoCompacta)) return [];
+      const comprida = readFileSync(join(PASTA, c.logo), "utf8");
+      const compacta = readFileSync(join(PASTA, c.logoCompacta), "utf8");
+      // Geometria diferente quer dizer arte independente: não é recorte.
+      if (doD(comprida) === null || doD(comprida) !== doD(compacta)) return [];
+      if (semViewport(comprida) === semViewport(compacta)) return [];
+      return [
+        `${c.nome}: ${c.logoCompacta} tem o mesmo \`d\` de ${c.logo} mas diverge ` +
+          "no resto — se a comprida mudou de cor, a compacta ficou para trás",
+      ];
+    });
+    expect(divergentes).toEqual([]);
+  });
+
+  it("arte compacta cabe no teto de 64px à altura cheia", () => {
+    // É o que a torna compacta, e não só menor. Abaixo de `sm:` a caixa está
+    // presa ao teto de largura, então a arte só desenha à altura cheia se a
+    // proporção couber em 64/15. A comprida da Cloudbet pede 12,1:1 e sai a
+    // 5px; a compacta pede 2,06:1 e sai a 15.
+    const TETO = 64;
+    const ALTURA = 15;
+    const largasDemais = comLogo.flatMap((c) => {
+      if (!(c.logoCompacta && c.ratioCompacta)) return [];
+      const razao = c.ratioCompacta[0] / c.ratioCompacta[1];
+      if (razao <= TETO / ALTURA) return [];
+      return [`${c.nome}: compacta a ${razao.toFixed(2)}:1, acima de ${TETO / ALTURA}:1`];
+    });
+    expect(largasDemais, "arte compacta que ainda não cabe").toEqual([]);
+
+    // E tem de ser mais estreita do que a comprida, senão não serve para nada.
+    const naoEncolhem = comLogo.flatMap((c) => {
+      if (!(c.logoCompacta && c.ratioCompacta && c.ratio)) return [];
+      const compacta = c.ratioCompacta[0] / c.ratioCompacta[1];
+      const comprida = c.ratio[0] / c.ratio[1];
+      if (compacta < comprida) return [];
+      return [
+        `${c.nome}: compacta ${compacta.toFixed(2)}:1 não é mais estreita que ${comprida.toFixed(2)}:1`,
+      ];
+    });
+    expect(naoEncolhem).toEqual([]);
   });
 });
 
