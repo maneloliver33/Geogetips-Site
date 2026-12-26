@@ -126,6 +126,15 @@ jobs:
       - name: Norma dos comentários
         run: npm run checar:norma
 
+      # Número com forma de razão no comentário de uma casa não tem medidor
+      # atrás: quem mede contraste é o checar:contraste, e quem guarda
+      # proporção é o `logoRatio`. Foi assim que 181 números errados viveram no
+      # registro até a #570 os tirar. A trava cobre só o literal do `CASAS`,
+      # achado pelo analisador do TypeScript — os docblocks do mesmo arquivo
+      # citam número de propósito, como história do que se mediu (#615).
+      - name: Números do registro de casas
+        run: npm run checar:numeros
+
       # As regras de número: ROI com pendentes e anuladas dentro, taxa de
       # acerto com elas fora, VOID, fuso de São Paulo, ordem do feed. A
       # cobertura tem limite mínimo configurado no vitest.config.mts e falha
