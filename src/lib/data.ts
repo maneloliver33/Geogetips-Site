@@ -1,9 +1,42 @@
 import { doISO, inicioDeHoje, isoDoTimestamp, MS_POR_DIA } from "./date";
 import type { BetItem } from "./types";
 
-// Dados de demonstração. Só são servidos com o modo demonstração ligado por
-// `NEXT_PUBLIC_USE_MOCK` — nunca como fallback silencioso de erro. As grafias
-// que ligam estão em `src/lib/bandeiras.ts`; eram só `1` até a #368. Stakes calibradas para 1u = R$ 100,00.
+/**
+ * Dados de demonstração. Só são servidos com o modo demonstração ligado por
+ * `NEXT_PUBLIC_USE_MOCK` — nunca como fallback silencioso de erro. As grafias
+ * que ligam estão em `src/lib/bandeiras.ts`; eram só `1` até a #368. Stakes
+ * calibradas para 1u = R$ 100,00.
+ *
+ * ## Por que o mercado está em português, num site inteiro em inglês (#229)
+ *
+ * Porque a planilha escreve português na coluna `TIP`, e **espelhar a planilha é
+ * o trabalho deste arquivo**. O site é lido em inglês e o mercado sai "Over 2.5
+ * Gols" porque é assim que a célula chega.
+ *
+ * A decisão do dono, de 19/12/2026, é consertar na origem: o OddLogger passa a
+ * escrever o mercado em inglês, e nenhuma linha de `src/` muda por causa disso.
+ * As outras duas saídas caíram por medição — traduzir na exibição precisaria de
+ * um mapa de vocabulário aberto (1213 textos distintos em 1340 apostas, a mesma
+ * aposta escrita de formas diferentes), e o que não casasse sairia cru.
+ *
+ * Então aqui **não se traduz mercado**. Um mock mais inglês do que a produção
+ * seria uma demonstração que mente, e a suíte de tela passaria a fotografar uma
+ * tela que ninguém vê. O que este arquivo tem de parar de fazer é outra coisa:
+ * **inventar texto de tela**.
+ *
+ * ## A diferença, e como ela se cobra
+ *
+ * Espelhar é transcrever célula; inventar é escrever frase. As duas apostas que
+ * o grupo pago precisa de esconder traziam quatro rótulos inventados — texto a
+ * descrever o próprio teste, em português, que nunca espelhou planilha nenhuma.
+ * Esses saíram.
+ *
+ * `demonstracao.test.ts` cobra a regra que os teria barrado, e ela não fala de
+ * idioma nenhum: **todo campo de texto de toda aposta da demonstração é ou um
+ * valor que o espelho também escreve, ou um rótulo montado a partir do próprio
+ * `id`**. Medido antes do conserto, os únicos quatro valores de texto fora do
+ * espelho em todo o conjunto do Sigma eram exatamente aqueles quatro.
+ */
 
 export const MOCK_BETS: BetItem[] = [
   {
@@ -274,6 +307,28 @@ export const MOCK_RESUMO_MESES = [
  * pago no modo demonstração, a API tem de devolvê-las fora da resposta, e os
  * testes de tela conferem isso.
  */
+/**
+ * O rótulo das apostas que o código **inventa**, montado a partir do `id` delas.
+ *
+ * Elas existem para o atraso de três dias do grupo pago ter o que esconder, e
+ * por isso ninguém as lê: o atraso esconde-as, e foi essa invisibilidade que
+ * deixou o português delas atravessar a virada de idioma inteira. A varredura de
+ * língua da suíte lê o `main` de cada rota, e estas nunca chegam lá.
+ *
+ * O conserto não é traduzir o texto — é **o texto deixar de ser texto**. Sai do
+ * `id`, então literal aqui volta a ser invenção, em qualquer idioma, e é isso
+ * que a trava cobra: a origem do valor, não a língua dele. Traduzi-los para
+ * inglês teria calado o sintoma e deixado a porta aberta.
+ *
+ * O `id` entra como argumento e repete o que o objeto já declara. É de
+ * propósito: a trava monta o rótulo a partir de `aposta.id`, logo divergir os
+ * dois é vermelho.
+ */
+export function rotuloDeFixture(id: string, papel: "partida" | "tip"): string {
+  const oQueE = papel === "partida" ? "match" : "tip";
+  return `Fixture ${id}: ${oQueE} held back by the delay`;
+}
+
 export function apostasDemonstracaoSigma(ref: Date = new Date()): BetItem[] {
   // "Hoje" aqui tem de ser o mesmo "hoje" que o atraso do grupo usa para
   // esconder — `ultimoDiaVisivel`, que sai de `inicioDeHoje`. Com o relógio do
@@ -288,8 +343,8 @@ export function apostasDemonstracaoSigma(ref: Date = new Date()): BetItem[] {
       data: dia(0),
       esporte: "Futebol",
       tipster: "MarceloTips",
-      partida: "Entrada de hoje",
-      tip: "Não pode aparecer antes do atraso",
+      partida: rotuloDeFixture("sigma-hoje", "partida"),
+      tip: rotuloDeFixture("sigma-hoje", "tip"),
       casa: "Bet365",
       odd: 2.1,
       valor: 100.0,
@@ -302,8 +357,8 @@ export function apostasDemonstracaoSigma(ref: Date = new Date()): BetItem[] {
       data: dia(1),
       esporte: "Futebol",
       tipster: "RafaBets",
-      partida: "Entrada de ontem",
-      tip: "Também dentro do atraso",
+      partida: rotuloDeFixture("sigma-ontem", "partida"),
+      tip: rotuloDeFixture("sigma-ontem", "tip"),
       casa: "Betano",
       odd: 1.9,
       valor: 100.0,

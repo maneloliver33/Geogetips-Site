@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { conferirQueMediu, textosSemContraste } from "./ajudantes";
 import { dataDoDado, limiteEmDias } from "../scripts/janela-de-dias.mjs";
 import { ROTA, dentro } from "./rotas";
+import { rotuloDeFixture } from "../src/lib/data";
 
 /**
  * Os dois grupos: o gratuito e o GeogeTips - Sigma (#72).
@@ -25,6 +26,31 @@ import { ROTA, dentro } from "./rotas";
 const limite = (dias: number) => limiteEmDias(dias);
 const timestamp = dataDoDado;
 
+/**
+ * O rótulo da aposta que o atraso esconde, lido do dado em vez de datilografado.
+ *
+ * As três afirmações de esconder deste arquivo nomeavam o rótulo por literal: o
+ * `not.toContain` do corpo da API, o `toHaveCount(0)` da tela e a busca que
+ * esperava não achar nada. As três são **negativas**, e literal datilografado
+ * desarma uma negativa em silêncio — renomeado o fixture, a aposta procurada
+ * deixa de existir e as três ficam verdes sem medir coisa nenhuma. A da busca é
+ * a mais calada, porque procurava um prefixo.
+ *
+ * Lendo o rótulo de `rotuloDeFixture`, o rename deixa de ter o que desarmar: os
+ * dois lados mudam juntos. É o mesmo motivo por que `cadeia-medida.spec.ts` e
+ * `largura-do-valor.spec.ts` importam de `src/lib` — para a negativa nomear
+ * alguma coisa. Onde a regra da casa manda datilografar é no texto de tela, que
+ * tem de ser conferido contra o dicionário e não contra si mesmo
+ * (`unidade-e-cor.spec.ts`); isto aqui não é texto de tela, é identificador de
+ * fixture.
+ *
+ * Nota para quem documentar isto a seguir: não escreva o rótulo entre aspas em
+ * lugar nenhum deste arquivo. Volta a ser o literal que o conserto tirou.
+ */
+const escondida = {
+  partida: rotuloDeFixture("sigma-hoje", "partida"),
+};
+
 const seletor = (page: Page) => page.getByRole("group", { name: "Group" });
 
 test("a API do Sigma nunca entrega aposta dentro do atraso de três dias", async ({
@@ -39,7 +65,7 @@ test("a API do Sigma nunca entrega aposta dentro do atraso de três dias", async
   for (const aposta of json.data) {
     expect(timestamp(aposta.data)).toBeLessThanOrEqual(limite(3));
   }
-  expect(JSON.stringify(json)).not.toContain("Entrada de hoje");
+  expect(JSON.stringify(json)).not.toContain(escondida.partida);
 
   const resumo = await (await request.get("/api/resumo?grupo=sigma")).json();
   expect(resumo.success).toBe(true);
@@ -77,7 +103,7 @@ test("escolher o Sigma no Painel põe o grupo no endereço e avisa do atraso", a
   await expect(
     page.getByText("Results from GeogeTips - Sigma are delayed by 3 days.")
   ).toBeVisible();
-  await expect(page.getByText("Entrada de hoje")).toHaveCount(0);
+  await expect(page.getByText(escondida.partida)).toHaveCount(0);
 
   // O link para o feed leva o grupo junto.
   await page
@@ -89,7 +115,7 @@ test("escolher o Sigma no Painel põe o grupo no endereço e avisa do atraso", a
     "aria-pressed",
     "true"
   );
-  await page.getByLabel("Search bets").fill("Entrada de");
+  await page.getByLabel("Search bets").fill(escondida.partida);
   await expect(page.getByText("No bets match the filters.")).toBeVisible();
 });
 
