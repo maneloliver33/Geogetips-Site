@@ -58,7 +58,9 @@ test("a busca acha o time escrito com e sem acento", async ({ page }) => {
   const semAcento = (t: string) =>
     t
       .normalize("NFD")
-      // biome-ignore lint/suspicious/noMisleadingCharacterClass: é a faixa das marcas de acentuação combinantes, e removê-las é justamente o que se quer aqui.
+      // U+0300–U+036F é a faixa das marcas de acentuação combinantes, que o
+      // `normalize("NFD")` da linha de cima acabou de separar da letra. Tirá-las
+      // é o que faz "São Paulo" casar com quem digitou "Sao Paulo".
       .replace(/[̀-ͯ]/g, "")
       .toLowerCase();
 
