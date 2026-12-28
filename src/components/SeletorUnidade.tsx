@@ -159,7 +159,7 @@ export function SeletorUnidade() {
           >
             {MOEDAS.map((m) => (
               <option key={m} value={m}>
-                {T.moeda.opcao(m, nomeDaMoeda(m))}
+                {T.moeda.opcao(m, nomeDaMoeda(m, idioma))}
               </option>
             ))}
           </select>

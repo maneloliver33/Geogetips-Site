@@ -160,8 +160,16 @@ export function moedaGuardada(bruto: string | null): Moeda {
  * códigos são trinta e sete chances de os dois discordarem — e o `Intl` já os
  * tem.
  *
- * O locale é o **idioma da página**, e este arquivo pede o idioma em vez de o
- * supor: nome de moeda é palavra, e palavra segue o idioma de quem lê.
+ * O locale é o **idioma da página**: nome de moeda é palavra, e palavra segue o
+ * idioma de quem lê.
+ *
+ * O parâmetro tem omissão, ao contrário do dos formatadores de `format.ts`, e a
+ * razão está escrita lá: aqui o custo de errar é uma palavra em inglês, e não um
+ * número com o separador trocado. Isto já dizia que o arquivo "pede o idioma em
+ * vez de o supor" enquanto a assinatura logo abaixo o supunha — e o custo
+ * foi pago, porque o seletor de unidade chamou `nomeDaMoeda(m)` tendo o idioma à
+ * mão. A omissão fica; o que a #646 lhe pôs foi cerca, em `caminhos.test.ts`,
+ * que descobre pela assinatura quem a tem e conta os argumentos de cada chamada.
  *
  * Até a #468 isto era um contraste: o nome da moeda seguia o idioma e o
  * número seguia um locale fixo, e a distinção tinha de estar escrita porque

@@ -34,9 +34,15 @@ import { type Idioma, IDIOMA_PADRAO, idiomaPublicado } from "@/lib/caminhos";
  *
  * Quando a reserva entra, é porque o componente foi desenhado fora de uma rota
  * de idioma: hoje, só `/_not-found`. Não é caminho de erro silencioso — é o
- * mesmo `IDIOMA_PADRAO` que a casca da raiz já usa, pelo mesmo motivo, e ele
- * está preso pela lista `PENDENTES` de `src/lib/caminhos.test.ts`, que fica
+ * mesmo `IDIOMA_PADRAO` que a casca da raiz já usa, pelo mesmo motivo, e a casca
+ * está presa pela lista `PENDENTES` de `src/lib/caminhos.test.ts`, que fica
  * vermelha no dia do segundo idioma.
+ *
+ * Este arquivo não estava em lista nenhuma até a #646, e não por decisão: a
+ * varredura daquela prova casava a escrita literal do padrão, e uma reserva de
+ * ternário não é escrita literal. Ela passava calada por cima deste `return`.
+ * Agora casa o símbolo, e a razão de a reserva ficar está escrita em
+ * `PADRAO_DE_PROPOSITO` — que é a lista que reprova se ela deixar de existir.
  */
 export function useIdioma(): Idioma {
   const bruto = useParams().locale;

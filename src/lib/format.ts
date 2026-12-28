@@ -54,6 +54,13 @@ import type { Idioma } from "@/lib/caminhos";
  * porque ali o custo de errar é uma palavra em inglês numa tela portuguesa,
  * não um número com o separador trocado.
  *
+ * O custo foi pago: o seletor de unidade chamava `nomeDaMoeda(m)` com o idioma
+ * à mão desde a primeira linha do componente, e nada ficava vermelho. A omissão
+ * fica, porque a razão dela continua de pé; o que mudou na #646 é que deixou de
+ * ser calada — `caminhos.test.ts` descobre pela assinatura quem tem omissão e
+ * conta os argumentos de cada chamada. Era isto que a varredura de uma prova por
+ * função custava caro demais para dar, e uma prova que descobre a família dá.
+ *
  * ## Duas consequências medidas, que não são óbvias ao ler o nome do locale
  *
  * - **o `Intl` tira o espaço do símbolo.** `pt-BR` escreve `R$ 11.771,29`, com
