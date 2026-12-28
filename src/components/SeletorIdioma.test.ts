@@ -158,7 +158,7 @@ describe("seletor de idioma", () => {
     const comLang = CODIGO.match(/\slang=\{textoEm\(/g) ?? [];
     expect(
       comLang.length,
-      "cada lugar que escreve o nome de um idioma declara a língua dele",
+      "cada lugar que escreve o nome de um idioma declara a língua dele"
     ).toBe(3);
   });
 
