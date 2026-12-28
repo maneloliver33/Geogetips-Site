@@ -7,7 +7,7 @@
     "build": "next build",
     "build:verifica": "node scripts/build-verifica.mjs",
     "start": "next start --port 3000",
-    "lint": "biome check src scripts e2e",
+    "lint": "biome check src scripts e2e --error-on-warnings",
     "lint:corrigir": "biome check --write src scripts e2e",
     "teste": "vitest run",
     "teste:ver": "vitest",
