@@ -35,16 +35,26 @@ const config: Config = {
       colors: {
         tinta: "rgb(var(--tinta-rgb) / <alpha-value>)",
       },
+      // A reserva vai DENTRO do `var()`, e não só depois dele.
+      //
+      // Enquanto foi `var(--font-serif), DM Serif Display, ...`, a lista a
+      // seguir era letra morta: variável sem valor invalida a declaração
+      // inteira no cálculo, e o navegador nunca chega ao segundo item. Só se
+      // via onde a variável falta, e até a #635 não havia nenhum lugar assim —
+      // a `className` que o `next/font` põe no `<html>` cobria o site todo.
+      //
+      // A tela de erro de fora do segmento é o primeiro lugar sem ela, porque
+      // substitui o layout da raiz. A primeira medição dela saiu em Times New
+      // Roman, com `font-sans` aplicado e sem efeito.
       fontFamily: {
-        serif: ["var(--font-serif)", "DM Serif Display", "Georgia", "serif"],
+        serif: ["var(--font-serif, 'DM Serif Display')", "Georgia", "serif"],
         sans: [
-          "var(--font-sans)",
-          "Inter",
+          "var(--font-sans, Inter)",
           "-apple-system",
           "BlinkMacSystemFont",
           "sans-serif",
         ],
-        mono: ["var(--font-mono)", "JetBrains Mono", "SF Mono", "monospace"],
+        mono: ["var(--font-mono, 'JetBrains Mono')", "SF Mono", "monospace"],
       },
       borderRadius: {
         pill: "100px",

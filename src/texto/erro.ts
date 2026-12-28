@@ -3,6 +3,11 @@
  *
  * Cinco entradas, tiradas do texto de `src/app/[locale]/error.tsx`.
  *
+ * Desde a #635 são **duas** telas a lê-las, e de propósito: a de dentro do
+ * segmento e `src/app/global-error.tsx`, a de fora. Quem quebra não sabe em
+ * que lado da fronteira estava, e dizer-lhe coisas diferentes conforme o lado
+ * seria distinguir pelo que só o projeto vê.
+ *
  * É irmã de `naoEncontrada.ts`: as duas são telas de rota que ninguém procura
  * de propósito, e as duas precisam dizer o que houve e oferecer saída. A
  * diferença é de quem é a culpa — o 404 é endereço que não existe, esta é
@@ -11,12 +16,15 @@
  *
  * ## O único texto desta seção que a suíte de tela não alcança é todo ele
  *
- * `error.tsx` só renderiza quando um componente lança durante o desenho. Não
- * há rota que leve até ela, e provocar o erro de propósito seria código de
+ * As duas só renderizam quando um componente lança durante o desenho. Não há
+ * rota que leve a nenhuma delas, e provocar o erro de propósito seria código de
  * produção existindo para o teste.
  *
- * As cinco só têm a trava da suíte de unidade — nenhuma suíte de tela as
- * alcança, nem antes nem depois da virada para inglês.
+ * As cinco só têm trava de suíte de unidade — nenhuma suíte de tela as alcança,
+ * nem antes nem depois da virada para inglês. A da tela de fora é derivada
+ * destas chaves, e não datilografada: `src/app/global-error.test.ts` cobra que
+ * cada uma apareça lá, então chave nova aqui fica vermelha até a segunda tela a
+ * dizer também.
  *
  * ## O que não entra
  *
