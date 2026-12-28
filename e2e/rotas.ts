@@ -81,6 +81,15 @@ export const ROTAS = {
  * é a prova de língua de `acessibilidade.spec.ts`, porque é a única coisa que
  * só se pode conferir visitando cada idioma.
  *
+ * **O alvo de toque muda, em largura.** A altura vem do `line-height` e não muda
+ * com a língua; a largura vem do texto, e o seletor de idioma escreve o autônimo
+ * — "Português" numa página inglesa, "English" numa portuguesa, comprimentos
+ * diferentes. A varredura reprova por qualquer das duas dimensões
+ * (`r.width < 24 || r.height < 24`), então a frase acima estava errada na metade
+ * que mais importa para quem decidir acrescentar um idioma. Hoje nenhum dos dois
+ * autônimos falha em largura, mas o motivo escrito tem de ser esse, e não "não
+ * muda": idioma novo entra com medição própria, que é a #640.
+ *
  * Fica datilografado, e não `Object.keys(ROTAS)[0]`: o dia em que o português
  * entrar, esta linha é uma escolha a tomar — rodar o enquadramento no idioma de
  * texto mais comprido, por exemplo — e não um acidente de ordem de chave.

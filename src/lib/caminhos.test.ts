@@ -558,11 +558,30 @@ const PENDENTES = [
  *   no layout embutido, `<html><body>{children}</body></html>` pelado
  *   (`builtin/layout.js:14-20`). É a regressão da #128.
  * - **`experimental.globalNotFound`** daria `lang` de rota a tudo que renderiza,
- *   e a documentação oferece-o exatamente para este caso — mas ligar a bandeira
- *   remove o layout da raiz do `/_not-found` **incondicionalmente**
- *   (`next-app-loader/index.js:341-343`), e nada nela toca o caminho do
- *   `notFound()` dinâmico. O defeito rio acima (vercel/next.js#85446) continua
- *   aberto.
+ *   e a documentação oferece-o exatamente para este caso. Ligar a bandeira
+ *   remove o layout da raiz do `/_not-found` (`next-app-loader/index.js:341-343`)
+ *   — e **esta linha estava medida pela metade**, o que se viu na #449.
+ *
+ *   O comentário imediatamente acima dela, no próprio Next, diz o que falta:
+ *   *"if global-not-found is in definedFilePaths, remove root layout for
+ *   /_not-found"*. A remoção é o desenho, não o defeito — o substituto previsto é
+ *   um `app/global-not-found.tsx`, que desenha o documento inteiro, `<html>`
+ *   incluído. E a morte do build citada logo abaixo **não dispara** nesse caso:
+ *   `next-app-loader/index.js:570-571` calcula `isGlobalNotFoundPath` e salta o
+ *   `process.exit(1)` quando o arquivo existe sob a bandeira. Conferido lendo as
+ *   duas linhas no Next 15.5.29 instalado.
+ *
+ *   Ou seja: a bandeira **sem** o arquivo dá o 404 pelado descrito acima; a
+ *   bandeira **com** o arquivo não dá. É um terceiro arranjo, e as linhas aqui
+ *   mediram os dois primeiros. Montá-lo nesta árvore é a #634, e não é de graça:
+ *   move o `<html>` para dentro de `[locale]`, o que torna falsa a prosa de **13
+ *   arquivos** que nomeiam `app/layout.tsx` ou `app/not-found.tsx` (28 ocorrências,
+ *   contadas em 28/12/2026, este arquivo de fora), quebra
+ *   as listas datilografadas de `cores.test.ts` e `metadadosDeRota.test.ts`, e
+ *   liga bandeira experimental num site no ar.
+ *
+ *   `vercel/next.js#85446` continua aberto, e nada na bandeira toca o caminho do
+ *   `notFound()` dinâmico.
  *
  * ## O que isto custa, escrito para não se esquecer
  *
