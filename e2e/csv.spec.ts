@@ -57,10 +57,7 @@ test("o cabeçalho do CSV diz a moeda escolhida", async ({ page }) => {
   await expect(botao).toBeEnabled({ timeout: 15_000 });
 
   async function cabecalhoBaixado() {
-    const [download] = await Promise.all([
-      page.waitForEvent("download"),
-      botao.click(),
-    ]);
+    const [download] = await Promise.all([page.waitForEvent("download"), botao.click()]);
     const texto = readFileSync(await download.path(), "utf8");
     return texto.slice(1).split("\r\n")[0];
   }

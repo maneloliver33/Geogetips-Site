@@ -126,9 +126,19 @@ const FOLGA_RELATIVA = 0.02;
  */
 const MIOLO_ASSUMIDO = [
   { chave: "painelEmLargura", rota: "painel", largura: 1280, assumido: 176.5 },
-  { chave: "painelEmCelular", rota: "painel", largura: PISO_DE_LARGURA_PX, assumido: 130 },
+  {
+    chave: "painelEmCelular",
+    rota: "painel",
+    largura: PISO_DE_LARGURA_PX,
+    assumido: 130,
+  },
   { chave: "historicoApertado", rota: "historico", largura: 1024, assumido: 187 },
-  { chave: "historicoEmCelular", rota: "historico", largura: PISO_DE_LARGURA_PX, assumido: 296 },
+  {
+    chave: "historicoEmCelular",
+    rota: "historico",
+    largura: PISO_DE_LARGURA_PX,
+    assumido: 296,
+  },
 ] as const;
 
 /**
@@ -162,7 +172,12 @@ async function numerosDosCartoes(page: Page): Promise<NumeroDeCartao[]> {
     // dá a largura da fonte de reserva, que nas cadeias de dinheiro é de 8% a
     // 13% maior.
     await document.fonts.ready;
-    const saida: Array<{ texto: string; largura: number; miolo: number; tamanho: string }> = [];
+    const saida: Array<{
+      texto: string;
+      largura: number;
+      miolo: number;
+      tamanho: string;
+    }> = [];
     for (const no of document.querySelectorAll<HTMLElement>(".font-serif")) {
       const texto = (no.textContent ?? "").trim();
       const cartao = no.closest<HTMLElement>(".rounded-2xl");
@@ -282,7 +297,8 @@ async function conferirQueCabem(page: Page, onde: string) {
     vistos
       .filter((n) => n.largura > n.miolo)
       .map(
-        (n) => `"${n.texto}" em ${n.tamanho}: ${n.largura.toFixed(1)} px de ${n.miolo.toFixed(1)}`
+        (n) =>
+          `"${n.texto}" em ${n.tamanho}: ${n.largura.toFixed(1)} px de ${n.miolo.toFixed(1)}`
       )
   ).toEqual([]);
 }
@@ -305,7 +321,10 @@ async function mioloDoCartao(page: Page): Promise<number> {
         anterior = atual;
         return assente;
       },
-      { timeout: 15_000, message: "o miolo do cartão não assentou (ou não há cartão na tela)" }
+      {
+        timeout: 15_000,
+        message: "o miolo do cartão não assentou (ou não há cartão na tela)",
+      }
     )
     .toBe(true);
   return anterior;
@@ -328,13 +347,17 @@ test.describe("a largura do número do cartão", () => {
   test("a fonte ainda tem as larguras que a trava mediu", async ({ page }) => {
     await page.goto(ROTA.painel);
     // A fonte sai do próprio número grande, que só existe depois da planilha.
-    await expect.poll(async () => (await numerosDosCartoes(page)).length).toBeGreaterThan(0);
+    await expect
+      .poll(async () => (await numerosDosCartoes(page)).length)
+      .toBeGreaterThan(0);
     const medidas = await medirAsCadeias(
       page,
       TAMANHO_MEDIDO,
       LARGURAS_EM_PX.map(([cadeia]) => cadeia)
     );
-    const esperado = new Map(LARGURAS_EM_PX.map(([c, menor, maior]) => [c, [menor, maior]]));
+    const esperado = new Map(
+      LARGURAS_EM_PX.map(([c, menor, maior]) => [c, [menor, maior]])
+    );
     const fora = medidas
       .filter(([cadeia, px]) => {
         const faixa = esperado.get(cadeia);
@@ -355,7 +378,9 @@ test.describe("a largura do número do cartão", () => {
     ).toEqual([]);
   });
 
-  test("o cartão ainda é pelo menos tão largo quanto a trava assume", async ({ page }) => {
+  test("o cartão ainda é pelo menos tão largo quanto a trava assume", async ({
+    page,
+  }) => {
     for (const { chave, rota, largura, assumido } of MIOLO_ASSUMIDO) {
       await page.setViewportSize({ width: largura, height: 812 });
       await page.goto(rota === "painel" ? ROTA.painel : ROTA.historico);

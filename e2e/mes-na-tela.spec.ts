@@ -110,7 +110,9 @@ for (const chave of COM_SELETOR) {
   });
 }
 
-test("cada opção do seletor vale a aba da planilha e diz o mês em inglês", async ({ page }) => {
+test("cada opção do seletor vale a aba da planilha e diz o mês em inglês", async ({
+  page,
+}) => {
   await page.goto(ROTA.painel);
   const seletor = page.locator(seletorDa("painel"));
   await expect(seletor).toBeVisible();
@@ -140,7 +142,9 @@ test("cada opção do seletor vale a aba da planilha e diz o mês em inglês", a
   }
 });
 
-test("escolher um mês leva o identificador à planilha e a palavra à tela", async ({ page }) => {
+test("escolher um mês leva o identificador à planilha e a palavra à tela", async ({
+  page,
+}) => {
   await page.goto(ROTA.painel);
   const seletor = page.locator(seletorDa("painel"));
   await expect(seletor).toBeVisible();
@@ -219,12 +223,17 @@ async function textoEAtributos(page: Page): Promise<string> {
   const atributos = await page
     .locator("[aria-label], [title]")
     .evaluateAll((todos) =>
-      todos.flatMap((e) => [e.getAttribute("aria-label") ?? "", e.getAttribute("title") ?? ""])
+      todos.flatMap((e) => [
+        e.getAttribute("aria-label") ?? "",
+        e.getAttribute("title") ?? "",
+      ])
     );
   return [visivel, ...atributos].join(" ");
 }
 
-test("toda abreviação do Histórico está em inglês, texto e atributo", async ({ page }) => {
+test("toda abreviação do Histórico está em inglês, texto e atributo", async ({
+  page,
+}) => {
   await page.goto(ROTA.historico);
   await expect(page.getByRole("table")).toBeVisible();
 
@@ -232,7 +241,9 @@ test("toda abreviação do Histórico está em inglês, texto e atributo", async
   const achadas = [...tudo.matchAll(ABREVIACAO)].map((m) => m[0]);
 
   // Sem esta, uma página que não carregou passaria sem afirmar nada.
-  expect(achadas.length, "o Histórico tem de mostrar abreviação de mês").toBeGreaterThan(0);
+  expect(achadas.length, "o Histórico tem de mostrar abreviação de mês").toBeGreaterThan(
+    0
+  );
 
   for (const a of new Set(achadas)) {
     expect(a, `"${a}" tem de estar em inglês`).toMatch(CURTO_EM_INGLES);

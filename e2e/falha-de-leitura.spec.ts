@@ -107,7 +107,9 @@ test.describe("a tela da falha de leitura", () => {
     await expect(caixa).toContainText("It did not answer this time.");
   });
 
-  test("escreve a frase de rede quando a busca não chega a responder", async ({ page }) => {
+  test("escreve a frase de rede quando a busca não chega a responder", async ({
+    page,
+  }) => {
     // `semServidor` é o único código que `src/lib` nunca emite: quem o produz
     // são os dois hooks, no `catch` da rede. `abort` é o que o reproduz.
     await page.route("**/api/bets**", (rota) => rota.abort());
