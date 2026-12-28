@@ -67,10 +67,40 @@ for (const { chave, caminho, titulo } of PAGINAS) {
 
   test(`${chave} está em inglês, sem acento sobrando`, async ({ page }) => {
     await page.goto(caminho);
-    const texto = (await page.locator("main, body").first().innerText()).replace(
-      /GeogeTips/g,
-      ""
-    );
+    // A regra é "texto que não declara outra língua tem de ser inglês", e não
+    // "não há acento na página". É mais forte: obriga quem acrescentar prosa
+    // estrangeira ao cromo a **marcá-la**, em vez de a esconder da varredura.
+    //
+    // Hoje as duas dão no mesmo, porque o cromo é inglês inteiro: o seletor de
+    // idioma não desenha com um idioma só. Ao medir a #449 — português ligado
+    // numa árvore de trabalho — ele passou a desenhar, trouxe "Português" para o
+    // rodapé de toda página, inglesas incluídas, e estas duas provas reprovaram.
+    //
+    // O conserto foi no seletor (#642), que escrevia `hrefLang` e não `lang`: o
+    // autônimo não declarava a própria língua, e o leitor de tela lia-o com
+    // fonética inglesa. Apertar o locator para o documento jurídico teria feito o
+    // vermelho sumir deixando esse defeito de pé — e tirava da varredura o cromo
+    // inteiro, que nenhuma outra prova, de tela ou de unidade, confere por
+    // acento. A regra abaixo é o que torna o conserto conferível: enquanto o
+    // `lang` estiver lá, o rótulo sai da varredura; se alguém o tirar, volta a
+    // reprovar.
+    //
+    // Os nós saem do DOM **vivo**, e não de um `cloneNode`: `innerText` de nó
+    // destacado degrada para `textContent` e cola as palavras, o que estragaria
+    // o piso de 1500 e a leitura.
+    const texto = (
+      await page.evaluate(() => {
+        const doDocumento = document.documentElement.lang;
+        for (const no of document.querySelectorAll("[lang]")) {
+          if (no.getAttribute("lang") !== doDocumento) no.remove();
+        }
+        // O corpo inteiro, cromo incluído: era esse o alcance antes (o
+        // `locator("main, body").first()` que estava aqui resolve em BODY, por
+        // ordem de documento) e é o que torna estas duas as únicas provas que
+        // varrem a moldura do site por acento.
+        return document.body.innerText;
+      })
+    ).replace(/GeogeTips/g, "");
     // O controle positivo: sem ele, uma página vazia passaria.
     expect(texto.length, `${caminho} veio quase vazia`).toBeGreaterThan(1500);
     expect(texto, `acento em ${caminho}`).not.toMatch(/[À-ÿ]/);

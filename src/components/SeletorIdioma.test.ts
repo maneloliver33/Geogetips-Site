@@ -145,6 +145,21 @@ describe("seletor de idioma", () => {
     for (const atributo of ["aria-label", "aria-expanded", "aria-current", "hrefLang"]) {
       expect(CODIGO, `faltou ${atributo}`).toContain(atributo);
     }
+
+    // E o `lang` do próprio rótulo (#642). Não entra na lista de cima de
+    // propósito: `toContain("lang")` casaria com o `hrefLang` da linha anterior e
+    // passaria sem o atributo existir. Aqui o padrão exige o atributo sozinho,
+    // com chaveta — e **conta**, porque são três lugares que escrevem o autônimo
+    // e um que ficasse de fora não apareceria.
+    //
+    // `hrefLang` diz que o link LEVA a outra língua; `lang` diz que o rótulo
+    // visível ESTÁ nela. Faltava o segundo nos três, e o dano é de leitor de
+    // tela: "Português" lido com fonética inglesa.
+    const comLang = CODIGO.match(/\slang=\{textoEm\(/g) ?? [];
+    expect(
+      comLang.length,
+      "cada lugar que escreve o nome de um idioma declara a língua dele"
+    ).toBe(3);
   });
 
   it("fecha ao sair e ao escapar", () => {
