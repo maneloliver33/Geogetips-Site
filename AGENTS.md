@@ -140,7 +140,12 @@ não entra aqui se dispensa em `scripts/bateria.mjs`, com o motivo escrito ao
 lado — é lá que estão as dispensas de hoje, e o script conta quantas são quando
 passa.
 
-`npm run lint:corrigir` aplica o que o Biome sabe consertar sozinho. Regra
+`npm run lint:corrigir` aplica o que o Biome sabe consertar sozinho, e olha as
+**mesmas pastas** que o `lint` — `scripts/alcance-do-lint.test.ts` cobra isso,
+sem datilografar a lista, porque escrevê-la numa terceira cópia só mudaria o
+esquecimento de sítio. Alargaram-se os dois uma vez e esqueceu-se um (#629):
+quem levava reprova em `e2e/` corria o corretor e o arquivo continuava torto.
+Regra
 desligada ou silenciada **precisa dizer por quê**, no ponto de uso — nunca só
 no `biome.jsonc`.
 
