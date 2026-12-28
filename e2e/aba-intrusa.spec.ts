@@ -118,7 +118,10 @@ test.describe("a aba que não é mês", () => {
     // Controlo de vacuidade 2: o seletor tem os meses de verdade. Sem isto, um
     // seletor vazio passaria.
     const meses = abas.filter((a) => /^[A-Za-zÀ-ÿ]+\d{2}$/.test(a));
-    expect(meses.length, `o seletor só tem ${JSON.stringify(abas)}`).toBeGreaterThanOrEqual(4);
+    expect(
+      meses.length,
+      `o seletor só tem ${JSON.stringify(abas)}`
+    ).toBeGreaterThanOrEqual(4);
 
     // E o que a issue pede: as duas intrusas ficam de fora.
     expect(abas).not.toContain(INTRUSA);

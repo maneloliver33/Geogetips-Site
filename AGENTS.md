@@ -144,6 +144,14 @@ passa.
 desligada ou silenciada **precisa dizer por quê**, no ponto de uso — nunca só
 no `biome.jsonc`.
 
+O comando cobre `src`, `scripts` e `e2e`. A pasta de provas de tela entrou na
+#611, depois de derivar: o `lint` nunca a tinha visto, e seis arquivos de lá já
+estavam fora do formato que o Biome produz — nenhum por defeito de quem os
+escreveu, todos por falta de quem conferisse. O custo não era o formato: quem
+mexia num desses arquivos e corria o Biome sobre ele levava reprova que não era
+dele, e não tinha como saber sem ir à `main` comparar. Pasta nova que fique de
+fora deriva igual.
+
 O `npm run e2e` roda com **um worker**, e o começo da rodada imprime quantos.
 O padrão do Playwright é metade dos núcleos, e com isso a suíte satura: no
 mesmo dia e na mesma árvore, quatro workers deram 95 de 156 em 16,6 minutos e

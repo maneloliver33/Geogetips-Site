@@ -65,7 +65,9 @@ test("com a bandeira desligada o endereço leva à home, sem renderizar a tela",
   // redirecionamento virar renderização, isto fica vermelho junto do status.
   const corpo = await resposta.text();
   expect(corpo, "o título da tela vazou").not.toContain("Products &amp; Services");
-  expect(corpo, "o aviso da tela vazou").not.toContain("Tools built by the GeogeTips team");
+  expect(corpo, "o aviso da tela vazou").not.toContain(
+    "Tools built by the GeogeTips team"
+  );
 });
 
 test("o manual do OddLogger fica atrás da mesma bandeira", async ({ request }) => {
