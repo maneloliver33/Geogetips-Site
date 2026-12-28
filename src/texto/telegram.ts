@@ -81,12 +81,6 @@ const TELEGRAM = {
   },
 } as const;
 
-/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const TELEGRAM_POR_IDIOMA = { en: TELEGRAM } satisfies Record<
-  Idioma,
-  Molde<typeof TELEGRAM>
->;
-
 /**
  * O convite para o canal, em português.
  *
@@ -123,6 +117,12 @@ export const TELEGRAM_PT: Molde<typeof TELEGRAM> = {
     rodape: "@vemproGeogeTips · planilha aberta em modo somente leitura · 18+",
   },
 };
+
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const TELEGRAM_POR_IDIOMA = { en: TELEGRAM, pt: TELEGRAM_PT } satisfies Record<
+  Idioma,
+  Molde<typeof TELEGRAM>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDoTelegram(idioma: Idioma) {

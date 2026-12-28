@@ -54,18 +54,27 @@ const PAI = () => paiCom([{ url: IMAGEM }]);
  * dizia que a #218 os deixaria vermelhos, pedindo `en`/`en_US` — e foi o que
  * aconteceu. A lista de linhas trocadas abaixo é a lista do que a tradução
  * tinha de acertar junto, e nenhum item dela dependeu de alguém se lembrar.
+ *
+ * Cobraram outra vez na #449, ao contrário: o português voltou, agora como
+ * segundo idioma, e estas duas reprovaram a pedir a chave `pt-BR` que o
+ * conjunto passou a ter. De novo, ninguém teve de se lembrar.
  */
 describe("idiomasAlternativos", () => {
   it("a chave é a língua do texto, e não o segmento da URL", () => {
     expect(idiomasAlternativos("home")).toEqual({
       en: "/en",
+      "pt-BR": "/pt",
       "x-default": "/en",
     });
   });
 
   it("vale para rota interna, com o slug em inglês", () => {
+    // O slug não se traduz: `SLUG`, em `caminhos.ts`, não é por idioma, e
+    // `/pt/dashboard` é o mesmo endereço noutra língua. Quem muda é a chave
+    // — `pt-BR`, que é o `lang` do texto, e não o `pt` do segmento.
     expect(idiomasAlternativos("painel")).toEqual({
       en: "/en/dashboard",
+      "pt-BR": "/pt/dashboard",
       "x-default": "/en/dashboard",
     });
   });

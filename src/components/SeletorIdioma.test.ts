@@ -73,7 +73,18 @@ describe("seletor de idioma", () => {
     expect(APERTADO, "a cerca virou número negativo").not.toMatch(
       /outros\.length === -\d\)/
     );
-    expect(IDIOMAS.length, "com dois idiomas esta prova muda de sentido").toBe(1);
+    // A cerca que estava nesta linha exigia `IDIOMAS.length === 1`, porque até
+    // a #449 o controle nunca desenhava e as três linhas acima mediam um
+    // mecanismo parado. Reprovou quando o português entrou, que é o serviço
+    // dela, e saiu: hoje há dois idiomas e o seletor aparece de fato.
+    //
+    // O que ela cobrava continua cobrado pelas linhas acima — a conta é sobre
+    // `IDIOMAS`, e não um número datilografado —, e isso vale com um idioma
+    // ou com cinco. Que o controle **apareça** não se prova aqui: este
+    // arquivo lê a fonte como texto, e quem o vê na tela é a suíte.
+    expect(IDIOMAS.length, "ficou um idioma só: o seletor volta a sumir").toBeGreaterThan(
+      1
+    );
   });
 
   it("leva a busca em todo `href` que monta, e não só em um (#458)", () => {
@@ -145,6 +156,18 @@ describe("seletor de idioma", () => {
     for (const atributo of ["aria-label", "aria-expanded", "aria-current", "hrefLang"]) {
       expect(CODIGO, `faltou ${atributo}`).toContain(atributo);
     }
+
+    // E o `lang` do próprio rótulo, que a #449 trouxe. Não entra na lista de cima
+    // de propósito: `toContain("lang")` casaria com o `hrefLang` da linha
+    // anterior e passaria sem o atributo existir. Aqui o padrão exige o atributo
+    // sozinho, com chaveta — e **conta**, porque são três lugares que escrevem o
+    // autônimo e um que ficasse de fora não apareceria.
+    const comLang = CODIGO.match(/\slang=\{textoEm\(/g) ?? [];
+    expect(
+      comLang.length,
+      "cada lugar que escreve o nome de um idioma declara a língua dele: " +
+        "`hrefLang` fala do destino do link, `lang` fala do texto visível"
+    ).toBe(3);
   });
 
   it("fecha ao sair e ao escapar", () => {

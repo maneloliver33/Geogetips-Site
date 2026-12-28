@@ -169,7 +169,10 @@ export const SELOS_PT: Molde<typeof SELOS> = {
 };
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const SELOS_POR_IDIOMA = { en: SELOS } satisfies Record<Idioma, Molde<typeof SELOS>>;
+const SELOS_POR_IDIOMA = { en: SELOS, pt: SELOS_PT } satisfies Record<
+  Idioma,
+  Molde<typeof SELOS>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosSelos(idioma: Idioma) {

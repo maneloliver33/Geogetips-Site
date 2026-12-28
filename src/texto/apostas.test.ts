@@ -1,7 +1,7 @@
 import { IDIOMA_PADRAO, IDIOMAS } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { formatarOdd } from "@/lib/format";
-import { APOSTAS_PT, textoDasApostas } from "./apostas";
+import { textoDasApostas } from "./apostas";
 import type { Periodo, Trecho } from "./forma";
 
 /**
@@ -137,31 +137,27 @@ describe("texto das apostas", () => {
     // mexer nos rótulos, que é exatamente o aviso que o topo de `apostas.ts`
     // dava em prosa e ninguém executava.
     //
-    // Desde a #468 o separador segue o **idioma**, então cada dicionário tem de
-    // bater com o separador do idioma dele — e não todos com o do inglês, que é
-    // o que esta prova cobrava antes. Enquanto `IDIOMAS` tiver um idioma só não
-    // há segundo separador para comparar, e o dicionário português é cobrado
-    // contra o mesmo: ele ainda não está ligado em `APOSTAS_POR_IDIOMA`.
+    // Desde a #468 o separador segue o **idioma**, e desde a #449 há dois: cada
+    // dicionário é cobrado contra o separador do idioma dele, e não todos
+    // contra o do inglês.
     //
-    // A asserção de tamanho de `IDIOMAS` é a cerca disso. Sem ela, acrescentar
-    // "pt" à lista deixaria esta prova a exigir ponto decimal num dicionário
-    // que passaria a escrever vírgula — verde contra o defeito que ela existe
-    // para apanhar.
-    expect(
-      IDIOMAS.length,
-      "IDIOMAS cresceu: cada dicionário aqui tem de passar a ser cobrado contra o separador do idioma dele"
-    ).toBe(1);
+    // Aqui estava uma cerca `IDIOMAS.length === 1`, escrita para não deixar o
+    // português entrar a exigir ponto num dicionário que passaria a escrever
+    // vírgula. Foi ela que reprovou quando o português entrou, e é por isso que
+    // os três rótulos portugueses hoje dizem `< 1,8`. Saiu porque o laço abaixo
+    // deixou de precisar dela: percorre `IDIOMAS`, e idioma novo entra cobrado
+    // sem ninguém vir aqui escrevê-lo.
+    for (const idioma of IDIOMAS) {
+      const separador = formatarOdd(1.8, idioma).replace(/\d/g, "");
+      expect(
+        separador,
+        `o formatador de ${idioma} não escreveu um separador só`
+      ).toHaveLength(1);
+      const outro = separador === "." ? "," : ".";
+      const faixas = textoDasApostas(idioma).odd.faixas;
 
-    const separador = formatarOdd(1.8, IDIOMA_PADRAO).replace(/\d/g, "");
-    expect(separador).toHaveLength(1);
-
-    for (const [idioma, faixas] of [
-      ["en", T.odd.faixas],
-      ["pt", APOSTAS_PT.odd.faixas],
-    ] as const) {
       for (const chave of ["BAIXA", "MEDIA", "ALTA"] as const) {
         const rotulo = faixas[chave];
-        const outro = separador === "." ? "," : ".";
         expect(
           rotulo,
           `${idioma}.${chave} = "${rotulo}" não usa o separador de formatarOdd ("${separador}")`

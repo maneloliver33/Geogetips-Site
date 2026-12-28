@@ -1,7 +1,7 @@
-import type { Idioma } from "@/lib/caminhos";
+import { type Idioma, textoEm } from "@/lib/caminhos";
 import { DESTINOS } from "@/lib/juridico";
 import type { Bloco, Paragrafo, PedacoJuridico, Secao } from "@/texto/juridico";
-import { textoJuridico } from "@/texto/juridico";
+import { avisoDeIdiomaJuridico, textoJuridico } from "@/texto/juridico";
 
 /**
  * O corpo das duas páginas jurídicas — termos e privacidade.
@@ -158,6 +158,7 @@ export function PaginaJuridica({
   idioma: Idioma;
 }) {
   const T = textoJuridico(idioma);
+  const aviso = avisoDeIdiomaJuridico(idioma);
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10 animate-entrada">
       <header className="space-y-3">
@@ -170,6 +171,28 @@ export function PaginaJuridica({
         <p className="text-sm text-[var(--text-2)] leading-relaxed">
           <Pedacos partes={abertura} />
         </p>
+
+        {/*
+          Dentro do `header`, e antes das seções: quem lê por leitor de tela
+          ouve o aviso junto do título, e não depois de meia página de termos
+          que já não entendeu. Fica fora do documento de propósito — ele é o
+          que o site afirma, e isto é recado sobre ele.
+
+          O `lang` deste parágrafo é o do idioma da rota, e é uma afirmação
+          verdadeira: este texto **está** em português. O `<html>` à volta
+          continua a declarar `en` — é o defeito aceite da #511, com saída na
+          #634 —, e por isso este parágrafo herdaria inglês e seria lido com
+          fonética inglesa. Marcar o que se sabe certo não conserta a página,
+          mas é melhor do que uma afirmação errada a mais.
+        */}
+        {aviso !== null && (
+          <p
+            lang={textoEm(idioma).lang}
+            className="text-[13px] text-[var(--text-2)] leading-relaxed bg-[var(--amber-soft)] border border-[color:color-mix(in_srgb,var(--amber)_30%,transparent)] rounded-2xl px-5 py-3"
+          >
+            {aviso}
+          </p>
+        )}
       </header>
 
       <div className="space-y-9">

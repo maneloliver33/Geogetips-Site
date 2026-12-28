@@ -285,9 +285,6 @@ const HOME = {
   },
 } as const;
 
-/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const HOME_POR_IDIOMA = { en: HOME } satisfies Record<Idioma, Molde<typeof HOME>>;
-
 /**
  * A página inicial em português.
  *
@@ -447,6 +444,12 @@ export const HOME_PT: Molde<typeof HOME> = {
     contador: HOME.carrossel.contador,
   },
 };
+
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const HOME_POR_IDIOMA = { en: HOME, pt: HOME_PT } satisfies Record<
+  Idioma,
+  Molde<typeof HOME>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDaHome(idioma: Idioma) {

@@ -875,7 +875,7 @@ export const CALCULADORA_PT: Molde<typeof CALCULADORA> = {
 };
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const CALCULADORA_POR_IDIOMA = { en: CALCULADORA } satisfies Record<
+const CALCULADORA_POR_IDIOMA = { en: CALCULADORA, pt: CALCULADORA_PT } satisfies Record<
   Idioma,
   Molde<typeof CALCULADORA>
 >;

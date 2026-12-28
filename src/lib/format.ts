@@ -77,6 +77,7 @@ import type { Idioma } from "@/lib/caminhos";
  */
 const LOCALE_POR_IDIOMA: Record<Idioma, string> = {
   en: "en-US",
+  pt: "pt-BR",
 };
 
 /**
@@ -192,7 +193,8 @@ const DINHEIRO_COM_SINAL = new Map<string, Intl.NumberFormat>();
  * Com a chave só na moeda, a primeira tela a formatar BRL decidiria o
  * separador de todas as outras até o processo reiniciar — no servidor isso
  * atravessa visitantes. É o tipo de defeito que não aparece em tela nenhuma
- * enquanto houver um idioma só.
+ * enquanto houver um idioma só — e desde a #449 há dois, então passou a
+ * aparecer.
  */
 function chaveDe(idioma: Idioma, moeda: string): string {
   return `${idioma}|${moeda}`;

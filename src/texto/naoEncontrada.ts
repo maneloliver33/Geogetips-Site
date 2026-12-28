@@ -43,12 +43,6 @@ const NAO_ENCONTRADA = {
   voltar: "Back to home",
 } as const;
 
-/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const NAO_ENCONTRADA_POR_IDIOMA = { en: NAO_ENCONTRADA } satisfies Record<
-  Idioma,
-  Molde<typeof NAO_ENCONTRADA>
->;
-
 /**
  * A página 404 em português.
  *
@@ -75,6 +69,12 @@ export const NAO_ENCONTRADA_PT: Molde<typeof NAO_ENCONTRADA> = {
   },
   voltar: "Voltar ao início",
 };
+
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const NAO_ENCONTRADA_POR_IDIOMA = {
+  en: NAO_ENCONTRADA,
+  pt: NAO_ENCONTRADA_PT,
+} satisfies Record<Idioma, Molde<typeof NAO_ENCONTRADA>>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDaPaginaNaoEncontrada(idioma: Idioma) {

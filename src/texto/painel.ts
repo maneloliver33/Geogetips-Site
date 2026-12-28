@@ -12,14 +12,19 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  * O idioma que os números deste arquivo seguem.
  *
  * Cada dicionário escreve um idioma só, então o idioma dos números dele é
- * constante — não vem de fora, como vem nas telas. O do português ainda não
- * existe: `IDIOMAS` tem só `"en"`, e o dicionário português não está ligado no
- * mapa por idioma. Enquanto for assim, ele aponta ao mesmo `"en"`, e é o
- * `Record<Idioma, …>` do mapa que obriga a voltar aqui no dia em que `"pt"`
- * entrar na lista — sem ele, o texto viraria e os números ficariam para trás.
+ * constante — não vem de fora, como vem nas telas.
+ *
+ * Até a #449 o do português era `NUMEROS_EN`, e a prosa daqui dizia que o
+ * `Record<Idioma, …>` do mapa obrigaria a voltar aqui no dia do segundo
+ * idioma. **Não obrigou.** Ligar o português compilou verde com estas linhas
+ * intactas, porque `"en"` e `"pt"` têm o mesmo tipo: o `Record` cobra a
+ * entrada na tabela, e não o que vai dentro dela.
+ *
+ * O que estava a um compilado de distância era isto: toda frase de leitor de
+ * tela em português a escrever `1,234` onde devia escrever `1.234`.
  */
 const NUMEROS_EN = "en" satisfies Idioma;
-const NUMEROS_PT = NUMEROS_EN;
+const NUMEROS_PT = "pt" satisfies Idioma;
 
 /**
  * O texto da tela do Painel.
@@ -1074,7 +1079,10 @@ export const PAINEL_PT: Molde<typeof PAINEL> = {
 };
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const PAINEL_POR_IDIOMA = { en: PAINEL } satisfies Record<Idioma, Molde<typeof PAINEL>>;
+const PAINEL_POR_IDIOMA = { en: PAINEL, pt: PAINEL_PT } satisfies Record<
+  Idioma,
+  Molde<typeof PAINEL>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDoPainel(idioma: Idioma) {

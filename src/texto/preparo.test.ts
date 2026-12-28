@@ -912,6 +912,24 @@ describe("as frases que dois dicionários repetem de propósito", () => {
   }
 });
 
+/**
+ * ## "Em preparo" é histórico, desde a #449
+ *
+ * O nome nasceu quando os `*_PT` existiam e nenhum estava ligado: eram
+ * dicionários a preparar, e a bateria media a preparação. Desde a #449 o
+ * português é publicado, e eles não estão a preparar coisa nenhuma — estão no
+ * ar, lidos por quem visita `/pt`.
+ *
+ * O que a bateria mede não mudou, e continua a valer: que o irmão português
+ * diga o mesmo que o inglês, frase por frase, sem deixar inglês para trás nem
+ * contrariar o glossário. Publicar não encerrou esse trabalho — tornou-o mais
+ * caro de errar.
+ *
+ * Trocar o nome em todo o lado são 11 usos da constante, 22 frases de prosa e
+ * a tabela do `GLOSSARIO.md`, e isso é assunto próprio: a #641. Esta nota
+ * existe para que, até lá, ninguém leia "em preparo" como "ainda não está no
+ * ar" e decida alguma coisa a partir disso.
+ */
 describe("dicionários em preparo", () => {
   it("a lista datilografada bate com o que existe no diretório", () => {
     // Sem isto, traduzir um dicionário e esquecer de o pôr aqui faria a bateria

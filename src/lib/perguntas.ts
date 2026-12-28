@@ -222,7 +222,7 @@ export const METODO: IdDoTermo[] = [
  * para sempre — inclusive dentro de um `/pt/faq`. O link funcionava; só levava
  * ao idioma errado, que é defeito que não se vê numa revisão de tela.
  *
- * Não aparecia porque `IDIOMAS` tem um idioma só, e a prova de então prendia
+ * Não aparecia porque `IDIOMAS` tinha um idioma só, e a prova de então prendia
  * `"/en/bets"` à mão: ela **confirmava** o congelamento em vez de o acusar.
  *
  * `planilha` e `telegram` não têm idioma — são a mesma planilha e o mesmo canal

@@ -567,7 +567,7 @@ const JURIDICO = {
  * sobre lei e sobre canal de ajuda, e isso tem issue própria. A tabela abaixo
  * aceita o idioma; o que ela devolve para todos eles é o mesmo documento.
  */
-const JURIDICO_POR_IDIOMA = { en: JURIDICO } satisfies Record<
+const JURIDICO_POR_IDIOMA = { en: JURIDICO, pt: JURIDICO } satisfies Record<
   Idioma,
   Molde<typeof JURIDICO>
 >;
@@ -575,4 +575,45 @@ const JURIDICO_POR_IDIOMA = { en: JURIDICO } satisfies Record<
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoJuridico(idioma: Idioma) {
   return JURIDICO_POR_IDIOMA[idioma];
+}
+
+/**
+ * O aviso de que este documento não está na língua da página.
+ *
+ * ## Por que existe
+ *
+ * A tabela acima entrega o documento **inglês** em todo idioma, por decisão do
+ * dono — traduzir termos e privacidade muda o que o site afirma sobre lei, e
+ * isso não se faz sem revisão de quem responde por ele. A decisão da #451, de
+ * 28/12/2026, acrescentou a metade que faltava: *as páginas ficam em inglês, e
+ * a página diz isso*.
+ *
+ * Sem o aviso, um leitor português chega a `/pt/terms`, encontra inglês, e não
+ * tem como saber se é escolha ou defeito. Com ele, sabe as duas coisas que
+ * importam: que é de propósito, e que esta é a versão que vale.
+ *
+ * ## Por que o aviso traduz e o documento não
+ *
+ * Porque são coisas diferentes. O documento é o que o site **afirma**, e uma
+ * tradução não revista criaria duas versões que podem discordar — e a que
+ * valeria seria a que a pessoa não leu. O aviso não afirma nada sobre lei:
+ * explica, e explicação em língua que o leitor não lê não explica.
+ *
+ * ## `null` é a resposta do inglês, e não um esquecimento
+ *
+ * `Record<Idioma, string | null>` cobra a entrada em todo idioma que entrar, e
+ * o `null` do inglês diz que ali o aviso seria falso: o documento **está** na
+ * língua da página. Idioma novo tem de escolher entre os dois.
+ */
+const AVISO_DE_IDIOMA: Record<Idioma, string | null> = {
+  en: null,
+  pt:
+    "Este documento está em inglês, e é a versão que vale. Não há tradução: " +
+    "traduzir texto jurídico sem revisão de quem responde por ele criaria duas " +
+    "versões que podem discordar — e a que valeria seria a que você não leu.",
+};
+
+/** O aviso de idioma do documento jurídico, ou `null` quando não há o que avisar. */
+export function avisoDeIdiomaJuridico(idioma: Idioma): string | null {
+  return AVISO_DE_IDIOMA[idioma];
 }

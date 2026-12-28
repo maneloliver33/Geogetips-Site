@@ -46,6 +46,15 @@ const MARCAS_DE_LINGUA: Record<string, RegExp> = {
  * multiplicá-los custaria o tempo da suíte sem comprar afirmação nenhuma — a
  * decisão está escrita em `IDIOMA_DA_SUITE`, em `rotas.ts`.
  *
+ * Uma correção da #449: **o alvo de toque muda, em largura.** A altura vem do
+ * `line-height` e não muda com a língua; a largura vem do texto, e o seletor de
+ * idioma escreve o autônimo — "Português" numa página inglesa, "English" numa
+ * portuguesa. A varredura reprova por qualquer das duas dimensões
+ * (`if (r.width < 24 || r.height < 24)`), então a frase acima estava errada na
+ * metade que mais importa. Hoje nenhum dos dois autônimos falha em largura, mas
+ * o motivo escrito tem de ser esse, e não "não muda": idioma novo entra com
+ * medição própria, que é a #640.
+ *
  * ## O que ela não afirma, de propósito
  *
  * Não afirma **qual** idioma a página devia estar: lê o `lang` que o documento
@@ -170,16 +179,18 @@ const PROVA_DE_ALVO = "__prova-de-alvo__";
  * apaga só a grade; cabeçalho, menu, botão de tema e rodapé continuam na
  * página, e o piso seria pago pela moldura com uma ordem de grandeza de folga.
  *
- * Por isso aqui vão duas provas que não dependem de escolher número nenhum:
- *
- * **Contagem independente.** O mesmo conjunto é contado por fora, pelo
- * Playwright, e por dentro, no `evaluate`. Nenhum número é escolhido por
- * ninguém: ele é lido duas vezes, por caminhos diferentes. Discordarem
- * significa que o coletor parou de alcançar a página.
+ * Por isso aqui vai uma prova que não depende de escolher número nenhum:
  *
  * **Controle positivo.** A varredura planta um botão de 10 px, mede pelo mesmo
  * caminho dos outros, e confere que ele saiu na lista. Sem isso, afrouxar o
  * limiar de 24 px deixaria os cinco testes verdes com a lista vazia.
+ *
+ * Aqui estava escrita uma segunda prova, a **contagem independente**: o mesmo
+ * conjunto contado por fora pelo Playwright e por dentro no `evaluate`, com a
+ * asserção de que batessem. Ela foi **removida na #356** por escorregar — duas
+ * viagens ao navegador em instantes diferentes, `68` contra `67` com o mesmo
+ * código de aplicação —, e a prosa ficou a prometê-la. O motivo completo está
+ * no docblock de `e2e/ajudantes.ts`, e o que a substituiu é o controle acima.
  *
  * É o mesmo par de `unidade-e-cor.spec.ts`, onde um token que não existe prova
  * que a leitura da paleta ainda responde.

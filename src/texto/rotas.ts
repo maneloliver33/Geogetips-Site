@@ -252,7 +252,10 @@ export const ROTAS_PT: Molde<typeof ROTAS> = {
  *
  * A tabela por idioma e o porquê dela: ver `GLOSSARIO.md`.
  */
-const ROTAS_POR_IDIOMA = { en: ROTAS } satisfies Record<Idioma, Molde<typeof ROTAS>>;
+const ROTAS_POR_IDIOMA = { en: ROTAS, pt: ROTAS_PT } satisfies Record<
+  Idioma,
+  Molde<typeof ROTAS>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDasRotas(idioma: Idioma) {

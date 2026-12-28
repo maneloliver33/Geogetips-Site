@@ -449,7 +449,10 @@ const MANUAL: {
 };
 
 /** A tabela por idioma, como a das outras seções: ver `GLOSSARIO.md`. */
-const MANUAL_POR_IDIOMA = { en: MANUAL } satisfies Record<Idioma, typeof MANUAL>;
+const MANUAL_POR_IDIOMA = { en: MANUAL, pt: MANUAL } satisfies Record<
+  Idioma,
+  typeof MANUAL
+>;
 
 /** O acessador: entrega o manual do idioma pedido. */
 export function textoDoManual(idioma: Idioma) {

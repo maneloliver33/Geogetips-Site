@@ -755,3 +755,74 @@ Escrever `IDIOMA_PADRAO` não é desistir: é o que faz a varredura de
 `caminho()` de um argumento e compara com a lista `PENDENTES`. A lista fica
 vermelha no dia do segundo idioma, com o nome de cada arquivo que falta
 converter — e é por isso que a conversão não pode ser esquecida em silêncio.
+
+---
+
+## O dia do segundo idioma (#449)
+
+A frase acima — *"a lista fica vermelha no dia do segundo idioma"* — era uma
+previsão. Em 28/12/2026 aconteceu, e o que se aprendeu com a forma como
+aconteceu vale mais do que a lista.
+
+### O compilador cobrou as 24 de uma vez, e não deixou esquecer nenhuma
+
+Acrescentar `"pt"` a `IDIOMAS` produziu **103 erros de tipo em 47 arquivos**.
+Parece muito e é o contrário: 22 deles eram as tabelas `satisfies
+Record<Idioma, …>` de `src/texto`, 2 eram `TEXTO_EM` e `LOCALE_POR_IDIOMA`, e
+os outros 79 eram cascata — inferência a desabar a jusante. Preencher as 24
+levou os 103 a zero.
+
+Nenhuma tabela podia ser esquecida, porque nenhuma compilava sem a entrada. É o
+que `Record<Idioma, …>` compra, e é por isso que ele está espalhado em vez de um
+`Partial` mais simples.
+
+### O que o encanamento antecipado poupou
+
+Nada de rotas mudou. O segmento `[locale]`, o `hreflang`, o sitemap e o
+`middleware` dobraram sozinhos — o sitemap passou de 9 para 18 entradas sem uma
+linha de reforma. Foi essa a aposta de pôr o encanamento antes de publicar, e
+ela pagou.
+
+### Os slugs não se traduzem
+
+`SLUG`, em `caminhos.ts`, **não** é por idioma: `/pt/dashboard` e
+`/en/dashboard` são o mesmo endereço com outra língua. É decisão, não acidente,
+e tem consequência prática — `idiomasAlternativos("painel")` devolve
+`{ en: "/en/dashboard", "pt-BR": "/pt/dashboard" }`, onde o que muda é a chave,
+que é o `lang` do texto, e não o segmento.
+
+### O separador decimal virou, e foi uma prova que o virou
+
+`GLOSSARIO.md:402-404` decidiu que os três rótulos de faixa de odd escrevem
+**ponto**. Era certo enquanto `en-US` era o locale de todo o site. Com `pt-BR`
+publicado, `formatarDecimal(1.8, "pt")` escreve `1,80`, e o ponto passou a ser
+o sinal que discorda da odd formatada ao lado, na mesma tela.
+
+Quem mandou mexer foi `apostas.test.ts`, que guardava uma cerca
+`IDIOMAS.length === 1` escrita exatamente para esse dia. Os rótulos portugueses
+hoje dizem `< 1,8`. A regra geral é melhor do que qualquer das duas versões: **o
+separador é o do idioma do dicionário**, e quem o escreve é `localeDosNumeros`.
+
+### Os documentos jurídicos ficam em inglês, e a página diz isso (#451)
+
+Decisão do dono em 28/12/2026. `JURIDICO_POR_IDIOMA` devolve o mesmo documento
+inglês em todo idioma — traduzir termos e privacidade muda o que o site afirma
+sobre lei, e isso não se faz sem revisão de quem responde por ele.
+
+O que a decisão acrescentou foi a metade que faltava: `avisoDeIdiomaJuridico`,
+que **traduz**. O documento é o que o site afirma; o aviso é recado sobre ele, e
+recado em língua que o leitor não lê não é recado. O `null` do inglês não é
+esquecimento — é a resposta certa, porque ali o aviso seria falso.
+
+As 26 âncoras de seção ficam em inglês, de propósito: link compartilhado não quebra.
+
+### O `lang="en"` deixou de ser hipótese
+
+Toda página portuguesa declara `lang="en"`. Era defeito aceite por escrito na
+#511, quando o custo era teórico; agora é real, e lê-se assim: leitor de tela
+pronuncia prosa portuguesa com fonética inglesa.
+
+Não é falta de tentativa. `caminhos.test.ts` guarda as linhas do próprio Next
+15.5.29 que fecham cada saída, uma a uma. A porta por tentar é a #634, e até lá
+o único `lang` correto numa página portuguesa é o do parágrafo de aviso
+jurídico, que o declara porque **sabe** que é verdade.

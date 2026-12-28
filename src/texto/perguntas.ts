@@ -530,7 +530,7 @@ export const PERGUNTAS_PT: Molde<typeof PERGUNTAS> = {
 };
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const PERGUNTAS_POR_IDIOMA = { en: PERGUNTAS } satisfies Record<
+const PERGUNTAS_POR_IDIOMA = { en: PERGUNTAS, pt: PERGUNTAS_PT } satisfies Record<
   Idioma,
   Molde<typeof PERGUNTAS>
 >;

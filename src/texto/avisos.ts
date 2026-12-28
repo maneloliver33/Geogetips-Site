@@ -143,9 +143,6 @@ const AVISOS = {
   ],
 } as const;
 
-/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const AVISOS_POR_IDIOMA = { en: AVISOS } satisfies Record<Idioma, Molde<typeof AVISOS>>;
-
 /** O mesmo texto do `SEM_SERVIDOR` inglês: a falha é a mesma dos dois lados. */
 const SEM_SERVIDOR_PT = "Não foi possível alcançar o servidor. Confira sua conexão.";
 
@@ -199,6 +196,12 @@ export const AVISOS_PT: Molde<typeof AVISOS> = {
     " Os números abaixo são inventados e não refletem o resultado real do grupo.",
   ],
 };
+
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const AVISOS_POR_IDIOMA = { en: AVISOS, pt: AVISOS_PT } satisfies Record<
+  Idioma,
+  Molde<typeof AVISOS>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosAvisos(idioma: Idioma) {

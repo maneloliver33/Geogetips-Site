@@ -772,24 +772,16 @@ export function formaDe(p: Molde<typeof PALAVRAS_DA_FORMA>) {
 export type Forma = ReturnType<typeof formaDe>;
 
 /**
- * A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`.
+ * As 34 palavras da forma em português, ligadas desde a #449.
  *
- * Ela guarda a forma **montada**, e não as palavras: assim `textoDaForma` é
- * uma leitura de tabela e não uma construção de nove closures a cada chamada —
- * e os componentes a chamam uma vez por desenho.
- */
-const FORMA_POR_IDIOMA = { en: formaDe(PALAVRAS_DA_FORMA) } satisfies Record<
-  Idioma,
-  Forma
->;
-
-/**
- * As 34 palavras da forma em português, à espera do segundo idioma.
+ * Esteve fora da tabela por idioma até a #449, e o motivo escrito aqui era
+ * que pô-la lá alargaria a união e o `/pt` iria ao ar antes de a moldura e o
+ * conteúdo estarem prontos. Ficaram, e ela entrou — via `formaDe`, porque a
+ * tabela guarda a forma montada e não as palavras.
  *
- * Não está na tabela por idioma porque `IDIOMAS` ainda só tem `en`: pô-la lá
- * exigiria alargar a união, e o segmento `/pt` iria ao ar antes de a moldura e
- * o conteúdo estarem prontos. Enquanto isso, `preparo.test.ts` lê-a como dado —
- * é essa prova que a impede de ir ao ar meio escrita.
+ * `preparo.test.ts` continua a lê-la como dado, e continua a valer: era o que
+ * a impedia de ir ao ar meio escrita, e agora é o que a impede de divergir do
+ * inglês depois de no ar.
  *
  * ## Minúscula, por decisão de 14/12/2026
  *
@@ -900,6 +892,18 @@ export const PALAVRAS_DA_FORMA_PT = {
    */
   aba: { todas: "todos os meses", rotuloDeTodas: "Geral" },
 } as const satisfies Molde<typeof PALAVRAS_DA_FORMA>;
+
+/**
+ * A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`.
+ *
+ * Ela guarda a forma **montada**, e não as palavras: assim `textoDaForma` é
+ * uma leitura de tabela e não uma construção de nove closures a cada chamada —
+ * e os componentes a chamam uma vez por desenho.
+ */
+const FORMA_POR_IDIOMA = {
+  en: formaDe(PALAVRAS_DA_FORMA),
+  pt: formaDe(PALAVRAS_DA_FORMA_PT),
+} satisfies Record<Idioma, Forma>;
 
 /** O acessador: entrega a forma do idioma pedido. */
 export function textoDaForma(idioma: Idioma): Forma {

@@ -7,14 +7,19 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  * O idioma que os números deste arquivo seguem.
  *
  * Cada dicionário escreve um idioma só, então o idioma dos números dele é
- * constante — não vem de fora, como vem nas telas. O do português ainda não
- * existe: `IDIOMAS` tem só `"en"`, e o dicionário português não está ligado no
- * mapa por idioma. Enquanto for assim, ele aponta ao mesmo `"en"`, e é o
- * `Record<Idioma, …>` do mapa que obriga a voltar aqui no dia em que `"pt"`
- * entrar na lista — sem ele, o texto viraria e os números ficariam para trás.
+ * constante — não vem de fora, como vem nas telas.
+ *
+ * Até a #449 o do português era `NUMEROS_EN`, e a prosa daqui dizia que o
+ * `Record<Idioma, …>` do mapa obrigaria a voltar aqui no dia do segundo
+ * idioma. **Não obrigou.** Ligar o português compilou verde com estas linhas
+ * intactas, porque `"en"` e `"pt"` têm o mesmo tipo: o `Record` cobra a
+ * entrada na tabela, e não o que vai dentro dela.
+ *
+ * O que estava a um compilado de distância era isto: toda frase de leitor de
+ * tela em português a escrever `1,234` onde devia escrever `1.234`.
  */
 const NUMEROS_EN = "en" satisfies Idioma;
-const NUMEROS_PT = NUMEROS_EN;
+const NUMEROS_PT = "pt" satisfies Idioma;
 
 /**
  * O texto de `src/app/[locale]/bets/page.tsx`.
@@ -466,11 +471,12 @@ const APOSTAS = {
  *   de `adm`: era gíria de canal, e a rota `/tipsters` já concorda nos dois
  *   idiomas.
  * - **"tip" fica** pelo mesmo motivo, e é a palavra que o canal publica.
- * - **Os três rótulos de faixa de odd escrevem o ponto decimal**, de propósito e
- *   sem mudar: é a decisão de `GLOSSARIO.md:402-404`. Vírgula aqui deixaria o
- *   rótulo a discordar da odd formatada ao lado — que sai de
- *   `localeDosNumeros`, não daqui — sem nenhuma prova a acusar, porque estes
- *   três não têm letra e a sonda não os lê.
+ * - **Os três rótulos de faixa de odd escrevem o separador do idioma
+ *   deles**: vírgula em português, ponto em inglês. Quem manda é
+ *   `localeDosNumeros`, que escreve a odd ao lado — e não este arquivo. A
+ *   regra escrita aqui antes dizia "ponto, de propósito e sem mudar", e
+ *   valia enquanto `en-US` era o locale de todo o site; com `pt-BR`
+ *   publicado inverteu-se, e quem a virou foi a prova de `apostas.test.ts`.
  * - **"Excel" e "Google Sheets"** são nomes de produto.
  * - **A caixa alta dos rótulos de `resumo` e dos cabeçalhos de `tabela` é CSS**,
  *   e não está na string: escrevê-la aqui dobrava a decisão em dois lugares.
@@ -548,11 +554,19 @@ export const APOSTAS_PT: Molde<typeof APOSTAS> = {
   odd: {
     aria: "Filtrar por faixa de odd",
     rotulo: "Odd:",
+    /**
+     * O decimal aqui é **vírgula**, e segue `localeDosNumeros("pt")`.
+     *
+     * Era ponto, pela decisão de `GLOSSARIO.md:402-404` — que valia enquanto
+     * `pt-BR` não era locale de ninguém, e a odd ao lado saía sempre com
+     * ponto. Com o português publicado, `formatarDecimal(1.8, "pt")` escreve
+     * `1,80`, e o ponto passou a ser o sinal que discorda.
+     */
     faixas: {
       TODAS: "Todas",
-      BAIXA: "< 1.8",
-      MEDIA: "1.8 – 3.0",
-      ALTA: "> 3.0",
+      BAIXA: "< 1,8",
+      MEDIA: "1,8 – 3,0",
+      ALTA: "> 3,0",
     },
   },
 
@@ -628,7 +642,7 @@ export const APOSTAS_PT: Molde<typeof APOSTAS> = {
 };
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const APOSTAS_POR_IDIOMA = { en: APOSTAS } satisfies Record<
+const APOSTAS_POR_IDIOMA = { en: APOSTAS, pt: APOSTAS_PT } satisfies Record<
   Idioma,
   Molde<typeof APOSTAS>
 >;

@@ -76,6 +76,12 @@ describe("texto dos adms", () => {
   });
 
   it("o resumo e a barra em português dizem o que a sonda não consegue ler", () => {
+    // O decimal é **vírgula** desde a #449, e até lá esta prova datilografava
+    // `+4.61u`: ela não media o português, congelava o defeito de o dicionário
+    // formatar com o locale inglês. Foi a única que reprovou quando a constante
+    // de idioma dos números foi corrigida — as outras 1587 passaram, que é o
+    // motivo de existir `numeros-do-idioma.test.ts`.
+    //
     // `detalhe.resumo` chama `formatarUnidades`, e a sonda de `preparo.test.ts`
     // dá-lhe uma procuração: sai `NaN` e o montador entrega-se como ilegível. A
     // cobertura inglesa acima mede-o em três pontos — e **só** em inglês, porque
@@ -86,9 +92,9 @@ describe("texto dos adms", () => {
 
     expect(
       ADMS_PT.detalhe.resumo({ apostas: 11, periodo: PERIODO_PT, unidades: 4.61 })
-    ).toBe("11 apostas ao longo de todos os meses · +4.61u");
+    ).toBe("11 apostas ao longo de todos os meses · +4,61u");
     expect(ADMS_PT.detalhe.resumo({ apostas: 11, periodo: MES_PT, unidades: 4.61 })).toBe(
-      "11 apostas em setembro de 2026 · +4.61u"
+      "11 apostas em setembro de 2026 · +4,61u"
     );
 
     // O singular, que é o que a #180 consertou: aqui ele tem de concordar nos

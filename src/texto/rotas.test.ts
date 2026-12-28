@@ -1,4 +1,4 @@
-import { IDIOMA_PADRAO } from "@/lib/caminhos";
+import { IDIOMA_PADRAO, IDIOMAS } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 // Caminho relativo, e não o alias `@/`: é como todos os testes deste
 // repositório importam. (O `vitest.config.mts` **declara** o alias hoje; a
@@ -31,17 +31,38 @@ import { textoDasRotas } from "./rotas";
  * teste conferiria o sitemap contra a mesma função que o monta, e mudar o
  * slug dos dois lados de uma vez ficaria verde.
  */
-const CHAVE_DO_CAMINHO = {
-  "/en": "home",
-  "/en/dashboard": "painel",
-  "/en/bets": "apostas",
-  "/en/history": "historico",
-  "/en/tipsters": "adms",
-  "/en/stats": "estatisticas",
-  "/en/faq": "perguntas",
-  "/en/terms": "termos",
-  "/en/privacy": "privacidade",
+const CHAVE_DO_SLUG = {
+  "": "home",
+  "/dashboard": "painel",
+  "/bets": "apostas",
+  "/history": "historico",
+  "/tipsters": "adms",
+  "/stats": "estatisticas",
+  "/faq": "perguntas",
+  "/terms": "termos",
+  "/privacy": "privacidade",
 } as const;
+
+/**
+ * Os prefixos de idioma, também datilografados.
+ *
+ * Separar o prefixo do slug não é economia de linhas: é o desenho. `SLUG`, em
+ * `caminhos.ts`, **não** é por idioma — `/pt/dashboard` e `/en/dashboard` são o
+ * mesmo endereço com outra língua, e só o conteúdo muda. Uma tabela de 18
+ * caminhos inteiros esconderia isso e deixaria passar um slug traduzido num
+ * idioma só.
+ *
+ * Não sai de `IDIOMAS` pelo mesmo motivo que os slugs não saem de `caminho()`:
+ * idioma novo tem de vir aqui ser escrito à mão, e é esse o trabalho que a
+ * tabela existe para cobrar.
+ */
+const PREFIXOS = ["/en", "/pt"] as const;
+
+const CHAVE_DO_CAMINHO = Object.fromEntries(
+  PREFIXOS.flatMap((prefixo) =>
+    Object.entries(CHAVE_DO_SLUG).map(([slug, chave]) => [`${prefixo}${slug}`, chave])
+  )
+) as Record<string, keyof ReturnType<typeof textoDasRotas>>;
 
 function caminhosDoSitemap(): string[] {
   return sitemap().map((p) => p.url.replace(SITE_URL, ""));
@@ -157,11 +178,18 @@ describe("os endereços publicados", () => {
     }
   });
 
-  it("são nove páginas: as sete de dado mais os dois documentos", () => {
+  it("são nove páginas por idioma: as sete de dado mais os dois documentos", () => {
     // A #12 manda conferir "as seis páginas". Eram sete, e a #312 fez nove.
     // A calculadora continua fora de propósito, e por isso dez rotas dão nove
     // entradas — é a diferença que o teste logo acima prende pelo outro lado.
-    expect(sitemap()).toHaveLength(9);
+    //
+    // O nove é datilografado; o número de idiomas não, porque página que existe
+    // tem de entrar no sitemap em toda língua publicada — crescer aqui é o
+    // comportamento certo, não o defeito. Quem cobra que o idioma novo foi de
+    // fato pensado é o teste acima: `PREFIXOS` é escrito à mão, e enquanto o
+    // prefixo não estiver lá o caminho novo fica sem chave e reprova.
+    const PAGINAS = 9;
+    expect(sitemap()).toHaveLength(PAGINAS * IDIOMAS.length);
   });
 
   it("o Host do robots sai sem esquema, porque a diretiva não aceita", () => {

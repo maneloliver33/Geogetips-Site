@@ -17,29 +17,35 @@
  * inglês desse papel é *tipster*, não administrador — `admins` diria outra
  * coisa. E `stats` em vez de `statistics` por ser o que as pessoas digitam.
  *
- * ## Um idioma, com o encanamento de dois
+ * ## Dois idiomas, com o encanamento que já estava pronto
  *
- * `IDIOMAS` tem um item só, e o que esta mudança compra é não precisar de uma
- * **reforma de rotas** depois: é o motivo de ela acontecer **antes** de
- * publicar — com endereço indexado, mover as rotas custaria
- * redirecionamento e o que o buscador já tiver guardado.
+ * O encanamento veio **antes** de publicar, de propósito: com endereço
+ * indexado, mover rotas custaria redirecionamento e o que o buscador já tivesse
+ * guardado. A #449 ligou o português em cima dele, e o que a aposta comprou
+ * mede-se pelo que **não** foi preciso tocar — o segmento `[locale]`, o
+ * `hreflang`, o sitemap (que já era idioma × rota) e o `middleware` dobraram
+ * sozinhos, sem uma linha de reforma.
  *
- * O que o segundo idioma ainda vai cobrar, para não prometer demais: a seleção
- * por pedido nos links que faltam. Vinte deles passaram a mandar o idioma da
- * tela na #501 — as telas sob `[locale]`, que já o tinham em escopo. Os que
- * ficam chamam `caminho(chave)` sem idioma, ou seja, usam `IDIOMA_PADRAO`, o
- * que é sempre certo com um idioma só; são oito arquivos, e o que falta a cada
- * um é prop de componente de servidor ou idioma de rota que ali não existe.
- * `caminhos.test.ts` tem uma trava que fica vermelha quando `IDIOMAS` crescer, e
- * lista os arquivos, um por um.
+ * O que foi preciso tocar foram as 24 tabelas `Record<Idioma, …>`, e isso é o
+ * desenho a funcionar: nenhuma delas podia ser esquecida, porque o compilador
+ * as cobrou todas de uma vez.
  *
- * O que **não** vai cobrar: o segmento `[locale]`, o `hreflang`, o sitemap
- * (que já é idioma × rota) e o `middleware` — esses leem `IDIOMAS` e dobram
- * sozinhos.
+ * ## O que ficou por fazer, sem arredondar
+ *
+ * A prosa que estava aqui dizia **oito arquivos**. Eram três entradas em
+ * `PENDENTES`, e hoje é **uma**: `src/app/opengraph-image.tsx`, o cartão de
+ * prévia, que fica fora do segmento e tem saída na #453. As outras duas foram
+ * para as desculpadas de `caminhos.test.ts` — o `/_not-found` não tem segmento
+ * de idioma para ler, e um layout de raiz nunca vê o parâmetro do segmento.
+ *
+ * Essa última é o defeito aceite da #511, agora com custo real: toda página
+ * portuguesa declara `lang="en"`. A porta por tentar é a #634. Está escrito em
+ * `caminhos.test.ts`, com as linhas do Next que fecham cada saída, para não
+ * depender de ninguém se lembrar.
  */
 
 /** Os idiomas que o site publica hoje. */
-export const IDIOMAS = ["en"] as const;
+export const IDIOMAS = ["en", "pt"] as const;
 
 export type Idioma = (typeof IDIOMAS)[number];
 
@@ -94,6 +100,7 @@ export const IDIOMA_PADRAO: Idioma = "en";
  */
 const TEXTO_EM: Record<Idioma, { lang: string; og: string; nome: string }> = {
   en: { lang: "en", og: "en_US", nome: "English" },
+  pt: { lang: "pt-BR", og: "pt_BR", nome: "Português" },
 };
 
 /**

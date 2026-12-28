@@ -91,7 +91,10 @@ export const ERRO_PT: Molde<typeof ERRO> = {
 };
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const ERRO_POR_IDIOMA = { en: ERRO } satisfies Record<Idioma, Molde<typeof ERRO>>;
+const ERRO_POR_IDIOMA = { en: ERRO, pt: ERRO_PT } satisfies Record<
+  Idioma,
+  Molde<typeof ERRO>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDoErro(idioma: Idioma) {

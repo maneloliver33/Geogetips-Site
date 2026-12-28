@@ -61,12 +61,6 @@ const COMPARTILHAMENTO = {
   },
 } as const;
 
-/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const COMPARTILHAMENTO_POR_IDIOMA = { en: COMPARTILHAMENTO } satisfies Record<
-  Idioma,
-  Molde<typeof COMPARTILHAMENTO>
->;
-
 /**
  * O cartão de prévia em português.
  *
@@ -85,6 +79,12 @@ export const COMPARTILHAMENTO_PT: Molde<typeof COMPARTILHAMENTO> = {
     resultado: "RESULTADO",
   },
 };
+
+/** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
+const COMPARTILHAMENTO_POR_IDIOMA = {
+  en: COMPARTILHAMENTO,
+  pt: COMPARTILHAMENTO_PT,
+} satisfies Record<Idioma, Molde<typeof COMPARTILHAMENTO>>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDoCompartilhamento(idioma: Idioma) {

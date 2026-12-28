@@ -54,9 +54,6 @@ const GRUPOS = {
   sigma: { nome: "GeogeTips - Sigma", curto: "Sigma" },
 } as const satisfies Record<IdGrupo, { nome: string; curto: string }>;
 
-/** A tabela por idioma, como nos outros dicionários: ver `GLOSSARIO.md`. */
-const GRUPOS_POR_IDIOMA = { en: GRUPOS } satisfies Record<Idioma, Molde<typeof GRUPOS>>;
-
 /**
  * Os nomes dos grupos em português — e metade deles não muda.
  *
@@ -72,6 +69,12 @@ export const GRUPOS_PT: Molde<typeof GRUPOS> = {
   gratis: { nome: "Canal gratuito", curto: "Grátis" },
   sigma: { nome: "GeogeTips - Sigma", curto: "Sigma" },
 };
+
+/** A tabela por idioma, como nos outros dicionários: ver `GLOSSARIO.md`. */
+const GRUPOS_POR_IDIOMA = { en: GRUPOS, pt: GRUPOS_PT } satisfies Record<
+  Idioma,
+  Molde<typeof GRUPOS>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosGrupos(idioma: Idioma) {

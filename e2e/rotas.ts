@@ -70,6 +70,25 @@ export const ROTAS = {
     termos: "/en/terms",
     privacidade: "/en/privacy",
   },
+  // A coluna portuguesa da #449, datilografada como a de cima manda.
+  //
+  // Os slugs repetem-se de propósito: `SLUG`, em `src/lib/caminhos.ts`, não é
+  // por idioma — `/pt/dashboard` e `/en/dashboard` são o mesmo endereço com
+  // outra língua, e só o conteúdo muda. Escrevê-los à mão outra vez é o que
+  // faz desta coluna uma afirmação, e não um eco: se alguém traduzir um slug
+  // no site sem o escrever aqui, a suíte bate numa 404 em vez de concordar.
+  pt: {
+    home: "/pt",
+    painel: "/pt/dashboard",
+    apostas: "/pt/bets",
+    historico: "/pt/history",
+    adms: "/pt/tipsters",
+    estatisticas: "/pt/stats",
+    perguntas: "/pt/faq",
+    calculadora: "/pt/calculator",
+    termos: "/pt/terms",
+    privacidade: "/pt/privacy",
+  },
 } as const;
 
 /**
@@ -81,9 +100,25 @@ export const ROTAS = {
  * é a prova de língua de `acessibilidade.spec.ts`, porque é a única coisa que
  * só se pode conferir visitando cada idioma.
  *
+ * Uma correção da #449: **o alvo de toque muda, em largura.** A altura vem do
+ * `line-height` e não muda com a língua; a largura vem do texto, e o seletor de
+ * idioma escreve o autônimo — "Português" numa página inglesa, "English" numa
+ * portuguesa. A varredura reprova por qualquer das duas dimensões
+ * (`if (r.width < 24 || r.height < 24)`), então a frase acima estava errada na
+ * metade que mais importa. Hoje nenhum dos dois autônimos falha em largura, mas
+ * o motivo escrito tem de ser esse, e não "não muda": idioma novo entra com
+ * medição própria, que é a #640.
+ *
  * Fica datilografado, e não `Object.keys(ROTAS)[0]`: o dia em que o português
  * entrar, esta linha é uma escolha a tomar — rodar o enquadramento no idioma de
  * texto mais comprido, por exemplo — e não um acidente de ordem de chave.
+ *
+ * O português entrou na #449, e a escolha foi **ficar em inglês**, por ora. O
+ * argumento do texto mais comprido é real e o português costuma sê-lo — mas
+ * virar esta linha move 229 asserções de uma vez, e um diff desse tamanho
+ * escondido dentro do PR que liga o idioma não é como se decide isso. Fica
+ * como pergunta própria, na #640, com a medição que ela pede: quais destas
+ * provas de enquadramento de fato apertam, e em que largura.
  *
  * Não é exportada: quem precisa dela usa `ROTA`, que é ela aplicada. Exportar
  * sem consumidor faz o `npm run morto` acusar, com razão.

@@ -336,7 +336,7 @@ export const MOLDURA_PT: Molde<typeof MOLDURA> = {
 };
 
 /** A tabela por idioma, e o porquê desta forma: ver `GLOSSARIO.md`. */
-const MOLDURA_POR_IDIOMA = { en: MOLDURA } satisfies Record<
+const MOLDURA_POR_IDIOMA = { en: MOLDURA, pt: MOLDURA_PT } satisfies Record<
   Idioma,
   Molde<typeof MOLDURA>
 >;

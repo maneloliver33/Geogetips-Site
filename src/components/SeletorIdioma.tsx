@@ -31,6 +31,23 @@ import { textoDaMoldura } from "@/texto/moldura";
  * navegação em vez de ação. `router.push` daria o mesmo resultado visível e
  * tiraria as três coisas.
  *
+ * ## `hrefLang` fala do destino; `lang` fala deste texto
+ *
+ * Os dois estão aqui, e não é repetição. `hrefLang` diz ao navegador que o
+ * link **leva** a outra língua. `lang` diz que o rótulo visível **está** nela:
+ * o seletor escreve cada idioma no próprio idioma, então "Português" aparece
+ * dentro de página inglesa e "English" dentro de portuguesa.
+ *
+ * Sem o `lang`, o leitor de tela lê o autônimo com a fonética da página — o
+ * mesmo dano que `caminhos.ts` e `PaginaJuridica.tsx` já nomeiam. Era o único
+ * texto estrangeiro do cromo, e até a #449 ele nunca aparecia, porque o
+ * controle não desenhava com um idioma só.
+ *
+ * O `py-1.5` do link da fila é do mesmo dia e da mesma causa: com o controle
+ * a desenhar, a varredura de alvo de toque mediu-o pela primeira vez e achou
+ * 55x15 px, abaixo dos 24 de altura. O vizinho de cima tem `min-w-[24px]`
+ * pela mesma razão, escrita no `Footer.tsx`.
+ *
  * ## Por que ele some com um idioma só
  *
  * Decisão do dono em 13/12/2026: enquanto `IDIOMAS` tiver um item, não desenha
@@ -99,6 +116,7 @@ export function SeletorIdioma({ variante, className = "" }: SeletorIdiomaProps) 
             <span
               key={idioma}
               aria-current="true"
+              lang={textoEm(idioma).lang}
               className="text-xs font-semibold text-[var(--text)]"
             >
               {textoEm(idioma).nome}
@@ -108,7 +126,8 @@ export function SeletorIdioma({ variante, className = "" }: SeletorIdiomaProps) 
               key={idioma}
               href={mesmaRotaEm(pathname, idioma, busca)}
               hrefLang={textoEm(idioma).lang}
-              className="text-xs text-[var(--text-2)] hover:text-[var(--text)] rounded-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)] transition-colors"
+              lang={textoEm(idioma).lang}
+              className="inline-block py-1.5 text-xs text-[var(--text-2)] hover:text-[var(--text)] rounded-sm focus-visible:ring-2 focus-visible:ring-[var(--accent)] transition-colors"
             >
               {textoEm(idioma).nome}
             </Link>
@@ -157,6 +176,7 @@ export function SeletorIdioma({ variante, className = "" }: SeletorIdiomaProps) 
                 key={idioma}
                 href={mesmaRotaEm(pathname, idioma, busca)}
                 hrefLang={textoEm(idioma).lang}
+                lang={textoEm(idioma).lang}
                 aria-current={ehAtual ? "true" : undefined}
                 onClick={() => setAberto(false)}
                 className={`flex items-center justify-between gap-3 px-3 py-2 text-xs transition-colors ${

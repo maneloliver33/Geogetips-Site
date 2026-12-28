@@ -92,12 +92,6 @@ const PRODUTOS = {
 /** Uma chave de produto, para a tela traduzir em endereço. */
 export type DestinoDeProduto = (typeof PRODUTOS.produtos)[number]["destino"];
 
-/** A tabela por idioma, como a das outras seções: ver `GLOSSARIO.md`. */
-const PRODUTOS_POR_IDIOMA = { en: PRODUTOS } satisfies Record<
-  Idioma,
-  Molde<typeof PRODUTOS>
->;
-
 /**
  * A página de produtos em português.
  *
@@ -105,7 +99,25 @@ const PRODUTOS_POR_IDIOMA = { en: PRODUTOS } satisfies Record<
  * página, que existe para dizer que afirmação sem número no painel não é
  * afirmação.
  */
-export const PRODUTOS_PT: Molde<typeof PRODUTOS> = {
+/**
+ * O molde do dicionário de produtos, com o `destino` **pinado**.
+ *
+ * `Molde` troca todo literal pelo tipo, que é o que se quer para frase e o
+ * oposto do que se quer para chave: `destino` é chave de rota, não texto, e
+ * ninguém a traduz. Sem o pino, o acessador devolve a união dos dois idiomas
+ * com `destino: string`, e a página perde a exaustividade de
+ * `Record<DestinoDeProduto, …>` — passa a indexar por string, e produto novo
+ * deixa de cobrar a arte e o endereço dele.
+ */
+type ProdutoTraduzido = Molde<(typeof PRODUTOS.produtos)[number]> & {
+  readonly destino: DestinoDeProduto;
+};
+
+type ProdutosTraduzidos = Omit<Molde<typeof PRODUTOS>, "produtos"> & {
+  readonly produtos: readonly ProdutoTraduzido[];
+};
+
+export const PRODUTOS_PT: ProdutosTraduzidos = {
   selo: "Produtos",
 
   cabecalho: "Ferramentas feitas pelo time do GeogeTips.",
@@ -131,6 +143,12 @@ export const PRODUTOS_PT: Molde<typeof PRODUTOS> = {
     "já pode conferir sozinho. Se uma afirmação daqui não está no painel, não é " +
     "afirmação.",
 };
+
+/** A tabela por idioma, como a das outras seções: ver `GLOSSARIO.md`. */
+const PRODUTOS_POR_IDIOMA = { en: PRODUTOS, pt: PRODUTOS_PT } satisfies Record<
+  Idioma,
+  Molde<typeof PRODUTOS>
+>;
 
 /** O acessador: entrega o dicionário do idioma pedido. */
 export function textoDosProdutos(idioma: Idioma) {

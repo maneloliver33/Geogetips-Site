@@ -465,7 +465,10 @@ describe("textoEm", () => {
 describe("idiomaPublicado", () => {
   it("diz sim para o publicado e não para o resto", () => {
     expect(idiomaPublicado("en")).toBe(true);
-    expect(idiomaPublicado("pt")).toBe(false);
+    expect(idiomaPublicado("pt")).toBe(true);
+    // O espanhol é a #450, e não está publicado: é o que mantém esta prova
+    // a medir alguma coisa agora que o português entrou.
+    expect(idiomaPublicado("es")).toBe(false);
     expect(idiomaPublicado("")).toBe(false);
     expect(idiomaPublicado("EN")).toBe(false);
   });
@@ -533,7 +536,10 @@ const PENDENTES = [
   "src/app/layout.tsx — o `lang` do <html>, e os dicionários de moldura e de rotas",
   // As que a #444 trouxe: lugares onde o dicionário é lido no idioma padrão
   // porque não há pedido de onde tirar o idioma, ou porque tirá-lo é reforma.
-  "src/app/opengraph-image.tsx — o cartão de prévia, que fica fora do segmento",
+  // A saída existe e tem issue: `app/[locale]/opengraph-image.tsx` recebe o
+  // parâmetro do segmento, e é o trabalho da #453. Por isso esta é a única
+  // entrada da lista que continua a ser dívida depois da #449.
+  "src/app/opengraph-image.tsx — o cartão de prévia, que fica fora do segmento (#453)",
 ];
 
 /**
@@ -558,11 +564,29 @@ const PENDENTES = [
  *   no layout embutido, `<html><body>{children}</body></html>` pelado
  *   (`builtin/layout.js:14-20`). É a regressão da #128.
  * - **`experimental.globalNotFound`** daria `lang` de rota a tudo que renderiza,
- *   e a documentação oferece-o exatamente para este caso — mas ligar a bandeira
- *   remove o layout da raiz do `/_not-found` **incondicionalmente**
- *   (`next-app-loader/index.js:341-343`), e nada nela toca o caminho do
- *   `notFound()` dinâmico. O defeito rio acima (vercel/next.js#85446) continua
- *   aberto.
+ *   e a documentação oferece-o exatamente para este caso. Ligar a bandeira
+ *   remove o layout da raiz do `/_not-found` (`next-app-loader/index.js:341-343`)
+ *   — e **esta linha estava medida pela metade**, o que se descobriu na #449.
+ *
+ *   O comentário imediatamente acima dessa linha, no próprio Next, diz o que
+ *   falta: *"if global-not-found is in definedFilePaths, remove root layout for
+ *   /_not-found"*. A remoção é o desenho, não o defeito — o substituto é um
+ *   `app/global-not-found.tsx`, que desenha o documento inteiro, `<html>`
+ *   incluído. E a morte do build citada logo abaixo **não dispara** nesse caso:
+ *   `next-app-loader/index.js:570-571` calcula `isGlobalNotFoundPath` e salta o
+ *   `process.exit(1)` quando o arquivo existe sob a bandeira. Conferido no Next
+ *   15.5.29 instalado, lendo as duas linhas.
+ *
+ *   Ou seja: a bandeira **sem** o arquivo dá o 404 pelado descrito acima; a
+ *   bandeira **com** o arquivo não dá. É um terceiro arranjo, e as linhas aqui
+ *   testaram os dois primeiros. Montá-lo nesta árvore é a #634, e não é de
+ *   graça: move o `<html>` para dentro de `[locale]`, o que torna falsa a prosa
+ *   de uma dúzia de arquivos que nomeiam `app/layout.tsx` e `app/not-found.tsx`,
+ *   quebra as listas datilografadas de `cores.test.ts` e
+ *   `metadadosDeRota.test.ts`, e liga bandeira experimental num site no ar.
+ *
+ *   `vercel/next.js#85446` continua aberto, e nada na bandeira toca o caminho do
+ *   `notFound()` dinâmico.
  *
  * ## O que isto custa, escrito para não se esquecer
  *
@@ -589,6 +613,28 @@ const PENDENTES = [
  * desculpa nada sai daqui, como em todas as outras listas deste arquivo.
  */
 const SEM_SAIDA_HOJE: ReadonlyArray<readonly [string, RegExp, string]> = [
+  [
+    "src/app/not-found.tsx",
+    /IDIOMA_PADRAO/,
+    "a rota `/_not-found` não tem segmento de idioma para ler: o 404 do Next " +
+      "compõe-se da raiz literal, e não de `[locale]`. Aqui `IDIOMA_PADRAO` é a " +
+      "resposta certa e não uma dívida — era o que o comentário dentro de " +
+      "PENDENTES já dizia, sem que nada o tratasse como tal",
+  ],
+  [
+    "src/app/layout.tsx",
+    /textoDasRotas\(IDIOMA_PADRAO\)/,
+    "os metadados da raiz, presos pelo mesmo motivo que o `lang`: um layout de " +
+      "raiz nunca vê o parâmetro do segmento, e a raiz é o que o `/_not-found` " +
+      "tem. O docblock acima já o dizia das três leituras; só uma estava aqui",
+  ],
+  [
+    "src/app/layout.tsx",
+    /textoDaMoldura\(IDIOMA_PADRAO\)/,
+    "o atalho de pular para o conteúdo, preso na raiz pelo mesmo motivo. A " +
+      "moldura desceu para dentro do segmento na #511 e este atalho não foi " +
+      "com ela, porque quem o desenha é o layout de raiz",
+  ],
   [
     "src/app/layout.tsx",
     /textoEm\(IDIOMA_PADRAO\)/,
@@ -907,21 +953,40 @@ describe("o que o segundo idioma vai cobrar", () => {
     }
   });
 
-  it("enquanto há um idioma só, estes lugares podem usar o padrão", () => {
-    // A mensagem separa as duas coisas de propósito. Quem acrescentar o segundo
-    // idioma vai ver esta prova vermelha, e o que ela diz decide o que fazer:
-    // leitura com saída é trabalho por fazer, leitura sem saída é defeito já
-    // aceite, e confundir as duas custa ou um idioma segurado à toa ou um
-    // defeito que entra sem ninguém decidir.
-    const desculpadas = SEM_SAIDA_HOJE.map(([a, , razao]) => `${a} — ${razao}`);
+  it("nada fica nesta lista sem desculpa escrita ou issue que lhe dê saída", () => {
+    // Aqui estava a trava do segundo idioma: `IDIOMAS.length === 1`, escrita
+    // para ficar vermelha no dia em que o português entrasse e obrigar a
+    // separar "leitura com saída" de "leitura sem saída". Disparou na #449 e
+    // fez exatamente isso — as respostas estão escritas logo acima:
+    //
+    // - `not-found.tsx` foi para as desculpadas. A rota `/_not-found` não tem
+    //   segmento de idioma, e o comentário dentro de PENDENTES já dizia que
+    //   `IDIOMA_PADRAO` ali era a resposta certa. Ninguém o tratava como tal.
+    // - As outras duas leituras do `layout.tsx` foram com ela, pelo motivo que
+    //   o docblock das desculpadas já dava para as **três** e valia só para uma.
+    // - `opengraph-image.tsx` ficou como a única dívida, e tem saída: a #453.
+    //
+    // Uma trava que já disparou não volta a disparar. O que fica no lugar dela
+    // é a pergunta permanente: entrada nesta lista ou está desculpada por
+    // escrito, ou traz o número da issue que lhe dá saída. Acrescentar um
+    // lugar novo sem nenhuma das duas é o que esta prova recusa.
+    const desculpados = new Set(SEM_SAIDA_HOJE.map(([arquivo]) => arquivo));
+
+    const soltos = PENDENTES.filter((entrada) => {
+      const arquivo = entrada.split(" — ")[0];
+      return !desculpados.has(arquivo) && !/#\d+/.test(entrada);
+    });
+
     expect(
-      IDIOMAS.length,
-      `há mais de um idioma publicado.\n\nCom saída, e por fazer:\n- ${PENDENTES.join(
-        "\n- "
-      )}\n\nSem saída, aceite como defeito escrito (não segure o idioma por estas):\n- ${desculpadas.join(
-        "\n- "
-      )}`
-    ).toBe(1);
+      soltos,
+      "estes lugares leem o idioma padrão e não dizem por quê: ou entram em " +
+        "SEM_SAIDA_HOJE com a razão escrita, ou trazem no texto o número da " +
+        "issue que vai tirá-los daqui"
+    ).toEqual([]);
+
+    // E a lista não pode esvaziar-se em silêncio: enquanto houver desculpa
+    // escrita, há leitura do padrão para explicar.
+    expect(PENDENTES.length).toBeGreaterThanOrEqual(desculpados.size);
   });
 });
 
