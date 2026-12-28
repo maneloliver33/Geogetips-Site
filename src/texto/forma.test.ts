@@ -4,7 +4,13 @@ import { readFileSync, readdirSync } from "node:fs";
 import { IDIOMAS } from "@/lib/caminhos";
 import { paraISO } from "@/lib/date";
 import { ESPORTE_PADRAO, OUTROS_ESPORTES, SEM_DATA } from "@/lib/padroes";
-import { contagem, textoDaForma } from "./forma";
+import {
+  contagem,
+  type Forma,
+  formaDe,
+  PALAVRAS_DA_FORMA_PT,
+  textoDaForma,
+} from "./forma";
 
 /**
  * As nove funções do idioma publicado, desembrulhadas uma vez (#467).
@@ -299,6 +305,100 @@ const MESES_DA_PLANILHA = [
   "Dezembro",
 ] as const;
 
+/**
+ * O ano desta varredura, nas duas grafias que ela compara.
+ *
+ * A aba escreve dois dígitos — `ordemDaAba` exige `\d{2}` e soma 2000 — e a
+ * tela escreve quatro. A varredura vive dessa diferença, e por isso o nome da
+ * aba sai de `ANO.slice(2)`, e não de um segundo literal que por acaso combine
+ * com o primeiro.
+ */
+const ANO = "2026";
+const ANO_SEGUINTE = "2027";
+
+/**
+ * As formas que a varredura dos doze mede: a de cada idioma publicado, mais a
+ * portuguesa, que ainda espera em `preparo.test.ts`.
+ *
+ * A parte publicada **cresce sozinha** com `IDIOMAS`, e é por isso que não há
+ * aqui cerca a pedir que alguém cresça com ela. A entrada portuguesa some no
+ * dia em que o `pt` for publicado, para o mesmo idioma não ser medido duas
+ * vezes; a porta que ela usa até lá é a que `avisos.test.ts` já usa, montar a
+ * forma a partir da tabela exportada sem tocar em `IDIOMAS`.
+ */
+const FORMAS_MEDIDAS: ReadonlyArray<readonly [string, Forma]> = [
+  ...IDIOMAS.map((idioma) => [idioma, textoDaForma(idioma)] as const),
+  ...((IDIOMAS as readonly string[]).includes("pt")
+    ? []
+    : [["pt (em preparo)", formaDe(PALAVRAS_DA_FORMA_PT)] as const]),
+];
+
+/** Os doze rótulos de um ano, como aquela forma os escreve. */
+function rotulosDoAno(F: Forma, ano: string): string[] {
+  return MESES_DA_PLANILHA.map((mes) => F.mesDaAbaPorExtenso(`${mes}${ano.slice(2)}`));
+}
+
+/**
+ * O que reprova na forma de um rótulo de mês e ano, como lista de motivos.
+ *
+ * Recebe **texto e mais nada**: o rótulo de um mês, e o rótulo do mesmo mês no
+ * ano seguinte. É essa assinatura que a separa da asserção de origem — montada
+ * a partir do dicionário, esta concordaria com ele inclusive quando ele
+ * estivesse errado, e passaria a reprovar só o que a de origem já reprova.
+ *
+ * Devolve lista, e não lança na primeira falta, porque um `expect` por
+ * propriedade faria o primeiro vermelho esconder os outros — e, com mais de um
+ * idioma a ser medido, esconder o idioma inteiro que vem a seguir.
+ *
+ * ## O alcance, medido, e os dois lados dele
+ *
+ * As propriedades valem em qualquer idioma que escreva o mês **por palavra**.
+ * Medido contra dicionários montados à mão: inglês, português, espanhol
+ * latino-americano, alemão, francês e russo passam os doze rótulos certos sem
+ * uma reprovação — o russo inclusive, que escreve "августа 2026 г." e põe
+ * sufixo depois do ano.
+ *
+ * Fora dessa classe ela erra para os dois lados, e o segundo é o que importa
+ * dizer: um japonês que escreva "2026年8月" tem duas corridas de dígitos e
+ * reprova os doze rótulos **certos**; e nesse mesmo idioma ela fica **cega** ao
+ * mês vazio, porque "2026年月" ainda tem uma corrida de dígitos igual ao ano e
+ * ainda sobra palavra depois de a tirar. O conserto desse dia não é afrouxar a
+ * contagem de dígitos — fazê-lo apagaria de uma vez o que ela apanha aqui — é
+ * datilografar os doze rótulos daquele idioma, como o `it` de cima faz pelo
+ * inglês.
+ *
+ * ## O espaço é ASCII de propósito
+ *
+ * `\s` casa o espaço inquebrável, e `format.ts` já escreve `\u00a0` noutras
+ * medidas. Uma junção que separe mês e ano com espaço duro — que é o que
+ * alguém faz para o rótulo não se partir em duas linhas no telefone — tem
+ * exatamente um espaço, e uma régua que o normalizasse reprovaria os doze
+ * rótulos certos a dizer "tem espaço a mais". Medido: 12/12 com `\s`, 0/12
+ * assim, e o mês vazio continua apanhado nos dois idiomas.
+ */
+function faltasDaForma(escrito: string, seguinte: string): string[] {
+  const faltas: string[] = [];
+  if (/ {2}|^ | $/.test(escrito)) {
+    faltas.push("tem espaço dobrado ou nas pontas");
+  }
+  const digitos = escrito.match(/\d+/gu) ?? [];
+  if (digitos.length !== 1 || digitos[0] !== ANO) {
+    faltas.push(`as corridas de dígitos são ${JSON.stringify(digitos)}`);
+  }
+  if (escrito.replace(ANO, "").trim() === "") {
+    faltas.push("ficou sem palavra de mês");
+  }
+  if (seguinte !== escrito.replace(ANO, ANO_SEGUINTE)) {
+    faltas.push(`o ano não acompanha a aba (${ANO_SEGUINTE} deu "${seguinte}")`);
+  }
+  for (const corrida of escrito.match(/\p{L}+/gu) ?? []) {
+    if (corrida === corrida.toUpperCase() && corrida !== corrida.toLowerCase()) {
+      faltas.push(`"${corrida}" está em caixa alta`);
+    }
+  }
+  return faltas;
+}
+
 describe("mesDaAbaPorExtenso", () => {
   it("escreve os doze meses da planilha em inglês, com o ano", () => {
     const ESPERADO: ReadonlyArray<readonly [string, string]> = [
@@ -320,81 +420,113 @@ describe("mesDaAbaPorExtenso", () => {
     }
   });
 
-  it("nenhum dos doze deixa o nome da aba na tela, e a prova é de origem", () => {
+  it("nenhum dos doze deixa o nome da aba na tela, em idioma nenhum", () => {
     // A lista acima prende o que eu escrevi; esta varredura prende o que eu
     // esqueceria de escrever. Sem ela, um mês a menos na lista passa calado.
     //
-    // ## Por que a asserção mudou de forma (#463)
-    //
-    // Era `expect(escrito).not.toContain(mes)`, e isso provava **aparência**:
-    // a aba chama-se "Agosto26", a tela escreve "August 2026", as palavras
-    // diferem. Funcionava por o inglês e o português não coincidirem.
-    //
-    // Em português a tela escreve "agosto de 2026" — minúscula e com
-    // preposição, medido no dicionário —, e a asserção antiga ficaria vermelha
-    // com o código certo. Pior: quem a "consertasse" tirando o `not`
-    // deixaria de distinguir as duas coisas que ela existe para separar —
-    // traduziu pelo dicionário, ou passou a aba direto.
-    //
-    // O defeito que ela guarda é o segundo ramo de `mesDaAbaPorExtenso`:
+    // O defeito que este `it` guarda é o segundo ramo de `mesDaAbaPorExtenso`:
     //
     //     return mes ? mesEAno(mes) : nome;   // <- `nome` é a aba crua
     //
-    // Isso é **origem**. Então a asserção compara o rótulo com o que o
-    // caminho do dicionário produz para aquele mês, montado aqui a partir do
-    // índice da lista. Vale em qualquer idioma, inclusive naquele em que os
-    // dois textos coincidem, e é mais forte do que a antiga: pega também um
-    // mês traduzido para o mês errado, que o `not.toContain` deixava passar.
-    for (const [i, mes] of MESES_DA_PLANILHA.entries()) {
-      const escrito = mesDaAbaPorExtenso(`${mes}26`);
-      expect(escrito, `${mes}26 não saiu pelo dicionário`).toBe(
-        mesEAno({ ano: 2026, mes: i + 1 })
-      );
-      // A forma, com `\p{Lu}`/`\p{Ll}` em vez de `[A-Z]`/`[a-z]`: "Março" tem
-      // `ç`, que não está no alfabeto de 26 letras.
-      //
-      // Mas trocar a classe de letras **não** torna esta forma portuguesa, e
-      // vale dizê-lo porque a troca sugere o contrário. O dicionário português
-      // escreve "março de 2026": minúscula, e com preposição entre o mês e o
-      // ano. Medido contra os doze rótulos portugueses reais, esta forma
-      // reprova os doze — tal como `[A-Z][a-z]+` reprovava. O que ela cobra é a
-      // forma **inglesa**; o acento só deixou de ser um segundo motivo de
-      // reprovação dentro dela.
-      //
-      // Por isso a cerca abaixo, e não uma regex mais larga: uma que aceitasse
-      // as duas formas deixaria de cobrar qualquer uma.
-      expect(escrito, `${escrito} não tem a forma de mês e ano`).toMatch(
-        /^\p{Lu}\p{Ll}+ \d{4}$/u
-      );
-    }
+    // ## As três asserções, e por que são três (#463, #449)
+    //
+    // 1. ORIGEM prende o **caminho**: o rótulo é o que o dicionário produz para
+    //    aquele mês, montado aqui a partir do índice da lista. Prova que o
+    //    parser leu a aba e que o segundo ramo não disparou — e mais nada.
+    //    `mesDaAbaPorExtenso` chama `mesEAno`, portanto tudo o que esteja a
+    //    jusante da leitura da aba aparece dos dois lados da igualdade e
+    //    cancela-se, o dicionário incluído.
+    //
+    //    Duas frases que estiveram aqui diziam o contrário, e saem medidas. Que
+    //    a origem "pega também um mês traduzido para o mês errado": com
+    //    `3: "abril"` ela reprova 0/12, nos dois idiomas. E que a asserção de
+    //    aparência "ficaria vermelha com o código certo" em português, que foi a
+    //    frase que a tirou daqui: `toContain` é sensível à caixa, e "agosto de
+    //    2026" não contém "Agosto" — medida contra os doze rótulos portugueses
+    //    certos, ela reprova 0/12. Ficava verde, não vermelha.
+    //
+    // 2. APARÊNCIA, de volta por isso: a aba escreve o mês capitalizado, e
+    //    idioma nenhum escreve o rótulo assim. É a única das três que apanha a
+    //    forma mais provável do defeito — os doze nomes de aba colados no
+    //    dicionário, que é a lista que quem traduz tem à frente. Medido:
+    //    `3: "Março"` atravessa a origem e a forma, e esta reprova 12/12.
+    //
+    // 3. FORMA prende o que o dicionário **diz**, por propriedades de texto que
+    //    não o leem. É a única que vale num idioma sem lista datilografada — o
+    //    português de hoje. Medido, reprova seis defeitos de dicionário que a
+    //    origem deixa passar inteiros: aba colada, junção sem ano, ano de dois
+    //    dígitos, mês vazio, caixa alta e número no nome do mês.
+    //
+    // ## O que nenhuma das três apanha, e fica dito
+    //
+    // Significado. Um mês trocado por outro, e uma tabela **rodada** escapa
+    // inclusive à distinção de rótulos, porque é feita só de palavras que
+    // colidem e a distinção conta palavras, não posições — medido, a tabela
+    // rodada atravessa as três asserções e dá doze rótulos distintos. Quem
+    // apanha isso é a lista datilografada do `it` de cima, que existe só para o
+    // inglês. É o preço de não datilografar doze rótulos por idioma, e está
+    // pago de olhos abertos: o dia em que ele deixar de servir é o dia em que
+    // alguém datilografa os doze daquele idioma.
+    for (const [onde, F] of FORMAS_MEDIDAS) {
+      const esteAno = rotulosDoAno(F, ANO);
+      const seguinte = rotulosDoAno(F, ANO_SEGUINTE);
 
-    expect(
-      IDIOMAS.length,
-      "IDIOMAS cresceu: a forma acima é a inglesa, e o rótulo português tem " +
-        "outra ('março de 2026'). Derive a forma do dicionário do idioma, " +
-        "como a asserção de origem logo acima já faz"
-    ).toBe(1);
+      for (const [i, mes] of MESES_DA_PLANILHA.entries()) {
+        const escrito = esteAno[i];
+        expect(escrito, `${onde}: ${mes}${ANO.slice(2)} não saiu pelo dicionário`).toBe(
+          F.mesEAno({ ano: Number(ANO), mes: i + 1 })
+        );
+        expect(escrito, `${onde}: "${escrito}" é a palavra da aba`).not.toContain(mes);
+        expect(
+          faltasDaForma(escrito, seguinte[i]),
+          `${onde}: "${escrito}" não tem forma de mês e ano`
+        ).toEqual([]);
+      }
+
+      expect(
+        new Set(esteAno).size,
+        `${onde}: dois meses escrevem o mesmo rótulo — ${JSON.stringify(esteAno)}`
+      ).toBe(MESES_DA_PLANILHA.length);
+    }
   });
 
-  it("a forma de mês e ano aceita acento sem aceitar qualquer coisa", () => {
-    // A regex da varredura acima, medida nos dois sentidos. Trocar `[A-Z][a-z]+`
-    // por `\p{Lu}\p{Ll}+` resolve o `ç` de "Março", e a pergunta seguinte é se
-    // resolveu afrouxando — por isso os seis contra-exemplos. (Eram "quatro"
-    // aqui, que é a conta dos exemplos que **passam**, logo abaixo.)
-    const FORMA = /^\p{Lu}\p{Ll}+ \d{4}$/u;
-
-    for (const bom of ["August 2026", "Março 2026", "Setembro 2026", "Añejo 2026"]) {
-      expect(bom, `${bom} devia passar`).toMatch(FORMA);
+  it("a régua de forma reprova cada defeito que diz reprovar", () => {
+    // Plantio, e não leitura. Cada plantio nomeia a propriedade que tem de o
+    // apanhar, e não só "alguma": régua que reprovasse por motivo errado
+    // passaria num `not.toEqual([])`, e passaria a dizer coisa errada na
+    // mensagem que alguém vai ler às três da manhã.
+    //
+    // Os rótulos são escritos à mão de propósito. Montá-los a partir de um
+    // dicionário estragado faria este `it` depender do mesmo caminho que mede, e
+    // a régua recebe texto e mais nada — é essa a assinatura que se cobra aqui.
+    const PLANTIOS: ReadonlyArray<readonly [string, string, RegExp]> = [
+      ["março  de 2026", "março  de 2027", /espaço dobrado/],
+      ["março de 2026 ", "março de 2027 ", /espaço dobrado/],
+      ["Março26 de 2026", "Março26 de 2027", /corridas de dígitos/],
+      ["março de 26", "março de 27", /corridas de dígitos/],
+      ["março 3 de 2026", "março 3 de 2027", /corridas de dígitos/],
+      ["2026", "2027", /ficou sem palavra de mês/],
+      ["MARÇO de 2026", "MARÇO de 2027", /"MARÇO" está em caixa alta/],
+      ["março de 2026", "março de 2026", /o ano não acompanha a aba/],
+    ];
+    for (const [escrito, seguinte, esperado] of PLANTIOS) {
+      expect(
+        faltasDaForma(escrito, seguinte).join(" | "),
+        `"${escrito}" não foi reprovado pelo motivo certo`
+      ).toMatch(esperado);
     }
-    for (const mau of [
-      "março 2026", // sem maiúscula
-      "Março 26", // ano de dois dígitos
-      "MARÇO 2026", // tudo maiúsculo
-      "Março", // sem ano
-      "Março 2026 ", // espaço sobrando
-      "Agosto26", // o identificador da planilha, que é o que não pode sair
-    ]) {
-      expect(mau, `${mau} devia reprovar`).not.toMatch(FORMA);
+
+    // E o outro lado, sem o qual o de cima não mede nada: a régua tem de deixar
+    // passar os rótulos sãos de toda forma medida.
+    for (const [onde, F] of FORMAS_MEDIDAS) {
+      const esteAno = rotulosDoAno(F, ANO);
+      const seguinte = rotulosDoAno(F, ANO_SEGUINTE);
+      for (const [i] of MESES_DA_PLANILHA.entries()) {
+        expect(
+          faltasDaForma(esteAno[i], seguinte[i]),
+          `${onde}: a régua reprovou o rótulo são "${esteAno[i]}"`
+        ).toEqual([]);
+      }
     }
   });
 
@@ -423,6 +555,43 @@ describe("mesDaAbaPorExtenso", () => {
   });
 });
 
+/**
+ * A abreviação do mês, e por que estas provas são **inglesas** e ficam (#449).
+ *
+ * A varredura do mês por extenso, acima, passou a correr em toda forma medida:
+ * a forma do rótulo sai do dicionário de cada idioma, e por isso cresce sozinha.
+ * Aqui não cresce, e a razão é medida, não preguiça.
+ *
+ * ## O defeito que estas provas guardam é invisível em português
+ *
+ * `abaCurta`, que `mesDaAbaCurto` substituiu, fazia `.slice(0, 3)` sobre o nome
+ * da aba e punha em minúscula. Em inglês isso dá "ago" onde o dicionário diz
+ * "Aug": medido, difere nos doze. Em português dá "ago", e o dicionário também
+ * diz "ago" — medido, **coincide nos doze**. As duas implementações produzem as
+ * mesmas doze strings, e nenhuma prova sobre a saída as distingue. Em português
+ * aquele recorte não é defeito nenhum; é a resposta certa, por acidente.
+ *
+ * ## E as três asserções ficariam vermelhas com o código certo
+ *
+ * Medido contra `PALAVRAS_DA_FORMA_PT`, com os doze rótulos portugueses
+ * corretos: a forma `^[A-Z][a-z]{2}\/\d{2}$` reprova 12/12, porque o dicionário
+ * escreve minúscula; `not.toContain(mes.slice(0, 3).toLowerCase())` reprova
+ * 12/12, porque "ago/26" contém mesmo "ago"; e a lista das sete reprova 7/7,
+ * porque em português elas são as abreviações certas.
+ *
+ * É o vermelho perigoso — o que aparece com o código certo. Quem o encontrar
+ * tem duas saídas, e as duas custam: generalizar estas provas por idioma não dá
+ * nada, porque não há nada a medir do lado português; afrouxá-las apaga o que
+ * elas guardam do lado inglês, que é real. A saída certa é esta: ficam presas ao
+ * `mesDaAbaCurto` inglês, que é o acessador que este arquivo desembrulha no
+ * topo, e o motivo fica escrito aqui.
+ *
+ * ## O que isto deixa por cobrir, e fica dito
+ *
+ * `mesesCurtos` de um idioma futuro não tem prova nenhuma — nem estas, que são
+ * inglesas, nem a régua de forma acima, que mede o rótulo por extenso. É dívida
+ * nomeada, não coberta.
+ */
 describe("mesDaAbaCurto", () => {
   it("abrevia os doze meses da planilha em inglês, com dois dígitos de ano", () => {
     const ESPERADO: ReadonlyArray<readonly [string, string]> = [
@@ -444,7 +613,7 @@ describe("mesDaAbaCurto", () => {
     }
   });
 
-  it("nenhuma das doze abreviações portuguesas sobra na tela", () => {
+  it("nenhuma das doze abreviações portuguesas sobra na tela inglesa", () => {
     // A lista acima prende o que eu escrevi; esta varredura prende o que eu
     // esqueceria. `abaCurta` fazia `.slice(0, 3).toLowerCase()` sobre o nome
     // da aba — é exatamente esse recorte que não pode voltar.
