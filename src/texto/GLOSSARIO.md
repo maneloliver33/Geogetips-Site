@@ -358,6 +358,43 @@ continua exportando o campo cru: célula vazia numa planilha quer dizer "sem
 dado", e frase de tela num arquivo de dados seria a mesma inversão, do lado de
 fora.
 
+### E o mercado de cada aposta continua em português, por decisão (#229)
+
+A #226 tirou da camada de dados o texto que o **código inventava**. O mercado
+("Over 2.5 Gols", "Tari Eason -6.5 Rebotes") não é disso: é **célula da
+planilha**, como o nome da casa de apostas, e chega à tela crua porque a coluna
+`TIP` da produção está em português.
+
+Decidido pelo dono em 19/12/2026, das três saídas da issue: **o OddLogger passa
+a escrever o mercado em inglês**, e nenhuma linha de `src/` muda por causa disso.
+As outras duas caíram por medição, na API ao vivo, sobre 1340 apostas:
+
+- **traduzir na exibição** precisaria de um mapa de vocabulário aberto. São 1213
+  textos distintos, e a mesma aposta chega escrita de várias formas — 328 linhas
+  com vírgula decimal contra 241 com ponto, `assistências` com acento em 116 e
+  sem acento em 42, e "ambos os times marcarem" em onze grafias. O que não
+  casasse sairia cru, e o site ficaria bilíngue de um jeito imprevisível;
+- **deixar como está** mantinha o visitante inglês a ler português numa tela que
+  já não tem outra palavra portuguesa.
+
+Enquanto a planilha não vira, **o mock continua português**: espelhar a planilha
+é o trabalho dele, e um mock mais inglês do que a produção seria uma
+demonstração que mente. Por isso esta decisão não alarga a marca portuguesa da
+varredura de língua da suíte: alargá-la agora deixaria vermelha a tela que está
+certa.
+
+O que o mock deixou de fazer foi **inventar**. As duas apostas que o atraso do
+grupo pago esconde traziam quatro rótulos escritos à mão, em português, que
+nunca espelharam célula nenhuma — e sobreviveram à virada de idioma inteira
+justamente porque o atraso as esconde: a varredura lê o `main` de cada rota, e
+elas nunca chegam lá. Agora o rótulo delas sai do próprio `id`, e
+`demonstracao.test.ts` cobra a regra que as teria barrado, que não fala de
+idioma: **todo campo de texto da demonstração é ou um valor que o espelho
+também escreve, ou um rótulo montado a partir do `id`**.
+
+A issue fica aberta até a planilha de fato mudar, porque o critério dela é o
+que o visitante lê, e não o que o bot escreve.
+
 ---
 
 ## A virada dos números (#224)
