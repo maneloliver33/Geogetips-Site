@@ -123,7 +123,7 @@ export const MOCK_BETS: BetItem[] = [
      * compacta (#617) e sem ela nenhuma prova de tela alcança esse caminho: a
      * varredura não acharia pílula de duas artes e passaria verde sem medir.
      *
-     * Não é dado torcido. A Cloudbet é a mais comprida das 131, a 12,1:1, e no
+     * Não é dado torcido. A Cloudbet é a mais comprida das 133, a 12,1:1, e no
      * feed de dezembro responde por 33 das 191 apostas — era o mock que não a
      * representava. Procurando cada casa do mock nas provas, sem distinguir
      * maiúsculas: Bet365, BetPix365, Betano, 99play e Bravo são nomeadas por
