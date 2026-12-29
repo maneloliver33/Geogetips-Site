@@ -1,3 +1,6 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
 import { IDIOMA_PADRAO, IDIOMAS } from "@/lib/caminhos";
 import { describe, expect, it } from "vitest";
 import { formatarOdd } from "@/lib/format";
@@ -26,6 +29,61 @@ import type { Periodo, Trecho } from "./forma";
  */
 
 const T = textoDasApostas(IDIOMA_PADRAO);
+
+/**
+ * Os dicionários que declaram o idioma dos **próprios números**, e o que cada um
+ * declara hoje.
+ *
+ * Seis deles escrevem número dentro da frase — `11,771.29` no meio de uma
+ * sentença — e por isso precisam de um locale, que não vem da tela como vem nos
+ * cartões. Cada um o declara em duas linhas:
+ *
+ * ```ts
+ * const NUMEROS_EN = "en" satisfies Idioma;
+ * const NUMEROS_PT = NUMEROS_EN;
+ * ```
+ *
+ * A primeira está certa e explicada no docblock de cada arquivo: um dicionário
+ * escreve um idioma só, então o idioma dos números dele é constante. A segunda é
+ * dívida — o dicionário português manda formatar em inglês.
+ *
+ * ## Por que a lista é varrida, e não datilografada
+ *
+ * Porque a #646 acabou de pagar o preço de uma cerca que media forma em vez de
+ * medir o que existe. Datilografada, o sétimo dicionário a precisar de locale
+ * entra sem entrar na lista, e a lista continua a anunciar-se completa.
+ *
+ * ## Por que é constante de módulo
+ *
+ * Pelo motivo da #651: dentro do `it`, o `git ls-files` e as leituras pagam-se
+ * dentro do relógio da prova, e o `testTimeout` aqui é o padrão de cinco
+ * segundos. O preço é levantar o processo do git, não ler o disco, e com os
+ * oitenta e cinco processos que `npm run teste` levanta ao mesmo tempo é o que
+ * falta para reprovar sem razão.
+ */
+const LOCALE_DOS_DICIONARIOS: ReadonlyArray<{
+  arquivo: string;
+  constante: string;
+  idioma: string;
+  usos: number;
+}> = execFileSync("git", ["ls-files", "src/texto"], { encoding: "utf8" })
+  .split("\n")
+  .filter((f) => f.endsWith(".ts") && !f.includes(".test."))
+  .flatMap((arquivo) => {
+    const fonte = readFileSync(arquivo, "utf8");
+    return [...fonte.matchAll(/^const (\w+)_PT = (\w+)_EN;$/gm)].map(([, nome, base]) => {
+      const declarado = fonte.match(
+        new RegExp(`^const ${base}_EN = "(\\w+)" satisfies Idioma;$`, "m")
+      );
+      return {
+        arquivo,
+        constante: `${nome}_PT`,
+        idioma: declarado?.[1] ?? "",
+        // Menos um: a própria linha da declaração também casa o nome.
+        usos: [...fonte.matchAll(new RegExp(`\\b${nome}_PT\\b`, "g"))].length - 1,
+      };
+    });
+  });
 
 /** O `Trecho[]` do jeito que a tela o lê em voz alta: só o texto, em ordem. */
 const corrido = (partes: readonly Trecho[]) =>
@@ -149,7 +207,9 @@ describe("texto das apostas", () => {
     // para apanhar.
     expect(
       IDIOMAS.length,
-      "IDIOMAS cresceu: cada dicionário aqui tem de passar a ser cobrado contra o separador do idioma dele"
+      "IDIOMAS cresceu: os rótulos de faixa de odd deste arquivo têm de passar a ser " +
+        "cobrados contra o separador do idioma de cada um. O locale dos números dos " +
+        "dicionários é cobrado pela prova de baixo, e são seis arquivos"
     ).toBe(1);
 
     const separador = formatarOdd(1.8, IDIOMA_PADRAO).replace(/\d/g, "");
@@ -172,6 +232,63 @@ describe("texto das apostas", () => {
         ).not.toContain(outro);
       }
     }
+  });
+
+  it("a varredura acha os dicionários que declaram o idioma dos números (#650)", () => {
+    // CONTROLE POSITIVO, e aqui ele não é cerimônia: a prova de baixo passa
+    // enquanto houver um idioma só. Se esta varredura deixasse de casar — nome
+    // trocado, formatação do Biome diferente, declaração escrita noutra linha —
+    // a lista ficaria vazia e a prova de baixo ficaria verde a dizer que cobre
+    // seis arquivos que ela já não vê. É o defeito que a #646 acabou de tirar de
+    // outra cerca deste repositório.
+    expect(
+      LOCALE_DOS_DICIONARIOS.length,
+      "a varredura não achou dicionário nenhum: o padrão deixou de casar"
+    ).toBeGreaterThanOrEqual(6);
+
+    // Todos apontam ao mesmo idioma, que é o único publicado. No dia em que um
+    // deles apontar a outro, esta linha é que diz qual.
+    const foraDoPadrao = LOCALE_DOS_DICIONARIOS.filter((d) => d.idioma !== IDIOMA_PADRAO);
+    expect(
+      foraDoPadrao.map((d) => `${d.arquivo}: ${d.constante} = "${d.idioma}"`),
+      "dicionário com locale que não é o idioma padrão"
+    ).toEqual([]);
+
+    // Declaração que não se usa é dívida sem juro: some da conta e fica no
+    // código. Se um dicionário parar de escrever número na frase, a dupla sai.
+    const semUso = LOCALE_DOS_DICIONARIOS.filter((d) => d.usos === 0);
+    expect(
+      semUso.map((d) => `${d.arquivo}: ${d.constante}`),
+      "constante de locale declarada e nunca usada: tire a dupla em vez de a manter"
+    ).toEqual([]);
+  });
+
+  it("IDIOMAS crescer cobra o locale dos números dos seis, um a um (#650)", () => {
+    // A dívida: cada um destes arquivos escreve número **dentro da frase** e
+    // declara `<X>_PT = <X>_EN`, ou seja, manda o dicionário português formatar
+    // em inglês. Com um idioma só isso é consistente — o português nem está
+    // ligado no mapa por idioma. No dia em que `"pt"` entrar em `IDIOMAS`, as
+    // frases portuguesas escrevem `11,771.29` onde a tela à volta escreve
+    // `11.771,29`: o separador trocado dentro da frase, com o resto traduzido.
+    //
+    // O compilador **não** apanha isto, e está medido: plantei `"pt"` em
+    // `IDIOMAS` e `tsc` deu 103 erros, nenhum nomeando estas constantes. O
+    // `Record<Idioma, …>` de cada mapa obriga a voltar ao arquivo para ligar o
+    // dicionário, e o docblock de cada um usa isso como garantia — mas ligar o
+    // dicionário compila com a constante como está. A garantia é de visitar o
+    // arquivo, não de consertar a linha.
+    //
+    // Por isso a cerca é esta, e por isso ela **nomeia os seis**. Antes da #650
+    // a única que apanhava era a dos rótulos de faixa, logo acima, e a mensagem
+    // dela dizia "cada dicionário aqui" — e "aqui" era um arquivo de seis.
+    const emFalta = LOCALE_DOS_DICIONARIOS.map(
+      (d) => `${d.arquivo} (${d.constante}, ${d.usos} uso${d.usos === 1 ? "" : "s"})`
+    );
+
+    expect(
+      IDIOMAS.length,
+      `IDIOMAS cresceu: o locale dos números destes dicionários ainda aponta ao idioma padrão, e cada um tem de passar a apontar ao idioma dele:\n- ${emFalta.join("\n- ")}`
+    ).toBe(1);
   });
 
   it("os rótulos das faixas de odd trazem os limiares e a meia-risca", () => {
