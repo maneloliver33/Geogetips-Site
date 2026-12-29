@@ -526,6 +526,34 @@ vermelha no commit que acrescenta um idioma, com a frase a dizer o que fazer.
 Vale a distinção porque a primeira versão desta entrada dava o trabalho como
 feito, e quem a lesse nesse dia procuraria uma conferência que não existe.
 
+### A mesma dívida, noutros seis arquivos, e como ela se cobra (#650)
+
+Seis dicionários escrevem número **dentro da frase** e por isso declaram o idioma
+dos próprios números, em duas linhas:
+
+```ts
+const NUMEROS_EN = "en" satisfies Idioma;
+const NUMEROS_PT = NUMEROS_EN;
+```
+
+A primeira linha está certa, e é a mesma razão de sempre: um dicionário escreve um
+idioma só, então o idioma dos números dele é constante, e não vem da tela como vem
+nos cartões. A segunda é a dívida — o dicionário português manda formatar em
+inglês, e no dia em que `"pt"` entrar em `IDIOMAS` as frases portuguesas escrevem
+`11,771.29` onde a tela à volta escreve `11.771,29`.
+
+O docblock de cada um desses arquivos dizia que o `Record<Idioma, …>` do mapa
+"obriga a voltar aqui". **Medido, e não é garantia suficiente:** plantar `"pt"` em
+`IDIOMAS` dá 103 erros de tipo, e nenhum nomeia estas constantes. O `Record`
+obriga a visitar o arquivo, para ligar o dicionário — e ligá-lo compila com a
+constante como está.
+
+Até a #650 a única cerca que apanhava isto era a dos rótulos de faixa de odd, em
+`apostas.test.ts`, e a mensagem dela dizia "cada dicionário **aqui**": "aqui" era
+um arquivo de seis. Agora a lista é **varrida** do diretório, e a mensagem nomeia
+cada arquivo com a contagem de usos. Varrida, e não datilografada, pela razão que
+a #646 pagou noutra cerca: lista escrita à mão não vê o sétimo dicionário a entrar.
+
 ---
 
 ## O que esta tradução não resolvia, e o que resolveu depois

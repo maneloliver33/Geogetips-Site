@@ -9,8 +9,14 @@ import { contagem, type Periodo, type Trecho } from "./forma";
  * constante — não vem de fora, como vem nas telas. O do português ainda não
  * existe: `IDIOMAS` tem só `"en"`, e o dicionário português não está ligado no
  * mapa por idioma. Enquanto for assim, ele aponta ao mesmo `"en"`, e é o
- * `Record<Idioma, …>` do mapa que obriga a voltar aqui no dia em que `"pt"`
- * entrar na lista — sem ele, o texto viraria e os números ficariam para trás.
+ * `Record<Idioma, …>` do mapa que obriga a voltar a este arquivo no dia em que
+ * `"pt"` entrar na lista.
+ *
+ * Obriga a voltar, e só isso: medido na #650, plantar `"pt"` em `IDIOMAS` dá 103
+ * erros de tipo e **nenhum** nomeia esta constante. Ligar o dicionário no mapa
+ * compila com ela a apontar ao inglês, e aí o texto vira e os números ficam para
+ * trás, calados. Quem nomeia esta linha é a cerca de `apostas.test.ts`, que varre
+ * os dicionários e lista os seis.
  */
 const NUMEROS_EN = "en" satisfies Idioma;
 const NUMEROS_PT = NUMEROS_EN;
