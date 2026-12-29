@@ -647,23 +647,50 @@ const ALCANCE_FORA_DA_VARREDURA: string[] = [];
 const FORA_DA_VARREDURA = ["src/lib/caminhos.ts"];
 
 /**
- * Os arquivos que escolhem o idioma pelo padrão, nas **duas** formas que isso
- * tem hoje:
+ * O que conta como escolher o idioma pelo padrão.
  *
- * - `caminho()` com **um** argumento, que é por definição `IDIOMA_PADRAO`;
- * - dicionário lido com `IDIOMA_PADRAO` escrito, que a #444 passou a exigir
- *   que fosse escrito em vez de ficar implícito.
+ * ## Por que isto deixou de ser uma lista de escritas (#646)
  *
- * A segunda forma entrou na #444 justamente para esta varredura alcançá-la. O
- * comentário do `it` logo abaixo lamentava que a trava só cobria o que ela vê;
- * agora ela vê mais, e o que sobra de fora está escrito em
- * `ALCANCE_FORA_DA_VARREDURA`.
+ * Até aqui a varredura casava duas: `caminho()` com **um** argumento, que é por
+ * definição `IDIOMA_PADRAO`, e dicionário lido com `IDIOMA_PADRAO` escrito —
+ * esta segunda exigida pela #444 justamente para a varredura a alcançar.
  *
- * Lê o índice do git, e não o disco, pelo mesmo motivo das outras varreduras
- * daqui: sobra de build e arquivo não rastreado não contam. O preço é que
- * arquivo novo só é visto depois de `git add`, e isso está escrito porque já
- * custou caro uma vez (#13).
+ * As duas mediam **forma**, e forma contorna-se sem querer. Medido em
+ * 28/12/2026, plantando cada escrita num arquivo de produção, as duas a
+ * compilar com `tsc` e a suíte a correr por cima:
+ *
+ * | o que se escreve | a varredura de então |
+ * | --- | --- |
+ * | `textoDoErro(IDIOMA_PADRAO)` | apanha, e nomeia o arquivo |
+ * | `const i = IDIOMA_PADRAO; textoDoErro(i)` | passa calada |
+ *
+ * E a segunda era mais estreita do que o nome dela dizia: ancorava em `texto…`,
+ * que é a convenção de nome dos montadores de dicionário. Leitura literal do
+ * padrão por função chamada outra coisa escapava — foi assim que
+ * `perguntasDe(IDIOMA_PADRAO)`, em `src/lib/perguntas.ts`, nunca apareceu aqui.
+ *
+ * Agora a segunda metade casa o **símbolo**. Arquivo de produção que nomeie
+ * `IDIOMA_PADRAO` no código ou passa a receber o idioma do pedido, ou está numa
+ * das duas listas de propósito com a razão escrita. Variável intermediária,
+ * valor padrão de parâmetro, reserva de ternário e alias de importação caem
+ * todos na mesma cerca, porque nenhum deles consegue **não** nomear o símbolo —
+ * nem o alias, que o nomeia na linha do `import`.
+ *
+ * A primeira metade fica: `caminho("home")` não nomeia o símbolo nenhuma vez, e
+ * é por isso que a prova de aridade da #501 continua ao lado desta.
+ *
+ * O que ela não vê, e está escrito para quem mexer aqui saber: o símbolo dentro
+ * de string literal de código contaria como leitura, e o mesmo vale para a prosa
+ * que `semComentario` não alcança — comentário de JSX, o que abre com chaveta
+ * seguida de barra-asterisco, e corpo de bloco sem asterisco de continuação.
+ * Medido arquivo a arquivo: as linhas de
+ * produção que nomeiam o símbolo são hoje todas `import`, assinatura ou chamada,
+ * e nenhuma vive em prosa que escape. A exposição não nasceu aqui — a conta de
+ * aridade tem a mesma —, mas casar o símbolo alarga-a, e por isso ficou na #648.
  */
+const leOIdiomaPadrao = (fonte: string) =>
+  /caminho\("[^"]+"\)/.test(fonte) || /\bIDIOMA_PADRAO\b/.test(fonte);
+
 /**
  * O fonte sem comentário, porque a varredura mede **comportamento**, e
  * comentário não liga para lugar nenhum.
@@ -743,16 +770,162 @@ const IDIOMA_A_MAO_DE_PROPOSITO: Record<string, string> = {
     "destino de quem não casa com nenhum idioma declarado, e não uma tela",
 };
 
+/**
+ * Quem lê o padrão de propósito **fora** de uma chamada de `caminho()`, e por
+ * quê. A lista irmã é `IDIOMA_A_MAO_DE_PROPOSITO`, e a divisão entre as duas é a
+ * da prova que cada uma serve: aquela desculpa escrever o padrão no segundo
+ * argumento (#501), esta desculpa o arquivo nomear o símbolo (#646).
+ *
+ * Quem está nas duas não se repete: `src/lib/metadados.ts` lê o padrão uma vez
+ * só, dentro de `caminho()`, e a razão dele está escrita lá — a varredura desta
+ * prova desconta as duas listas, para a razão viver num lugar só.
+ *
+ * Cobrada nos dois sentidos, como todas as listas deste arquivo: quem a
+ * varredura acusa e não está aqui reprova a prova de cima, e entrada que a
+ * varredura já não acusa reprova a de baixo.
+ */
+const PADRAO_DE_PROPOSITO: Record<string, string> = {
+  "src/hooks/useIdioma.ts":
+    "é a reserva do gancho, e ela só entra fora de uma rota de idioma — hoje " +
+    "só `/_not-found`, cuja casca já está em PENDENTES. O porquê longo está no " +
+    "docblock do arquivo",
+  "src/lib/moeda.ts":
+    "é o valor padrão de `nomeDaMoeda`, mantido por decisão da #468 e com a " +
+    "razão escrita no docblock de `src/lib/format.ts`: ali o custo de errar é " +
+    "uma palavra em inglês, e não um número com o separador trocado",
+  "src/lib/perguntas.ts":
+    "a ordem do FAQ colhe os `id` das perguntas, e `id` é âncora: `/en/faq#roi` " +
+    "e `/pt/faq#roi` são a mesma pergunta, então qualquer idioma serve e o " +
+    "padrão é o que deixa a lista continuar a ser constante de módulo",
+};
+
+/**
+ * O fonte sem comentário de cada arquivo do site, lido **uma vez** por rodada.
+ *
+ * A lista dos arquivos vem do índice do git; o conteúdo vem do disco. A
+ * distinção importa e já esteve escrita errada aqui: sobra de build e arquivo
+ * não rastreado não entram na lista, mas o que se mede é o que está gravado na
+ * árvore de trabalho — por isso arquivo novo só é visto depois de `git add`
+ * (#13) e edição não commitada **é** vista.
+ *
+ * ## Por que é constante de módulo, e não um ajudante chamado dentro do `it`
+ *
+ * As provas deste bloco que medem o repositório pediam todas a mesma varredura, e
+ * cada uma pagava o seu `git ls-files` e as suas cento e trinta e uma leituras
+ * **dentro do próprio relógio**. O `testTimeout` do vitest aqui é o padrão de cinco segundos, e o
+ * `npm run teste` levanta oitenta e cinco processos ao mesmo tempo: medido nesta
+ * máquina, a mesma prova corre em catorze segundos numa rodada e estoura os cinco
+ * na seguinte, sem o arquivo mudar uma vírgula. Cerca que reprova por relógio é
+ * cerca em que ninguém acredita, e a seguir desliga-se.
+ *
+ * Avaliada na carga do módulo, a varredura acontece **uma vez** e fora do relógio
+ * de qualquer prova — o tempo de importar não é cobrado por `testTimeout`. O que
+ * sobra dentro de cada `it` é regex sobre texto já lido.
+ */
+const FONTES_DO_SITE: ReadonlyMap<string, string> = new Map(
+  arquivosDoSite().map((f) => [f, semComentario(readFileSync(f, "utf8"))])
+);
+
+/**
+ * Os arquivos de produção que a varredura acusa, sem descontar lista nenhuma.
+ *
+ * Sem desconto de propósito: quem consome decide o que desculpa. A prova de
+ * completude tira as duas listas de propósito; a que confere se uma razão ainda
+ * dá razão a alguma coisa precisa justamente de ver os desculpados.
+ */
 function arquivosQueUsamOPadrao(): string[] {
-  return arquivosDoSite()
-    .filter((f) => !FORA_DA_VARREDURA.includes(f))
-    .filter((f) => {
-      const fonte = semComentario(readFileSync(f, "utf8"));
-      return (
-        /caminho\("[^"]+"\)/.test(fonte) ||
-        /texto[A-Za-zÀ-ú]+\(IDIOMA_PADRAO\)/.test(fonte)
-      );
-    });
+  return [...FONTES_DO_SITE]
+    .filter(([f]) => !FORA_DA_VARREDURA.includes(f))
+    .filter(([, fonte]) => leOIdiomaPadrao(fonte))
+    .map(([f]) => f);
+}
+
+/**
+ * As funções cujo idioma **pode ser omitido**, descobertas pela assinatura.
+ *
+ * ## Por que descobrir em vez de datilografar (#646)
+ *
+ * A varredura de cima mede o arquivo que **nomeia** `IDIOMA_PADRAO`. Quem o lê
+ * sem o nomear é quem **chama** uma destas funções sem o idioma — e esse arquivo
+ * não nomeia nada, então a cerca de cima não o vê. Foi assim que
+ * `SeletorUnidade.tsx` ficou a escrever `nomeDaMoeda(m)` com o idioma na mão
+ * trinta linhas acima: a lista nomeava `moeda.ts`, e a vítima era outro arquivo.
+ *
+ * O `GLOSSARIO.md` da #468 rejeitou fechar isto por varredura, e a razão escrita
+ * era o custo: *"uma prova por função: aqui seriam vinte e seis, cada uma a
+ * contar argumentos de uma assinatura diferente"*. A objeção vale contra **vinte
+ * e seis provas**, e não contra uma só que descubra a família: a assinatura é
+ * que diz quem tem omissão, e quem acrescentar a vigésima sétima função não
+ * precisa de se lembrar daqui.
+ *
+ * ## O que ela não vê, e está escrito
+ *
+ * Conta argumentos por regex, como a prova de aridade da #501, e por isso não
+ * casa chamada com parêntese ou vírgula dentro — `nomeDaMoeda(m, idiomaDe(x))`
+ * escapa, e `nomeDaMoeda(a, b)` também, que é o que se quer. Também supõe que o
+ * tipo de cada parâmetro não traz vírgula (`Record<string, X>` partiria a
+ * contagem); nenhuma das três funções de hoje tem um, e a prova fabricada
+ * abaixo é que prende o contador, para quem mexer aqui saber o que quebrou.
+ *
+ * Procura as duas formas de declarar, e não só a palavra `function`: as três de
+ * hoje são declarações, mas uma seta atribuída a `const` — como a própria
+ * `semComentario` deste arquivo — escaparia à descoberta, e aí a cerca ficaria
+ * calada sobre uma função inteira em vez de sobre uma chamada.
+ */
+function funcoesComIdiomaOmissivel(
+  fonte: string
+): Array<{ nome: string; indice: number }> {
+  // Peneira barata antes das regexes: sem esta linha as duas varrem as
+  // declarações de cento e trinta e um arquivos para achar três, e o preço disso
+  // não é teórico — esta prova corre num dos oitenta e cinco processos que o
+  // vitest levanta ao mesmo tempo, e prova vizinha que estoura o relógio por
+  // disputa de máquina é cerca que ninguém acredita.
+  //
+  // É a **mesma** forma que o laço abaixo procura, e não um atalho mais apertado:
+  // peneira mais estreita do que o casador devolve lista vazia sem reprovar, que
+  // é exatamente o defeito que esta prova existe para apanhar.
+  if (!/:\s*Idioma\s*=/.test(fonte)) return [];
+
+  const achadas: Array<{ nome: string; indice: number }> = [];
+  const declaracoes = [
+    /function\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)/g,
+    /const\s+([A-Za-z0-9_]+)\s*=\s*\(([^)]*)\)\s*=>/g,
+  ];
+  for (const padrao of declaracoes) {
+    for (const m of fonte.matchAll(padrao)) {
+      const indice = (m[2] ?? "").split(",").findIndex((p) => /:\s*Idioma\s*=/.test(p));
+      if (indice >= 0) achadas.push({ nome: m[1] ?? "", indice });
+    }
+  }
+  return achadas;
+}
+
+/**
+ * As chamadas que omitem o idioma: menos argumentos do que a posição em que ele
+ * entra.
+ *
+ * Não corta as assinaturas antes de procurar, e isso é medido e não suposto: uma
+ * declaração com o idioma na segunda posição traz vírgula e o contador não a
+ * casa; na primeira, ela conta um argumento e um não é menos do que zero. O
+ * corte que estava aqui não mudava nenhuma das duas, e prova morta com docblock
+ * a dizer que ela segura alguma coisa é o defeito que este arquivo caça.
+ */
+function chamadasQueOmitemOIdioma(
+  fonte: string,
+  familia: Array<{ nome: string; indice: number }>
+): string[] {
+  const omissas: string[] = [];
+  for (const { nome, indice } of familia) {
+    // Mesma peneira, e aqui ela é exata: o casador exige o nome, logo quem não o
+    // tem no fonte não pode casar.
+    if (!fonte.includes(nome)) continue;
+
+    for (const m of fonte.matchAll(new RegExp(`\\b${nome}\\(([^(),]*)\\)`, "g"))) {
+      const argumentos = (m[1] ?? "").trim() === "" ? 0 : 1;
+      if (argumentos <= indice) omissas.push(`${nome}(${(m[1] ?? "").trim()})`);
+    }
+  }
+  return omissas;
 }
 
 describe("o que o segundo idioma vai cobrar", () => {
@@ -782,12 +955,149 @@ describe("o que o segundo idioma vai cobrar", () => {
       expect(medidos.length, "a varredura não achou arquivo nenhum").toBeGreaterThan(0);
     }
 
-    const foraDaLista = medidos.filter((f) => !PENDENTES.some((e) => e.startsWith(f)));
+    // As duas listas de propósito saem daqui, e não de dentro da varredura: a
+    // prova de baixo precisa de ver os desculpados para saber se a razão deles
+    // ainda desculpa alguma coisa.
+    const foraDaLista = medidos
+      .filter((f) => !(f in PADRAO_DE_PROPOSITO) && !(f in IDIOMA_A_MAO_DE_PROPOSITO))
+      .filter((f) => !PENDENTES.some((e) => e.startsWith(f)));
 
     expect(
       foraDaLista,
       "estes lugares escolhem o idioma pelo padrão e não estão na lista acima. " +
         "Acrescente cada um com o que ele precisa passar a escolher por pedido:"
+    ).toEqual([]);
+  });
+
+  it("a varredura vê o padrão lido por tabela, e não só a escrita literal (#646)", () => {
+    // O controle positivo da #646, e ele mede o casador em fonte fabricada em
+    // vez de medir o repositório, pelo motivo da prova do `semComentario`: cerca
+    // que se prova contra o estado de hoje passa a passar no dia em que o último
+    // caso real for consertado, e aí deixa de medir sem ninguém notar.
+    //
+    // Cada linha de cima é uma forma que a varredura de antes da #646 deixava
+    // passar calada, as duas primeiras medidas a compilar em 28/12/2026.
+    const apanha = [
+      "const i = IDIOMA_PADRAO;",
+      "export function f(idioma: Idioma = IDIOMA_PADRAO) {}",
+      "return ehIdioma(v) ? v : IDIOMA_PADRAO;",
+      "import { IDIOMA_PADRAO as PADRAO } from './caminhos';",
+      "...perguntasDe(IDIOMA_PADRAO).map((p) => p.id),",
+      'const d = caminho("home");',
+    ];
+    for (const fonte of apanha) {
+      expect(leOIdiomaPadrao(semComentario(fonte)), fonte).toBe(true);
+    }
+
+    // E o outro lado, sem o qual um casador que respondesse sempre `true`
+    // passaria no primeiro: quem já recebe o idioma do pedido não é acusado, e
+    // docblock que **cita** o símbolo também não — é o defeito da #498, do lado
+    // novo da cerca.
+    const naoApanha = [
+      'const d = caminho("home", idioma);',
+      "const T = textoDoErro(idioma);",
+      " * e `IDIOMA_PADRAO` no meio de um docblock",
+      "// const i = IDIOMA_PADRAO;",
+      "const x = 1; // IDIOMA_PADRAO",
+    ];
+    for (const fonte of naoApanha) {
+      expect(leOIdiomaPadrao(semComentario(fonte)), fonte).toBe(false);
+    }
+  });
+
+  it("não guarda razão de propósito que já não dá razão a nada (#646)", () => {
+    // Mesmo desenho da prova irmã da #501, e pelo mesmo motivo: arquivo que
+    // deixou de ler o padrão sai da lista, em vez de ficar lá a desculpar o que
+    // já não precisa de desculpa.
+    const acusados = arquivosQueUsamOPadrao();
+
+    expect(
+      Object.keys(PADRAO_DE_PROPOSITO).filter((f) => !acusados.includes(f)),
+      "estes já não leem o idioma padrão: a razão sai daqui"
+    ).toEqual([]);
+
+    for (const [arquivo, razao] of Object.entries(PADRAO_DE_PROPOSITO)) {
+      expect(
+        razao.length,
+        `${arquivo} está desculpado sem razão escrita`
+      ).toBeGreaterThan(40);
+    }
+  });
+
+  it("ninguém cai no padrão omitindo o argumento (#646)", () => {
+    // A outra metade do buraco, e a que tinha vítima. A cerca de cima acusa o
+    // arquivo que **nomeia** `IDIOMA_PADRAO`; quem o lê por omissão não o nomeia,
+    // e por isso `SeletorUnidade.tsx` escrevia `nomeDaMoeda(m)` com o idioma na
+    // mão desde a linha 28 sem nada ficar vermelho. A lista acusava `moeda.ts`,
+    // que é onde o padrão mora — e a vítima era outro arquivo.
+    const fontes = FONTES_DO_SITE;
+
+    const familia = [...fontes.values()].flatMap(funcoesComIdiomaOmissivel);
+
+    // Controle positivo: família vazia não acusa ninguém, que é como esta
+    // família de cerca falha — a prova fabricada abaixo é que prende a
+    // descoberta forma a forma.
+    expect(
+      familia.length,
+      "a varredura não achou nenhuma função com o idioma omissível"
+    ).toBeGreaterThan(0);
+
+    const acusados = [...fontes.entries()]
+      .filter(
+        ([f]) =>
+          !(f in PADRAO_DE_PROPOSITO) &&
+          !(f in IDIOMA_A_MAO_DE_PROPOSITO) &&
+          !PENDENTES.some((e) => e.startsWith(f))
+      )
+      .map(([f, fonte]) => [f, chamadasQueOmitemOIdioma(fonte, familia)] as const)
+      .filter(([, omissas]) => omissas.length > 0);
+
+    expect(
+      Object.fromEntries(acusados),
+      "estas chamadas omitem o idioma e caem no padrão calado. Ou passam o " +
+        "idioma da tela, ou o arquivo entra numa das listas com a razão escrita:"
+    ).toEqual({});
+  });
+
+  it("o contador de argumentos apanha a omissão, e não a passagem (#646)", () => {
+    // Fonte fabricada pelo motivo da prova do `semComentario`: cerca medida só
+    // contra o estado de hoje passa a passar no dia em que o último caso real
+    // for consertado, e aí deixa de medir sem ninguém notar.
+    const familia = funcoesComIdiomaOmissivel(
+      [
+        "export function nomeDaMoeda(moeda: Moeda, idioma: Idioma = IDIOMA_PADRAO): string {",
+        "export function perguntasDe(idioma: Idioma = IDIOMA_PADRAO): Pergunta[] {",
+        "const textoDe = (idioma: Idioma = IDIOMA_PADRAO) => TEXTO[idioma];",
+        "export function casasDaMoeda(moeda: Moeda): number {",
+        "export function formatarReais(v: number, idioma: Idioma): string {",
+      ].join("\n")
+    );
+
+    // A posição importa, e é ela que diz quantos argumentos faltam: quem tem
+    // obrigatório não entra, e quem o recebe primeiro é omitido com zero.
+    expect(familia).toEqual([
+      { nome: "nomeDaMoeda", indice: 1 },
+      { nome: "perguntasDe", indice: 0 },
+      { nome: "textoDe", indice: 0 },
+    ]);
+
+    expect(chamadasQueOmitemOIdioma("const n = nomeDaMoeda(m);", familia)).toEqual([
+      "nomeDaMoeda(m)",
+    ]);
+    expect(chamadasQueOmitemOIdioma("const p = perguntasDe();", familia)).toEqual([
+      "perguntasDe()",
+    ]);
+
+    // E o outro lado, sem o qual um contador que acusasse sempre passaria no
+    // primeiro: quem passa o idioma não é acusado.
+    expect(
+      chamadasQueOmitemOIdioma("const n = nomeDaMoeda(m, idioma);", familia)
+    ).toEqual([]);
+    expect(chamadasQueOmitemOIdioma("const p = perguntasDe(idioma);", familia)).toEqual(
+      []
+    );
+    expect(
+      chamadasQueOmitemOIdioma("const t = textoDe(IDIOMA_PADRAO);", familia)
     ).toEqual([]);
   });
 
@@ -800,9 +1110,9 @@ describe("o que o segundo idioma vai cobrar", () => {
     //
     // Medido na #501: em código de produção há duas escritas à mão, as duas de
     // propósito, e estão nomeadas abaixo com a razão.
-    const acusados = arquivosDoSite().filter((f) =>
-      /caminho\([^)]*IDIOMA_PADRAO/.test(semComentario(readFileSync(f, "utf8")))
-    );
+    const acusados = [...FONTES_DO_SITE]
+      .filter(([, fonte]) => /caminho\([^)]*IDIOMA_PADRAO/.test(fonte))
+      .map(([f]) => f);
 
     // Controle positivo: se a varredura parar de ler, ela não acha nem as duas
     // de propósito, e aí passaria calada — que é como esta família falha.
@@ -821,9 +1131,9 @@ describe("o que o segundo idioma vai cobrar", () => {
   it("não guarda razão que já não dá razão a nada (#501)", () => {
     // Pelo modelo da #487: desculpa que sobrevive ao caso que ela desculpava
     // vira texto a falar de um limite que o projeto já venceu.
-    const acusados = arquivosDoSite().filter((f) =>
-      /caminho\([^)]*IDIOMA_PADRAO/.test(semComentario(readFileSync(f, "utf8")))
-    );
+    const acusados = [...FONTES_DO_SITE]
+      .filter(([, fonte]) => /caminho\([^)]*IDIOMA_PADRAO/.test(fonte))
+      .map(([f]) => f);
 
     expect(
       Object.keys(IDIOMA_A_MAO_DE_PROPOSITO).filter((f) => !acusados.includes(f)),

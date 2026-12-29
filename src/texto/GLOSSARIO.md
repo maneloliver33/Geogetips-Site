@@ -734,24 +734,38 @@ desestruturação um padrão pode referir nome ligado antes no mesmo molde, e
 
 ### O que ficou no padrão, e está preso
 
-Cinco arquivos continuam escolhendo pelo `IDIOMA_PADRAO`, agora **escrito** em
-vez de implícito. Eram sete até a #454 tirar a calculadora de lá, e seis até a
-#511 tirar o rodapé:
+A casca da raiz continua a escolher pelo `IDIOMA_PADRAO`, agora **escrito** em
+vez de implícito: `src/app/layout.tsx`, `src/app/not-found.tsx` e
+`src/app/opengraph-image.tsx`. Um layout de raiz não vê parâmetro de segmento, e
+`headers()` ali tornaria todas as páginas dinâmicas.
 
-- `src/app/layout.tsx`, `src/app/not-found.tsx`, `src/app/opengraph-image.tsx`
-  — a casca da raiz. Um layout de raiz não vê parâmetro de segmento, e
-  `headers()` ali tornaria todas as páginas dinâmicas.
+Esta entrada previa que mover a moldura para dentro de `[locale]` tiraria
+cabeçalho e rodapé do `/_not-found`. A #511 moveu-a e **isso não aconteceu**: o
+`not-found.tsx` passou a desenhar a sua própria moldura, que é barato porque o
+`Navigation` não recebe propriedade nenhuma e o rodapé aceita `IDIOMA_PADRAO` —
+ali é a resposta certa, não uma dívida, porque aquela rota não tem segmento de
+idioma para ler.
 
-  Esta entrada previa que mover a moldura para dentro de `[locale]` tiraria
-  cabeçalho e rodapé do `/_not-found`. A #511 moveu-a e **isso não aconteceu**:
-  o `not-found.tsx` passou a desenhar a sua própria moldura, que é barato
-  porque o `Navigation` não recebe propriedade nenhuma e o rodapé aceita
-  `IDIOMA_PADRAO` — ali é a resposta certa, não uma dívida, porque aquela rota
-  não tem segmento de idioma para ler.
-- `src/components/AvisoDados.tsx`, `src/components/Telegram.tsx` — desenhados
-  tanto por tela de idioma quanto pela casca.
+A lista era maior e encolheu por conserto, não por desistência, nesta ordem: a
+#454 tirou a calculadora, a #507 tirou `AvisoDados.tsx` e `Telegram.tsx`, que
+passaram a receber o idioma por propriedade, e a #511 tirou o rodapé. Esta seção
+continuou a nomear os dois da #507 — e a contar os arquivos de duas maneiras
+diferentes, uma no começo e outra no fim — até a #646.
+
 Escrever `IDIOMA_PADRAO` não é desistir: é o que faz a varredura de
-`src/lib/caminhos.test.ts` enxergá-los. Ela junta estes seis com quem chama
-`caminho()` de um argumento e compara com a lista `PENDENTES`. A lista fica
-vermelha no dia do segundo idioma, com o nome de cada arquivo que falta
-converter — e é por isso que a conversão não pode ser esquecida em silêncio.
+`src/lib/caminhos.test.ts` enxergá-los. Desde a #646 ela casa o **símbolo**, e já
+não a forma da escrita: arquivo de produção que nomeie `IDIOMA_PADRAO` no código
+entra na conta, seja por chamada, por variável intermediária, por valor padrão de
+parâmetro ou por alias de importação. Junta-lhes quem chama `caminho()` de um
+argumento — que não nomeia símbolo nenhum — e compara com a lista `PENDENTES`. A
+lista fica vermelha no dia do segundo idioma, com o nome de cada arquivo que
+falta converter, e é por isso que a conversão não pode ser esquecida em silêncio.
+
+Quem lê o padrão **sem o nomear** é quem chama uma função que o tem por omissão.
+Esse arquivo não aparece na varredura do símbolo — o símbolo mora na função, e a
+vítima é a chamada —, e foi assim que o seletor de unidade pediu o nome da moeda
+sem idioma tendo-o à mão trinta linhas acima. A cerca disso é outra, no mesmo
+arquivo: descobre pela assinatura quais funções deixam o idioma omitir-se e conta
+os argumentos de cada chamada. A objeção escrita acima a fechar isto por
+varredura — *"uma prova por função"* — vale contra uma prova por assinatura, e
+não contra uma só que descubra a família.
