@@ -43,17 +43,44 @@ const codigoDe = (texto: string) =>
 
 const FONTE = codigoDe(readFileSync("src/hooks/useEstadoNaUrl.ts", "utf8"));
 
+/**
+ * O código de cada arquivo do site, sem comentário, lido **uma vez** na carga do
+ * módulo: todo `.ts`/`.tsx` versionado em `src`, fora os de teste — que citam
+ * `replaceState` e `pushState` em prosa e asserção.
+ *
+ * ## Por que é constante de módulo, e não varredura dentro do `it` (#651)
+ *
+ * Dentro do `it`, o `git ls-files` e as leituras eram pagos **dentro do relógio
+ * da prova**, e o `testTimeout` aqui é o padrão de cinco segundos — o
+ * `vitest.config.mts` não o define. O custo não é o disco: é levantar o
+ * processo do git, e ele varia com o que mais estiver a correr na máquina. Com
+ * os oitenta e cinco processos que `npm run teste` levanta ao mesmo tempo, a
+ * mesma varredura que passa sozinha estoura o teto — e cerca que reprova por
+ * relógio é cerca em que ninguém acredita, porque o jeito de ela ficar verde é
+ * rodar de novo.
+ *
+ * Avaliada na carga, a varredura acontece fora do relógio de qualquer prova: o
+ * tempo de importar não é cobrado por `testTimeout`. O que sobra dentro do `it`
+ * é regex sobre texto já lido. É o mesmo conserto da #646, e o modelo está em
+ * `src/lib/caminhos.test.ts`.
+ *
+ * `Map`, e não objeto, porque a asserção abaixo compara com `toEqual` e depende
+ * da ordem em que o `git ls-files` devolveu os caminhos.
+ */
+const FONTES_DO_SITE: ReadonlyMap<string, string> = new Map(
+  execSync("git ls-files src", { encoding: "utf8" })
+    .split("\n")
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+    .map((f) => [f, codigoDe(readFileSync(f, "utf8"))])
+);
+
 describe("quem escreve no endereço", () => {
   it("é só este gancho, em todo o `src`", () => {
-    // Fora os de teste, que citam os nomes em prosa e asserção.
-    const rastreados = execSync("git ls-files src", { encoding: "utf8" })
-      .split("\n")
-      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
-    expect(rastreados.length).toBeGreaterThan(30);
+    expect(FONTES_DO_SITE.size).toBeGreaterThan(30);
 
-    const escrevem = rastreados.filter((f) =>
-      /\b(?:replaceState|pushState)\b/.test(codigoDe(readFileSync(f, "utf8")))
-    );
+    const escrevem = [...FONTES_DO_SITE]
+      .filter(([, fonte]) => /\b(?:replaceState|pushState)\b/.test(fonte))
+      .map(([f]) => f);
     expect(escrevem, "alguém passou a escrever no endereço por fora").toEqual([
       "src/hooks/useEstadoNaUrl.ts",
     ]);

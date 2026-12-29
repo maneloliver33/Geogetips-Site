@@ -257,6 +257,51 @@ describe("o endereço do site", () => {
 });
 
 /**
+ * O texto de cada arquivo rastreado de `src` e `scripts`, lido **uma vez** na
+ * carga do módulo.
+ *
+ * ## O filtro de extensões, e por que é este
+ *
+ * Até a #309 a varredura passava também pelo `apps-script/`, e aceitava `.gs` e
+ * `.html` por causa dele. As duas extensões saíram com o painel: medido, hoje
+ * nenhum arquivo rastreado de `src` ou `scripts` as usa, e deixar o filtro
+ * aceitando o que não existe faz o código mentir sobre o que varre.
+ *
+ * O `.md` entrou na mesma mudança: documentação é onde alguém cola uma URL
+ * inteira sem pensar, e antes ela não era varrida.
+ *
+ * ## Por que é constante de módulo, e não varredura dentro do `it` (#651, #621)
+ *
+ * Porque dentro do `it` ela era paga **dentro do relógio da prova**, e o
+ * `testTimeout` aqui é o padrão de cinco segundos — o `vitest.config.mts` não o
+ * define. A #621 mediu-a a reprovar por tempo com a suíte inteira ao lado:
+ * 1937 ms sozinha a frio contra 5340 ms acompanhada, sem o arquivo mudar.
+ *
+ * A #621 pediu que ficasse escrito quanto ela leva, e aqui está, medido em
+ * 29/12/2026 nesta máquina, cinco repetições seguidas e com a lista inteira
+ * lida: o `git ls-files src scripts` custou de **661 a 781 ms** e as leituras
+ * dos 242 arquivos que ele devolveu, 2469 KiB ao todo, custaram de **80 a
+ * 273 ms**. O preço é levantar o processo do git, e não o disco — por isso
+ * encurtar a lista não era o conserto, e tirá-la do relógio é.
+ *
+ * Avaliada na carga, a varredura acontece fora do relógio de qualquer prova: o
+ * tempo de importar não é cobrado por `testTimeout`. O que sobra dentro do `it`
+ * é `matchAll` sobre texto já lido. É o conserto da #646, e o modelo está em
+ * `src/lib/caminhos.test.ts`.
+ *
+ * O que isto **não** faz: baratear a rodada. O processo e as leituras continuam
+ * a acontecer uma vez por rodada deste arquivo, e passam a ser pagos mesmo
+ * quando a rodada filtra para uma prova só com `-t`. O que deixa de existir é a
+ * cobrança contra os cinco segundos.
+ */
+const TEXTOS_RASTREADOS: ReadonlyMap<string, string> = new Map(
+  execSync("git ls-files src scripts", { encoding: "utf8" })
+    .split("\n")
+    .filter((f) => /\.(ts|tsx|mjs|md)$/.test(f))
+    .map((f) => [f, readFileSync(f, "utf8")])
+);
+
+/**
  * O ID da planilha tem uma fonte, e nenhum arquivo nomeia outra.
  *
  * Depois da #320 o `src/` tem **uma** fonte, e desde a #309 é a única: as duas
@@ -266,7 +311,7 @@ describe("o endereço do site", () => {
  * O que estava em jogo: o site pode somar uma planilha e publicar o link de
  * **outra**, em cinco superfícies, uma delas os termos de uso, onde a frase que
  * convida a conferir linha a linha é promessa jurídica. Isso continua valendo —
- * é por isso que a varredura do fim ficou, mesmo sem cópia para comparar.
+ * é por isso que a varredura deste arquivo ficou, mesmo sem cópia para comparar.
  *
  * ## A varredura passa sobre conjunto vazio, e é por isso que ela tem controle
  *
@@ -320,7 +365,7 @@ describe("o ID da planilha tem uma fonte só", () => {
     // exercer a comparação sem pôr uma planilha estranha num arquivo do
     // projeto, que é justamente o que a varredura proíbe.
     // A emenda com `+` não é estilo: sem ela, o literal inteiro ficaria neste
-    // arquivo, que o teste de baixo varre — e a varredura acusaria a própria
+    // arquivo, que `TEXTOS_RASTREADOS` lê — e a varredura acusaria a própria
     // fixture do controle como planilha estranha. Medido: acusava mesmo,
     // `src/lib/constants.test.ts: 1zzz...`. Juntar no `+` deixa a fonte sem o
     // casamento e o valor em tempo de execução inteiro, que é o que importa.
@@ -337,26 +382,14 @@ describe("o ID da planilha tem uma fonte só", () => {
   });
 
   it("nenhum arquivo do projeto nomeia uma planilha diferente", () => {
-    // O sentido geral, que pega a próxima cópia antes de ela existir. Varre o
-    // que está no git e recolhe todo ID em forma de endereço do Sheets.
-    //
-    // Até a #309 varria também o `apps-script/`, e aceitava `.gs` e `.html` por
-    // causa dele. As duas extensões saíram com o painel: medido, hoje nenhum
-    // arquivo rastreado de `src` ou `scripts` as usa, e deixar o filtro
-    // aceitando o que não existe faz o código mentir sobre o que varre.
-    //
-    // O `.md` entrou na mesma mudança: documentação é onde alguém cola uma URL
-    // inteira sem pensar, e antes ela não era varrida.
-    const rastreados = execSync("git ls-files src scripts", {
-      encoding: "utf8",
-    })
-      .split("\n")
-      .filter((f) => /\.(ts|tsx|mjs|md)$/.test(f));
-    expect(rastreados.length).toBeGreaterThan(50);
+    // O sentido geral, que pega a próxima cópia antes de ela existir: recolhe
+    // todo ID em forma de endereço do Sheets e cobra que seja o nosso. Quem lê
+    // o disco é `TEXTOS_RASTREADOS`, no topo do arquivo, e a razão de ser ali
+    // está escrita lá.
+    expect(TEXTOS_RASTREADOS.size).toBeGreaterThan(50);
 
     const estranhos: string[] = [];
-    for (const arquivo of rastreados) {
-      const texto = readFileSync(arquivo, "utf8");
+    for (const [arquivo, texto] of TEXTOS_RASTREADOS) {
       for (const achado of texto.matchAll(new RegExp(ID_NA_URL, "g"))) {
         if (achado[1] !== ID_DA_PLANILHA) estranhos.push(`${arquivo}: ${achado[1]}`);
       }

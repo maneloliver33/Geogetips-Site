@@ -1,42 +1,48 @@
-import { execSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { caminho, CHAVES_DE_ROTA, IDIOMA_PADRAO } from "@/lib/caminhos";
 
 import { textoDasRotas } from "./rotas";
 
 /**
- * Teto próprio, porque este arquivo não é teste de função pura.
+ * Este arquivo teve teto próprio de trinta segundos, e deixou de precisar.
  *
- * Ele chama `execSync` e percorre `src/app` abrindo arquivo — é I/O, e o teto
- * padrão de 5 s do vitest foi pensado para o outro tipo de teste.
+ * Fica escrito porque a decisão foi tomada com medida, na #379, e desfazê-la
+ * calado seria pior do que tê-la tomado: quem a encontrasse no histórico
+ * procuraria a razão e não acharia.
  *
- * ## O que está medido
+ * ## Por que o teto existia
  *
- * Duração do teste mais pesado, cinco rodadas, máquina tranquila: **2089,
- * 2524, 2918, 2653 e 2803 ms** — entre 42% e 58% do teto. Com a máquina
- * ocupada por um build e uma suíte de tela ao mesmo tempo, as duas rodadas que
- * falharam marcaram **6895 ms** e **7297 ms**.
+ * Porque as provas daqui chamavam `git ls-files` e abriam arquivo de `src/app`
+ * **dentro do próprio relógio**, e o teto padrão de 5 s do vitest foi pensado
+ * para o outro tipo de prova. A #379 mediu a prova mais pesada em 2089, 2524,
+ * 2918, 2653 e 2803 ms com a máquina tranquila, e em 6895 e 7297 ms nas duas
+ * rodadas que falharam com a máquina ocupada. Metade do teto em condição boa é
+ * margem nenhuma, e o argumento que a #379 escreveu continua inteiro: um
+ * `TestTimeoutError` apontando a linha do `it` é a mensagem menos útil que esta
+ * suíte pode dar, porque manda procurar defeito onde não há.
  *
- * Metade do teto em condição boa é margem nenhuma num corredor de CI
- * compartilhado, que é mais lento e mais disputado que esta máquina.
+ * ## Por que ele sai agora (#651)
  *
- * ## O que este número NÃO afirma
+ * Porque o teto tratava o sintoma. A causa era a varredura pagar-se dentro do
+ * relógio, dezesseis vezes por rodada — ver o docblock de `ARQUIVOS_DO_APP`. Com
+ * ela avaliada na carga do módulo, o que sobra dentro de cada `it` são vinte e
+ * quatro leituras de arquivo e regex sobre o que já foi lido.
  *
- * Não afirma que o teste precisa de trinta segundos: ele precisa de três. O
- * teto alto existe para a falha, quando vier, **significar alguma coisa** — "a
- * guarda achou um sítio errado", e não "a máquina estava ocupada". Um
- * `TestTimeoutError` apontando a linha do `it` é a mensagem menos útil que
- * esta suíte pode dar: manda procurar defeito onde não há.
+ * Medido nesta máquina em 29/12/2026, o mesmo comando antes e depois da
+ * mudança, prova a prova: a mais pesada passou de **2118 ms para 14 ms**, e as
+ * nove juntas somam agora menos de setenta.
  *
- * E não afirma causa que eu não reproduzi. A #379 nasceu dizendo "cache frio";
- * apaguei `node_modules/.vite` e o teste passou em 4,88 s. A hipótese estava
- * errada, e o que sobrou é a margem medida acima — que basta.
+ * Com essa margem, o teto alto já não protege de nada que mereça proteção — e
+ * teto alto sobre prova rápida esconde a próxima lentidão de verdade. O padrão
+ * volta a valer, que é o que faz o vermelho significar alguma coisa.
  *
- * Mesma decisão, e mesmo motivo, de `src/app/api/bets/route.test.ts` (#361).
+ * O `src/app/api/bets/route.test.ts` fica sendo o único arquivo com teto
+ * próprio, e pela razão dele, que é outra: ali o custo é importar `src/app` e
+ * transformá-lo, e não ler o repositório.
  */
-vi.setConfig({ testTimeout: 30_000 });
 
 /**
  * Cada sítio de metadado passa a chave da pasta em que ele está.
@@ -69,12 +75,33 @@ function pastaDe(chave: (typeof CHAVES_DE_ROTA)[number]): string {
   return caminho(chave).slice(`/${IDIOMA_PADRAO}`.length);
 }
 
-/** Os arquivos de `src/app` rastreados pelo git, para a varredura não inventar. */
-function arquivosDoApp(): string[] {
-  return execSync("git ls-files src/app", { encoding: "utf8" })
-    .split("\n")
-    .filter((f) => f.endsWith(".tsx"));
-}
+/**
+ * Os arquivos de `src/app` rastreados pelo git, para a varredura não inventar.
+ *
+ * ## Por que é constante de módulo, e não um ajudante (#651)
+ *
+ * Porque era um ajudante, e cinco provas o chamavam — uma delas uma vez por
+ * chave de rota. Medido em 29/12/2026, com um `git.cmd` instrumentado à frente
+ * do PATH a registrar cada chamada e a delegar no git real: **dezesseis**
+ * listagens numa única rodada deste arquivo.
+ *
+ * E o preço de cada uma é levantar o processo, não ler o disco. Medido nesta
+ * máquina, repetido: uma listagem custa centenas de milissegundos, e as vinte e
+ * quatro leituras que ela habilita custam menos de dez. Dezesseis listagens
+ * passavam dos oito segundos — dentro do relógio das provas.
+ *
+ * Avaliada na carga do módulo, a varredura acontece uma vez e fora do relógio de
+ * qualquer prova: o tempo de importar não é cobrado por `testTimeout`. É o
+ * conserto da #646, e o modelo está em `src/lib/caminhos.test.ts`.
+ *
+ * Efeito colateral, e é a favor: as dezesseis listagens podiam em teoria ver
+ * índices diferentes entre si. Agora são uma fotografia só, tirada na carga.
+ */
+const ARQUIVOS_DO_APP: readonly string[] = execFileSync("git", ["ls-files", "src/app"], {
+  encoding: "utf8",
+})
+  .split("\n")
+  .filter((f) => f.endsWith(".tsx"));
 
 describe("o sítio de metadado passa a chave da própria pasta", () => {
   const esperadas = CHAVES_DE_ROTA.filter((c) => !(c in FIACAO_PROPRIA));
@@ -83,7 +110,7 @@ describe("o sítio de metadado passa a chave da própria pasta", () => {
     // Controle positivo com valor que **não** sai da lista varrida: renomear o
     // invólucro, ou mudar a forma da chamada, deixaria o laço abaixo sem nada
     // para conferir e ele passaria calado.
-    const achadas = arquivosDoApp().filter((f) =>
+    const achadas = ARQUIVOS_DO_APP.filter((f) =>
       readFileSync(f, "utf8").includes("metadadosDeRota(")
     );
 
@@ -101,7 +128,7 @@ describe("o sítio de metadado passa a chave da própria pasta", () => {
 
     for (const chave of esperadas) {
       const pasta = pastaDe(chave);
-      const candidatos = arquivosDoApp().filter(
+      const candidatos = ARQUIVOS_DO_APP.filter(
         (f) => f.includes(`${pasta}/layout.tsx`) || f.includes(`${pasta}/page.tsx`)
       );
 
@@ -132,7 +159,7 @@ describe("o sítio de metadado passa a chave da própria pasta", () => {
     // monta o metadado e os testes de `src/lib/metadados.test.ts` a exercitam
     // assim. O que não pode é um sítio novo chamá-la direto: ali o par solto
     // volta a existir, e o `tsc` aceita a troca.
-    const diretos = arquivosDoApp().filter((f) =>
+    const diretos = ARQUIVOS_DO_APP.filter((f) =>
       readFileSync(f, "utf8").includes("metadadosDaRota(")
     );
 
@@ -150,9 +177,9 @@ describe("o sítio de metadado passa a chave da própria pasta", () => {
       expect(motivo.length, `${chave} sem motivo escrito`).toBeGreaterThan(20);
 
       const pasta = pastaDe(chave as (typeof CHAVES_DE_ROTA)[number]);
-      const usa = arquivosDoApp()
-        .filter((f) => pasta !== "" && f.includes(`${pasta}/`))
-        .some((f) => readFileSync(f, "utf8").includes("metadadosDeRota("));
+      const usa = ARQUIVOS_DO_APP.filter(
+        (f) => pasta !== "" && f.includes(`${pasta}/`)
+      ).some((f) => readFileSync(f, "utf8").includes("metadadosDeRota("));
       expect(usa, `${chave} já usa o invólucro: tire-a da lista de isenção`).toBe(false);
     }
   });
@@ -188,7 +215,7 @@ describe("o sítio de metadado passa a chave da própria pasta", () => {
  * quatro à mão, e o `not-found.tsx`, que monta metadado e **não é rota**.
  *
  * Eram doze até a #13. E vale registrar como a décima terceira quase entrou
- * sem ser vista: `arquivosDoApp()` lista por `git ls-files`, então enquanto a
+ * sem ser vista: `ARQUIVOS_DO_APP` sai de `git ls-files`, então enquanto a
  * página nova não estava **rastreada** a varredura não a enxergava — medido,
  * doze sem ela no índice e treze com. A suíte ficava verde na árvore de
  * trabalho e ficaria vermelha no CI, depois do commit.
@@ -236,7 +263,7 @@ const FIACAO_A_MAO: Readonly<
 /** Os arquivos de `src/app` que montam metadado, por qualquer das duas portas. */
 function montamMetadado(): string[] {
   const PORTA = /export\s+(?:const\s+metadata|(?:async\s+)?function\s+generateMetadata)/;
-  return arquivosDoApp().filter((f) => PORTA.test(readFileSync(f, "utf8")));
+  return ARQUIVOS_DO_APP.filter((f) => PORTA.test(readFileSync(f, "utf8")));
 }
 
 /**

@@ -26,7 +26,8 @@ import { SELOS_PT, textoDosSelos } from "./selos";
 /**
  * Os dicionários já traduzidos e ainda não ligados, ao lado do inglês irmão.
  *
- * Datilografada de propósito, e conferida contra o diretório logo abaixo: é o
+ * Datilografada de propósito, e conferida contra o diretório pela varredura de
+ * `PREPARADOS_NO_DIRETORIO`: é o
  * par que faz esquecer um dicionário acusar em vez de passar calado. Uma lista
  * montada por varredura concordaria com o esquecimento.
  *
@@ -785,6 +786,40 @@ const GLOSSARIO = readFileSync("src/texto/GLOSSARIO.md", "utf8");
 const FONTE_DA_PROVA = readFileSync("src/texto/preparo.test.ts", "utf8");
 
 /**
+ * Os nomes `*_PT` exportados pelos dicionários de `src/texto`, colhidos do
+ * diretório **uma vez** na carga do módulo.
+ *
+ * É o outro lado de `EM_PREPARO`: aquela lista prende o que eu escrevi, esta
+ * prende o que eu esqueceria.
+ *
+ * ## Por que é constante de módulo, e não varredura dentro do `it` (#651)
+ *
+ * Porque dentro do `it` ela era paga **dentro do relógio da prova**, e o
+ * `testTimeout` aqui é o padrão de cinco segundos — o `vitest.config.mts` não o
+ * define. O preço não é o disco: é levantar o processo do git, e ele varia com
+ * o que mais estiver a correr na máquina. `npm run teste` levanta oitenta e
+ * cinco processos ao mesmo tempo, e aí a mesma varredura que passa sozinha
+ * estoura o teto.
+ *
+ * O controle do "depois" estava ao lado o tempo todo: `contagens.test.ts` roda
+ * a **mesma** chamada `git ls-files src/texto` no escopo de módulo, e a prova
+ * que a consome custa milissegundos. Mesmo diretório, mesmo comando, mesma
+ * máquina — a diferença é o lugar onde ele é avaliado.
+ *
+ * Fica o `git ls-files`, e não um `readdirSync`: a lista sai do índice de
+ * propósito, para `export const *_PT` em arquivo não rastreado não contar antes
+ * do `git add` (#13).
+ */
+const PREPARADOS_NO_DIRETORIO: readonly string[] = execSync("git ls-files src/texto", {
+  encoding: "utf8",
+})
+  .split("\n")
+  .filter((f) => f.endsWith(".ts") && !f.includes(".test."))
+  .flatMap((f) => [...readFileSync(f, "utf8").matchAll(/^export const (\w+_PT)\b/gm)])
+  .map((m) => m[1] as string)
+  .sort();
+
+/**
  * Os pares termo a termo, lidos das duas tabelas de duas colunas.
  *
  * Linha de três colunas (a tabela do "por que, e não a alternativa") entra na
@@ -918,14 +953,7 @@ describe("dicionários em preparo", () => {
     // continuar verde — e o dicionário iria ao ar sem nunca ter sido lido por
     // prova nenhuma. É o mesmo raciocínio dos PENDENTES de `caminhos.test.ts`:
     // a lista prende o que eu escrevi, a varredura prende o que eu esqueceria.
-    const noDiretorio = execSync("git ls-files src/texto", { encoding: "utf8" })
-      .split("\n")
-      .filter((f) => f.endsWith(".ts") && !f.includes(".test."))
-      .flatMap((f) => [...readFileSync(f, "utf8").matchAll(/^export const (\w+_PT)\b/gm)])
-      .map((m) => m[1])
-      .sort();
-
-    expect(noDiretorio).toEqual(Object.keys(EM_PREPARO).sort());
+    expect(PREPARADOS_NO_DIRETORIO).toEqual(Object.keys(EM_PREPARO).sort());
   });
 
   it("não guarda desculpa que já não desculpa nada", () => {
