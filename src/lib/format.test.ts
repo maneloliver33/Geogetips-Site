@@ -1104,6 +1104,64 @@ describe("tamanhoDoValor compacto", () => {
  * fazem é impedir a volta do padrão que criou o problema, e cada um diz o que
  * prova.
  */
+/**
+ * Os arquivos de código sob `src`, varridos do **disco**, com o fonte cru.
+ *
+ * É a recursão que estava dentro do `it`, com o mesmo filtro: todo `.ts`/`.tsx`
+ * cujo nome não traga `.test.`. O caminho vem de `join`, logo com o separador do
+ * sistema — primeira razão de esta lista não se cruzar com a de
+ * `FONTES_RASTREADAS`, que o git escreve sempre com barra.
+ *
+ * ## Por que é constante de módulo, e não varredura dentro do `it` (#651)
+ *
+ * Porque dentro do `it` ela era paga **dentro do relógio da prova**, e o
+ * `testTimeout` aqui é o padrão de cinco segundos — o `vitest.config.mts` não o
+ * define. Avaliada na carga, acontece fora do relógio de qualquer prova: o tempo
+ * de importar não é cobrado por `testTimeout`. É o conserto da #646, e o modelo
+ * está em `src/lib/caminhos.test.ts`.
+ */
+const FONTES_NO_DISCO: ReadonlyMap<string, string> = new Map(
+  (function varrer(dir: string, achados: string[] = []): string[] {
+    for (const item of readdirSync(dir, { withFileTypes: true })) {
+      const caminho = join(dir, item.name);
+      if (item.isDirectory()) varrer(caminho, achados);
+      else if (/\.tsx?$/.test(item.name) && !item.name.includes(".test.")) {
+        achados.push(caminho);
+      }
+    }
+    return achados;
+  })("src").map((f) => [f, readFileSync(f, "utf8")])
+);
+
+/**
+ * Os arquivos de produção **rastreados** em `src`, menos o próprio `format.ts`,
+ * com o fonte cru.
+ *
+ * Duas listas, e não uma, de propósito. A de cima lê o disco e por isso vê o
+ * arquivo que ainda não foi rastreado — que é o que a trava do separador precisa
+ * de ver, porque ela cobra que ninguém **volte a escrever** o literal, e esperar
+ * pelo `git add` deixaria a escrita nova passar calada. Esta sai do índice e
+ * desconta `src/lib/format.ts`, que é onde `tamanhoDoValor` mora. Juntá-las
+ * trocaria o que cada prova mede, que é o defeito que o docblock de
+ * `arquivosDoSite`, em `caminhos.test.ts`, diz ter custado lá.
+ *
+ * Partilhar um mapa só também não serve: no Windows as chaves de uma não acham
+ * as da outra, porque `join` escreve `src\lib\x.ts` e o git escreve
+ * `src/lib/x.ts`.
+ *
+ * Fonte cru, e não passado por `codigoDe`: aquela constante é declarada mais
+ * abaixo neste arquivo, e aplicá-la aqui mataria a carga do módulo com
+ * `ReferenceError`. Quem a aplica é a prova, antes do regex — e é o que mantém
+ * de pé a razão escrita no docblock dela (#522).
+ */
+const FONTES_RASTREADAS: ReadonlyMap<string, string> = new Map(
+  execSync("git ls-files src", { encoding: "utf8" })
+    .split("\n")
+    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
+    .filter((f) => f !== "src/lib/format.ts")
+    .map((f) => [f, readFileSync(f, "utf8")])
+);
+
 describe("a convenção de formatação", () => {
   const CLASSIFICACAO = {
     // Escrevem número para o visitante ler.
@@ -1202,19 +1260,10 @@ describe("a convenção de formatação", () => {
     // Os dois sítios legítimos passam porque não usam literal: o `decimalDe`
     // deste módulo e o `FORMATO_DO_EXCEL.decimal` do csv.ts, que é de
     // propósito um formato à parte.
-    const culpados: string[] = [];
-    const andar = (dir: string) => {
-      for (const item of readdirSync(dir, { withFileTypes: true })) {
-        const caminho = join(dir, item.name);
-        if (item.isDirectory()) andar(caminho);
-        else if (/\.tsx?$/.test(item.name) && !item.name.includes(".test.")) {
-          if (readFileSync(caminho, "utf8").includes('replace(".", "')) {
-            culpados.push(caminho);
-          }
-        }
-      }
-    };
-    andar("src");
+    const culpados = [...FONTES_NO_DISCO]
+      .filter(([, fonte]) => fonte.includes('replace(".", "'))
+      .map(([f]) => f);
+
     expect(culpados).toEqual([]);
   });
 
@@ -1484,15 +1533,11 @@ describe("quem pode medir o degrau", () => {
     // Fora os de teste: `tailwind.test.ts` cita o nome num comentário, e teste
     // que chama a função direto é legítimo — a regra é sobre componente e
     // página, que é onde a cadeia errada vira pixel errado.
-    const rastreados = execSync("git ls-files src", { encoding: "utf8" })
-      .split("\n")
-      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))
-      .filter((f) => f !== "src/lib/format.ts");
-    expect(rastreados.length).toBeGreaterThan(30);
+    expect(FONTES_RASTREADAS.size).toBeGreaterThan(30);
 
-    const chamam = rastreados.filter((f) =>
-      /\btamanhoDoValor\b/.test(codigoDe(readFileSync(f, "utf8")))
-    );
+    const chamam = [...FONTES_RASTREADAS]
+      .filter(([, fonte]) => /\btamanhoDoValor\b/.test(codigoDe(fonte)))
+      .map(([f]) => f);
     expect(chamam).toEqual(["src/components/ValorGrande.tsx"]);
   });
 
