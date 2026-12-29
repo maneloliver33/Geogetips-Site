@@ -808,21 +808,23 @@ const PADRAO_DE_PROPOSITO: Record<string, string> = {
  * árvore de trabalho — por isso arquivo novo só é visto depois de `git add`
  * (#13) e edição não commitada **é** vista.
  *
- * Guarda em cache porque quatro provas pediam a mesma varredura e cada uma
- * pagava um `git ls-files` e cento e trinta e uma leituras. A #646 ia somar uma
- * quinta, e o `testTimeout` do vitest aqui é o padrão de cinco segundos — cerca
- * que reprova por relógio sob carga é cerca que ninguém acredita. Uma rodada
- * inteira deste arquivo passou a varrer menos vezes do que antes da #646.
+ * ## Por que é constante de módulo, e não um ajudante chamado dentro do `it`
+ *
+ * As provas deste bloco que medem o repositório pediam todas a mesma varredura, e
+ * cada uma pagava o seu `git ls-files` e as suas cento e trinta e uma leituras
+ * **dentro do próprio relógio**. O `testTimeout` do vitest aqui é o padrão de cinco segundos, e o
+ * `npm run teste` levanta oitenta e cinco processos ao mesmo tempo: medido nesta
+ * máquina, a mesma prova corre em catorze segundos numa rodada e estoura os cinco
+ * na seguinte, sem o arquivo mudar uma vírgula. Cerca que reprova por relógio é
+ * cerca em que ninguém acredita, e a seguir desliga-se.
+ *
+ * Avaliada na carga do módulo, a varredura acontece **uma vez** e fora do relógio
+ * de qualquer prova — o tempo de importar não é cobrado por `testTimeout`. O que
+ * sobra dentro de cada `it` é regex sobre texto já lido.
  */
-let fontesEmCache: Map<string, string> | undefined;
-function fontesDoSite(): Map<string, string> {
-  if (!fontesEmCache) {
-    fontesEmCache = new Map(
-      arquivosDoSite().map((f) => [f, semComentario(readFileSync(f, "utf8"))])
-    );
-  }
-  return fontesEmCache;
-}
+const FONTES_DO_SITE: ReadonlyMap<string, string> = new Map(
+  arquivosDoSite().map((f) => [f, semComentario(readFileSync(f, "utf8"))])
+);
 
 /**
  * Os arquivos de produção que a varredura acusa, sem descontar lista nenhuma.
@@ -832,7 +834,7 @@ function fontesDoSite(): Map<string, string> {
  * dá razão a alguma coisa precisa justamente de ver os desculpados.
  */
 function arquivosQueUsamOPadrao(): string[] {
-  return [...fontesDoSite()]
+  return [...FONTES_DO_SITE]
     .filter(([f]) => !FORA_DA_VARREDURA.includes(f))
     .filter(([, fonte]) => leOIdiomaPadrao(fonte))
     .map(([f]) => f);
@@ -873,6 +875,17 @@ function arquivosQueUsamOPadrao(): string[] {
 function funcoesComIdiomaOmissivel(
   fonte: string
 ): Array<{ nome: string; indice: number }> {
+  // Peneira barata antes das regexes: sem esta linha as duas varrem as
+  // declarações de cento e trinta e um arquivos para achar três, e o preço disso
+  // não é teórico — esta prova corre num dos oitenta e cinco processos que o
+  // vitest levanta ao mesmo tempo, e prova vizinha que estoura o relógio por
+  // disputa de máquina é cerca que ninguém acredita.
+  //
+  // É a **mesma** forma que o laço abaixo procura, e não um atalho mais apertado:
+  // peneira mais estreita do que o casador devolve lista vazia sem reprovar, que
+  // é exatamente o defeito que esta prova existe para apanhar.
+  if (!/:\s*Idioma\s*=/.test(fonte)) return [];
+
   const achadas: Array<{ nome: string; indice: number }> = [];
   const declaracoes = [
     /function\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)/g,
@@ -903,6 +916,10 @@ function chamadasQueOmitemOIdioma(
 ): string[] {
   const omissas: string[] = [];
   for (const { nome, indice } of familia) {
+    // Mesma peneira, e aqui ela é exata: o casador exige o nome, logo quem não o
+    // tem no fonte não pode casar.
+    if (!fonte.includes(nome)) continue;
+
     for (const m of fonte.matchAll(new RegExp(`\\b${nome}\\(([^(),]*)\\)`, "g"))) {
       const argumentos = (m[1] ?? "").trim() === "" ? 0 : 1;
       if (argumentos <= indice) omissas.push(`${nome}(${(m[1] ?? "").trim()})`);
@@ -1013,7 +1030,7 @@ describe("o que o segundo idioma vai cobrar", () => {
     // e por isso `SeletorUnidade.tsx` escrevia `nomeDaMoeda(m)` com o idioma na
     // mão desde a linha 28 sem nada ficar vermelho. A lista acusava `moeda.ts`,
     // que é onde o padrão mora — e a vítima era outro arquivo.
-    const fontes = fontesDoSite();
+    const fontes = FONTES_DO_SITE;
 
     const familia = [...fontes.values()].flatMap(funcoesComIdiomaOmissivel);
 
@@ -1093,9 +1110,9 @@ describe("o que o segundo idioma vai cobrar", () => {
     //
     // Medido na #501: em código de produção há duas escritas à mão, as duas de
     // propósito, e estão nomeadas abaixo com a razão.
-    const acusados = arquivosDoSite().filter((f) =>
-      /caminho\([^)]*IDIOMA_PADRAO/.test(semComentario(readFileSync(f, "utf8")))
-    );
+    const acusados = [...FONTES_DO_SITE]
+      .filter(([, fonte]) => /caminho\([^)]*IDIOMA_PADRAO/.test(fonte))
+      .map(([f]) => f);
 
     // Controle positivo: se a varredura parar de ler, ela não acha nem as duas
     // de propósito, e aí passaria calada — que é como esta família falha.
@@ -1114,9 +1131,9 @@ describe("o que o segundo idioma vai cobrar", () => {
   it("não guarda razão que já não dá razão a nada (#501)", () => {
     // Pelo modelo da #487: desculpa que sobrevive ao caso que ela desculpava
     // vira texto a falar de um limite que o projeto já venceu.
-    const acusados = arquivosDoSite().filter((f) =>
-      /caminho\([^)]*IDIOMA_PADRAO/.test(semComentario(readFileSync(f, "utf8")))
-    );
+    const acusados = [...FONTES_DO_SITE]
+      .filter(([, fonte]) => /caminho\([^)]*IDIOMA_PADRAO/.test(fonte))
+      .map(([f]) => f);
 
     expect(
       Object.keys(IDIOMA_A_MAO_DE_PROPOSITO).filter((f) => !acusados.includes(f)),
