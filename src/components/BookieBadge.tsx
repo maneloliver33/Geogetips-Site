@@ -44,8 +44,8 @@ interface Casa {
    * mesma cor movida em luminosidade quando não separa — matiz e saturação
    * ficam, que é o que mantém a pílula reconhecível. O chão é 4,5:1 contra o
    * ponto da logo que se lê melhor, e quem o cobra é `npm run checar:contraste`,
-   * que o CI roda: mede as 134 artes das 133 casas e reprova abaixo do chão
-   * (#558) — são 134 e não 133 porque a Cloudbet tem duas. Antes
+   * que o CI roda: mede as 135 artes das 134 casas e reprova abaixo do chão
+   * (#558) — são 135 e não 134 porque a Cloudbet tem duas. Antes
    * dele o número era prosa no comentário de algumas casas, e nove delas
    * estavam abaixo da promessa sem nada acusar.
    *
@@ -96,8 +96,8 @@ interface Casa {
    * jogo: a pílula passa de 82,75 para 62,75, medido no feed a 375px.
    *
    * Os 44 são o `LARGURA_MIN_LOGO`, e vale dizer que isso é o PISO da faixa e
-   * não o tamanho comum: rodando `caixaDaLogo` sobre os 133 `logoRatio`, 31
-   * casas ficam nos 44 e 68 ficam nos 64, que é a moda e a mediana. A pílula
+   * não o tamanho comum: rodando `caixaDaLogo` sobre os 134 `logoRatio`, 31
+   * casas ficam nos 44 e 69 ficam nos 64, que é a moda e a mediana. A pílula
    * da Cloudbet passa a medir como as outras de caixa 44 — no mock, 99play e
    * Esportes da Sorte dão os mesmos 62,75 — e não como a maioria.
    *
@@ -124,7 +124,7 @@ interface Casa {
 /**
  * Registro das casas usadas pelo grupo.
  *
- * São 133 entradas, e **todas têm logo** desde 21/12/2026: as treze que tinham
+ * São 134 entradas, e **todas têm logo** desde 21/12/2026: as treze que tinham
  * entrado por monograma receberam a arte que o dono do projeto enviou, e a
  * Superboom entrou com ela. "Casas cadastradas" e "casas com arte" voltaram a
  * ser o mesmo número.
@@ -1472,6 +1472,21 @@ const CASAS: Casa[] = [
     logoRatio: 86.8 / 26.8,
   },
   {
+    nome: "Thunderpick",
+    // Azul-marinho da marca. A arte é negativa — letreiro branco e raio ciano
+    // — e não traz plano próprio, então este `bg` é escolha e não transcrição.
+    // Quem aperta é o ciano, não o branco, e foi por ele que o fundo escureceu
+    // até passar o chão; o número quem o dá é `npm run checar:contraste`.
+    //
+    // O `viewBox` do arquivo veio com 1 unidade de margem vazia à direita, de
+    // 168. Foi recortado para 167 × 23, que é a tinta: a proporção aqui é a do
+    // CONTEÚDO, e margem no arquivo encolhe a logo dentro da caixa.
+    bg: "#0D1420",
+    fg: "#FFFFFF",
+    logo: "thunderpick.svg",
+    logoRatio: 167 / 23,
+  },
+  {
     nome: "Tivo",
     bg: "#000E1D",
     fg: "#FFFFFF",
@@ -1650,7 +1665,7 @@ const CONTORNO = "ring-1 ring-[var(--border-strong)]";
  *
  * O espelho do problema que o `BASE` descreve. O `bg` do registro escurece até
  * a arte passar de 4,5:1, mas marca de identidade branca não tem para onde
- * escurecer: nove das 133 ficam abaixo de 1,3:1 contra o cartão — quatro delas
+ * escurecer: nove das 134 ficam abaixo de 1,3:1 contra o cartão — quatro delas
  * em `#FFFFFF` exato, que sobre cartão branco dá 1,00, identidade e não
  * aproximação. O que separava a pílula do cartão era só o `shadow-sm`, uma
  * sombra de 5% a 1px: não é invisibilidade total, mas não desenha forma.
@@ -1701,14 +1716,14 @@ const LARGURA_MAX_LOGO = 64;
  * `ALTURA_MIN_LOGO`. Para a Cloudbet isso é 121px de largura — quase o dobro
  * dos 64px.
  *
- * Rodando `caixaDaLogo` sobre os 133 `logoRatio` do registro: **16 casas** têm
- * caixa larga diferente da estreita, e dessas **11 estavam abaixo do piso** —
+ * Rodando `caixaDaLogo` sobre os 134 `logoRatio` do registro: **17 casas** têm
+ * caixa larga diferente da estreita, e dessas **12 estavam abaixo do piso** —
  * Cloudbet (+57px de largura), Aposta Ganha e Bravo (+47), Viva (+35),
  * Esportiva (+34), Campeon (+20), Donos (+16), Match (+13), Fullt (+11),
- * Gorillas (+6) e Luck Volt (+4). As outras **cinco** já estavam nos 10px e
- * ganham de 1 a 3px: Betboo, EVip, Band, Buffalos e Meridian. Para as 117
- * restantes a caixa larga é igual à estreita, e a pílula desenha igual dos
- * dois lados do degrau.
+ * Thunderpick (+9), Gorillas (+6) e Luck Volt (+4). As outras **cinco** já
+ * estavam nos 10px e ganham de 1 a 3px: Betboo, EVip, Band, Buffalos e
+ * Meridian. Para as 117 restantes a caixa larga é igual à estreita, e a pílula
+ * desenha igual dos dois lados do degrau.
  *
  * ## O degrau é `sm:`, e a conta que o escolhe
  *
@@ -1907,7 +1922,7 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
               />
             </picture>
           ) : (
-            /* biome-ignore lint/performance/noImgElement: são 134 arquivos de arte para 133 casas, já no tamanho final e já com loading lazy e decoding async. 117 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 17 são WebP de 52 a 148px de altura, e a mais baixa delas ainda é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */
+            /* biome-ignore lint/performance/noImgElement: são 135 arquivos de arte para 134 casas, já no tamanho final e já com loading lazy e decoding async. 118 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 17 são WebP de 52 a 148px de altura, e a mais baixa delas ainda é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */
             <img
               src={`/casas/${casa.logo}`}
               alt=""
