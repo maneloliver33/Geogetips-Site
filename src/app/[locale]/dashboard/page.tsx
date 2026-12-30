@@ -1332,9 +1332,16 @@ export default function PainelPage() {
           Fica depois do calendário: primeiro como foi cada dia, depois de onde
           veio o resultado.
 
-          Largura inteira com a lista em duas colunas: são oito casas, e numa
-          coluna só a linha ficaria com meio metro de espaço vazio entre o nome
-          e o valor. */}
+          Largura inteira, com a lista em duas colunas a partir de `md:`: são
+          oito casas, e numa coluna só a linha ficaria com meio metro de espaço
+          vazio entre o nome e o valor.
+
+          O degrau é `md:` e não `sm:` desde a #618. Partir em duas no mesmo
+          `sm:` em que o piso de altura da logo entra dava uma coluna estreita
+          de mais para a arte mais comprida do registro: a 640px a Cloudbet
+          pedia 121px e tinha 67, e a arte saía a 5,56px — abaixo do piso de
+          10 que a variável CSS dizia estar a cumprir. A 768px a coluna já dá
+          os 121 com folga. Ver `ALTURA_MIN_LOGO` em `BookieBadge.tsx`. */}
       <section
         aria-labelledby="titulo-casas"
         className="bg-[var(--bg-card)] border border-tinta/[0.07] rounded-2xl p-6 shadow-sm space-y-4"
@@ -1367,7 +1374,7 @@ export default function PainelPage() {
             </p>
           )
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8">
             {casas.map((b) => (
               <div
                 key={b.casa}
@@ -1510,7 +1517,10 @@ export default function PainelPage() {
                         <BookieBadge
                           idioma={idioma}
                           bookie={bet.casa}
-                          className="scale-90 origin-left shrink-0"
+                          /* `shrink-0` saiu daqui na #618: passou a ser do
+                             `BASE`, e toda pílula o leva. O que fica é a
+                             escala, que é desta lista. */
+                          className="scale-90 origin-left"
                         />
                       )}
                     </div>
