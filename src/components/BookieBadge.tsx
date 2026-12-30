@@ -1646,9 +1646,38 @@ function encontrarCasa(bookie: string): Casa | undefined {
  * No escuro vale para todas; no claro, só para quem a medida pede, e
  * `CONTORNO_NO_CLARO`, abaixo, diz quem é. `e2e/tema.spec.ts` mede as duas
  * metades da frase em cada tema.
+ *
+ * ## O `shrink-0`, e o que ele impede (#618)
+ *
+ * A pílula declara a largura da logo em variável CSS, e até a #618 essa
+ * declaração era um pedido e não um contrato. Como item flex de uma linha
+ * estreita a pílula cedia largura; o `max-width: 100%` do preflight do
+ * Tailwind deixava a `<img>` encolher com ela; e o `object-contain` baixava a
+ * arte sem baixar a caixa. A altura da caixa continuava a dizer 10px enquanto
+ * se desenhavam 5,56 — por isso o defeito atravessou duas versões caladas: a
+ * medida óbvia, `getBoundingClientRect().height`, lê de volta a variável.
+ *
+ * Medido a 30/12/2026 no mock, `--logo-w-larga` contra a largura de layout da
+ * `<img>`, com a Cloudbet (12,09:1):
+ *
+ * | onde | pedia | tinha | arte |
+ * | --- | ---: | ---: | ---: |
+ * | Painel, Top Bookmakers, 640px | 121px | 67px | 5,56px |
+ * | Painel, Top Bookmakers, 704px | 121px | 99px | 8,21px |
+ * | Estatísticas, cartão das casas, 768px | 121px | 110px | 9,13px |
+ *
+ * Com `shrink-0` a caixa deixa de ceder, e as três passam aos 10,00px. Quem
+ * cede no lugar dela é o texto ao lado, que reparte a linha ou transborda —
+ * degradação que se VÊ, em vez de uma que se esconde.
+ *
+ * E o preço fica com quem põe a pílula: a linha tem de lhe dar largura. No
+ * Painel isso custou subir o degrau da lista de duas colunas, de `sm:` para
+ * `md:`. `e2e/piso-da-logo.spec.ts` mede as duas coisas — a largura servida e
+ * a arte desenhada — em cada superfície que desenha pílula, e é lá que a
+ * próxima superfície apertada reprova.
  */
 const BASE =
-  "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-tight shadow-sm whitespace-nowrap dark:ring-1 dark:ring-[var(--border-strong)]";
+  "inline-flex shrink-0 items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold tracking-tight shadow-sm whitespace-nowrap dark:ring-1 dark:ring-[var(--border-strong)]";
 
 /**
  * O mesmo contorno, sem o prefixo de tema: vale nos dois (#568).
@@ -1746,13 +1775,18 @@ const LARGURA_MAX_LOGO = 64;
  * ## O que esta conta cobre, e o que não cobre
  *
  * Ela é do CARTÃO DO FEED, que é onde a pílula disputa espaço com um texto que
- * cresce. Noutras superfícies a pílula é item de uma caixa que pode encolhê-la
- * abaixo da largura declarada, e aí o `object-contain` baixa a arte sem baixar
- * a caixa: no Painel, em Top Bookmakers, a lista parte em duas colunas no
- * MESMO `sm:`, e entre 640 e ~790px a arte da Cloudbet sai abaixo dos 10px
- * apesar da variável dizer 121 × 10. Não é regressão — ali ela já saía a 4,1px
- * antes deste piso existir, e de 680px para cima passa a sair maior do que
- * saía. Mas o piso **não se cumpre** nessa faixa, e isso fica na #618.
+ * cresce. Noutras superfícies a pílula é item de uma caixa mais estreita, e
+ * até a #618 ela cedia largura ali: a arte da Cloudbet saía a 5,56px no Painel
+ * a 640px e a 9,13px nas Estatísticas a 768px, com a variável a dizer 121 × 10
+ * nas duas. O `shrink-0` do `BASE` fechou isso — a caixa não cede mais, e quem
+ * lhe negar largura passa a ter a linha a transbordar, que se vê. O docblock
+ * do `BASE` traz as medidas.
+ *
+ * O que esta conta continua a NÃO cobrir é a escala. `transform: scale`
+ * encolhe a pílula depois do layout, e o piso não a alcança: a lista de
+ * Últimas Apostas do Painel leva `scale-90`, e ali a mesma arte desenha 9px
+ * com a caixa de layout nos 121 declarados. Está medido, e o que fazer com
+ * isso é a #661.
  *
  * ## Abaixo de `sm:` a pílula fica estreita, e o nome QUEBRA
  *
