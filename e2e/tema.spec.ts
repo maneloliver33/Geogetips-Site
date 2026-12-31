@@ -281,9 +281,10 @@ for (const nome of ["escuro", "claro"] as const) {
  * e sobrava a logo a flutuar. O `dark:ring-1` de `BookieBadge` repôs a forma.
  *
  * No claro o mesmo acontece do outro lado: marca de identidade branca não tem
- * para onde escurecer, e nove das 131 ficam abaixo de 1,3:1 contra o cartão —
- * quatro delas em branco exato, que sobre cartão branco dá 1,00. Lá o contorno
- * é incondicional porque o traço é branco a 14% e o teto pega mais de um terço
+ * para onde escurecer, e nove casas ficam abaixo de 1,3:1 contra o cartão —
+ * quatro delas em branco exato, que sobre cartão branco dá 1,00. Quais são as
+ * nove, e quantas, sai medido em `BookieBadge.test.ts`. Lá o contorno é
+ * incondicional porque o traço é branco a 14% e o teto pega mais de um terço
  * do registro; aqui é preto a 12%, linha bem mais marcada, e põe-se só onde a
  * medida pede (#568).
  *
@@ -310,8 +311,14 @@ for (const nome of ["escuro", "claro"] as const) {
  * medição de tela valer como afirmação independente do que `src/lib/contraste.ts`
  * calcula. Divergirem é para reprovar, não para se ajustarem em silêncio.
  *
- * Mede a pílula de casa COM logo, que hoje são todas as 131 do registro. A
- * neutra de reserva — a de casa não cadastrada — partilha a mesma constante
+ * O TAMANHO do registro é a exceção, e não se datilografa nesta pasta: nada
+ * aqui o mede, e uma busca pelo registro não passa por aqui — foi assim que
+ * três frases da suíte ficaram com a contagem de antes depois de o registro
+ * crescer (#660). `npm run checar:numeros` reprova quem o escrever de novo.
+ *
+ * Mede a pílula de casa COM logo, que hoje são todas as do registro: não há
+ * casa de monograma, e quem o cobra é `BookieBadge.test.ts`. A neutra de
+ * reserva — a de casa não cadastrada — partilha a mesma constante
  * `BASE`, mas não aparece nos dados da suíte, então não dá para medi-la aqui
  * sem inventar uma casa falsa; quem a cobre é `BookieBadge.test.ts`.
  */

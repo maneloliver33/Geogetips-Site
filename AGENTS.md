@@ -116,7 +116,7 @@ npm run checar:contraste    # as artes de casa contra o chão de 4,5:1
 npm run checar:logos        # os vetores de casa, no estado do otimizador
 npm run checar:norma        # os comentários na norma brasileira
 npm run checar:notfound     # notFound() alcançável, que serve 404 sem casca
-npm run checar:numeros      # razão escrita à mão no registro de casas
+npm run checar:numeros      # razão no registro, e o tamanho dele na suíte
 npm run checar:bateria      # esta lista contra o ci.yml
 npm run e2e                 # telas, no build de produção (1 worker; ver abaixo)
 npm run morto               # arquivo, exportação e dependência sem uso

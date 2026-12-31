@@ -52,11 +52,14 @@
  * código medido pelo `BookieBadge.test.ts`, não em prosa.
  */
 
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import ts from "typescript";
 
 export const CAMINHO = "src/components/BookieBadge.tsx";
 export const REGISTRO = "CASAS";
+/** A pasta da suíte de tela, que não escreve o tamanho do registro. */
+export const SUITE = "e2e";
 
 /** Parte inteira de 1 a 21, vírgula decimal: a forma de uma razão de contraste. */
 const RAZAO = /\b(?:[1-9]|1\d|2[01]),\d+/g;
@@ -154,4 +157,141 @@ export function conferirNumeros(fonte = readFileSync(CAMINHO, "utf8")) {
     }
   }
   return { faixa, comentarios, achados };
+}
+
+/**
+ * A segunda régua: o TAMANHO do registro escrito na suíte de tela (#660).
+ *
+ * ## O que esta trava impede
+ *
+ * Três frases de `e2e/` diziam "as 131 do registro" muito depois de o registro
+ * ter passado dos 131 — e era a terceira vez que uma contagem dele envelhecia
+ * ali em silêncio (#392, #442, #660). Nenhuma mudava o que a prova mede: são
+ * prosa de docblock, e docblock que descreve o código errado é defeito neste
+ * projeto.
+ *
+ * ## Por que só a suíte, e não `src` e `scripts`
+ *
+ * Não é que o número seja pior aqui. É que aqui ninguém passa por ele. Quando
+ * entra casa nova, quem a cadastra varre o que fala do registro — e tudo o que
+ * fala do registro em `src` e `scripts` aparece numa busca por `CASAS` ou por
+ * `BookieBadge.tsx`, porque está ao lado dele. A suíte de tela não: ela mede a
+ * pílula pelo navegador, não importa o registro, e não aparece em busca
+ * nenhuma por aquele arquivo. Foi exatamente assim que a varredura da #656
+ * — dezessete frases corrigidas em cinco arquivos de `src` — deixou `e2e/`
+ * inteira de fora sem que nada acusasse.
+ *
+ * Por isso a regra é de PROIBIÇÃO, e não de conferência. Conferir pediria
+ * saber quais dígitos da suíte são contagem do registro e quais são medida de
+ * pixel, e isso o texto não diz: `e2e/largura-do-valor.spec.ts` tem 131 escrito
+ * três vezes, e as três são largura de cartão. O que dá para cobrar sem
+ * adivinhar é outra coisa: que o total de HOJE não esteja escrito ali. Quem o
+ * escrever reprova no dia em que o escrever — que é o único dia em que ele está
+ * certo, e o dia em que a quarta vez começaria.
+ *
+ * ## O buraco que fica, dito
+ *
+ * Número que já nasceu errado passa: se alguém escrever "as 120 do registro"
+ * com o registro noutro tamanho, esta régua não o vê, porque não tem como
+ * distinguir 120 casas de 120 pixels. O que ela fecha é o caminho por onde as
+ * três chegaram: escrever o número certo e o registro crescer depois.
+ */
+
+/** Unidade colada atrás de inteiro, que o tira da conversa de contagem. */
+const UNIDADE_INTEIRA = /^\s*(?:%|KB|MB|GB|px|pt|u\b|×|x\b|°|mm|cm|:\d)/;
+/** `#660` é issue, `1.134` é outro número, `30/12` é data. */
+const COLADO_ANTES = /[#,./]$/;
+
+/**
+ * As posições onde `total` aparece como inteiro nu num texto de comentário.
+ *
+ * Mesma decisão de `razoesNoTexto`: olha só os caracteres colados ao número, e
+ * não parte o texto em frases. Partir prosa em frases já deu cinco contagens
+ * para cinco versões da mesma varredura neste repositório.
+ */
+export function totalNoTexto(texto, total) {
+  const achados = [];
+  for (const m of texto.matchAll(new RegExp(`\\b${total}\\b`, "g"))) {
+    const antes = texto.slice(0, m.index);
+    const depois = texto.slice(m.index + m[0].length);
+    if (COLADO_ANTES.test(antes)) continue;
+    if (UNIDADE_INTEIRA.test(depois)) continue;
+    if (/^[,.]\d/.test(depois)) continue;
+    achados.push({ posicao: m.index });
+  }
+  return achados;
+}
+
+/** Os arquivos rastreados da suíte, com a fonte já lida. */
+export function arquivosDaSuite() {
+  return execFileSync("git", ["ls-files", SUITE], { encoding: "utf8" })
+    .split("\n")
+    .filter((caminho) => caminho.endsWith(".ts"))
+    .map((caminho) => ({ caminho, fonte: readFileSync(caminho, "utf8") }));
+}
+
+/**
+ * Todo comentário de um arquivo, pelo analisador: `{ início => fim }`.
+ *
+ * ## Por que aqui o analisador, e no registro o scanner cru
+ *
+ * Não é gosto: é medida. O scanner cru não sabe distinguir `/` de divisão de
+ * `/` de expressão regular — quem decide isso é o analisador — e a suíte de
+ * tela está cheia de `getByRole("button", { name: /Ver detalhes/ })`. Medido
+ * a 31/12/2026: o scanner cru achava 452 comentários em `e2e/`, e o
+ * analisador acha 997. Mais de metade da pasta ficava fora da varredura, e
+ * ficava calada — a cerca de "leu comentário nenhum" passaria na mesma.
+ *
+ * No registro a escolha oposta dá o MESMO número, e por isso fica como está:
+ * `BookieBadge.tsx` não tem expressão regular nenhuma, e as duas contagens
+ * batem na vírgula.
+ *
+ * Precisa das duas famílias de trivia. `getLeadingCommentRanges` não devolve
+ * comentário que esteja na mesma linha do código anterior — esse é trailing
+ * do token de trás — e só com a leading faltavam 15 dos 445 do registro.
+ */
+function comentariosDoArquivo(caminho, fonte) {
+  const arquivo = ts.createSourceFile(caminho, fonte, ts.ScriptTarget.Latest, true);
+  const vistos = new Map();
+  const colher = (no) => {
+    const inicio = no.getFullStart();
+    for (const r of ts.getLeadingCommentRanges(fonte, inicio) ?? [])
+      vistos.set(r.pos, r.end);
+    for (const r of ts.getTrailingCommentRanges(fonte, inicio) ?? [])
+      vistos.set(r.pos, r.end);
+    for (const filho of no.getChildren(arquivo)) colher(filho);
+  };
+  colher(arquivo);
+  return vistos;
+}
+
+/**
+ * Varre os comentários da suíte à procura do total do registro.
+ *
+ * Devolve `{ arquivos, comentarios, achados }`. Os dois primeiros são a cerca:
+ * varredura que não alcançou arquivo nenhum, ou que leu arquivos sem achar
+ * comentário, sai verde sem medir — que é a forma mais calada de uma trava
+ * falhar.
+ */
+export function contagensNaSuite(total, arquivos = arquivosDaSuite()) {
+  const achados = [];
+  let comentarios = 0;
+  for (const { caminho, fonte } of arquivos) {
+    const comentariosDaqui = comentariosDoArquivo(caminho, fonte);
+    comentarios += comentariosDaqui.size;
+    for (const [inicio, fim] of comentariosDaqui) {
+      const texto = fonte.slice(inicio, fim);
+      for (const { posicao } of totalNoTexto(texto, total)) {
+        achados.push({
+          caminho,
+          linha: fonte.slice(0, inicio + posicao).split("\n").length,
+          trecho: texto
+            .slice(Math.max(0, posicao - 50), posicao + String(total).length + 25)
+            .replace(/\s+/g, " ")
+            .trim(),
+        });
+      }
+    }
+  }
+  return { arquivos: arquivos.length, comentarios, achados };
 }

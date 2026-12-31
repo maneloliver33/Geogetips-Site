@@ -1,25 +1,36 @@
 /**
- * Reprova número com forma de razão nos comentários do registro de casas.
+ * Reprova número de registro escrito à mão: razão nos comentários dele, e o
+ * tamanho dele nos comentários da suíte de tela.
  *
- * A régua, as exclusões e a razão de cada uma estão em `scripts/numeros.mjs`.
- * Aqui fica só a cerca e a mensagem.
+ * As duas réguas, as exclusões e a razão de cada uma estão em
+ * `scripts/numeros.mjs`. Aqui fica só a cerca e a mensagem.
  *
  * ## A cerca
  *
- * Duas, e as duas falham ALTO em vez de passarem caladas:
+ * Quatro, e as quatro falham ALTO em vez de passarem caladas:
  *
  * 1. não achou o literal de array do registro — alguém renomeou a constante,
  *    trocou-a por outra forma, ou o arquivo mudou de sítio. Sem faixa, a
  *    varredura não tem onde correr e diria "nada encontrado";
- * 2. achou a faixa mas nenhum comentário dentro dela. O registro de hoje tem
- *    433 comentários em 131 entradas; zero quer dizer que a leitura quebrou,
- *    não que o registro ficou limpo.
+ * 2. achou a faixa mas nenhum comentário dentro dela. São centenas; zero quer
+ *    dizer que a leitura quebrou, não que o registro ficou limpo;
+ * 3. não alcançou arquivo nenhum da suíte — a pasta mudou de nome, ou o
+ *    `git ls-files` devolveu vazio;
+ * 4. alcançou os arquivos e não leu comentário nenhum neles. Metade da suíte
+ *    já ficou fora de uma varredura destas sem que nada acusasse, e foi medindo
+ *    isto que se soube (ver `comentariosDoArquivo`).
  *
  * É a lição de que guarda sem cerca sai calada: a trava que percorre lista
  * vazia é verde e não mede nada.
  */
 
-import { CAMINHO, conferirNumeros, REGISTRO } from "./numeros.mjs";
+import {
+  CAMINHO,
+  conferirNumeros,
+  contagensNaSuite,
+  REGISTRO,
+  SUITE,
+} from "./numeros.mjs";
 
 const { faixa, comentarios, achados } = conferirNumeros();
 
@@ -65,6 +76,55 @@ if (achados.length) {
   process.exit(1);
 }
 
+const suite = contagensNaSuite(faixa.entradas);
+
+if (suite.arquivos === 0) {
+  console.error(
+    `Não achei arquivo nenhum em \`${SUITE}/\` pelo \`git ls-files\`.\n\n` +
+      "A segunda régua desta trava varre os comentários da suíte de tela. Sem\n" +
+      "arquivo, ela não mede nada e passaria verde. Se a pasta mudou de nome,\n" +
+      "acerte o `SUITE` em scripts/numeros.mjs."
+  );
+  process.exit(1);
+}
+
+if (suite.comentarios === 0) {
+  console.error(
+    `Li ${suite.arquivos} arquivo(s) de \`${SUITE}/\`, e nenhum comentário dentro\n` +
+      "deles. Isso não é suíte sem comentário: é a leitura quebrada."
+  );
+  process.exit(1);
+}
+
+if (suite.achados.length) {
+  console.error(
+    `Tamanho do registro escrito na suíte: ${suite.achados.length} ocorrência(s) de ` +
+      `\`${faixa.entradas}\` nos comentários de \`${SUITE}/\`.\n`
+  );
+  for (const { caminho, linha, trecho } of suite.achados) {
+    console.error(`  ${caminho}:${linha}`);
+    console.error(`    ${trecho}`);
+  }
+  console.error(
+    `\nO tamanho do registro não se escreve em \`${SUITE}/\`. Não é regra de` +
+      "\nestilo: já foi a terceira vez que uma contagem dele envelheceu ali em" +
+      "\nsilêncio (#392, #442, #660). Em `src` e `scripts` o número pode estar" +
+      "\nescrito, porque uma busca pelo registro passa por esses arquivos e quem" +
+      "\ncadastra casa nova os corrige; a suíte de tela não aparece em busca" +
+      "\nnenhuma por `" +
+      CAMINHO +
+      "`, e por isso ninguém passa por ela." +
+      '\n\nDiga "todas as do registro" em vez de "as N do registro", ou aponte a' +
+      "\nprova que mede o número — quem conta o registro é `BookieBadge.test.ts`." +
+      "\nSe o número for de outra coisa — pixel, percentagem, peso —, dê-lhe a" +
+      "\nunidade, que é o que o distingue de uma contagem."
+  );
+  process.exit(1);
+}
+
 console.log(
   `Números do registro em dia: ${comentarios} comentários em ${faixa.entradas} entradas, nenhuma razão escrita à mão.`
+);
+console.log(
+  `Tamanho do registro fora da suíte: ${suite.comentarios} comentários em ${suite.arquivos} arquivos de \`${SUITE}/\`, nenhum escreve \`${faixa.entradas}\`.`
 );
