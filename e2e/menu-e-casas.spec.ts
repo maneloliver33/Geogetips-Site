@@ -87,8 +87,9 @@ test("a casa com logo tem nome para o leitor de tela", async ({ page }) => {
  * logo nenhuma e passaria verde sem medir — daí a cerca do `toBeTruthy`.
  *
  * Até a #605 dizia-se aqui "cinco": cinco é a contagem acima de 9:1, e o
- * registro cresceu desde então. Contadas hoje sobre os 131 `logoRatio`: acima
- * de 8:1 são Cloudbet, Aposta Ganha, Bravo, Viva, Esportiva, Campeon e Donos.
+ * registro cresceu desde então. Acima de 8:1 são Cloudbet, Aposta Ganha,
+ * Bravo, Viva, Esportiva, Campeon e Donos — quantas são sai medido em
+ * `BookieBadge.test.ts`, contra a proporção de cada arquivo.
  */
 test("logo comprida ganha altura na tela larga e não alarga no celular", async ({
   page,
