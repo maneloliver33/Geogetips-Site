@@ -237,14 +237,16 @@ describe("o registro de casas e os arquivos em public/casas", () => {
     // esteve "quinze", e o nome é o único sítio onde o errar não reprova.
     const bitmaps = noDisco.filter((a) => a.endsWith(".webp")).sort();
     expect(bitmaps.length, "mudou o número de logos em bitmap").toBe(17);
-    // 117 e não 116 desde a #617: a arte compacta da Cloudbet é um arquivo a
-    // mais na pasta, recortado do mesmo vetor. Arte compacta é sempre vetor —
-    // sai de um recorte de `viewBox`, e recortar bitmap daria outra coisa.
-    expect(noDisco.length - bitmaps.length, "mudou o número de logos em vetor").toBe(117);
+    // Um a mais do que as casas com vetor, desde a #617: a arte compacta da
+    // Cloudbet é um arquivo a mais na pasta, recortado do mesmo vetor. Arte
+    // compacta é sempre vetor — sai de um recorte de `viewBox`, e recortar
+    // bitmap daria outra coisa. O número saiu daqui para o lado direito da
+    // asserção, que é o único sítio onde errá-lo reprova.
+    expect(noDisco.length - bitmaps.length, "mudou o número de logos em vetor").toBe(118);
   });
 
   it("a proporção declarada é a do próprio arquivo", () => {
-    // Sem tolerância, e de propósito: medi as 134 artes e **todas** batem
+    // Sem tolerância, e de propósito: medi as 135 artes e **todas** batem
     // exatamente.
     // `logoRatio: 300 / 120` é a medida do arquivo transcrita à mão, não uma
     // medição independente — então qualquer diferença é erro de transcrição, e
@@ -603,7 +605,7 @@ describe("a pílula de monograma, para casa sem arquivo de logo (#553)", () => {
 /**
  * Quem leva contorno no tema claro, e por que o teto cai onde cai (#568).
  *
- * O espelho da #566. Lá o problema era no escuro, e são 56 das 133 abaixo de
+ * O espelho da #566. Lá o problema era no escuro, e são 57 das 134 abaixo de
  * 1,3:1 contra o cartão — tantas que o contorno virou incondicional. Aqui são
  * nove, porque marca de identidade branca não tem para onde escurecer: o `bg`
  * do registro escurece até a arte passar de 4,5:1, e quatro casas param em
@@ -703,7 +705,7 @@ describe("o contorno da pílula no tema claro (#568)", () => {
 
   it("no escuro o mesmo teto pega a maior parte do registro, e por isso lá é incondicional", () => {
     // Sustenta a assimetria que `contraste.ts` documenta: no claro o contorno é
-    // exceção (9 de 133) e no escuro é o caso comum. Com os dois números medidos,
+    // exceção (9 de 134) e no escuro é o caso comum. Com os dois números medidos,
     // "o escuro é incondicional" para de ser gosto e passa a ser conta.
     const cartaoEscuro = tokenDoTema("bg-card", "escuro");
     const abaixoNoEscuro = entradas.filter(
