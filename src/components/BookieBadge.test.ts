@@ -37,9 +37,105 @@ import { APOSTAS_MEDIDAS, CASAS_EM_USO, SEM_PILULA_ACEITAS } from "./casas-em-us
  * conferir nada. Daí o controle positivo do primeiro `it`: ele exige que a
  * varredura ache perto de cem entradas, então formatação nova fica vermelha em
  * vez de silenciosamente verde.
+ *
+ * O outro preço é que prosa parece código: até a #657, um `logo:` escrito em
+ * comentário era lido como a declaração da casa. Por isso **toda** leitura do
+ * fonte aqui passa por `semComentario` — as três que havia tinham duas com o
+ * buraco, e a cópia da fatia era o que mantinha as duas fora do conserto.
  */
 const FONTE = join("src", "components", "BookieBadge.tsx");
 const PASTA = join("public", "casas");
+
+/**
+ * O texto sem comentário nenhum — de bloco e de linha.
+ *
+ * ## Por que uma varredura, e não as duas trocas do molde
+ *
+ * O molde do projeto (`useFechaAoSairOuEscapar.test.ts:22`) tira bloco e depois
+ * linha INTEIRA, e aqui isso não bastava, por dois motivos medidos neste
+ * registro: ele usa **comentário de cauda** (`bg: "#02003A", // cor da marca`),
+ * que um molde de linha inteira deixa de pé, e tem **aspas dentro de prosa** —
+ * o `"ZEUS"` de um comentário é aspa de verdade para quem conta aspas. Varrer
+ * uma vez só, saltando o comentário antes de olhar para a aspa, resolve os dois
+ * de uma vez: dentro do comentário nada é lido, nem aspa nem barra.
+ *
+ * Quantos de cada são **de propósito** não escritos aqui: número em prosa
+ * apodrece calado, e nada neste arquivo os mede (#589).
+ *
+ * A aspa importa porque o corte do `//` não pode cair dentro de string. Hoje
+ * nenhuma string deste arquivo tem barra dupla — `grep http` sai vazio —, mas o
+ * dia em que uma tiver é o dia em que um corte cego comeria o resto da linha, e
+ * a trava passaria a medir meia declaração sem dizer nada.
+ *
+ * ## O que isto não é
+ *
+ * Não é um analisador: serve fonte TypeScript, onde aspa solta não existe fora
+ * de comentário. Dado a prosa corrida, um apóstrofo abriria uma string que
+ * nunca fecha e engoliria o resto do texto. Quem precisar disto para outra
+ * coisa que não código começa por aí.
+ */
+function semComentario(texto: string): string {
+  let fora = "";
+  let i = 0;
+  let aspa: string | null = null;
+  while (i < texto.length) {
+    const atual = texto[i];
+    const seguinte = texto[i + 1];
+    if (aspa !== null) {
+      if (atual === "\\") {
+        // A aspa escapada não fecha a string: copia o par e segue.
+        fora += texto.slice(i, i + 2);
+        i += 2;
+        continue;
+      }
+      if (atual === aspa) aspa = null;
+      fora += atual;
+      i += 1;
+      continue;
+    }
+    if (atual === '"' || atual === "'" || atual === "`") {
+      aspa = atual;
+      fora += atual;
+      i += 1;
+      continue;
+    }
+    if (atual === "/" && seguinte === "*") {
+      const fim = texto.indexOf("*/", i + 2);
+      i = fim < 0 ? texto.length : fim + 2;
+      continue;
+    }
+    if (atual === "/" && seguinte === "/") {
+      // Para no `\n` sem o consumir: a quebra de linha é o que mantém o
+      // `\n  {` que separa as entradas umas das outras.
+      const fim = texto.indexOf("\n", i);
+      i = fim < 0 ? texto.length : fim;
+      continue;
+    }
+    fora += atual;
+    i += 1;
+  }
+  return fora;
+}
+
+/**
+ * O corpo do registro — do `const CASAS` até o `];` —, já sem comentário.
+ *
+ * Uma função só porque três travas deste arquivo liam o mesmo pedaço, cada uma
+ * com a sua fatia datilografada. Com a fatia copiada, tirar comentário numa e
+ * esquecer nas outras era o defeito seguinte: a #657 nasceu de um `logo:`
+ * escrito em comentário ser lido como declaração, e duas das três leituras
+ * tinham exatamente o mesmo buraco.
+ *
+ * Devolve `""` quando a declaração não aparece. Quem chama trata lista vazia
+ * como reprovação, e quem garante isso é o controle positivo de
+ * "a varredura leu o registro inteiro".
+ */
+function corpoDoRegistro(): string {
+  const fonte = semComentario(readFileSync(FONTE, "utf8"));
+  const abre = fonte.indexOf("const CASAS: Casa[] = [");
+  if (abre < 0) return "";
+  return fonte.slice(abre, fonte.indexOf("\n];", abre));
+}
 
 /** Uma casa, do jeito que o texto do arquivo a entrega. */
 interface CasaLida {
@@ -66,10 +162,8 @@ interface CasaLida {
 }
 
 function casasDeclaradas(): CasaLida[] {
-  const fonte = readFileSync(FONTE, "utf8");
-  const abre = fonte.indexOf("const CASAS: Casa[] = [");
-  if (abre < 0) return [];
-  const corpo = fonte.slice(abre, fonte.indexOf("\n];", abre));
+  const corpo = corpoDoRegistro();
+  if (!corpo) return [];
 
   // As entradas começam na coluna 2, que é o que o Biome garante aqui. O
   // primeiro pedaço é o cabeçalho da declaração, por isso o `slice(1)`.
@@ -156,6 +250,73 @@ function medidaDe(arquivo: string): [number, number] | null {
   if (arquivo.endsWith(".webp")) return medidaWebp(arquivo);
   return null;
 }
+
+describe("o registro lido sem comentário (#657)", () => {
+  // O defeito que isto fecha: o `logo:` escrito em comentário era lido como a
+  // declaração da casa e tapava a de verdade, que vem depois. Não passava
+  // defeito — as travas do arquivo órfão e da proporção ficavam vermelhas —,
+  // mas a mensagem apontava para um arquivo que ninguém tinha declarado, e
+  // quem tropeçasse ia procurar o arquivo antes de desconfiar do comentário.
+  //
+  // As provas abaixo plantam em texto de mentira, e a última planta no arquivo
+  // de verdade: sem ela, um `semComentario` que devolvesse o texto inteiro
+  // passaria em todas as outras pela via do "não havia o que tirar".
+
+  it("não lê o `logo:` de um comentário de linha inteira", () => {
+    const bloco = [
+      "  {",
+      '    // logo: "fantasma.webp"',
+      '    logo: "real.webp",',
+      "  },",
+    ].join("\n");
+    expect(semComentario(bloco)).not.toContain("fantasma.webp");
+    expect(semComentario(bloco)).toContain('logo: "real.webp"');
+  });
+
+  it("não lê o `logo:` de um comentário de cauda", () => {
+    // O caso que o molde de linha inteira deixa passar, e que este registro
+    // produziria com facilidade: comentário de cauda já é convenção lá.
+    const linha = '    logo: "real.webp", // logo: "fantasma.webp"';
+    const limpo = semComentario(linha);
+    expect(limpo).toContain('logo: "real.webp"');
+    expect(limpo).not.toContain("fantasma.webp");
+  });
+
+  it("não lê o `logo:` de um comentário de bloco", () => {
+    const bloco = '  {\n    /* logo: "fantasma.webp" */\n    logo: "real.webp",\n  },';
+    expect(semComentario(bloco)).not.toContain("fantasma.webp");
+    expect(semComentario(bloco)).toContain('logo: "real.webp"');
+  });
+
+  it("não corta a linha numa barra dupla que está dentro de string", () => {
+    // Nenhuma string do registro tem endereço hoje, e por isso esta prova é a
+    // que segura o conserto para o dia em que tiver: um corte cego comeria o
+    // resto da linha e a leitura seguinte mediria meia declaração.
+    const linha = '    site: "https://exemplo.test/a", // nota';
+    const limpo = semComentario(linha);
+    expect(limpo).toContain('"https://exemplo.test/a"');
+    expect(limpo).not.toContain("nota");
+  });
+
+  it("aspa dentro de comentário não desalinha a declaração seguinte", () => {
+    // O registro tem prosa com aspas ("ZEUS", na nota da 99play). Contar aspas
+    // antes de saltar o comentário deixaria a string seguinte aberta, e tudo
+    // depois dela viraria conteúdo de string.
+    const bloco = '  {\n    // o letreiro diz "ZEUS"\n    logo: "real.webp",\n  },';
+    expect(semComentario(bloco)).toContain('logo: "real.webp"');
+  });
+
+  it("tira comentário do arquivo de verdade sem comer a declaração", () => {
+    const cru = readFileSync(FONTE, "utf8");
+    const limpo = semComentario(cru);
+    expect(limpo.length, "não tirou comentário nenhum").toBeLessThan(cru.length);
+    expect(limpo, "comeu a declaração do registro junto").toContain(
+      "const CASAS: Casa[] = ["
+    );
+    expect(limpo, "sobrou comentário de linha no texto limpo").not.toMatch(/^\s*\/\//m);
+    expect(corpoDoRegistro(), "o corpo do registro veio vazio").toContain('nome: "');
+  });
+});
 
 describe("o registro de casas e os arquivos em public/casas", () => {
   const declaradas = casasDeclaradas();
@@ -563,9 +724,11 @@ describe("a pílula de monograma, para casa sem arquivo de logo (#553)", () => {
     // DESCARTAVA quem não tem logo, que é exatamente quem esta trava precisa
     // ver — e com isso a 99play saía como casa desconhecida do registro. Se o
     // descarte voltar, esta conta reprova em vez de passar sobre lista menor.
-    const fonte = readFileSync(FONTE, "utf8");
-    const abre = fonte.indexOf("const CASAS: Casa[] = [");
-    const corpo = fonte.slice(abre, fonte.indexOf("\n];", abre));
+    // O mesmo corpo que a varredura lê, e pelo mesmo caminho: contar `nome: "`
+    // no texto CRU enquanto a varredura lê o texto sem comentário faria esta
+    // conta reprovar por um `nome: "` escrito em prosa, que não perdeu entrada
+    // nenhuma. Os dois lados têm de olhar para o mesmo texto (#657).
+    const corpo = corpoDoRegistro();
     const quantosNomes = [...corpo.matchAll(/nome: "/g)].length;
     expect(quantosNomes, "o registro veio vazio").toBeGreaterThan(100);
     expect(entradas.length, "a varredura perdeu entradas pelo caminho").toBe(
@@ -719,7 +882,10 @@ describe("o contorno da pílula no tema claro (#568)", () => {
     // A conta estar certa não serve de nada se ninguém a lê. Quem prova de
     // verdade é `e2e/tema.spec.ts`, na tela; isto aqui pega o caso que ele não
     // alcança — a pílula neutra, que não aparece em dado nenhum da suíte.
-    const fonte = readFileSync(FONTE, "utf8");
+    // Sem comentário, como as outras leituras deste arquivo: estas duas
+    // afirmações são sobre CÓDIGO, e o docblock do componente é livre de citar
+    // o mesmo trecho em prosa sem que isso conte como o ramo existir (#657).
+    const fonte = semComentario(readFileSync(FONTE, "utf8"));
     expect(fonte, "a pílula de casa cadastrada não consulta a medida").toContain(
       "CONTORNO_NO_CLARO.has(casa) ? CONTORNO :"
     );
