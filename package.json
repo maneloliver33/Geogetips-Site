@@ -24,7 +24,8 @@
     "checar:norma": "node scripts/checar-norma.mjs",
     "checar:notfound": "node scripts/checar-notfound.mjs",
     "checar:numeros": "node scripts/checar-numeros.mjs",
-    "checar:casas": "vitest run --config vitest.ao-vivo.mts",
+    "checar:casas": "vitest run --config vitest.ao-vivo.mts scripts/casas-ao-vivo.ts",
+    "checar:mercados": "vitest run --config vitest.ao-vivo.mts scripts/mercados-ao-vivo.ts",
     "otimizar:logos": "node scripts/otimizar-logos.mjs",
     "gerar:favicon": "node scripts/gerar-favicon.mjs"
   },
