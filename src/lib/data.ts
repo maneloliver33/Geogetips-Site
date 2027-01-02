@@ -13,11 +13,10 @@ import type { BetItem } from "./types";
  * o trabalho deste arquivo**. O site é lido em inglês e o mercado sai "Over 2.5
  * Gols" porque é assim que a célula chega.
  *
- * A decisão do dono, de 19/12/2026, é consertar na origem: o OddLogger passa a
- * escrever o mercado em inglês, e nenhuma linha de `src/` muda por causa disso.
- * As outras duas saídas caíram por medição — traduzir na exibição precisaria de
- * um mapa de vocabulário aberto (1213 textos distintos em 1340 apostas, a mesma
- * aposta escrita de formas diferentes), e o que não casasse sairia cru.
+ * A decisão do dono, de **02/01/2027**, é que **fica assim**: o mercado segue em
+ * português na planilha e na tela, e nenhuma linha de `src/` muda por causa
+ * disso. Ela substitui a de 19/12/2026, que mandava consertar na origem. As
+ * três saídas e por que duas caíram, em `src/texto/GLOSSARIO.md`.
  *
  * Então aqui **não se traduz mercado**. Um mock mais inglês do que a produção
  * seria uma demonstração que mente, e a suíte de tela passaria a fotografar uma

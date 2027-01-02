@@ -48,7 +48,10 @@ import { ROTA } from "./rotas";
  *
  * ## O que esta trava não cobre
  *
- * O mercado de cada aposta, que é a #229 e espera o parser do bot.
+ * O mercado de cada aposta. A #229 decidiu em 02/01/2027 que ele **fica em
+ * português**, de propósito, e por isso esta varredura não pode alargar-se até
+ * lá: alargada, ficaria vermelha contra a tela que está certa. O porquê está em
+ * `src/texto/GLOSSARIO.md`.
  */
 
 /** Os doze capitalizados de `lib/constants.ts`, que nomeiam as abas. */
