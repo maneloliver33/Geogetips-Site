@@ -44,8 +44,8 @@ interface Casa {
    * mesma cor movida em luminosidade quando não separa — matiz e saturação
    * ficam, que é o que mantém a pílula reconhecível. O chão é 4,5:1 contra o
    * ponto da logo que se lê melhor, e quem o cobra é `npm run checar:contraste`,
-   * que o CI roda: mede as 136 artes das 135 casas e reprova abaixo do chão
-   * (#558) — são 136 e não 135 porque a Cloudbet tem duas. Antes
+   * que o CI roda: mede as 137 artes das 136 casas e reprova abaixo do chão
+   * (#558) — são 137 e não 136 porque a Cloudbet tem duas. Antes
    * dele o número era prosa no comentário de algumas casas, e nove delas
    * estavam abaixo da promessa sem nada acusar.
    *
@@ -96,8 +96,8 @@ interface Casa {
    * jogo: a pílula passa de 82,75 para 62,75, medido no feed a 375px.
    *
    * Os 44 são o `LARGURA_MIN_LOGO`, e vale dizer que isso é o PISO da faixa e
-   * não o tamanho comum: rodando `caixaDaLogo` sobre os 135 `logoRatio`, 31
-   * casas ficam nos 44 e 70 ficam nos 64, que é a moda e a mediana. A pílula
+   * não o tamanho comum: rodando `caixaDaLogo` sobre os 136 `logoRatio`, 31
+   * casas ficam nos 44 e 71 ficam nos 64, que é a moda e a mediana. A pílula
    * da Cloudbet passa a medir como as outras de caixa 44 — no mock, 99play e
    * Esportes da Sorte dão os mesmos 62,75 — e não como a maioria.
    *
@@ -124,7 +124,7 @@ interface Casa {
 /**
  * Registro das casas usadas pelo grupo.
  *
- * São 135 entradas, e **todas têm logo** desde 21/12/2026: as treze que tinham
+ * São 136 entradas, e **todas têm logo** desde 21/12/2026: as treze que tinham
  * entrado por monograma receberam a arte que o dono do projeto enviou, e a
  * Superboom entrou com ela. "Casas cadastradas" e "casas com arte" voltaram a
  * ser o mesmo número.
@@ -1322,6 +1322,24 @@ const CASAS: Casa[] = [
     logoRatio: 138.2 / 35,
   },
   {
+    nome: "Overtime",
+    // A arte traz plano azul-escuro próprio, como a Bota Ficha e a Copa Win: o
+    // `bg` é a cor desse plano, senão o letreiro vira adesivo colado sobre
+    // outra cor. Aqui o plano não é só enquadramento — o branco do letreiro
+    // está suavizado CONTRA ele, então em fundo de outra cor cada letra ganha
+    // orla azul.
+    //
+    // O arquivo veio com mais de metade da altura em plano vazio: 20px de
+    // margem em cima e 19 embaixo, em 71. Isso não é espaço em volta da logo,
+    // é a logo menor dentro da mesma caixa — sem recortar, o letreiro
+    // desenharia a menos de 7px de altura. Recortado até à tinta fica 215 × 32
+    // e desenha à altura cheia.
+    bg: "#070B1E",
+    fg: "#FFFFFF",
+    logo: "overtime.webp",
+    logoRatio: 215 / 32,
+  },
+  {
     nome: "Pagol",
     // Verde-água sobre verde-água: sumia inteira. Escurecido, aparece.
     bg: "#074B37",
@@ -1707,7 +1725,7 @@ const CONTORNO = "ring-1 ring-[var(--border-strong)]";
  *
  * O espelho do problema que o `BASE` descreve. O `bg` do registro escurece até
  * a arte passar de 4,5:1, mas marca de identidade branca não tem para onde
- * escurecer: nove das 135 ficam abaixo de 1,3:1 contra o cartão — quatro delas
+ * escurecer: nove das 136 ficam abaixo de 1,3:1 contra o cartão — quatro delas
  * em `#FFFFFF` exato, que sobre cartão branco dá 1,00, identidade e não
  * aproximação. O que separava a pílula do cartão era só o `shadow-sm`, uma
  * sombra de 5% a 1px: não é invisibilidade total, mas não desenha forma.
@@ -1758,13 +1776,13 @@ const LARGURA_MAX_LOGO = 64;
  * `ALTURA_MIN_LOGO`. Para a Cloudbet isso é 121px de largura — quase o dobro
  * dos 64px.
  *
- * Rodando `caixaDaLogo` sobre os 135 `logoRatio` do registro: **17 casas** têm
+ * Rodando `caixaDaLogo` sobre os 136 `logoRatio` do registro: **18 casas** têm
  * caixa larga diferente da estreita, e dessas **12 estavam abaixo do piso** —
  * Cloudbet (+57px de largura), Aposta Ganha e Bravo (+47), Viva (+35),
  * Esportiva (+34), Campeon (+20), Donos (+16), Match (+13), Fullt (+11),
- * Thunderpick (+9), Gorillas (+6) e Luck Volt (+4). As outras **cinco** já
- * estavam nos 10px e ganham de 1 a 3px: Betboo, EVip, Band, Buffalos e
- * Meridian. Para as 118 restantes a caixa larga é igual à estreita, e a pílula
+ * Thunderpick (+9), Gorillas (+6) e Luck Volt (+4). As outras **seis** já
+ * estavam nos 10px e ganham de 1 a 3px: Betboo e Overtime (+3), Band,
+ * Buffalos e EVip (+2) e Meridian (+1). Para as 118 restantes a caixa larga é igual à estreita, e a pílula
  * desenha igual dos dois lados do degrau.
  *
  * ## O degrau é `sm:`, e a conta que o escolhe
@@ -1969,7 +1987,7 @@ export function BookieBadge({ bookie = "", className = "", idioma }: BookieBadge
               />
             </picture>
           ) : (
-            /* biome-ignore lint/performance/noImgElement: são 136 arquivos de arte para 135 casas, já no tamanho final e já com loading lazy e decoding async. 118 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 18 são WebP de 52 a 148px de altura, e a mais baixa delas ainda é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */
+            /* biome-ignore lint/performance/noImgElement: são 137 arquivos de arte para 136 casas, já no tamanho final e já com loading lazy e decoding async. 118 são SVG, que o next/image não otimiza sem `dangerouslyAllowSVG`; as outras 19 são WebP de 32 a 148px de altura, e a mais baixa delas ainda é mais do que o triplo do que a pílula desenha — otimizá-las não tiraria byte nenhum e poria um servidor de imagem no caminho. */
             <img
               src={`/casas/${casa.logo}`}
               alt=""

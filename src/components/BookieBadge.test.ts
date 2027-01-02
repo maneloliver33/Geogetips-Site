@@ -8,6 +8,7 @@ import {
   TETO_DO_CONTORNO,
 } from "@/lib/contraste";
 import { chaveDeCasa } from "@/lib/texto";
+import { medidaWebp } from "../../scripts/medida-webp";
 import { corpoDoRegistro, semComentario } from "../../scripts/sem-comentario.mjs";
 import { APOSTAS_MEDIDAS, CASAS_EM_USO, SEM_PILULA_ACEITAS } from "./casas-em-uso";
 
@@ -138,33 +139,10 @@ function viewBoxDe(arquivo: string): [number, number] | null {
   return [partes[2], partes[3]];
 }
 
-/**
- * Largura e altura do bloco de uma WebP, lidas do cabeçalho.
- *
- * As dezassete WebP do registro são todas VP8X, que é o que o encoder produz
- * quando a arte tem canal alfa — e todas têm. O VP8X guarda a medida do bloco
- * em dois inteiros de 24 bits little-endian, menos um, nos bytes 24 a 29.
- *
- * Lê-se o cabeçalho em vez de se chamar um decodificador de propósito: é a
- * mesma escolha do resto deste arquivo, que lê o registro como texto. O risco
- * de ler à mão é a forma mudar e a conta passar a devolver lixo calado — por
- * isso devolve `null` para qualquer coisa que não seja RIFF/WEBP/VP8X, e quem
- * chama trata `null` como reprovação, nunca como "não se aplica".
- */
-function medidaWebp(arquivo: string): [number, number] | null {
-  const b = readFileSync(join(PASTA, arquivo));
-  if (b.length < 30) return null;
-  if (b.toString("ascii", 0, 4) !== "RIFF") return null;
-  if (b.toString("ascii", 8, 12) !== "WEBP") return null;
-  if (b.toString("ascii", 12, 16) !== "VP8X") return null;
-  const lerTres = (i: number) => b[i] + (b[i + 1] << 8) + (b[i + 2] << 16);
-  return [lerTres(24) + 1, lerTres(27) + 1];
-}
-
 /** A medida do arquivo, venha ele em vetor ou em bitmap. */
 function medidaDe(arquivo: string): [number, number] | null {
   if (arquivo.endsWith(".svg")) return viewBoxDe(arquivo);
-  if (arquivo.endsWith(".webp")) return medidaWebp(arquivo);
+  if (arquivo.endsWith(".webp")) return medidaWebp(readFileSync(join(PASTA, arquivo)));
   return null;
 }
 
@@ -240,15 +218,16 @@ describe("o registro de casas e os arquivos em public/casas", () => {
     // impedimento: é bitmap porque é o que a casa publica.
     //
     // A décima sexta e a décima sétima são a Bullsw e a Bota Ficha (#656), e a
-    // décima oitava é a Girobet (#675). Nelas a busca por vetor não foi feita:
-    // o formato é o que o dono do projeto enviou. O número continua a reprovar
+    // décima oitava e a décima nona são a Girobet (#675) e a Overtime (#678).
+    // Nelas a busca por vetor não foi feita: o formato é o que o dono do
+    // projeto enviou. O número continua a reprovar
     // na mesma, que é o que esta trava faz — ela cobra que alguém olhe, não que
     // a resposta seja a mesma.
     //
     // O número saiu do NOME deste teste de propósito: já esteve "catorze" e
     // esteve "quinze", e o nome é o único sítio onde o errar não reprova.
     const bitmaps = noDisco.filter((a) => a.endsWith(".webp")).sort();
-    expect(bitmaps.length, "mudou o número de logos em bitmap").toBe(18);
+    expect(bitmaps.length, "mudou o número de logos em bitmap").toBe(19);
     // Um a mais do que as casas com vetor, desde a #617: a arte compacta da
     // Cloudbet é um arquivo a mais na pasta, recortado do mesmo vetor. Arte
     // compacta é sempre vetor — sai de um recorte de `viewBox`, e recortar
@@ -258,7 +237,7 @@ describe("o registro de casas e os arquivos em public/casas", () => {
   });
 
   it("a proporção declarada é a do próprio arquivo", () => {
-    // Sem tolerância, e de propósito: medi as 136 artes e **todas** batem
+    // Sem tolerância, e de propósito: medi as 137 artes e **todas** batem
     // exatamente.
     // `logoRatio: 300 / 120` é a medida do arquivo transcrita à mão, não uma
     // medição independente — então qualquer diferença é erro de transcrição, e
@@ -623,7 +602,7 @@ describe("a pílula de monograma, para casa sem arquivo de logo (#553)", () => {
 /**
  * Quem leva contorno no tema claro, e por que o teto cai onde cai (#568).
  *
- * O espelho da #566. Lá o problema era no escuro, e são 58 das 135 abaixo de
+ * O espelho da #566. Lá o problema era no escuro, e são 59 das 136 abaixo de
  * 1,3:1 contra o cartão — tantas que o contorno virou incondicional. Aqui são
  * nove, porque marca de identidade branca não tem para onde escurecer: o `bg`
  * do registro escurece até a arte passar de 4,5:1, e quatro casas param em
@@ -723,7 +702,7 @@ describe("o contorno da pílula no tema claro (#568)", () => {
 
   it("no escuro o mesmo teto pega a maior parte do registro, e por isso lá é incondicional", () => {
     // Sustenta a assimetria que `contraste.ts` documenta: no claro o contorno é
-    // exceção (9 de 135) e no escuro é o caso comum. Com os dois números medidos,
+    // exceção (9 de 136) e no escuro é o caso comum. Com os dois números medidos,
     // "o escuro é incondicional" para de ser gosto e passa a ser conta.
     const cartaoEscuro = tokenDoTema("bg-card", "escuro");
     const abaixoNoEscuro = entradas.filter(
