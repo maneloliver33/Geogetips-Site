@@ -8,6 +8,7 @@ import {
   TETO_DO_CONTORNO,
 } from "@/lib/contraste";
 import { chaveDeCasa } from "@/lib/texto";
+import { medidaWebp } from "../../scripts/medida-webp";
 import { corpoDoRegistro, semComentario } from "../../scripts/sem-comentario.mjs";
 import { APOSTAS_MEDIDAS, CASAS_EM_USO, SEM_PILULA_ACEITAS } from "./casas-em-uso";
 
@@ -138,33 +139,10 @@ function viewBoxDe(arquivo: string): [number, number] | null {
   return [partes[2], partes[3]];
 }
 
-/**
- * Largura e altura do bloco de uma WebP, lidas do cabeçalho.
- *
- * As dezassete WebP do registro são todas VP8X, que é o que o encoder produz
- * quando a arte tem canal alfa — e todas têm. O VP8X guarda a medida do bloco
- * em dois inteiros de 24 bits little-endian, menos um, nos bytes 24 a 29.
- *
- * Lê-se o cabeçalho em vez de se chamar um decodificador de propósito: é a
- * mesma escolha do resto deste arquivo, que lê o registro como texto. O risco
- * de ler à mão é a forma mudar e a conta passar a devolver lixo calado — por
- * isso devolve `null` para qualquer coisa que não seja RIFF/WEBP/VP8X, e quem
- * chama trata `null` como reprovação, nunca como "não se aplica".
- */
-function medidaWebp(arquivo: string): [number, number] | null {
-  const b = readFileSync(join(PASTA, arquivo));
-  if (b.length < 30) return null;
-  if (b.toString("ascii", 0, 4) !== "RIFF") return null;
-  if (b.toString("ascii", 8, 12) !== "WEBP") return null;
-  if (b.toString("ascii", 12, 16) !== "VP8X") return null;
-  const lerTres = (i: number) => b[i] + (b[i + 1] << 8) + (b[i + 2] << 16);
-  return [lerTres(24) + 1, lerTres(27) + 1];
-}
-
 /** A medida do arquivo, venha ele em vetor ou em bitmap. */
 function medidaDe(arquivo: string): [number, number] | null {
   if (arquivo.endsWith(".svg")) return viewBoxDe(arquivo);
-  if (arquivo.endsWith(".webp")) return medidaWebp(arquivo);
+  if (arquivo.endsWith(".webp")) return medidaWebp(readFileSync(join(PASTA, arquivo)));
   return null;
 }
 
