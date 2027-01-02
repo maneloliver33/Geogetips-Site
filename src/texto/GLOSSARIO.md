@@ -365,19 +365,48 @@ A #226 tirou da camada de dados o texto que o **código inventava**. O mercado
 planilha**, como o nome da casa de apostas, e chega à tela crua porque a coluna
 `TIP` da produção está em português.
 
-Decidido pelo dono em 19/12/2026, das três saídas da issue: **o OddLogger passa
-a escrever o mercado em inglês**, e nenhuma linha de `src/` muda por causa disso.
-As outras duas caíram por medição, na API ao vivo, sobre 1340 apostas:
+Decidido pelo dono em **02/01/2027**, das três saídas da issue: **fica assim** —
+o mercado segue em português, na planilha e na tela, e nenhuma linha de `src/`
+muda por causa disso. Esta decisão **substitui a de 19/12/2026**, que escolhia
+consertar na origem.
 
-- **traduzir na exibição** precisaria de um mapa de vocabulário aberto. São 1213
-  textos distintos, e a mesma aposta chega escrita de várias formas — 328 linhas
-  com vírgula decimal contra 241 com ponto, `assistências` com acento em 116 e
-  sem acento em 42, e "ambos os times marcarem" em onze grafias. O que não
-  casasse sairia cru, e o site ficaria bilíngue de um jeito imprevisível;
-- **deixar como está** mantinha o visitante inglês a ler português numa tela que
-  já não tem outra palavra portuguesa.
+**Traduzir na exibição** caiu em 19/12/2026, por medição na API ao vivo sobre
+1340 apostas: precisaria de um mapa de vocabulário aberto. São 1213 textos
+distintos, e a mesma aposta chega escrita de várias formas — 328 linhas com
+vírgula decimal contra 241 com ponto, `assistências` com acento em 116 e sem
+acento em 42, e "ambos os times marcarem" em onze grafias. O que não casasse
+sairia cru, e o site ficaria bilíngue de um jeito imprevisível.
 
-Enquanto a planilha não vira, **o mock continua português**: espelhar a planilha
+**O OddLogger escrever o mercado em inglês** caiu em 02/01/2027, por duas
+razões que a medição acima já continha e que não se tinham lido assim:
+
+- o texto que o bot escreveria sai de `bets.description`, que é prosa digitada à
+  mão pelos adms no canal. As onze grafias de "ambos os times marcarem" nascem
+  ali. Pedir ao bot que traduza é pedir-lhe o mesmo mapa de vocabulário aberto
+  que derrubou a saída anterior — só que do outro lado da fronteira do
+  repositório, onde nenhuma trava daqui alcança. A única versão desta saída que
+  funcionaria é operacional, e não de código: os adms passarem a escrever em
+  inglês;
+- e o erro passaria a ficar **na planilha**, que é o registro. Tradução errada
+  na exibição é defeito de tela, e conserta-se sem tocar no dado; tradução
+  errada na origem é dado errado.
+
+**Fica como está** custa o visitante inglês ler português numa coluna. É uma
+coluna só: `CASA` e `ADM` são nome próprio, `PARTIDA` é nome de time,
+`RESULTADO` é vocabulário fechado da planilha, e `ESPORTE` **já é traduzido pelo
+site** — `chaveDoEsporte` leva a célula a uma chave e `rotuloDoEsporte` escreve
+o rótulo, então "Futebol" na planilha sai "Football" na tela. Sobra a `TIP`, e
+nela a maior parte do texto já é jargão inglês: `Over`, `Under`, `ML`, `BTTS`,
+`Sets`, mais nome de jogador e número.
+
+O que **não** sustenta esta decisão é o tradutor do navegador. A página declara
+`lang="en"` (`src/app/layout.tsx`), e é pela língua declarada que o navegador
+decide oferecer a tradução — numa página que se diz inglesa a oferta
+provavelmente nem aparece, e quem chega pelo canal abre o link no navegador
+interno do Telegram, do YouTube ou do Instagram, onde ela aparece menos ainda.
+A decisão é "o mercado fica em português e visível", não "o navegador resolve".
+
+Como a planilha não vira, **o mock continua português**: espelhar a planilha
 é o trabalho dele, e um mock mais inglês do que a produção seria uma
 demonstração que mente. Por isso esta decisão não alarga a marca portuguesa da
 varredura de língua da suíte: alargá-la agora deixaria vermelha a tela que está
@@ -392,8 +421,11 @@ elas nunca chegam lá. Agora o rótulo delas sai do próprio `id`, e
 idioma: **todo campo de texto da demonstração é ou um valor que o espelho
 também escreve, ou um rótulo montado a partir do `id`**.
 
-A issue fica aberta até a planilha de fato mudar, porque o critério dela é o
-que o visitante lê, e não o que o bot escreve.
+A issue fecha aqui. O critério dela era o que o visitante lê, e o que ele lê
+está decidido: português na `TIP`, inglês em todo o resto da linha. O que fica
+aberto é outra coisa — os números desta seção foram medidos uma vez e ninguém
+os refaz, o que a #671 resolve com um comando à parte, na forma do
+`npm run checar:casas`.
 
 ---
 
