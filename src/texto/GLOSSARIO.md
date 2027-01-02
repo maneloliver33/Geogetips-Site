@@ -422,10 +422,14 @@ idioma: **todo campo de texto da demonstração é ou um valor que o espelho
 também escreve, ou um rótulo montado a partir do `id`**.
 
 A issue fecha aqui. O critério dela era o que o visitante lê, e o que ele lê
-está decidido: português na `TIP`, inglês em todo o resto da linha. O que fica
-aberto é outra coisa — os números desta seção foram medidos uma vez e ninguém
-os refaz, o que a #671 resolve com um comando à parte, na forma do
-`npm run checar:casas`.
+está decidido: português na `TIP`, inglês em todo o resto da linha.
+
+Os números acima são de **19/12/2026** e refazem-se com `npm run checar:mercados`
+(#671), que lê a planilha no ar como o `checar:casas` faz com as casas. Ele
+conta também o que aquela medição não contou: **termos**, e não linhas. Linha
+distinta conta nome de jogador e número, que nenhum mapa de tradução traduziria
+— a conta que diria se o mapa é viável é a de termos, e ela nunca tinha sido
+feita. Se um dia ela mudar muito, esta decisão merece ser relida.
 
 ---
 
