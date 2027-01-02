@@ -228,6 +228,49 @@ export type LeituraPublica =
   | ({ ok: true } & AbaPublica)
   | { ok: false; motivo: MotivoDeFalha; detalhe?: string };
 
+/** Quantos elos da cadeia de causas entram na frase, para ela nao crescer sem fim. */
+const ELOS_DA_CAUSA = 4;
+
+/**
+ * A frase que nomeia um erro de rede, com a causa e nao so o embrulho.
+ *
+ * `fetch failed` nao e o erro: e a mensagem generica que o `fetch` do Node poe
+ * por cima de qualquer falha de conexao. O erro esta em `cause`, e as vezes
+ * numa cadeia — e era ele que este arquivo deitava fora (#683).
+ *
+ * A diferenca e pratica. `ENOTFOUND` e DNS; `ECONNRESET` e o outro lado a
+ * derrubar; `UND_ERR_CONNECT_TIMEOUT` e nao ter chegado a ligar; certificado e
+ * outra coisa ainda. Cada uma leva a um conserto diferente, e sem o nome nao
+ * ha como escolher — o que custou duas leituras erradas da mesma falha.
+ *
+ * `AggregateError` entra porque e o que o Node monta quando tentou varios
+ * enderecos do mesmo host e todos falharam: a mensagem de fora e vazia, e o
+ * que interessa esta em `errors`.
+ *
+ * O teto de elos e o `vistos` nao sao zelo: cadeia de causas pode ser circular,
+ * e uma frase de log que nao termina derruba o que a escreve.
+ */
+export function detalheDoErro(erro: unknown, elos = ELOS_DA_CAUSA): string {
+  const partes: string[] = [];
+  const vistos = new Set<unknown>();
+  let atual: unknown = erro;
+
+  while (atual instanceof Error && partes.length < elos && !vistos.has(atual)) {
+    vistos.add(atual);
+    const codigo = (atual as { code?: unknown }).code;
+    const dentro =
+      atual instanceof AggregateError
+        ? [...new Set(atual.errors.map((e: unknown) => detalheDoErro(e, 1)))].join(", ")
+        : "";
+    const texto = [atual.message, dentro].filter(Boolean).join(": ");
+    partes.push(typeof codigo === "string" ? `${texto} [${codigo}]` : texto);
+    atual = atual.cause;
+  }
+
+  if (partes.length === 0) return String(erro);
+  return partes.join(" <- ");
+}
+
 /**
  * Lê uma aba pública e, quando não dá certo, diz por quê.
  *
@@ -257,8 +300,7 @@ export async function lerAbaPublica(
       next: { revalidate: 60 },
     });
   } catch (erro) {
-    const detalhe = erro instanceof Error ? erro.message : String(erro);
-    return { ok: false, motivo: "falhou", detalhe };
+    return { ok: false, motivo: "falhou", detalhe: detalheDoErro(erro) };
   }
 
   if (!res.ok) {
