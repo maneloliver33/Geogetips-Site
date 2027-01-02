@@ -40,13 +40,20 @@ import { CASAS_EM_USO, MEDIDO_EM } from "@/components/casas-em-uso";
 import { ABA_TODOS } from "@/lib/constants";
 import { getBetsFromTab } from "@/lib/sheets";
 import { chaveDeCasa } from "@/lib/texto";
+import { corpoDoRegistro } from "./sem-comentario.mjs";
 
-/** As grafias que o registro reivindica: nome e alias, lado a lado. */
+/**
+ * As grafias que o registro reivindica: nome e alias, lado a lado.
+ *
+ * O recorte vem de `sem-comentario.mjs` desde a #670. Antes dela esta função
+ * fatiava o texto cru, e um `nome: "` escrito em comentário entrava na lista
+ * como se fosse casa — então o comando diria que a planilha tem pílula para uma
+ * casa que o registro nunca declarou.
+ */
 function grafiasDoRegistro(): string[] {
-  const fonte = readFileSync(join("src", "components", "BookieBadge.tsx"), "utf8");
-  const abre = fonte.indexOf("const CASAS: Casa[] = [");
-  const corpo = fonte.slice(abre, fonte.indexOf("\n];", abre));
-  return corpo
+  return corpoDoRegistro(
+    readFileSync(join("src", "components", "BookieBadge.tsx"), "utf8")
+  )
     .split("\n  {")
     .slice(1)
     .flatMap((bloco) => {
