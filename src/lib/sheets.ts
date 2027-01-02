@@ -474,10 +474,28 @@ export async function descobrirAbas(
  *
  * A varredura dispara `LOTE_DE_SONDAGEM` requisições em paralelo, que é
  * justamente a forma que mais provoca resposta 429 do gviz — falha isolada não
- * é rara aqui. Uma segunda tentativa absorve a oscilação; o que sobrevive a
- * duas é condição persistente, e aí merece virar erro.
+ * é rara aqui.
+ *
+ * Eram duas, e duas **coladas** (#681): o laço chamava o leitor outra vez no
+ * mesmo instante. Para `HTTP 429` isso já era pouco, e para `fetch failed` —
+ * erro de conexão, antes de haver resposta — não era nada: a segunda tentativa
+ * encontrava a mesma dúzia de handshakes em curso que derrubou a primeira. Na
+ * prática era uma tentativa só, e um tropeço em qualquer das ~14 sondagens
+ * matava a corrida inteira.
+ *
+ * O que consertou não foi o número, foi a **espera** entre elas. O número
+ * acompanhou porque espaçar duas tentativas cobre menos tempo do que espaçar
+ * quatro, e o custo só aparece em sondagem que vai falhar de qualquer forma.
  */
-const TENTATIVAS_DE_SONDAGEM = 2;
+const TENTATIVAS_DE_SONDAGEM = 4;
+
+/**
+ * Espera antes de repetir, que dobra a cada tentativa: 250ms, 500ms, 1s.
+ *
+ * Uma sondagem condenada gasta 1,75s a mais antes de lançar, e as do lote
+ * esperam em paralelo, não em fila. A que dá certo à segunda gasta 250ms.
+ */
+const ESPERA_DA_SONDAGEM_MS = 250;
 
 // A frase por causa saiu daqui na #176: quem a monta é `src/texto/avisos.ts`,
 // a partir da `CausaDeFalha` que `causaDaLeitura` devolve. Este arquivo passou
@@ -503,8 +521,12 @@ function mensagemDeCabecalho(tab: string): string {
 }
 
 /**
- * O núcleo da sondagem, sem rede: recebe o leitor por parâmetro, como
- * `descobrirAbas` recebe a sondagem, para poder ser testado.
+ * O núcleo da sondagem, sem rede: recebe o leitor **e a espera** por parâmetro,
+ * como `descobrirAbas` recebe a sondagem, para poder ser testado.
+ *
+ * A espera entra por parâmetro pelo mesmo motivo que o leitor: sem isso, a
+ * prova da #681 teria de dormir de verdade para medir o que mudou, ou teria de
+ * presumir que a espera aconteceu.
  *
  * Só devolve `false` quando tem resposta definitiva de que a aba não existe.
  * Falha de leitura **lança**, e é de propósito: se virasse `false`, a varredura
@@ -514,11 +536,16 @@ function mensagemDeCabecalho(tab: string): string {
  */
 export async function sondarAba(
   aba: string,
-  ler: () => Promise<LeituraPublica>
+  ler: () => Promise<LeituraPublica>,
+  esperar: (ms: number) => Promise<void> = (ms) =>
+    new Promise((pronto) => setTimeout(pronto, ms))
 ): Promise<boolean> {
   let ultima: { motivo: MotivoDeFalha; detalhe?: string } | undefined;
 
   for (let tentativa = 0; tentativa < TENTATIVAS_DE_SONDAGEM; tentativa++) {
+    // Antes de repetir, e nunca antes da primeira nem depois da última: o laço
+    // sai a seguir ao `ler` final, então aqui só se espera para tentar de novo.
+    if (tentativa > 0) await esperar(ESPERA_DA_SONDAGEM_MS * 2 ** (tentativa - 1));
     const r = await ler();
 
     if (r.ok) return r.linhas.length > 0;

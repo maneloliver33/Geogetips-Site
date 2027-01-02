@@ -238,6 +238,20 @@ describe("sondarAba", () => {
     return ler;
   }
 
+  /**
+   * Espera falsa que anota o que lhe pediram e devolve na hora.
+   *
+   * Sem ela a prova teria de dormir 1,75s por sondagem condenada — e, pior,
+   * teria de presumir que a espera aconteceu em vez de a medir (#681).
+   */
+  function espera() {
+    const ms: number[] = [];
+    const esperar = async (quanto: number) => {
+      ms.push(quanto);
+    };
+    return { esperar, ms };
+  }
+
   const COM_LINHA: LeituraPublica = {
     ok: true,
     aba: "Setembro26",
@@ -260,8 +274,46 @@ describe("sondarAba", () => {
 
   it("engole a oscilação: falha seguida de sucesso não vira erro", async () => {
     const ler = leitor({ ok: false, motivo: "falhou", detalhe: "HTTP 429" }, COM_LINHA);
-    expect(await sondarAba("Setembro26", ler)).toBe(true);
+    const { esperar, ms } = espera();
+    expect(await sondarAba("Setembro26", ler, esperar)).toBe(true);
     expect(ler).toHaveBeenCalledTimes(2);
+    // E esperou antes de repetir. Era aqui que estava o defeito da #681: as
+    // duas chamadas saíam no mesmo instante, e `fetch failed` não passa por
+    // isso — a segunda encontra a mesma conexão derrubada que matou a primeira.
+    expect(ms).toEqual([250]);
+  });
+
+  it("espaça as tentativas, dobrando a espera a cada uma", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const ler = leitor({ ok: false, motivo: "falhou", detalhe: "fetch failed" });
+    const { esperar, ms } = espera();
+    await expect(sondarAba("Novembro26", ler, esperar)).rejects.toThrow(FalhaDeLeitura);
+    expect(ler).toHaveBeenCalledTimes(4);
+    // Três esperas para quatro tentativas: não se espera antes da primeira nem
+    // depois da última, que é quando já se desistiu.
+    expect(ms).toEqual([250, 500, 1000]);
+  });
+
+  it("não espera quando a resposta é definitiva", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // As duas saídas curtas. Sem esta prova, espaçar tentativas poria 1,75s de
+    // espera em cada aba de uma planilha não compartilhada — dezenas de
+    // segundos para dizer o que se sabia à primeira.
+    const outroMes = espera();
+    await sondarAba(
+      "Novembro26",
+      leitor({ ok: false, motivo: "outro-mes" }),
+      outroMes.esperar
+    );
+    expect(outroMes.ms).toEqual([]);
+
+    const naoPublica = espera();
+    await sondarAba(
+      "Setembro26",
+      leitor({ ok: false, motivo: "nao-publica" }),
+      naoPublica.esperar
+    ).catch(() => {});
+    expect(naoPublica.ms).toEqual([]);
   });
 
   it("lança quando a falha sobrevive às tentativas, sem citar compartilhamento", async () => {
@@ -274,10 +326,12 @@ describe("sondarAba", () => {
     // `instavel`, e não `indisponivel`: certificado não diz nada sobre a
     // planilha estar compartilhada. Acusar compartilhamento aqui foi o defeito
     // de 01/10/2026 — mandar reconferir permissão que está correta.
-    const erro = await sondarAba("Setembro26", ler).catch((e: unknown) => e);
+    const erro = await sondarAba("Setembro26", ler, async () => {}).catch(
+      (e: unknown) => e
+    );
     expect(erro).toBeInstanceOf(FalhaDeLeitura);
     expect((erro as FalhaDeLeitura).causa).toEqual({ causa: "instavel" });
-    expect(ler).toHaveBeenCalledTimes(2);
+    expect(ler).toHaveBeenCalledTimes(4);
   });
 
   it("põe a causa real no log do servidor, não na tela", async () => {
@@ -287,7 +341,7 @@ describe("sondarAba", () => {
       motivo: "falhou",
       detalhe: "unable to verify the first certificate",
     });
-    await expect(sondarAba("Setembro26", ler)).rejects.toThrow();
+    await expect(sondarAba("Setembro26", ler, async () => {})).rejects.toThrow();
     expect(log.mock.calls[0][0]).toContain("unable to verify the first certificate");
   });
 
