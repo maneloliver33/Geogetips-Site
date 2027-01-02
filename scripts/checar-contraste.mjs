@@ -80,6 +80,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
+import { corpoDoRegistro } from "./sem-comentario.mjs";
 
 const REGISTRO = "src/components/BookieBadge.tsx";
 const PASTA = "public/casas";
@@ -216,17 +217,21 @@ function medirTinta(grupos, bg) {
 }
 
 /**
- * Lê o registro como TEXTO, que é o que as outras travas deste registro fazem.
+ * Lê o registro como TEXTO, que é o que as três leituras dele fazem.
  *
  * `BookieBadge.tsx` é `.tsx` e o `tsconfig` tem `jsx: "preserve"`, então nada
  * em Node o importa. E `CASAS` não é exportado. Ler o texto é o caminho que
  * existe, não uma preferência.
+ *
+ * O recorte vem de `scripts/sem-comentario.mjs`, e não daqui, desde a #670.
+ * Até lá esta função fatiava o texto cru e casava `nome: "` sobre ele, então um
+ * comentário com essa forma era lido como declaração de casa — e aqui isso
+ * reprovaria a `main` por uma frase, porque esta é trava de CI. O defeito é o
+ * da #657, que tinha consertado só as leituras de dentro da suíte.
  */
 function lerRegistro() {
-  const fonte = readFileSync(REGISTRO, "utf8");
-  const abre = fonte.indexOf("const CASAS: Casa[] = [");
-  if (abre < 0) throw new Error(`não achei "const CASAS" em ${REGISTRO}`);
-  const corpo = fonte.slice(abre, fonte.indexOf("\n];", abre));
+  const corpo = corpoDoRegistro(readFileSync(REGISTRO, "utf8"));
+  if (!corpo) throw new Error(`não achei "const CASAS" em ${REGISTRO}`);
 
   return corpo
     .split(/\n {2}\{/)
