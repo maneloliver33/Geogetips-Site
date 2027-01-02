@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { causaDaLeitura } from "./falhaDeLeitura";
-import { formatoDaColunaData, lerAbaPublica, pertenceAoMes } from "./planilhaPublica";
+import {
+  detalheDoErro,
+  formatoDaColunaData,
+  lerAbaPublica,
+  pertenceAoMes,
+} from "./planilhaPublica";
 
 /**
  * A leitura pública não erra em aba inexistente: o gviz devolve a primeira aba
@@ -257,6 +262,23 @@ describe("lerAbaPublica", () => {
     });
   });
 
+  it("a causa do erro de rede chega ao detalhe, e não só o embrulho", async () => {
+    // A ligação entre o formatador e quem o chama. Sem esta prova, trocar o
+    // `detalheDoErro` do `catch` de volta por `erro.message` passaria verde:
+    // as provas do formatador o chamam diretamente (#683).
+    comResposta(
+      new TypeError("fetch failed", {
+        cause: Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" }),
+      })
+    );
+    const r = await lerAbaPublica(PLANILHA, "Julho26");
+    expect(r).toEqual({
+      ok: false,
+      motivo: "falhou",
+      detalhe: "fetch failed <- read ECONNRESET [ECONNRESET]",
+    });
+  });
+
   it("não confunde falha de rede com aba inexistente", async () => {
     // A distinção que o `catch { return false }` apagava.
     comResposta(new Error("getaddrinfo ENOTFOUND"));
@@ -446,5 +468,68 @@ describe("a leitura pública acusa a data trocada pelo nome dela", () => {
     // ela NÃO pode virar é mes-ausente, que diria que a planilha não tem o mês.
     expect(causaDaLeitura("data-trocada", "Setembro26")).toEqual({ causa: "cabecalho" });
     expect(causaDaLeitura("data-trocada", "Setembro26").causa).not.toBe("mes-ausente");
+  });
+});
+
+describe("detalheDoErro", () => {
+  /** Erro com `code`, como o Node os monta. */
+  function comCodigo(mensagem: string, code: string) {
+    return Object.assign(new Error(mensagem), { code });
+  }
+
+  it("devolve a mensagem quando não há causa", () => {
+    expect(detalheDoErro(new Error("deu ruim"))).toBe("deu ruim");
+  });
+
+  it("traz a causa, que é onde o erro de rede mora", () => {
+    // A forma exata que o `fetch` do Node monta: o embrulho não diz nada, e o
+    // que interessa está um nível abaixo. Era isto que se perdia (#683).
+    const erro = new TypeError("fetch failed", {
+      cause: comCodigo("getaddrinfo ENOTFOUND docs.google.com", "ENOTFOUND"),
+    });
+    expect(detalheDoErro(erro)).toBe(
+      "fetch failed <- getaddrinfo ENOTFOUND docs.google.com [ENOTFOUND]"
+    );
+  });
+
+  it("abre o AggregateError, que é o que vem de vários endereços", () => {
+    const erro = new TypeError("fetch failed", {
+      cause: new AggregateError(
+        [
+          comCodigo("connect ECONNREFUSED 1.2.3.4:443", "ECONNREFUSED"),
+          comCodigo("connect ECONNREFUSED [::1]:443", "ECONNREFUSED"),
+        ],
+        ""
+      ),
+    });
+    const frase = detalheDoErro(erro);
+    expect(frase).toContain("1.2.3.4");
+    expect(frase).toContain("[::1]");
+  });
+
+  it("não repete o mesmo erro dentro do AggregateError", () => {
+    // O Node repete a mesma mensagem por endereço quando a falha é igual nos
+    // dois. Repeti-la só faz a linha de log crescer sem dizer mais nada.
+    const igual = () => comCodigo("connect ETIMEDOUT", "ETIMEDOUT");
+    const erro = new AggregateError([igual(), igual(), igual()], "");
+    expect(detalheDoErro(erro)).toBe("connect ETIMEDOUT [ETIMEDOUT]");
+  });
+
+  it("para na cadeia funda, e não entra em laço na circular", () => {
+    let fundo: Error = new Error("elo 9");
+    for (let i = 8; i >= 1; i--) {
+      fundo = new Error(`elo ${i}`, { cause: fundo });
+    }
+    expect(detalheDoErro(fundo).split(" <- ")).toHaveLength(4);
+
+    const a = new Error("a");
+    const b = new Error("b", { cause: a });
+    (a as { cause?: unknown }).cause = b;
+    expect(detalheDoErro(a)).toBe("a <- b");
+  });
+
+  it("o que não é Error continua a virar texto", () => {
+    expect(detalheDoErro("só uma string")).toBe("só uma string");
+    expect(detalheDoErro(undefined)).toBe("undefined");
   });
 });
